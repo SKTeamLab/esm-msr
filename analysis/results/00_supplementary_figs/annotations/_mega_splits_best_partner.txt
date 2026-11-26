@@ -1,0 +1,6 @@
+Supplementary Figure — Published mega_splits cross-set sequence and structural similarity
+=========================================================================================
+
+Published mega_splits cross-set similarity evaluated under the four Homology-Restricted split criteria (compare Supplementary Figure 1c, d).
+a, b. Best cross-set partner for every mega_splits domain (val → train, test → train, and train/val → external); shaded region marks pairs exceeding the sequence or structural holdout thresholds (MMseqs2 E-value ≤ 10⁻³, BLOSUM62 local identity > 0.40, Foldseek E-value ≤ 10⁻³, or TM-score > 0.70; E-values ≤ 10⁻¹² are capped at ≥12 for display).
+Across all four criteria combined, 20/31 (65%) val → train, 16/28 (57%) test → train, and 98/270 (36%) train/val → external domains violate at least one similarity threshold.

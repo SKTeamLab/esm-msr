@@ -533,6 +533,170 @@ def build_supp_figure1(groups: dict[str, pd.DataFrame] | None = None) -> Path:
     return out_path
 
 
+def build_supp_mega_splits_best_partner() -> Path:
+    """Build Supplementary Figure (`00_supplementary_figs/_mega_splits_best_partner.{png,pdf}`).
+
+    Style-matched 2-panel (a, b) counterpart to Supplementary Figure 1 panels c & d, evaluated on
+    the published `mega_splits` split to show extensive sequence and/or structure similarity
+    threshold violations across val->train, test->train, and train/val->external pairs.
+    """
+    out_supp = results_dir('supplementary_figs')
+    src_dir = out_supp / 'source_data'
+    src_dir.mkdir(parents=True, exist_ok=True)
+
+    pairs_csv = resolve_homology_pairs_csv()
+    if pairs_csv is None:
+        raise FileNotFoundError('homology_pairs.csv not found')
+    mega_pkl = DATA_DIR / 'mega_splits.pkl'
+    if not mega_pkl.exists():
+        raise FileNotFoundError(f'mega_splits.pkl not found at {mega_pkl}')
+
+    pairs = pd.read_csv(pairs_csv)
+    pair_ids = set(pairs['a']) | set(pairs['b'])
+    mem = membership_from_split(mega_pkl, pair_ids)
+    groups = _groups_of_split(pairs, mem)
+
+    # Export per-domain source data (gitignored)
+    rows = pd.concat({k: v.reset_index() for k, v in groups.items()}, names=['comparison']).reset_index(level=0)
+    rows['violates_seq_e'] = rows['seq_evalue'] <= E_CUT
+    rows['violates_id'] = rows['identity'] > ID_CUT
+    rows['violates_struct_e'] = rows['struct_evalue'] <= E_CUT
+    rows['violates_tm'] = rows['tm'] > TM_CUT
+    rows['violates_seq_any'] = rows['violates_seq_e'] | rows['violates_id']
+    rows['violates_struct_any'] = rows['violates_struct_e'] | rows['violates_tm']
+    rows['violates_any_4'] = rows['violates_seq_any'] | rows['violates_struct_any']
+    atomic_to_csv(rows, src_dir / '_mega_splits_best_partner_sourcedata.csv', index=False, float_format='%.5g')
+
+    fig = plt.figure(figsize=(15.4, 4.9), facecolor='white')
+    gs = fig.add_gridspec(1, 2, left=0.068, right=0.985, top=0.89, bottom=0.12, wspace=0.11)
+    ax_a = fig.add_subplot(gs[0, 0])
+    ax_b = fig.add_subplot(gs[0, 1], sharey=ax_a)
+    ax_b.tick_params(axis='y', labelleft=False)
+
+    colors = {'val → train': '#2a78d6', 'test → train': '#eb6834', 'train / val → external': '#1baf7a'}
+    # Draw larger external cohort first so val->train and test->train points remain clearly visible on top
+    draw_order = ('train / val → external', 'val → train', 'test → train')
+    legend_order = ('val → train', 'test → train', 'train / val → external')
+    z_map = {'train / val → external': 3, 'val → train': 4, 'test → train': 5}
+
+    e_cap = 1e-12
+    y_cap = int(round(-np.log10(e_cap)))  # 12
+    e_cut_y = -np.log10(E_CUT)            # 3.0
+
+    handles_a: dict[str, object] = {}
+    handles_b: dict[str, object] = {}
+    any_counts: dict[str, tuple[int, int]] = {}
+    for label in draw_order:
+        if label not in groups:
+            continue
+        g = groups[label]
+        c = colors[label]
+        n_tot = len(g)
+        n_seq_ex = int(((g['seq_evalue'] <= E_CUT) | (g['identity'] > ID_CUT)).sum())
+        n_str_ex = int(((g['struct_evalue'] <= E_CUT) | (g['tm'] > TM_CUT)).sum())
+        n_any_ex = int((
+            (g['seq_evalue'] <= E_CUT) | (g['identity'] > ID_CUT)
+            | (g['struct_evalue'] <= E_CUT) | (g['tm'] > TM_CUT)
+        ).sum())
+        any_counts[label] = (n_any_ex, n_tot)
+
+        ys = (-np.log10(g['seq_evalue'].clip(lower=e_cap))).fillna(NO_HIT)
+        sc_a = ax_a.scatter(
+            g['identity'], ys, s=28, c=c, alpha=0.80,
+            edgecolors='white', linewidths=0.6, zorder=z_map[label],
+            label=f'{label} (n = {n_tot}; {n_seq_ex} exceed)',
+        )
+        handles_a[label] = sc_a
+
+        h = g.dropna(subset=['struct_evalue'])
+        yt = -np.log10(h['struct_evalue'].clip(lower=e_cap))
+        sc_b = ax_b.scatter(
+            h['tm'], yt, s=28, c=c, alpha=0.80,
+            edgecolors='white', linewidths=0.6, zorder=z_map[label],
+            label=f'{label} (n = {len(h)}; {n_str_ex} exceed)',
+        )
+        handles_b[label] = sc_b
+
+    # Axis ranges
+    all_id = pd.concat([g['identity'] for g in groups.values()]).dropna()
+    all_tm = pd.concat([g['tm'] for g in groups.values()]).dropna()
+    xlim_a = (max(0.15, float(all_id.min()) - 0.03), 1.03)
+    xlim_b = (max(0.28, float(all_tm.min()) - 0.03), 1.02)
+    ylim = (NO_HIT - 0.45, y_cap + 0.65)
+    ax_a.set_xlim(*xlim_a)
+    ax_b.set_xlim(*xlim_b)
+    ax_a.set_ylim(*ylim)
+
+    # Subtle pink shading on threshold-violating L-shaped regions (E <= 1e-3 OR identity > 0.40 / TM > 0.70)
+    for ax_s, xcut, xlim_s in ((ax_a, ID_CUT, xlim_a), (ax_b, TM_CUT, xlim_b)):
+        ax_s.axhspan(e_cut_y, ylim[1], color='#c0392b', alpha=0.055, lw=0, zorder=0)
+        ax_s.add_patch(plt.Rectangle(
+            (xcut, ylim[0]), xlim_s[1] - xcut, e_cut_y - ylim[0],
+            fc='#c0392b', alpha=0.055, ec='none', zorder=0,
+        ))
+        ax_s.axhline(e_cut_y, color='#52514e', lw=1.1, ls='--', zorder=2)
+        ax_s.axvline(xcut, color='#52514e', lw=1.1, ls='--', zorder=2)
+        ax_s.axhline(NO_HIT, color='#bbbbbb', lw=0.6, zorder=1)
+        ax_s.grid(alpha=0.22, zorder=0)
+        ax_s.spines['top'].set_visible(False)
+        ax_s.spines['right'].set_visible(False)
+
+    ax_a.text(0.015, e_cut_y + 0.18, 'E-value ≤ 10⁻³', fontsize=8.6, color='#52514e', ha='left', transform=ax_a.get_yaxis_transform(), zorder=6)
+    ax_b.text(0.015, e_cut_y + 0.18, 'E-value ≤ 10⁻³', fontsize=8.6, color='#52514e', ha='left', transform=ax_b.get_yaxis_transform(), zorder=6)
+    ax_a.text(ID_CUT + 0.009, 0.985, 'identity > 0.40', fontsize=8.6, color='#52514e', rotation=90, va='top', ha='left', transform=ax_a.get_xaxis_transform(), zorder=6)
+    ax_b.text(TM_CUT + 0.007, 0.985, 'TM-score > 0.70', fontsize=8.6, color='#52514e', rotation=90, va='top', ha='left', transform=ax_b.get_xaxis_transform(), zorder=6)
+
+    ax_a.set_xlabel('Sequence identity of best partner (BLOSUM62 local, shorter chain)', fontsize=10.0)
+    ax_b.set_xlabel('TM-score of best partner (shorter-chain normalised)', fontsize=10.0)
+    ax_a.set_ylabel('−log10 E-value of best partner', fontsize=10.0)
+    ax_a.set_title('MMseqs2 E-value and identity (criteria 1 and 2)', fontsize=10.4, fontweight='bold', loc='left', pad=7)
+    ax_b.set_title('Foldseek E-value and TM-score (criteria 3 and 4)', fontsize=10.4, fontweight='bold', loc='left', pad=7)
+
+    ticks = [0, 2, 4, 6, 8, 10, 12]
+    ax_a.set_yticks([NO_HIT] + ticks)
+    ax_a.set_yticklabels(['no hit', '0', '2', '4', '6', '8', '10', '≥12'], fontsize=9.0)
+    ax_a.tick_params(axis='x', labelsize=9.0)
+    ax_b.tick_params(axis='x', labelsize=9.0)
+
+    ax_a.legend(
+        handles=[handles_a[k] for k in legend_order if k in handles_a],
+        frameon=True, facecolor='white', framealpha=0.92, edgecolor='#cccccc',
+        fontsize=8.6, loc='center right', bbox_to_anchor=(0.985, 0.56),
+    )
+    ax_b.legend(
+        handles=[handles_b[k] for k in legend_order if k in handles_b],
+        frameon=True, facecolor='white', framealpha=0.92, edgecolor='#cccccc',
+        fontsize=8.6, loc='upper left',
+    )
+
+    fig.canvas.draw()
+    pa, pb = ax_a.get_position(), ax_b.get_position()
+    fig.text(0.012, pa.y1 + 0.072, 'a', ha='left', va='top', fontsize=15, fontweight='bold')
+    fig.text(pb.x0 - 0.032, pa.y1 + 0.072, 'b', ha='left', va='top', fontsize=15, fontweight='bold')
+
+    from msr_analysis.paths import atomic_write_text
+
+    v_cnt, v_tot = any_counts['val → train']
+    t_cnt, t_tot = any_counts['test → train']
+    e_cnt, e_tot = any_counts['train / val → external']
+    note = (
+        'Supplementary Figure — Published mega_splits cross-set sequence and structural similarity\n'
+        '=========================================================================================\n\n'
+        'Published mega_splits cross-set similarity evaluated under the four Homology-Restricted split criteria (compare Supplementary Figure 1c, d).\n'
+        'a, b. Best cross-set partner for every mega_splits domain (val → train, test → train, and train/val → external); shaded region marks pairs exceeding the sequence or structural holdout thresholds '
+        '(MMseqs2 E-value ≤ 10⁻³, BLOSUM62 local identity > 0.40, Foldseek E-value ≤ 10⁻³, or TM-score > 0.70; E-values ≤ 10⁻¹² are capped at ≥12 for display).\n'
+        f'Across all four criteria combined, {v_cnt}/{v_tot} ({100 * v_cnt / v_tot:.0f}%) val → train, {t_cnt}/{t_tot} ({100 * t_cnt / t_tot:.0f}%) test → train, '
+        f'and {e_cnt}/{e_tot} ({100 * e_cnt / e_tot:.0f}%) train/val → external domains violate at least one similarity threshold.\n'
+    )
+    ann_dir = out_supp / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
+    atomic_write_text(ann_dir / '_mega_splits_best_partner.txt', note)
+
+    out_path = out_supp / '_mega_splits_best_partner'
+    style.save(fig, out_path)
+    return out_path
+
+
 # ----------------------------------------------------------------------------------------------
 # Part 3: mega_splits provenance + New High-Impact Composite Figure #4 (mega_clean_vs_homologous_test)
 # ----------------------------------------------------------------------------------------------
@@ -1054,11 +1218,15 @@ def build_supp_table2() -> tuple[Path, Path, Path]:
 def run(args=None) -> int:
     if args is None:
         ap = base_parser(STAGE, DESCRIPTION)
-        ap.add_argument('--only', choices=('all', 'supp_figure1', 'supp_table2'), default='all')
+        ap.add_argument('--only', choices=('all', 'supp_figure1', 'mega_best_partner', 'supp_table2'), default='all')
         args = ap.parse_args()
     B = resolve_b(args)
     only = getattr(args, 'only', 'all')
     print(f'[p10:{STAGE}] Running B={B}, only={only} ...', flush=True)
+    if only == 'mega_best_partner':
+        out = build_supp_mega_splits_best_partner()
+        print(f'[p10:{STAGE}] Saved {out}.{{png,pdf}}', flush=True)
+        return 0
     if only == 'supp_figure1':
         out = build_supp_figure1()
         print(f'[p10:{STAGE}] Saved {out}.{{png,pdf}}', flush=True)
@@ -1069,6 +1237,8 @@ def run(args=None) -> int:
         return 0
     run_reviewer_reference(B=B)
     run_20_split_construction()
+    if resolve_homology_pairs_csv() is not None and (DATA_DIR / 'mega_splits.pkl').exists():
+        build_supp_mega_splits_best_partner()
     run_mega_clean_vs_homologous(B=B)
     build_supp_table2()
     print(f'[p10:{STAGE}] Completed.', flush=True)
@@ -1077,7 +1247,7 @@ def run(args=None) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = base_parser(STAGE, DESCRIPTION)
-    ap.add_argument('--only', choices=('all', 'supp_figure1', 'supp_table2'), default='all')
+    ap.add_argument('--only', choices=('all', 'supp_figure1', 'mega_best_partner', 'supp_table2'), default='all')
     return run(ap.parse_args(argv))
 
 
