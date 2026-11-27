@@ -3,8 +3,8 @@ ProSST,prosst:epi,positive,0.3234,0.2213,0.4377,13,10444
 ProSST,prosst:epi,negative,0.1646,0.0773,0.2615,12,2010
 ProteinMPNN,pmpnn:epi,positive,0.2442,0.0887,0.4013,13,10444
 ProteinMPNN,pmpnn:epi,negative,0.0944,-0.0271,0.2299,12,2010
-ESM3-small-open,msrrel@0:epi,positive,0.3986,0.2740,0.5225,13,10444
-ESM3-small-open,msrrel@0:epi,negative,-0.0131,-0.1017,0.0810,12,2010
+ESM3-small-open,msrrel@0:epi,positive,0.4229,0.3066,0.5405,13,10444
+ESM3-small-open,msrrel@0:epi,negative,0.0049,-0.0890,0.1014,12,2010
 ESM-MSR,msrp0:epi,positive,0.5079,0.4142,0.6003,13,10444
 ESM-MSR,msrp0:epi,negative,0.1020,-0.0414,0.2435,12,2010
 MutateEverything,me2:epi,positive,0.3680,0.2636,0.4676,13,10444
@@ -17,18 +17,18 @@ best other ddG,geoddg:epi,positive,0.0235,-0.0324,0.0862,13,10444
 best other ddG,geoddg:epi,negative,0.0119,-0.1286,0.1372,12,2010
 Rosetta,rosetta:epi,positive,0.2545,0.1479,0.3756,13,10444
 Rosetta,rosetta:epi,negative,0.0651,0.0066,0.1309,12,2010
-ESM3-small-open (independent masking),esm3:epi,positive,0.4002,0.2904,0.5213,13,10444
-ESM3-small-open (independent masking),esm3:epi,negative,0.0133,-0.0921,0.1198,12,2010
-ESM3-small-open (masked marginal),esm3mm:epi,positive,0.1924,0.0842,0.3090,13,10444
-ESM3-small-open (masked marginal),esm3mm:epi,negative,0.0392,-0.0672,0.1238,12,2010
+ESM3-small-open (independent masking),esm3:epi,positive,0.4211,0.3214,0.5342,13,10444
+ESM3-small-open (independent masking),esm3:epi,negative,0.0339,-0.0763,0.1465,12,2010
+ESM3-small-open (masked marginal),esm3mm:epi,positive,0.2152,0.0945,0.3466,13,10444
+ESM3-small-open (masked marginal),esm3mm:epi,negative,0.0182,-0.0639,0.0948,12,2010
 ProSST,prosst:epi,overall,0.3780,0.2701,0.5005,13,12455
 ProteinMPNN,pmpnn:epi,overall,0.3177,0.1541,0.4664,13,12455
-ESM3-small-open,msrrel@0:epi,overall,0.3946,0.2672,0.5198,13,12455
+ESM3-small-open,msrrel@0:epi,overall,0.4233,0.3002,0.5415,13,12455
 ESM-MSR,msrp0:epi,overall,0.5556,0.4644,0.6426,13,12455
 MutateEverything,me2:epi,overall,0.3479,0.2260,0.4683,13,12455
 ThermoMPNN,tmpnnd:epi,overall,0.1837,0.0880,0.2872,13,12455
 SPURS,spursm:epi,overall,0.3921,0.2685,0.5089,13,12455
 best other ddG,geoddg:epi,overall,0.0519,-0.0241,0.1212,13,12455
 Rosetta,rosetta:epi,overall,0.2825,0.1717,0.4109,13,12455
-ESM3-small-open (independent masking),esm3:epi,overall,0.4050,0.2928,0.5200,13,12455
-ESM3-small-open (masked marginal),esm3mm:epi,overall,0.2332,0.1100,0.3616,13,12455
+ESM3-small-open (independent masking),esm3:epi,overall,0.4381,0.3326,0.5464,13,12455
+ESM3-small-open (masked marginal),esm3mm:epi,overall,0.2592,0.1270,0.3998,13,12455

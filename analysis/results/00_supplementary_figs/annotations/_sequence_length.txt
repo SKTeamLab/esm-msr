@@ -1,0 +1,2 @@
+a. Wild-type sequence length per protein cluster across external thermostability sets and small-domain benchmarks (top annotations: median and min–max).
+b. Per-protein Spearman ρ vs wild-type sequence length across all 12 external thermostability sets (proteins with ≥ 5 mutations, n = 723); retrained models use their combined/multi-mutant head (3-seed mean ρ); red-outlined points contain multi-mutants.

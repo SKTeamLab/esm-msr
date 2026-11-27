@@ -2160,16 +2160,17 @@ def build_supp_megascale_scatter_trio(split: str = 'capped', B: int = 10_000, co
             ax.set_visible(False)
 
         if nrows == 2:
-            fig.subplots_adjust(left=0.048, right=0.992, top=0.962, bottom=0.108, hspace=0.28, wspace=0.11)
+            fig.subplots_adjust(left=0.048, right=0.992, top=0.962, bottom=0.068, hspace=0.28, wspace=0.11)
         else:
-            fig.subplots_adjust(left=0.058, right=0.992, top=0.974, bottom=0.074, hspace=0.26, wspace=0.13)
+            fig.subplots_adjust(left=0.058, right=0.992, top=0.974, bottom=0.042, hspace=0.26, wspace=0.13)
         foot_txt = (
-            f'{cfg["subset_desc"]} (n = {n_var:,}, {n_dom} domains). '
-            f'Retrained models show 3 triplicate seeds integrated without ensemble averaging; stats are seed means. '
-            f'{cfg["extra_note"]}'
+            f'{cfg["subset_desc"]} (n = {n_var:,}, {n_dom} domains).\n'
+            f'Retrained models show 3 triplicate seeds integrated without ensemble averaging; stats are seed means.\n'
+            f'{cfg["extra_note"]}\n'
         )
-        kw_f = dict(fontsize=9.0, color='#444444')
-        fig.text(0.012, 0.008, style.wrap_to_px(fig, foot_txt, 0.975 * fig.bbox.width, **kw_f), va='bottom', ha='left', **kw_f)
+        ann_dir = supp_dir / 'annotations'
+        ann_dir.mkdir(parents=True, exist_ok=True)
+        atomic_write_text(ann_dir / f'{cfg["stem"]}.txt', foot_txt)
 
         out_path = supp_dir / cfg['stem']
         style.save(fig, out_path)
@@ -2324,7 +2325,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.only == 'epi_mcc':
-        out = build_supp_epistasis_mcc_figure(split=args.split, B=B if args.fast else max(B, 10_000))
+        out = build_supp_epistasis_mcc_figure(split=args.split, B=B)
         print(f'[p07:epistasis_mechanisms] Saved {out}.{{png,pdf}}')
         return 0
 

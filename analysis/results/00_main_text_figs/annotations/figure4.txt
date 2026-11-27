@@ -1,0 +1,5 @@
+Figure 4 — Per-property rectified stability gain and single-mutant virtual screening
+====================================================================================
+
+a. Top 96 per Homology-Restricted MegaScale test domain (33 domains with the feature, 35,295 single mutants); gain = sum of max(ddG, 0) over every pick, whatever its predicted sign; boxes: interquartile range with darker colored median line; dots: domains; dark bars with vertical 95% CI whiskers (B = 1000) & annotations: mean over domains; dashed lines: oracle mean.
+b-d. Single mutants only, scored by the single-mutant models; MegaScale excludes mutations to Cys. ProteinGym Activity column: a variant hurts when its activity is more than half an assay standard deviation below the measured wild type; lower is better. Shaded band: 95% bootstrap interval (B = 1000) of ESM-MSR only. ESM3dG is shown on Domainome and ProteinGym Activity (omitted on MegaScale due to 41% strong-homolog overlap with its MGnify training set).

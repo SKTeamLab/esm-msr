@@ -29,12 +29,13 @@ from .paths import (
     ROSETTA_EXT_DIR,
     TASKS,
     atomic_pickle_dump,
+    esm3_catalog_file,
     runner_folder,
     source_signature,
 )
 from .registry import DMS3, EXT12, PER_PROTEIN, TSU_CAPPED, TSU_MEGA
 
-CACHE_SCHEMA_VERSION = 2
+CACHE_SCHEMA_VERSION = 3
 TSU_SETS = frozenset(TSU_CAPPED) | frozenset(TSU_MEGA)
 NO_ESM3DG = frozenset(TSU_CAPPED) | frozenset(TSU_MEGA)
 
@@ -238,6 +239,8 @@ def _msr_file(spec: str, ds: str, seed, sigma: str) -> Path:
         if not p.exists():
             p = base / f'best.ckpt_sigma{sg}_skip_reverse_unmasked_predictions.csv'
         return p
+    if spec == 'msrrel' and str(sigma) == '0':
+        return esm3_catalog_file(ds, 'unmasked')
     return _msr_dir(spec, seed, sigma) / f'{ds}.csv'
 
 
@@ -524,10 +527,13 @@ def _load_small(frame: Frame, ds: str, out: dict, sources: list[Path]):
             out['msrsmall:comb'] = _align_rowid(frame.spine['row_id'].to_numpy(), d['row_id'].to_numpy(), d['pred'].to_numpy())[None, :]
 
 
-ESM3_MASKED = MSR / 'esm3_small_open_sigma0_masked'
+ESM3_MASKED = MSR / 'esm3_small_open_sigma0_masked_no_plddt'
 
 
 def _esm3_file(strategy: str, ds: str) -> Path | None:
+    cat_p = esm3_catalog_file(ds, strategy)
+    if cat_p.exists():
+        return cat_p
     parent = PARENT.get(ds, ds)
     d = ESM3_MASKED / strategy / 'analysis' / 'predictions' / runner_folder(parent)
     hits = sorted(p for p in d.rglob(f'*_sigma0.0*_{strategy}_predictions.csv') if '_smoke' not in p.name) if d.is_dir() else []
@@ -679,13 +685,14 @@ def _load_frame(ds: str, refresh: bool = False, check_sources: bool = False) -> 
     if pkl.exists() and not refresh:
         with open(pkl, 'rb') as fh:
             cached = pickle.load(fh)
-        if not check_sources:
-            return cached
-        stored_sig = cached.notes.get('source_sig')
-        if stored_sig is not None:
-            cur_sig = source_signature(p for p, _, _ in stored_sig)
-            if cur_sig == stored_sig:
+        if cached.notes.get('cache_schema') == CACHE_SCHEMA_VERSION:
+            if not check_sources:
                 return cached
+            stored_sig = cached.notes.get('source_sig')
+            if stored_sig is not None:
+                cur_sig = source_signature(p for p, _, _ in stored_sig)
+                if cur_sig == stored_sig:
+                    return cached
 
     sources: list[Path] = [TASKS / f'{ds}.csv.gz']
     spine = build_spine(ds)

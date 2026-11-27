@@ -1,4 +1,10 @@
 column,key,subset,value,lo,hi,n_libraries,n_variants
+ProSST,prosst,singles,0.2976,0.2584,0.3397,28,30474
+ProSST,prosst:comb,doubles,0.2121,0.1255,0.3130,15,16735
+ProteinMPNN,pmpnn,singles,0.3475,0.2976,0.3961,28,30474
+ProteinMPNN,pmpnn,doubles,0.2589,0.1216,0.4255,15,16735
+ESM3-small-open,msrrel@0:wt,singles,0.2953,0.2513,0.3391,28,30474
+ESM3-small-open,msrrel@0:comb,doubles,0.2281,0.1207,0.3511,15,16735
 ESM-MSR,msrp0:wt,singles,0.5619,0.5107,0.6105,28,30474
 ESM-MSR,msrp0:comb,doubles,0.4655,0.3362,0.6088,15,16735
 MutateEverything,me1,singles,0.4898,0.4395,0.5388,28,30474
@@ -7,7 +13,16 @@ ThermoMPNN,tmpnn,singles,0.4937,0.4429,0.5415,28,30474
 ThermoMPNN,tmpnnd,doubles,0.3435,0.2373,0.4663,15,16735
 SPURS,spurs,singles,0.5493,0.4963,0.5972,28,30474
 SPURS,spursm,doubles,0.4417,0.3125,0.5710,15,16735
+best other ddG,geoddg,singles,0.3380,0.2816,0.3968,28,30474
+best other ddG,geoddg,doubles,0.2419,0.1387,0.3472,15,16735
+Rosetta,rosetta,singles,0.3374,0.2902,0.3842,28,30474
+Rosetta,rosetta,doubles,0.1829,0.1117,0.2483,15,16735
+ProSST,prosst,overall,0.2874,0.2476,0.3267,28,49048
+ProteinMPNN,pmpnn,overall,0.3330,0.2848,0.3828,28,49048
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,overall,0.2839,0.2391,0.3284,28,49048
 ESM-MSR,msrp0:wt|msrp0:comb,overall,0.5301,0.4706,0.5878,28,49048
 MutateEverything,me1|me2,overall,0.4536,0.3923,0.5163,28,49048
 ThermoMPNN,tmpnn|tmpnnd,overall,0.4533,0.3944,0.5124,28,49048
 SPURS,spurs|spursm,overall,0.5350,0.4833,0.5836,28,49048
+best other ddG,geoddg,overall,0.3091,0.2466,0.3691,28,49048
+Rosetta,rosetta,overall,0.3005,0.2498,0.3520,28,49048

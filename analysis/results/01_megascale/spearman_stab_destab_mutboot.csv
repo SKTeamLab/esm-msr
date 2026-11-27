@@ -3,8 +3,8 @@ ProSST,prosst,stabilizing,0.0487,0.0156,0.0773,33,7417
 ProSST,prosst,destabilizing,0.5930,0.5848,0.6003,33,41323
 ProteinMPNN,pmpnn,stabilizing,0.0617,0.0253,0.0905,33,7417
 ProteinMPNN,pmpnn,destabilizing,0.5028,0.4927,0.5119,33,41323
-ESM3-small-open,msrrel@0:wt|msrrel@0:comb,stabilizing,0.0166,-0.0167,0.0459,33,7417
-ESM3-small-open,msrrel@0:wt|msrrel@0:comb,destabilizing,0.5568,0.5482,0.5650,33,41323
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,stabilizing,0.0132,-0.0213,0.0437,33,7417
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,destabilizing,0.5731,0.5639,0.5809,33,41323
 ESM-MSR,msrp0:wt|msrp0:comb,stabilizing,0.2929,0.2600,0.3216,33,7417
 ESM-MSR,msrp0:wt|msrp0:comb,destabilizing,0.8109,0.8049,0.8160,33,41323
 MutateEverything,me1|me2,stabilizing,0.1584,0.1314,0.1824,33,7417
@@ -17,15 +17,15 @@ best other ddG,geoddg,stabilizing,0.1893,0.1634,0.2171,33,7417
 best other ddG,geoddg,destabilizing,0.5661,0.5578,0.5741,33,41323
 Rosetta,rosetta,stabilizing,0.0793,0.0443,0.1112,33,7417
 Rosetta,rosetta,destabilizing,0.6498,0.6423,0.6554,33,41323
-ESM3-small-open (alt),esm3avg,stabilizing,0.0251,-0.0081,0.0534,33,7417
-ESM3-small-open (alt),esm3avg,destabilizing,0.5735,0.5640,0.5804,33,41323
+ESM3-small-open (alt),esm3avg,stabilizing,0.0207,-0.0139,0.0508,33,7417
+ESM3-small-open (alt),esm3avg,destabilizing,0.5931,0.5836,0.5996,33,41323
 ProSST,prosst,overall,0.5965,0.5895,0.6030,33,48740
 ProteinMPNN,pmpnn,overall,0.5417,0.5333,0.5484,33,48740
-ESM3-small-open,msrrel@0:wt|msrrel@0:comb,overall,0.5664,0.5579,0.5731,33,48740
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,overall,0.5815,0.5732,0.5877,33,48740
 ESM-MSR,msrp0:wt|msrp0:comb,overall,0.8319,0.8259,0.8354,33,48740
 MutateEverything,me1|me2,overall,0.7699,0.7645,0.7742,33,48740
 ThermoMPNN,tmpnn|tmpnnd,overall,0.7840,0.7785,0.7877,33,48740
 SPURS,spurs|spursm,overall,0.8008,0.7925,0.8094,33,48740
 best other ddG,geoddg,overall,0.6086,0.5999,0.6153,33,48740
 Rosetta,rosetta,overall,0.6626,0.6553,0.6671,33,48740
-ESM3-small-open (alt),esm3avg,overall,0.5819,0.5740,0.5881,33,48740
+ESM3-small-open (alt),esm3avg,overall,0.6009,0.5929,0.6070,33,48740

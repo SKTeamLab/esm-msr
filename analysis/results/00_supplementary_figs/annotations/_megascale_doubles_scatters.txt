@@ -1,0 +1,3 @@
+Homology-Restricted MegaScale test double mutants (n = 13,319, 13 domains).
+Retrained models show 3 triplicate seeds integrated without ensemble averaging; stats are seed means.
+ProSST Dual-view and ProteinMPNN output uncalibrated log-likelihood/log-odds scores rather than kcal/mol; all panels share the measured y-axis while x-axes span each model's prediction range.

@@ -165,7 +165,7 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
         t_all, Rp = sigma_cache
     else:
         t_held, per_seed_held = load_sigma_pgym(heldout=True, drop_large=True, include_fallback_small=False)
-        b_sig = max(B, 10000) if B > 100 else B
+        b_sig = B
         Rp = sigma_delta_pvalues(t_held, per_seed_dep=per_seed_held, B=b_sig, seed=3)
         t_all, _ = load_sigma_pgym(heldout=False, drop_large=True, include_fallback_small=False)
 
@@ -506,7 +506,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     out_main = out_dir('main_text_figs')
 
     t_held, per_seed_held = load_sigma_pgym(heldout=True, drop_large=True, include_fallback_small=False)
-    b_sig = max(B, 10000) if B > 100 else B
+    b_sig = B
     Rp_shared = sigma_delta_pvalues(t_held, per_seed_dep=per_seed_held, B=b_sig, seed=3)
     t_all_shared, _ = load_sigma_pgym(heldout=False, drop_large=True, include_fallback_small=False)
     sig_cache = (t_all_shared, Rp_shared)
@@ -573,13 +573,6 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     fig3.text(pb.x0 - 0.040, 0.988, 'b', ha='left', va='top', fontsize=15, fontweight='bold')
     fig3.text(pc.x0 - 0.038, pc.y1 + 0.058, 'c', ha='left', va='top', fontsize=15, fontweight='bold')
     fig3.text(pd_pos.x0 - 0.046, pc.y1 + 0.058, 'd', ha='left', va='top', fontsize=15, fontweight='bold')
-
-    # Faint diagonal draft watermark reminding that σ=0 (and plddt=1 retrain) must be updated before publication
-    fig3.text(
-        0.50, 0.50, 'OLD DATA',
-        fontsize=128, fontweight='bold', color='#555555', alpha=0.11,
-        rotation=24, ha='center', va='center', zorder=20,
-    )
 
     style.save(fig3, out_main / 'figure3')
     return D_th

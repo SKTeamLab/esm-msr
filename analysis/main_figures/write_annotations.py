@@ -130,9 +130,8 @@ ANNOTATIONS: dict[str, str] = {
         "ProSST Dual-view, ESM3-small-open Dual-view, ESM-MSR Dual-view, MutateEverything Stage 2, SPURS-multi; ThermoMPNN additive; Rosetta Cartesian ddG scaled "
         "by 1/2.94 throughout). SPURS uses the retrained model with trained adapter. Red open rings mark documented "
         "training overlap (GeoDDG-3D, ESM3dG; leak audit), with text indicating the most severe overlap tier and "
-        "affected share (M = exact mutations, m = constituent singles, P = same protein, H = close homolog).\n"
-        "NOTE (DRAFT): Currently rendered with pre-update ESM3-small-open (sigma = 0) and FINAL_p0 predictions; "
-        "update once per_res_plddt = 1.0 zero-shot and 3-seed retrained runs complete.\n"
+        "affected share (M = exact mutations, m = constituent singles, P = same protein, H = close homolog). "
+        "Zero-shot ProSST and ESM3-small-open (sigma = 0, per_res_plddt = 1.0) both use unmasked scoring.\n"
     ),
     'figure3_panel_b.txt': (
         "Figure 3, Panel b — Cross-benchmark generalization (ProteinGym, Domainome, MGnify, Rocklin Designs)\n"
@@ -147,28 +146,24 @@ ANNOTATIONS: dict[str, str] = {
         "models); doubles/multi-mutant versions score ProteinGym multi-mutant assays and MGnify/Rocklin sets "
         "(ESM-MSR Dual-view combined head, SPURS-multi, ThermoMPNN-D, MutateEverything Stage 2, ProSST Dual-view "
         "on ProteinGym multi-mutant assays and Rocklin Designs; ProteinMPNN direct; Rosetta covers ProteinGym singles only, not Domainome). ESM-MSR sigma = 1, sigma = 0.5, "
-        "and ESM3-small-open (sigma = 0, adapters off) use deployed readouts (combined on multi-mutant assays, WT "
+        "and ESM3-small-open (sigma = 0, per_res_plddt = 1.0, unmasked, adapters off) use deployed readouts (combined on multi-mutant assays, WT "
         "head on singles). On MGnify and Rocklin Designs, one pooled Spearman rho is computed across all measured "
         "variants (whiskers resample scaffolds x seeds), reading ESM-MSR on the observed Tobit-linked scale "
         "h(dG_wt + latent) - dG_wt and other models raw. Red open rings indicate training overlap (ESM3dG was "
         "fine-tuned on MGnify stability data; 'train src').\n"
-        "NOTE (DRAFT): Currently rendered with pre-update ESM3-small-open (sigma = 0) and FINAL_p0 predictions; "
-        "update once per_res_plddt = 1.0 zero-shot and 3-seed retrained runs complete.\n"
     ),
     'figure3_panel_c.txt': (
         "Figure 3, Panel c — ProteinGym per-assay delta-rho by functional property across sigma = 0.5 and 1.0\n"
         "=====================================================================================================\n\n"
         "Per-assay Spearman's rho change (delta-rho = rho(sigma) - rho(sigma = 0)) across the five ProteinGym "
         "coarse functional categories (Activity, Binding, Expression, Organismal fitness, Stability) comparing "
-        "ESM-MSR at sigma = 0.5 and sigma = 1.0 against ESM3-small-open (sigma = 0, adapters off), using the "
+        "ESM-MSR at sigma = 0.5 and sigma = 1.0 against ESM3-small-open (sigma = 0, per_res_plddt = 1.0, unmasked, adapters off), using the "
         "deployed readout (Dual-view combined head on multi-mutant assays, WT head on single-mutant assays). Each "
         "dot represents one assay; thin grey 'x' markers show assays homologous to the training set (plotted for "
         "completeness but excluded from boxes, medians, means, header counts, and p-values). Boxes show the "
         "interquartile range (IQR), thick horizontal lines show medians (with numerical values), and thin horizontal "
         "lines show means. P-values below the x-ticks are two-sided joint assay x seed bootstrap tests of "
         "H0: mean delta-rho = 0, Holm-adjusted across the 10 category x sigma comparisons.\n"
-        "NOTE (DRAFT): Currently rendered with pre-update ESM3-small-open (sigma = 0) and FINAL_p0 predictions; "
-        "update once per_res_plddt = 1.0 zero-shot and 3-seed retrained runs complete.\n"
     ),
     'figure3_panel_d.txt': (
         "Figure 3, Panel d — ProteinGym multi-property Pareto frontier (Biophysical vs Functional, 176 unseen assays)\n"
@@ -184,12 +179,9 @@ ANNOTATIONS: dict[str, str] = {
         "MutateEverything (174/176), ThermoMPNN (176/176), GeoDDG-3D (174/176), Rosetta (174/176), ESM3dG (173/176), "
         "and ESMtherm* (173/176); red open rings denote documented training overlap (ESM3dG, ESMtherm*). ESM-MSR "
         "variants are plotted in canonical manuscript greyscale connected by the dotted sigma trajectory "
-        "(ESM3-small-open [sigma = 0] -> ESM-MSR sigma = 0.5 -> ESM-MSR sigma = 1.0), with 95% joint assay x "
-        "triplicate-seed bootstrap whiskers (B = 10,000). Across all 105 models, only three are Pareto non-dominated "
-        "(black staircase): ESM-MSR sigma = 1.0 (Pareto bootstrap probability 100.0%), ESM-MSR sigma = 0.5 (99.9%), "
-        "and VenusREM (MSA-based).\n"
-        "NOTE (DRAFT): Watermarked 'OLD DATA' as a reminder that ESM3-small-open (sigma = 0) and corresponding "
-        "3-seed ESM-MSR predictions must be updated with per_res_plddt = 1.0 before publication.\n"
+        "(ESM3-small-open [sigma = 0, per_res_plddt = 1.0, unmasked] -> ESM-MSR sigma = 0.5 -> ESM-MSR sigma = 1.0), with 95% joint assay x "
+        "triplicate-seed bootstrap whiskers (B = 1,000). Across all 105 models, only three are Pareto non-dominated "
+        "(black staircase): ESM-MSR sigma = 1.0, ESM-MSR sigma = 0.5, and VenusREM (MSA-based).\n"
     ),
 
     # -------------------------------------------------------------------------

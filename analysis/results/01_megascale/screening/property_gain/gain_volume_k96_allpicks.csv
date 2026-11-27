@@ -11,9 +11,9 @@ gain,ProSST,Δ volume > 1,6.4204,4.6975,8.3385,5.2515,33
 gain,ProteinMPNN,Δ volume ≤ −1,4.2295,3.1334,5.5514,3.3240,33
 gain,ProteinMPNN,−1 < Δ volume ≤ 1,5.4647,4.2645,6.8206,5.1570,33
 gain,ProteinMPNN,Δ volume > 1,6.9100,4.8317,9.1111,4.7063,33
-gain,ESM3-small-open,Δ volume ≤ −1,4.2487,3.2226,5.4601,3.6830,33
-gain,ESM3-small-open,−1 < Δ volume ≤ 1,5.0664,4.0862,6.2369,4.7930,33
-gain,ESM3-small-open,Δ volume > 1,5.5011,3.7910,7.2337,3.5679,33
+gain,ESM3-small-open,Δ volume ≤ −1,4.2207,3.2454,5.2157,3.7388,33
+gain,ESM3-small-open,−1 < Δ volume ≤ 1,5.3489,4.3202,6.5809,4.9931,33
+gain,ESM3-small-open,Δ volume > 1,5.7011,3.9144,7.6332,3.9282,33
 gain,ESM-MSR,Δ volume ≤ −1,4.3730,3.4100,5.7123,3.9548,33
 gain,ESM-MSR,−1 < Δ volume ≤ 1,9.1403,7.3007,11.1403,7.8181,33
 gain,ESM-MSR,Δ volume > 1,14.4175,10.9276,18.1812,12.0868,33
@@ -44,9 +44,9 @@ picks,ProSST,Δ volume > 1,29.0000,26.6364,30.9697,30.0000,33
 picks,ProteinMPNN,Δ volume ≤ −1,38.4242,36.0303,40.7886,37.0000,33
 picks,ProteinMPNN,−1 < Δ volume ≤ 1,30.0606,28.0606,32.1523,30.0000,33
 picks,ProteinMPNN,Δ volume > 1,27.5152,25.0295,30.0909,29.0000,33
-picks,ESM3-small-open,Δ volume ≤ −1,37.9091,36.1811,39.5758,38.0000,33
-picks,ESM3-small-open,−1 < Δ volume ≤ 1,33.5152,32.0000,35.1818,32.0000,33
-picks,ESM3-small-open,Δ volume > 1,24.5758,22.9992,26.0303,25.0000,33
+picks,ESM3-small-open,Δ volume ≤ −1,38.0909,36.2424,40.0909,38.0000,33
+picks,ESM3-small-open,−1 < Δ volume ≤ 1,34.0606,32.7568,35.4848,34.0000,33
+picks,ESM3-small-open,Δ volume > 1,23.8485,22.0606,25.5758,24.0000,33
 picks,ESM-MSR,Δ volume ≤ −1,19.0202,17.1000,21.2942,17.3333,33
 picks,ESM-MSR,−1 < Δ volume ≤ 1,33.6465,31.1611,36.2245,33.3333,33
 picks,ESM-MSR,Δ volume > 1,43.3333,39.6253,46.9394,42.6667,33

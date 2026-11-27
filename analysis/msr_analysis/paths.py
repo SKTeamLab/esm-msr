@@ -81,8 +81,20 @@ FINAL_PGYM_WT_S05 = Path(os.environ.get('MSR_FINAL_PGYM_WT_S05', MSR_ROOT / 'fin
 FINAL_PGYM_COMB = Path(os.environ.get('MSR_FINAL_PGYM_COMB', MSR_ROOT / 'final_pgym_comb')).expanduser()
 FINAL_PGYM_COMB_S05 = Path(os.environ.get('MSR_FINAL_PGYM_COMB_S05', MSR_ROOT / 'final_pgym_comb_sigma0.5')).expanduser()
 FINAL_PGYM_XMASK = Path(os.environ.get('MSR_FINAL_PGYM_XMASK', MSR_ROOT / 'final_pgym_wt_xmask')).expanduser()
+ESM3_ZS_CATALOG = Path(
+    os.environ.get('MSR_ESM3_ZS_CATALOG', MSR_ROOT / 'esm3_zeroshot_catalog' / 'esm3-small-open')
+).expanduser()
+ESM3_S0_UNMASKED = ESM3_ZS_CATALOG / 'unmasked'
+ESM3_S0_INDEPENDENT = ESM3_ZS_CATALOG / 'independent'
+ESM3_S0_MARGINAL = ESM3_ZS_CATALOG / 'marginal'
+ESM3_S0_PGYM_WT = Path(
+    os.environ.get('MSR_ESM3_S0_PGYM_WT', ESM3_S0_UNMASKED / 'proteingym_wt')
+).expanduser()
 ESM3_S0_PGYM_COMB = Path(
-    os.environ.get('MSR_ESM3_S0_PGYM_COMB', MSR_ROOT / 'pgym_results' / 'unmasked-esm-msr-small' / 'sigma0.0')
+    os.environ.get('MSR_ESM3_S0_PGYM_COMB', ESM3_S0_UNMASKED / 'proteingym_multi')
+).expanduser()
+ESM3_S0_MGNIFY = Path(
+    os.environ.get('MSR_ESM3_S0_MGNIFY', ESM3_S0_UNMASKED / 'mgnify' / 'predictions.csv.gz')
 ).expanduser()
 
 FINAL_MGNIFY = Path(os.environ.get('MSR_MGNIFY_RUNS', MSR_ROOT / 'final_mgnify')).expanduser()
@@ -157,6 +169,44 @@ def runner_folder(ds: str, mega_own: bool = False) -> str:
 def dataset_from_folder(raw: str) -> str:
     """Map a testing-harness folder name (e.g. ``splits_oct06_capped-test``, ``PTMUL``) to its canonical dataset id."""
     return FOLDER_TO_DATASET.get(raw, raw)
+
+
+_ESM3_CATALOG_DMS = frozenset({
+    'DLG4_HUMAN_Faure_2021_binding_domain',
+    'GRB2_HUMAN_Faure_2021_binding_domain',
+    'MYO_HUMAN_Kung_2025_display',
+})
+_ESM3_CATALOG_MEGA = frozenset({
+    'tsuboyama_capped_val',
+    'tsuboyama_capped_test',
+    'tsuboyama_mega_val',
+    'tsuboyama_mega_test',
+})
+
+
+def esm3_catalog_file(ds: str, strategy: str = 'unmasked') -> Path:
+    """Resolve the canonical ``esm3_zeroshot_catalog/esm3-small-open/<strategy>`` CSV for dataset ``ds``.
+
+    Uses ``per_res_plddt = 1.0`` catalog files everywhere available, falling back to legacy
+    ``released_capped_w2a4_m16a16/sigma0_no_plddt`` only for niche DMS tables absent from the catalog.
+    """
+    base = ESM3_ZS_CATALOG / strategy
+    ds_eff = PARENT_DATASET.get(ds, ds)
+    if ds_eff in _ESM3_CATALOG_MEGA:
+        p = base / 'megascale' / f'{runner_folder(ds_eff)}.csv'
+    elif ds_eff == 'domainome':
+        p = base / 'domainome' / 'domainome.csv'
+    elif ds_eff in _ESM3_CATALOG_DMS:
+        p = base / 'dms' / f'{ds_eff}.csv'
+    else:
+        p = base / 'external' / f'{ds_eff}.csv'
+    if p.exists():
+        return p
+    if strategy == 'unmasked':
+        fb = MSR / 'released_capped_w2a4_m16a16' / 'sigma0_no_plddt' / f'{ds}.csv'
+        if fb.exists():
+            return fb
+    return p
 
 
 # Split-aware MegaScale routes (resolved under 01_megascale/ for 'capped' vs 01_megascale/mega_splits/ for 'mega')

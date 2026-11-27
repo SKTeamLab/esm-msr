@@ -3,8 +3,8 @@ ProSST,prosst,additive,0.4204,0.3111,0.5145,13,13319
 ProSST,prosst:comb,epistatic,0.4230,0.3191,0.5266,13,13319
 ProteinMPNN,pmpnn+,additive,0.3484,0.2699,0.4435,13,13319
 ProteinMPNN,pmpnn,epistatic,0.3301,0.2388,0.4316,13,13319
-ESM3-small-open,msrrel@0:wt+,additive,0.4320,0.3646,0.4960,13,13319
-ESM3-small-open,msrrel@0:comb,epistatic,0.4137,0.3398,0.4815,13,13319
+ESM3-small-open,msrrel@0:wt+,additive,0.4285,0.3623,0.4911,13,13319
+ESM3-small-open,msrrel@0:comb,epistatic,0.4160,0.3400,0.4844,13,13319
 ESM-MSR,msrp0:wt+,additive,0.7231,0.6427,0.7832,13,13319
 ESM-MSR,msrp0:comb,epistatic,0.7772,0.6956,0.8312,13,13319
 MutateEverything,me1,additive,0.6171,0.5476,0.6895,13,13319

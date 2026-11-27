@@ -1,13 +1,28 @@
 column,key,subset,value,lo,hi,n_variants,n_libraries
+ProSST,prosst,stabilizing,-0.0318,-0.0522,-0.0121,8791,28
+ProteinMPNN,pmpnn,stabilizing,0.0219,-0.0007,0.0452,8791,28
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,stabilizing,-0.0207,-0.0409,0.0039,8791,28
 ESM-MSR,msrp0:wt|msrp0:comb,stabilizing,0.2183,0.1980,0.2426,8791,28
 MutateEverything,me1|me2,stabilizing,0.1878,0.1666,0.2084,8791,28
 ThermoMPNN,tmpnn|tmpnnd,stabilizing,0.1721,0.1501,0.1968,8791,28
 SPURS,spurs|spursm,stabilizing,0.2215,0.2025,0.2426,8791,28
+best other ddG,geoddg,stabilizing,0.1651,0.1439,0.1863,8791,28
+Rosetta,rosetta,stabilizing,0.0748,0.0532,0.0963,8791,28
+ProSST,prosst,destabilizing,0.6336,0.6274,0.6393,40257,28
+ProteinMPNN,pmpnn,destabilizing,0.5617,0.5541,0.5679,40257,28
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,destabilizing,0.4556,0.4466,0.4624,40257,28
 ESM-MSR,msrp0:wt|msrp0:comb,destabilizing,0.6605,0.6490,0.6685,40257,28
 MutateEverything,me1|me2,destabilizing,0.7010,0.6874,0.7124,40257,28
 ThermoMPNN,tmpnn|tmpnnd,destabilizing,0.6896,0.6783,0.6988,40257,28
 SPURS,spurs|spursm,destabilizing,0.7293,0.7186,0.7407,40257,28
+best other ddG,geoddg,destabilizing,0.5502,0.5452,0.5576,40257,28
+Rosetta,rosetta,destabilizing,0.6559,0.6506,0.6620,40257,28
+ProSST,prosst,overall,0.6667,0.6613,0.6713,49048,28
+ProteinMPNN,pmpnn,overall,0.6069,0.6006,0.6130,49048,28
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,overall,0.5031,0.4969,0.5101,49048,28
 ESM-MSR,msrp0:wt|msrp0:comb,overall,0.7284,0.7206,0.7363,49048,28
 MutateEverything,me1|me2,overall,0.7637,0.7556,0.7720,49048,28
 ThermoMPNN,tmpnn|tmpnnd,overall,0.7465,0.7391,0.7536,49048,28
 SPURS,spurs|spursm,overall,0.7838,0.7733,0.7950,49048,28
+best other ddG,geoddg,overall,0.6057,0.5998,0.6111,49048,28
+Rosetta,rosetta,overall,0.6917,0.6874,0.6966,49048,28

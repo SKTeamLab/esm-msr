@@ -28,7 +28,7 @@ from scipy.stats import spearmanr
 from msr_analysis import calib, style
 from msr_analysis.boot import ci, global_cluster_index
 from msr_analysis.data import Frame, load_frame
-from msr_analysis.paths import atomic_to_csv, results_dir
+from msr_analysis.paths import atomic_to_csv, atomic_write_text, results_dir
 from msr_analysis.registry import DMS3, EXT12, LABEL, MAIN_BENCHMARK_DATASETS, MODELS, TSU_CAPPED
 
 from . import base_parser, resolve_b
@@ -495,22 +495,23 @@ def build_supp_figure6() -> Path:
     ax_a.set_ylabel('Structure sequence length (residues, log scale)', fontsize=10.4)
     ax_b.tick_params(axis='y', labelleft=False)
 
-    fig.subplots_adjust(left=0.060, right=0.988, top=0.900, bottom=0.225)
+    fig.subplots_adjust(left=0.060, right=0.988, top=0.900, bottom=0.145)
     fig.canvas.draw()
     pb = ax_b.get_position()
     fig.text(0.010, 0.975, 'a', ha='left', va='top', fontsize=14, fontweight='bold')
     fig.text(pb.x0 - 0.022, 0.975, 'b', ha='left', va='top', fontsize=14, fontweight='bold')
 
     note = (
-        'Actual PDB / AlphaFold structure Cα sequence lengths across all 16 datasets from Supplementary Figure 1.  '
+        'Actual PDB / AlphaFold structure Cα sequence lengths across all 16 datasets from Supplementary Figure 1.\n'
         'Each column shows individual structures (MGnify* displays a 1,800-structure random subsample for legibility; summary statistics use all 152,680 scaffolds), '
-        'horizontal black bar = median, vertical black line = interquartile range (IQR), and top annotations = median, (min–max), and structure count n.  '
-        'a. External thermostability benchmarks (Ssym includes both wild-type and reverse-mutation structures).  '
+        'horizontal black bar = median, vertical black line = interquartile range (IQR), and top annotations = median, (min–max), and structure count n.\n'
+        'a. External thermostability benchmarks (Ssym includes both wild-type and reverse-mutation structures).\n'
         'b. Homology-Restricted MegaScale splits (grey: Train, Validation, Test) and reduced, held-out external benchmarks (teal): '
-        'ProteinGym* (173/213 scored assays), Domainome* (436/522 domains), MGnify* (152,680/180,367 scaffolds), and Rocklin designs* (742/1,000 designs).'
+        'ProteinGym* (173/213 scored assays), Domainome* (436/522 domains), MGnify* (152,680/180,367 scaffolds), and Rocklin designs* (742/1,000 designs).\n'
     )
-    kw = dict(fontsize=7.8, color='#333333', linespacing=1.25)
-    fig.text(0.014, 0.010, style.wrap_to_px(fig, note, 0.972 * fig.bbox.width, **kw), ha='left', va='bottom', **kw)
+    ann_dir = out_supp / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
+    atomic_write_text(ann_dir / 'supp_figure6.txt', note)
 
     out_path = out_supp / 'supp_figure6'
     style.save(fig, out_path)
@@ -662,7 +663,7 @@ def build_supp_sequence_length_combined():
         ax.tick_params(axis='both', labelsize=8.8)
 
     # Legend for multimutant outline in Panel b (aligned right above the 2x4 grid)
-    fig.subplots_adjust(left=0.068, right=0.985, top=0.975, bottom=0.105)
+    fig.subplots_adjust(left=0.068, right=0.985, top=0.975, bottom=0.060)
     fig.canvas.draw()
     pa = ax_a.get_position()
     pb0 = axes_b[0, 0].get_position()
@@ -681,12 +682,13 @@ def build_supp_sequence_length_combined():
 
     n_tot = len(D_b[D_b['model'] == COMBINED_LEN_MODELS[0][1]])
     note = (
-        f'a. Wild-type sequence length per protein cluster across external thermostability sets and small-domain benchmarks (top annotations: median and min–max).  '
+        f'a. Wild-type sequence length per protein cluster across external thermostability sets and small-domain benchmarks (top annotations: median and min–max).\n'
         f'b. Per-protein Spearman ρ vs wild-type sequence length across all 12 external thermostability sets (proteins with ≥ {MIN_PROT_N} mutations, n = {n_tot}); '
-        f'retrained models use their combined/multi-mutant head (3-seed mean ρ); red-outlined points contain multi-mutants.'
+        f'retrained models use their combined/multi-mutant head (3-seed mean ρ); red-outlined points contain multi-mutants.\n'
     )
-    kw_note = dict(fontsize=8.0, color='#444444', linespacing=1.25)
-    fig.text(0.012, 0.010, style.wrap_to_px(fig, note, 0.970 * fig.bbox.width, **kw_note), ha='left', va='bottom', **kw_note)
+    ann_dir = out_supp / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
+    atomic_write_text(ann_dir / '_sequence_length.txt', note)
 
     out_path = out_supp / '_sequence_length'
     style.save(fig, out_path)
@@ -1413,17 +1415,22 @@ Statistical Test & Resampling Procedure:
 
 def main(argv: list[str] | None = None) -> int:
     ap = base_parser(STAGE, DESCRIPTION)
-    ap.add_argument('--only', choices=('all', 'supp_figure6', 'ssym_antisym', 'thermo_rmse'), default='all', help='Optional substage selector')
+    ap.add_argument('--only', choices=('all', 'supp_figure6', 'sequence_length', 'ssym_antisym', 'thermo_rmse'), default='all', help='Optional substage selector')
     args = ap.parse_args(argv)
     B = resolve_b(args)
 
     if args.only == 'thermo_rmse':
-        out = build_supp_thermostability_rmse(B=max(B, 10_000))
+        out = build_supp_thermostability_rmse(B=B)
         print(f'[p08:calibration_length] Saved {out}.{{png,pdf}}')
         return 0
 
     if args.only == 'ssym_antisym':
-        out = build_supp_ssym_antisymmetry_bias(B=max(B, 10_000))
+        out = build_supp_ssym_antisymmetry_bias(B=B)
+        print(f'[p08:calibration_length] Saved {out}.{{png,pdf}}')
+        return 0
+
+    if args.only == 'sequence_length':
+        out = build_supp_sequence_length_combined()
         print(f'[p08:calibration_length] Saved {out}.{{png,pdf}}')
         return 0
 

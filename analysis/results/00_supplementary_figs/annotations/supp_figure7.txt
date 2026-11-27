@@ -1,0 +1,3 @@
+Homology-Restricted MegaScale test set (33 proteins; single mutants, Cys excluded; single-mutant models; 3 seeds averaged for retrained models).
+a. Points show mean rectified gain per variant = (1/K) Σ max(ΔΔG, 0) over the K highest-scored variants per protein; lines show least-squares fits g(K) = a − b ln K across K ∈ {1, 3, 5, 10, 20, 50, 100} (shaded band: 95% joint domain × seed bootstrap CI for ESM-MSR, B = 1,000; ESM-MSR reaches the random baseline 0.055 kcal/mol at K ≈ 732).
+b. Residuals (empirical − linear fit) across K for all models and the oracle.

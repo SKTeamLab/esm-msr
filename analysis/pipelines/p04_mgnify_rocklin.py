@@ -46,7 +46,7 @@ from msr_analysis.data import Frame
 from msr_analysis.final_runs import load_final_frame
 from msr_analysis.heldout import excluded
 from msr_analysis.mgnify import RUNS, STRATA, finished_seeds, legacy_cens, load_mgnify
-from msr_analysis.paths import FINAL_MGNIFY, MGNIFY_TABLE, PUBLIC, TASKS, atomic_to_csv, atomic_write_text, results_dir
+from msr_analysis.paths import ESM3_S0_MGNIFY, FINAL_MGNIFY, MGNIFY_TABLE, PUBLIC, TASKS, atomic_to_csv, atomic_write_text, results_dir
 from msr_analysis.stats import boot_domain_seeds, make_domain_seed_draws, seed_sd
 from msr_analysis.tobit import TOBIT
 
@@ -671,14 +671,13 @@ def _read_me_rocklin(seed: int, ids: np.ndarray) -> np.ndarray | None:
 
 
 def _read_esm3_wt(ids: np.ndarray) -> np.ndarray | None:
-    f = BASE_DIR / 'esm3_zeroshot' / 'mgnify' / 'predictions.csv.gz'
+    f = ESM3_S0_MGNIFY
+    if not f.exists():
+        f = BASE_DIR / 'esm3_zeroshot_no_plddt' / 'mgnify' / 'predictions.csv.gz'
     if f.exists():
         d = pd.read_csv(f, usecols=['uid', 'wt_lora_pred'], low_memory=False)
     else:
-        fs = glob.glob(str(BASE_DIR / 'esm3_zeroshot' / 'mgnify' / 'shards' / 'shard_*.csv'))
-        if not fs:
-            return None
-        d = pd.concat([pd.read_csv(g, usecols=['uid', 'wt_lora_pred'], low_memory=False) for g in fs])
+        return None
     return d.drop_duplicates('uid').set_index('uid')['wt_lora_pred'].reindex(ids).to_numpy(float)
 
 

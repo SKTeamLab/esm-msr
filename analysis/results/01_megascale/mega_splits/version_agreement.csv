@@ -1,6 +1,6 @@
 set,a,b,spearman
 singles,spurs,spursu,0.9855
-singles,spurs,tmpnn,0.91
+singles,spurs,tmpnn,0.9100
 singles,spurs,tmpnnpub,0.9027
 singles,spursu,tmpnn,0.9045
 singles,spursu,tmpnnpub,0.8966

@@ -477,7 +477,7 @@ def run_doubles_vs_singles_on_singles(B: int) -> pd.DataFrame:
     sp = fr.spine
     single = sp['use'].to_numpy() & (sp['n_mut'].to_numpy() == 1)
     libs = sorted(np.unique(sp['group'].to_numpy()[single]))
-    b_dom = B if B <= 200 else max(B, 10000)
+    b_dom = B
     counts = make_domain_counts(libs, B=b_dom, seed=5)
 
     models_cmp = [
@@ -570,7 +570,7 @@ def build_supp_figure3(B: int = 1000, res: pd.DataFrame | None = None, fr=None) 
     single = sp['use'].to_numpy() & (sp['n_mut'].to_numpy() == 1)
     n_singles = int(single.sum())
     libs = sorted(np.unique(sp['group'].to_numpy()[single]))
-    b_dom = B if B <= 200 else max(B, 10000)
+    b_dom = B
     counts = make_domain_counts(libs, B=b_dom, seed=5)
 
     if res is None:
@@ -710,21 +710,22 @@ def build_supp_figure3(B: int = 1000, res: pd.DataFrame | None = None, fr=None) 
     ymax_b = max(max(v.max() for v in dom_deltas.values()), 0.09)
     ax_b.set_ylim(ymin_b - 0.035, ymax_b + 0.035)
 
-    fig.subplots_adjust(left=0.068, right=0.985, top=0.905, bottom=0.255, wspace=0.22)
+    fig.subplots_adjust(left=0.068, right=0.985, top=0.905, bottom=0.165, wspace=0.22)
     fig.canvas.draw()
     pb = ax_b.get_position()
     fig.text(0.010, 0.975, 'a', ha='left', va='top', fontsize=14, fontweight='bold')
     fig.text(pb.x0 - 0.056, 0.975, 'b', ha='left', va='top', fontsize=14, fontweight='bold')
 
     note_f = (
-        f'Homology-Restricted MegaScale test set, single mutants only (n = {n_singles:,} across 33 domains; 3 seeds averaged per model).  '
+        f'Homology-Restricted MegaScale test set, single mutants only (n = {n_singles:,} across 33 domains; 3 seeds averaged per model).\n'
         f'a. Mean per-domain Spearman ρ comparing each family\'s singles-only model (hatched) against its doubles-trained version (solid; Dual-view for ESM-MSR); '
-        f'whiskers show 95% joint domain × seed bootstrap CIs (B = {b_dom:,}); brackets show Holm-adjusted two-sided paired p-values.  '
+        f'whiskers show 95% joint domain × seed bootstrap CIs (B = {b_dom:,}); brackets show Holm-adjusted two-sided paired p-values.\n'
         f'b. Per-domain paired difference Δρ = ρ(doubles-trained) − ρ(singles-only) (dots: individual domains; diamonds & whiskers: mean & 95% CI). '
-        f'ESM-MSR Dual-view is the only doubles-trained model that significantly improves single-mutant ranking (+0.014, 30/33 domains higher), whereas MutateEverything Stage 2 (−0.015) and SPURS-multi (−0.043) degrade relative to their singles-only versions (ThermoMPNN-D reuses the ThermoMPNN network on singles).'
+        f'ESM-MSR Dual-view is the only doubles-trained model that significantly improves single-mutant ranking (+0.014, 30/33 domains higher), whereas MutateEverything Stage 2 (−0.015) and SPURS-multi (−0.043) degrade relative to their singles-only versions (ThermoMPNN-D reuses the ThermoMPNN network on singles).\n'
     )
-    kw = dict(fontsize=7.8, color='#333333', linespacing=1.25)
-    fig.text(0.014, 0.012, style.wrap_to_px(fig, note_f, 0.972 * fig.bbox.width, **kw), ha='left', va='bottom', **kw)
+    ann_dir = out_supp / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
+    atomic_write_text(ann_dir / 'supp_figure3.txt', note_f)
 
     out_path = out_supp / 'supp_figure3'
     style.save(fig, out_path)
@@ -759,7 +760,7 @@ def run_overall_vs_transfer(B: int) -> tuple[pd.DataFrame, pd.DataFrame]:
         return one, two, float(lo), float(hi)
 
     # Part A: domain-mean Spearman rho
-    b_dom = B if B <= 200 else max(B, 10000)
+    b_dom = B
     libs = sorted(np.unique(g[use]))
     counts = make_domain_counts(libs, B=b_dom, seed=5)
     V = {k: per_library(fr, 'dep:' + k, use, rho_fn, 3) for k in dep}
@@ -1757,12 +1758,12 @@ def main(argv: list[str] | None = None) -> int:
     B = resolve_b(args)
 
     if args.only == 'ndcg96_combined':
-        out = build_supp_ndcg96_combined(split=args.split, B=max(B, 10_000))
+        out = build_supp_ndcg96_combined(split=args.split, B=B)
         print(f'[p02:tsuboyama] Saved {out}.{{png,pdf}}')
         return 0
 
     if args.only == 'backbone_origin':
-        out = build_supp_backbone_and_origin_figure(split=args.split, B=max(B, 10_000))
+        out = build_supp_backbone_and_origin_figure(split=args.split, B=B)
         print(f'[p02:tsuboyama] Saved {out}.{{png,pdf}}')
         return 0
 

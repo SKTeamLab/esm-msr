@@ -20,6 +20,7 @@ from .models import CATEGORY_COLOR
 from .paths import (
     CACHE,
     ESM3_S0_PGYM_COMB,
+    ESM3_S0_PGYM_WT,
     FINAL_BENCH,
     FINAL_PGYM_COMB,
     FINAL_PGYM_COMB_S05,
@@ -34,6 +35,7 @@ from .paths import (
     RETRAINED,
     atomic_pickle_dump,
     atomic_to_csv,
+    esm3_catalog_file,
 )
 from .stats import boot_pvalue, fmt_p, holm, seed_sd
 
@@ -65,8 +67,8 @@ SUPPLEMENT_PG = ('ESMtherm',)
 SEEDS = (1, 2, 3)
 SIGMAS = (0.0, 0.5, 1.0)
 
-_SEEDS_CACHE_VERSION = 3
-_SIGMA_CACHE_VERSION = 2
+_SEEDS_CACHE_VERSION = 4
+_SIGMA_CACHE_VERSION = 3
 _ASSAY_META_CACHE: dict[str, tuple[bool, bool]] = {}
 
 
@@ -194,13 +196,11 @@ def _wt_csv_path(family: str, seed: int, dms_id: str, sigma: float = 1.0, includ
         return p if p.exists() else None
     sg = float(sigma)
     if sg == 0.0:
-        p = MSR / 'released_capped_w2a4_m16a16' / 'sigma0' / 'proteingym_wt_only' / f'{dms_id}.csv'
+        p = ESM3_S0_PGYM_WT / f'{dms_id}.csv'
         if p.exists():
             return p
-        if include_fallback_small:
-            fb = ESM3_S0_PGYM_COMB / f'{dms_id}.csv'
-            return fb if fb.exists() else None
-        return None
+        fb = ESM3_S0_PGYM_COMB / f'{dms_id}.csv'
+        return fb if fb.exists() else None
     if sg == 0.5:
         p = FINAL_PGYM_WT_S05 / family / f's{seed}' / f'{dms_id}.csv'
         return p if p.exists() else None
@@ -431,7 +431,7 @@ def load_sigma_pgym(
                 files = {
                     1.0: FINAL_BENCH / name / 'final_checkpoints' / 'FINAL_p0' / f's{sd}' / 'best.ckpt_sigma1.0_unmasked_predictions.csv',
                     0.5: FINAL_BENCH / name / 'final_checkpoints' / 'FINAL_p0' / f's{sd}' / 'best.ckpt_sigma0.5_unmasked_predictions.csv',
-                    0.0: MSR / 'released_capped_w2a4_m16a16' / 'sigma0' / f'{name}.csv',
+                    0.0: esm3_catalog_file(name, 'unmasked'),
                 }
                 if not all(f.exists() for f in files.values()):
                     continue
@@ -621,12 +621,16 @@ def load_all_models_pgym(
             else:
                 per_model_rows['ProSST'][dms] = [_score_rowid_dir(prosst_dir, dms, y_full)] if have_prosst_ours else [pub_prosst]
 
-            e3_wt_col = 'ESM-MSR WT eps=0' if 'ESM-MSR WT eps=0' in a.columns else 'ESM-MSR WT sigma=0'
             e3_file = ESM3_S0_PGYM_COMB / f'{dms}.csv'
+            e3_wt_file = ESM3_S0_PGYM_WT / f'{dms}.csv'
             if has_mm and e3_file.exists():
                 de3 = pd.read_csv(e3_file, usecols=['combined_pred', 'DMS_score'])
                 e3_val, e3_head = _safe_rho(de3['combined_pred'].to_numpy(), de3['DMS_score'].to_numpy()), 'combined'
+            elif e3_wt_file.exists():
+                de3 = pd.read_csv(e3_wt_file, usecols=['wt_lora_pred', 'DMS_score'])
+                e3_val, e3_head = _safe_rho(de3['wt_lora_pred'].to_numpy(), de3['DMS_score'].to_numpy()), 'wt'
             else:
+                e3_wt_col = 'ESM-MSR WT eps=0' if 'ESM-MSR WT eps=0' in a.columns else 'ESM-MSR WT sigma=0'
                 e3_val, e3_head = float(a.loc[dms, e3_wt_col]), 'wt'
             per_model_rows['ESM3-small-open'][dms] = [e3_val]
 

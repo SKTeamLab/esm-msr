@@ -1,0 +1,1 @@
+Top 24 per Homology-Restricted MegaScale test domain (33 domains with the feature, 35,295 single mutants); gain = sum of max(ddG, 0) over every pick, whatever its predicted sign; boxes: interquartile range with darker colored median line; dots: domains; dark bars with vertical 95% CI whiskers (B = 1000) & annotations: mean over domains; dashed lines: oracle mean.

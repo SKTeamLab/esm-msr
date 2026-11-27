@@ -3,8 +3,8 @@ ProSST,prosst:epi,all,1.2225,0.9228,1.5619,12455,13,13,1
 ProSST,prosst:epi,dG_gt0,0.8453,0.7398,0.9730,7405,13,13,1
 ProteinMPNN,pmpnn:epi,all,0.9924,0.7799,1.0903,12455,13,13,1
 ProteinMPNN,pmpnn:epi,dG_gt0,0.7206,0.5775,0.8614,7405,13,13,1
-ESM3-small-open,msrrel@0:epi,all,0.9473,0.8630,1.0211,12455,13,13,1
-ESM3-small-open,msrrel@0:epi,dG_gt0,0.9365,0.8062,1.0456,7405,13,13,1
+ESM3-small-open,msrrel@0:epi,all,1.1473,1.0073,1.3202,12455,13,13,1
+ESM3-small-open,msrrel@0:epi,dG_gt0,1.2019,1.0203,1.3526,7405,13,13,1
 ESM-MSR,msrp0:epi,all,0.7859,0.4927,0.9517,12455,13,13,3
 ESM-MSR,msrp0:epi,dG_gt0,0.5539,0.4198,0.6486,7405,13,13,3
 MutateEverything,me2:epi,all,0.9038,0.7034,1.0568,12455,13,13,3

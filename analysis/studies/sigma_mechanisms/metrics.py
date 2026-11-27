@@ -23,6 +23,7 @@ from msr_analysis.boot import ci
 from msr_analysis.paths import (
     CACHE,
     ESM3_S0_PGYM_COMB,
+    ESM3_S0_PGYM_WT,
     FINAL_BENCH,
     FINAL_PGYM_COMB,
     FINAL_PGYM_COMB_S05,
@@ -32,7 +33,7 @@ from msr_analysis.paths import (
     atomic_pickle_dump,
 )
 
-CACHE_VERSION = 1
+CACHE_VERSION = 2
 AAS = list('AVILMFWYCGPSTNQHDEKR')
 AA_CLASS = {
     'P': 'Pro', 'G': 'Gly',
@@ -84,7 +85,7 @@ def _within_site_rho(pos: np.ndarray, pred: np.ndarray, y: np.ndarray) -> float:
 def _load_assay_wt_seeds(dms_id: str) -> list[pd.DataFrame]:
     """Load per-seed single- & multi-mutant WT-head frames across ``sigma in {0.0, 0.5, 1.0}`` for ``FINAL_p0``."""
     out = []
-    p0_path = MSR / 'released_capped_w2a4_m16a16' / 'sigma0' / 'proteingym_wt_only' / f'{dms_id}.csv'
+    p0_path = ESM3_S0_PGYM_WT / f'{dms_id}.csv'
     if not p0_path.exists():
         p0_path = ESM3_S0_PGYM_COMB / f'{dms_id}.csv'
     if not p0_path.exists():

@@ -39,6 +39,7 @@ from msr_analysis.heldout import excluded
 from msr_analysis.paths import (
     CACHE,
     ESM3_S0_PGYM_COMB,
+    ESM3_S0_PGYM_WT,
     FINAL_BENCH,
     FINAL_PGYM_WT,
     FINAL_PGYM_WT_S05,
@@ -50,6 +51,7 @@ from msr_analysis.paths import (
     atomic_pickle_dump,
     atomic_to_csv,
     atomic_write_text,
+    esm3_catalog_file,
     results_dir,
 )
 
@@ -304,7 +306,7 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
     sig_dms_only = sig_with_dms[sig_with_dms['source'] != 'ProteinGym'].reset_index(drop=True)
     if len(sig_dms_only):
         atomic_to_csv(sig_dms_only, out_dms / 'per_assay_sigma_rho.csv', index=False, float_format='%.4f')
-    pvals_173 = PG.sigma_delta_pvalues(sig_173, per_seed_dep=seeds_173, B=max(B, 10000), seed=3)
+    pvals_173 = PG.sigma_delta_pvalues(sig_173, per_seed_dep=seeds_173, B=B, seed=3)
     atomic_to_csv(pvals_173, out / 'property_delta_pvalues.csv', index=False, float_format='%.4g')
 
     n_mm = int(sig_173['has_multi'].astype(bool).sum())
@@ -314,7 +316,7 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
         f'4 ultra-large BRCA1/BRCA2/POLG/SCN5A assays excluded uniformly across Figure 3b and 3c): Dual-view combined '
         f'prediction on the {n_mm} multi-mutant assays ({k05}/{n_mm} available at σ = 0.5), WT-view on single-mutant assays. '
         f'Box = IQR, thick dark bar = median (value labelled), thin darker bar = mean; p-values under ticks are two-sided '
-        f'joint [assay × triplicate-seed] bootstrap tests (B = {max(B, 10000):,}), Holm-adjusted across the 10 category × σ comparisons.'
+        f'joint [assay × triplicate-seed] bootstrap tests (B = {B:,}), Holm-adjusted across the 10 category × σ comparisons.'
     )
 
     fig, ax = plt.subplots(figsize=(13.6, 5.6))
@@ -351,8 +353,8 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
                     1.0: FINAL_PGYM_WT / 'FINAL_p0' / f's{sd}' / f'{name}.csv',
                     0.5: FINAL_PGYM_WT_S05 / 'FINAL_p0' / f's{sd}' / f'{name}.csv',
                     0.0: (
-                        MSR / 'released_capped_w2a4_m16a16' / 'sigma0' / 'proteingym_wt_only' / f'{name}.csv'
-                        if (MSR / 'released_capped_w2a4_m16a16' / 'sigma0' / 'proteingym_wt_only' / f'{name}.csv').exists()
+                        ESM3_S0_PGYM_WT / f'{name}.csv'
+                        if (ESM3_S0_PGYM_WT / f'{name}.csv').exists()
                         else ESM3_S0_PGYM_COMB / f'{name}.csv'
                     ),
                 }
@@ -361,7 +363,7 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
                 files = {
                     1.0: FINAL_BENCH / name / 'final_checkpoints' / 'FINAL_p0' / f's{sd}' / 'best.ckpt_sigma1.0_unmasked_predictions.csv',
                     0.5: FINAL_BENCH / name / 'final_checkpoints' / 'FINAL_p0' / f's{sd}' / 'best.ckpt_sigma0.5_unmasked_predictions.csv',
-                    0.0: MSR / 'released_capped_w2a4_m16a16' / 'sigma0' / f'{name}.csv',
+                    0.0: esm3_catalog_file(name, 'unmasked'),
                 }
                 id_col, y_col = 'id', 'ddG_ML'
             if not all(f.exists() for f in files.values()):
@@ -597,7 +599,7 @@ def _activity_ours_vs_published_curves(B: int) -> dict[tuple[str, str], tuple[pd
         y_all.append(y_drop)
         use_all.append(use)
 
-        f0 = MSR / 'released_capped_w2a4_m16a16' / 'sigma0' / 'proteingym_wt_only' / f'{dms}.csv'
+        f0 = ESM3_S0_PGYM_WT / f'{dms}.csv'
         if not f0.exists():
             f0 = ESM3_S0_PGYM_COMB / f'{dms}.csv'
         s0 = pd.read_csv(f0, usecols=['mutant', 'wt_lora_pred']).drop_duplicates('mutant').set_index('mutant')['wt_lora_pred']
@@ -740,15 +742,19 @@ def _run_ours_vs_published(
     axb.legend(fontsize=8.0)
     axb.set_title(f'b   Activity screening ({n_act_assays} held-out assays, single mutants)', loc='left', fontsize=10, fontweight='bold')
 
+    ann_dir = out_23 / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
+    atomic_write_text(
+        ann_dir / 'pg_ours_vs_published.txt',
+        (
+            f'Ours: ESM3-small-open = per_res_plddt=1.0, unmasked (WT-view on singles assays, Dual-view on multi-mutant assays); '
+            f'ProteinMPNN = our 3 per-variant runs (seeds resampled jointly with assays, B = {B:,}). '
+            f'Published: scores shipped by ProteinGym. ProSST source: {prosst_src}. Held-out = {len(Tf_173)} of 213 assays.\n'
+        ),
+    )
     style.finish_figure(
         fig,
         out_23 / 'pg_ours_vs_published',
-        note=(
-            f'Ours: ESM3-small-open = σ = 0 read of the ESM-MSR checkpoint (WT-view on singles assays, Dual-view on multi-mutant assays); '
-            f'ProteinMPNN = our 3 per-variant runs (seeds resampled jointly with assays, B = {B:,}). '
-            f'Published: scores shipped by ProteinGym. ProSST source: {prosst_src}. Held-out = {len(Tf_173)} of 213 assays.'
-        ),
-        note_fontsize=7.5,
     )
 
 

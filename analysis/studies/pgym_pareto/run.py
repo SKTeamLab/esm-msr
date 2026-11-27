@@ -28,6 +28,7 @@ from msr_analysis.boot import ci
 from msr_analysis.paths import (
     CACHE,
     ESM3_S0_PGYM_COMB,
+    ESM3_S0_PGYM_WT,
     FINAL_PGYM_COMB,
     FINAL_PGYM_COMB_S05,
     FINAL_PGYM_WT,
@@ -250,8 +251,8 @@ def load_stability_baselines_all217(dms_ids: list[str], refresh: bool = False) -
 
 
 def load_esm_msr_sigma0_all217(dms_ids: list[str], has_multi_map: pd.Series) -> pd.Series:
-    """Load complete 217-assay ESM-MSR σ=0.0 deployed scores (final_pgym_wt_sigma0/FINAL_p0/s1 + combined on multi)."""
-    s0_wt_dir = MSR_ROOT / 'final_pgym_wt_sigma0' / 'FINAL_p0' / 's1'
+    """Load complete 217-assay ESM3-small-open σ=0.0 (pLDDT=1.0, unmasked) deployed scores."""
+    s0_wt_dir = ESM3_S0_PGYM_WT
     vals = {}
     for dms in dms_ids:
         if bool(has_multi_map.loc[dms]):
@@ -268,7 +269,7 @@ def load_esm_msr_sigma0_all217(dms_ids: list[str], has_multi_map: pd.Series) -> 
 
 def verify_alignment(held_ids: list[str]) -> dict[str, int]:
     zdir = MSR_ROOT / 'zero_shot'
-    s0_wt_dir = MSR_ROOT / 'final_pgym_wt_sigma0' / 'FINAL_p0' / 's1'
+    s0_wt_dir = ESM3_S0_PGYM_WT
     exact_wt = 0
     exact_comb = 0
     total_comb = 0

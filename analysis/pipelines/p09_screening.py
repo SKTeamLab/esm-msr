@@ -42,6 +42,8 @@ from msr_analysis.data import Frame, load_frame
 from msr_analysis.external import register_ext_styles
 from msr_analysis.heldout import excluded
 from msr_analysis.paths import (
+    ESM3_S0_PGYM_COMB,
+    ESM3_S0_PGYM_WT,
     PGYM_DIR,
     PGYM_REF_CSV,
     PUBLIC,
@@ -50,6 +52,7 @@ from msr_analysis.paths import (
     ROOT,
     TSUBOYAMA_FEATS_CSV,
     atomic_to_csv,
+    atomic_write_text,
     results_dir,
 )
 from msr_analysis.registry import LABEL, MODELS, tsu_datasets
@@ -1319,8 +1322,8 @@ def _noise(t, plateau_sd: float) -> tuple[float, str]:
 def load_pg_activity_assays() -> tuple[Frame, pd.DataFrame]:
     pg_ref_dir = REFERENCE / 'pg_activity'
     pg_dir = ROOT / 'final_pgym_wt' / 'FINAL_p0' / 's1'
-    esm3_s0 = ROOT / 'msr_predictions' / 'released_capped_w2a4_m16a16' / 'sigma0' / 'proteingym_wt_only'
-    esm3_s0_fb = ROOT / 'pgym_results' / 'unmasked-esm-msr-small' / 'sigma0.0'
+    esm3_s0 = ESM3_S0_PGYM_WT
+    esm3_s0_fb = ESM3_S0_PGYM_COMB
     rosetta_pg = PUBLIC / 'rosetta' / 'raw_narval' / 'proteingym_cartesian_preds_09_11.csv'
 
     ref = pd.read_csv(PGYM_REF_CSV)
@@ -2024,13 +2027,16 @@ def build_screening_gain_law_composite(
         ax_f.text(0.5, 0.5, 'Biophysical feature CSV unavailable', ha='center', va='center', transform=ax_f.transAxes)
     _panel_label(ax_f, 'f', x=-0.031)
 
-    fig.text(
-        0.01, 0.006,
-        f'Shaded bands & whiskers denote 95% joint domain × seed bootstrap intervals (B = {B}).  '
-        f'ESM-MSR achieves higher stabilizing hit rates across MegaScale and held-out Domainome while selecting fewer activity-disrupting mutations on {n_enz} held-out enzymes.',
-        fontsize=8.0, color='#444444', ha='left', va='bottom',
+    ann_dir = out / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
+    atomic_write_text(
+        ann_dir / 'screening_gain_law_composite.txt',
+        (
+            f'Shaded bands & whiskers denote 95% joint domain × seed bootstrap intervals (B = {B}).\n'
+            f'ESM-MSR achieves higher stabilizing hit rates across MegaScale and held-out Domainome while selecting fewer activity-disrupting mutations on {n_enz} held-out enzymes.\n'
+        ),
     )
-    fig.subplots_adjust(left=0.06, right=0.985, top=0.935, bottom=0.075)
+    fig.subplots_adjust(left=0.06, right=0.985, top=0.935, bottom=0.055)
     style.save(fig, out / 'screening_gain_law_composite')
 
 
@@ -2187,10 +2193,11 @@ def build_supp_property_gain_k24(
     note = (
         f'Top {k} per {prop_bundle["s_title"]} test domain ({prop_bundle["n_domains"]} domains with the feature, {prop_bundle["n_muts"]:,} single mutants); '
         f'gain = sum of max(ddG, 0) over every pick, whatever its predicted sign; boxes: interquartile range with darker colored median line; '
-        f'dots: domains; dark bars with vertical 95% CI whiskers (B = {B}) & annotations: mean over domains; dashed lines: oracle mean.'
+        f'dots: domains; dark bars with vertical 95% CI whiskers (B = {B}) & annotations: mean over domains; dashed lines: oracle mean.\n'
     )
-    kw_n = dict(fontsize=8.0, color='#444444')
-    fig.text(0.012, 0.015, style.wrap_to_px(fig, note, 0.975 * fig.bbox.width, **kw_n), ha='left', va='bottom', **kw_n)
+    ann_dir = out_supp / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
+    atomic_write_text(ann_dir / f'_property_gain_k{k}.txt', note)
 
     out_path = out_supp / f'_property_gain_k{k}'
     style.save(fig, out_path)
@@ -2384,19 +2391,20 @@ def build_figure4(
         x_lbl = 0.008 if col_i == 0 else pos_c.x0 - 0.047
         fig.text(x_lbl, y_bcd, letter, ha='left', va='top', fontsize=15, fontweight='bold')
 
-    # Combined footnote
+    style.save(fig, out_main / 'figure4')
+    ann_dir = out_main / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
     note4 = (
+        f'Figure 4 — Per-property rectified stability gain and single-mutant virtual screening\n'
+        f'====================================================================================\n\n'
         f'a. Top {k} per {prop_bundle["s_title"]} test domain ({prop_bundle["n_domains"]} domains with the feature, {prop_bundle["n_muts"]:,} single mutants); '
         f'gain = sum of max(ddG, 0) over every pick, whatever its predicted sign; boxes: interquartile range with darker colored median line; '
         f'dots: domains; dark bars with vertical 95% CI whiskers (B = {B}) & annotations: mean over domains; dashed lines: oracle mean.\n'
-        f'b–d. Single mutants only, scored by the single-mutant models; MegaScale excludes mutations to Cys. '
+        f'b-d. Single mutants only, scored by the single-mutant models; MegaScale excludes mutations to Cys. '
         f'ProteinGym Activity column: a variant hurts when its activity is more than half an assay standard deviation below the measured wild type; lower is better. '
-        f'Shaded band: 95% bootstrap interval (B = {B}) of ESM-MSR only. ESM3ΔG is shown on Domainome and ProteinGym Activity (omitted on MegaScale due to 41% strong-homolog overlap with its MGnify training set).'
+        f'Shaded band: 95% bootstrap interval (B = {B}) of ESM-MSR only. ESM3dG is shown on Domainome and ProteinGym Activity (omitted on MegaScale due to 41% strong-homolog overlap with its MGnify training set).\n'
     )
-    kw_n = dict(fontsize=7.6, color='#444444')
-    fig.text(0.012, 0.006, style.wrap_to_px(fig, note4, 0.975 * fig.bbox.width, **kw_n), ha='left', va='bottom', **kw_n)
-
-    style.save(fig, out_main / 'figure4')
+    atomic_write_text(ann_dir / 'figure4.txt', note4)
 
 
 def build_supp_figure7(
@@ -2515,7 +2523,7 @@ def build_supp_figure7(
     rx.set_title('Log-linear fit residuals across K', fontsize=10.4, fontweight='bold', loc='left', pad=6)
     rx.legend(fontsize=7.3, loc='upper right', ncol=2, framealpha=0.94, edgecolor='#cccccc', handlelength=2.0, columnspacing=0.9, labelspacing=0.25)
 
-    fig.subplots_adjust(left=0.058, right=0.988, top=0.900, bottom=0.215, wspace=0.18)
+    fig.subplots_adjust(left=0.058, right=0.988, top=0.900, bottom=0.140, wspace=0.18)
     fig.canvas.draw()
     pr = rx.get_position()
     fig.text(0.010, 0.975, 'a', ha='left', va='top', fontsize=14, fontweight='bold')
@@ -2524,14 +2532,15 @@ def build_supp_figure7(
     a_m, b_m, _, _ = fits['msr']
     k0_msr = float(np.exp((a_m - a_r) / b_m)) if b_m > 0 else np.nan
     note = (
-        f'Homology-Restricted MegaScale test set ({n_prots} proteins; single mutants, Cys excluded; single-mutant models; 3 seeds averaged for retrained models).  '
+        f'Homology-Restricted MegaScale test set ({n_prots} proteins; single mutants, Cys excluded; single-mutant models; 3 seeds averaged for retrained models).\n'
         f'a. Points show mean rectified gain per variant = (1/K) Σ max(ΔΔG, 0) over the K highest-scored variants per protein; lines show least-squares fits '
         f'g(K) = a − b ln K across K ∈ {{1, 3, 5, 10, 20, 50, 100}} (shaded band: 95% joint domain × seed bootstrap CI for ESM-MSR, B = {B:,}; '
-        f'ESM-MSR reaches the random baseline {a_r:.3f} kcal/mol at K ≈ {k0_msr:.0f}).  '
-        f'b. Residuals (empirical − linear fit) across K for all models and the oracle.'
+        f'ESM-MSR reaches the random baseline {a_r:.3f} kcal/mol at K ≈ {k0_msr:.0f}).\n'
+        f'b. Residuals (empirical − linear fit) across K for all models and the oracle.\n'
     )
-    kw = dict(fontsize=7.8, color='#333333', linespacing=1.25)
-    fig.text(0.014, 0.012, style.wrap_to_px(fig, note, 0.972 * fig.bbox.width, **kw), ha='left', va='bottom', **kw)
+    ann_dir = out_supp / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
+    atomic_write_text(ann_dir / 'supp_figure7.txt', note)
 
     out_path = out_supp / 'supp_figure7'
     style.save(fig, out_path)

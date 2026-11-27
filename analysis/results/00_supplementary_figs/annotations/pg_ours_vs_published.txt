@@ -1,0 +1,1 @@
+Ours: ESM3-small-open = per_res_plddt=1.0, unmasked (WT-view on singles assays, Dual-view on multi-mutant assays); ProteinMPNN = our 3 per-variant runs (seeds resampled jointly with assays, B = 1,000). Published: scores shipped by ProteinGym. ProSST source: published. Held-out = 173 of 213 assays.

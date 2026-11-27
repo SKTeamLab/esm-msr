@@ -652,7 +652,7 @@ def run_publication_epistasis_bars(B: int, split: str = 'capped') -> tuple[pd.Da
 
     # 11l: Epistatic vs additive p-values across all 3 metrics (spearman, ndcg96, ndcg96_rectified)
     keep_11l = ['ProSST', 'ProteinMPNN', 'ESM3-small-open', 'ESM-MSR', 'MutateEverything', 'ThermoMPNN', 'SPURS', 'best other ddG', 'Rosetta', 'ESM3ΔG']
-    b_11l = B if B <= 200 else max(B, 10000)
+    b_11l = B
     libs_dbl = sorted(np.unique(sp['group'].to_numpy()[double]))
     counts_11l = make_domain_counts(libs_dbl, B=b_11l, seed=5)
     p_spearman_ser = None
@@ -871,23 +871,25 @@ def build_supp_figure4(
     ax_a.set_ylabel(f"Spearman's ρ on double mutants\n(mean over {n_dom} test domains)", fontsize=10.2)
     ax_b.tick_params(axis='y', labelleft=False)
 
-    fig.subplots_adjust(left=0.095, right=0.980, top=0.895, bottom=0.220, wspace=0.14)
+    fig.subplots_adjust(left=0.095, right=0.980, top=0.895, bottom=0.125, wspace=0.14)
     fig.canvas.draw()
     pb = ax_b.get_position()
     fig.text(0.014, 0.975, 'a', ha='left', va='top', fontsize=14, fontweight='bold')
     fig.text(pb.x0 - 0.042, 0.975, 'b', ha='left', va='top', fontsize=14, fontweight='bold')
 
-    note = (
-        f'Homology-Restricted MegaScale test double mutants (mean per-domain Spearman ρ across {n_dom} test domains; 3 seeds averaged for ESM-MSR).  '
-        f'Whiskers show 95% joint domain × seed bootstrap CIs (B = {B_val:,}); brackets show two-sided paired bootstrap p-values.  '
-        f'a. Zero-shot ESM3-small-open shows little difference across masking strategies (unmasked 0.41, one-at-a-time masking 0.41, masked marginal 0.40; all p > 0.2).  '
-        f'b. Fine-tuned ESM-MSR benefits significantly from unmasked scoring (0.78) over masked marginal (0.72, p < 0.001), with one-at-a-time masking intermediate (0.75).'
-    )
-    kw = dict(fontsize=7.8, color='#333333', linespacing=1.25)
-    fig.text(0.016, 0.012, style.wrap_to_px(fig, note, 0.968 * fig.bbox.width, **kw), ha='left', va='bottom', **kw)
-
     out_path = out_supp / 'supp_figure4'
     style.save(fig, out_path)
+    ann_dir = out_supp / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
+    note = (
+        f'Supplementary Figure 4 — Masking strategies on MegaScale test double mutants\n'
+        f'============================================================================\n\n'
+        f'Homology-Restricted MegaScale test double mutants (mean per-domain Spearman rho across {n_dom} test domains; 3 seeds averaged for ESM-MSR). '
+        f'Whiskers show 95% joint domain x seed bootstrap CIs (B = {B_val:,}); brackets show two-sided paired bootstrap p-values.\n'
+        f'a. Zero-shot ESM3-small-open (per_res_plddt = 1.0) across unmasked, one-at-a-time masking, and masked marginal.\n'
+        f'b. Fine-tuned ESM-MSR across unmasked, one-at-a-time masking, and masked marginal.\n'
+    )
+    atomic_write_text(ann_dir / 'supp_figure4.txt', note)
     return out_path
 
 
@@ -1700,7 +1702,7 @@ def _build_epistasis_main_composite(out_main, fr_test, T3_df, p_spearman_ser, T_
             "Spearman's ρ, double mutants", (0.0, 1.16), tick_fs=8.8,
         )
         if p_spearman_ser is not None:
-            b_11l_c = B if B <= 200 else max(B, 10000)
+            b_11l_c = B
             top_a = _draw_pair_brackets(ax_a, cols3, T3_df, p_spearman_ser, p_name_map=name_map, B_p=b_11l_c)
             if top_a > 1.16:
                 ax_a.set_ylim(0.0, top_a)
@@ -1779,26 +1781,25 @@ def build_supp_figure5(T_mk: pd.DataFrame | None = None) -> Path:
     nn = int(T_mk['n_doubles'].iloc[0])
     B_val = int(T_mk['B'].iloc[0])
 
-    fig, axes = plt.subplots(1, len(LEVELS_CELL_MAG), figsize=(16.0, 6.2), sharey=True, facecolor='white')
+    fig, axes = plt.subplots(1, len(LEVELS_CELL_MAG), figsize=(16.0, 5.4), sharey=True, facecolor='white')
     _draw_hierarchy_axes(axes, T_mk, mk_entries, LEVELS_CELL_MAG, overlay_sub0=True)
-    fig.suptitle(
-        f'ESM-MSR masking ablations across the five pooled epistasis levels ({nn:,} test doubles across {nd} domains; B = {B_val:,})',
-        x=0.015, ha='left', y=0.985, fontsize=11.6, fontweight='bold',
-    )
-
-    note = (
-        'Homology-Restricted MegaScale test doubles with both singles measured (3 seeds averaged per model; whiskers: 95% joint domain × seed bootstrap; '
-        'black horizontal dashes: unsaturated subset ΔG_add > 0 kcal/mol; red dotted line: −ΔG_add floor-saturation ceiling).  '
-        'All five levels are evaluated in pooled form: (1) naive / raw ρ on raw δΔΔG; (2) saturation-subtracted ρ on residuals r = δΔΔG − E[δΔΔG | ΔG_add]; '
-        '(3) pair ρ across position-pair matrices (≥ 20 doubles); (4) line ρ across pair-centred row/column lines (≥ 3 cells); '
-        '(5) cell ρ pooled across all double-centred residual cells. Masked marginal scoring collapses cell-level epistasis to zero because its additive factorization cannot represent pairwise interactions.'
-    )
-    kw = dict(fontsize=7.8, color='#333333', linespacing=1.25)
-    fig.subplots_adjust(left=0.055, right=0.990, top=0.835, bottom=0.295, wspace=0.14)
-    fig.text(0.015, 0.012, style.wrap_to_px(fig, note, 0.970 * fig.bbox.width, **kw), ha='left', va='bottom', **kw)
+    fig.subplots_adjust(left=0.055, right=0.990, top=0.880, bottom=0.220, wspace=0.14)
 
     out_path = out_supp / 'supp_figure5'
     style.save(fig, out_path)
+    ann_dir = out_supp / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
+    note = (
+        f'Supplementary Figure 5 — ESM-MSR masking ablations across the five pooled epistasis levels\n'
+        f'==========================================================================================\n\n'
+        f'Homology-Restricted MegaScale test doubles with both singles measured (n = {nn:,} doubles across {nd} domains; '
+        f'3 seeds averaged per model; whiskers: 95% joint domain x seed bootstrap, B = {B_val:,}; '
+        'black horizontal dashes: unsaturated subset dG_add > 0 kcal/mol; red dotted line: -dG_add floor-saturation ceiling). '
+        'All five levels are evaluated in pooled form: (1) naive / raw rho on raw dddG; (2) saturation-subtracted rho on residuals r = dddG - E[dddG | dG_add]; '
+        '(3) pair rho across position-pair matrices (>= 20 doubles); (4) line rho across pair-centred row/column lines (>= 3 cells); '
+        '(5) cell rho pooled across all double-centred residual cells. Masked marginal scoring collapses cell-level epistasis to zero because its additive factorization cannot represent pairwise interactions.\n'
+    )
+    atomic_write_text(ann_dir / 'supp_figure5.txt', note)
     return out_path
 
 

@@ -11,9 +11,9 @@ gain,ProSST,% conservation > 75,0.0000,0.0000,0.0000,0.0000,23
 gain,ProteinMPNN,% conservation ≤ 25,12.4082,8.6774,16.8660,13.0819,23
 gain,ProteinMPNN,25 < % conservation ≤ 75,4.4907,3.2984,5.7437,3.7995,23
 gain,ProteinMPNN,% conservation > 75,0.7255,0.2911,1.2512,0.0727,23
-gain,ESM3-small-open,% conservation ≤ 25,10.1115,7.1386,13.4936,10.8453,23
-gain,ESM3-small-open,25 < % conservation ≤ 75,3.1363,1.9646,4.3812,1.8961,23
-gain,ESM3-small-open,% conservation > 75,0.3027,0.0604,0.6442,0.0000,23
+gain,ESM3-small-open,% conservation ≤ 25,9.0232,6.2286,12.1426,8.6332,23
+gain,ESM3-small-open,25 < % conservation ≤ 75,2.5024,1.5372,3.5680,1.6741,23
+gain,ESM3-small-open,% conservation > 75,0.2533,0.0488,0.5872,0.0000,23
 gain,ESM-MSR,% conservation ≤ 25,18.0193,11.6882,25.5887,13.7811,23
 gain,ESM-MSR,25 < % conservation ≤ 75,9.1964,6.8287,11.7193,7.2662,23
 gain,ESM-MSR,% conservation > 75,1.6044,0.6569,2.9359,0.5115,23
@@ -44,9 +44,9 @@ picks,ProSST,% conservation > 75,7.7391,3.9120,12.0000,5.0000,23
 picks,ProteinMPNN,% conservation ≤ 25,54.3043,42.8663,65.3489,61.0000,23
 picks,ProteinMPNN,25 < % conservation ≤ 75,32.6522,24.2598,41.3087,30.0000,23
 picks,ProteinMPNN,% conservation > 75,9.0435,5.5652,12.7402,6.0000,23
-picks,ESM3-small-open,% conservation ≤ 25,61.0870,49.2978,72.7848,78.0000,23
-picks,ESM3-small-open,25 < % conservation ≤ 75,26.7391,18.6489,34.9130,17.0000,23
-picks,ESM3-small-open,% conservation > 75,8.1739,3.9989,12.2620,1.0000,23
+picks,ESM3-small-open,% conservation ≤ 25,61.4783,50.0424,73.1337,80.0000,23
+picks,ESM3-small-open,25 < % conservation ≤ 75,26.3043,18.3043,34.3533,16.0000,23
+picks,ESM3-small-open,% conservation > 75,8.2174,3.9130,12.3489,1.0000,23
 picks,ESM-MSR,% conservation ≤ 25,51.9275,40.2888,63.1460,70.6667,23
 picks,ESM-MSR,25 < % conservation ≤ 75,33.9130,26.7728,41.8739,25.3333,23
 picks,ESM-MSR,% conservation > 75,10.1594,4.7819,15.7837,3.0000,23

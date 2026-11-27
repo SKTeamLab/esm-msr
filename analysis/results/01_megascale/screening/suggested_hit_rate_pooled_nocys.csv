@@ -7,10 +7,10 @@ ProteinMPNN,pmpnn,precision_ddG_gt_0.5,0.1486,0.1062,0.1844,33,2039.0000,303.000
 ProteinMPNN,pmpnn,precision_ddG_gt_0,0.5738,0.5197,0.6211,33,2039.0000,303.0000
 ProteinMPNN,pmpnn,recall_ddG_gt_0.5,0.2701,0.2102,0.3193,33,2039.0000,303.0000
 ProteinMPNN,pmpnn,recall_ddG_gt_0,0.1781,0.1474,0.2053,33,2039.0000,303.0000
-ESM3-small-open,msrrel@0:wt,precision_ddG_gt_0.5,0.2082,0.1414,0.2757,33,365.0000,76.0000
-ESM3-small-open,msrrel@0:wt,precision_ddG_gt_0,0.5863,0.5034,0.6697,33,365.0000,76.0000
-ESM3-small-open,msrrel@0:wt,recall_ddG_gt_0.5,0.0677,0.0510,0.0887,33,365.0000,76.0000
-ESM3-small-open,msrrel@0:wt,recall_ddG_gt_0,0.0326,0.0254,0.0417,33,365.0000,76.0000
+ESM3-small-open,msrrel@0:wt,precision_ddG_gt_0.5,0.3015,0.2064,0.3904,31,262.0000,79.0000
+ESM3-small-open,msrrel@0:wt,precision_ddG_gt_0,0.7023,0.6249,0.7663,31,262.0000,79.0000
+ESM3-small-open,msrrel@0:wt,recall_ddG_gt_0.5,0.0704,0.0496,0.0910,33,262.0000,79.0000
+ESM3-small-open,msrrel@0:wt,recall_ddG_gt_0,0.0280,0.0217,0.0358,33,262.0000,79.0000
 ESM-MSR,msrp0:wt,precision_ddG_gt_0.5,0.4455,0.3718,0.5118,33,884.0000,392.0000
 ESM-MSR,msrp0:wt,precision_ddG_gt_0,0.8718,0.8337,0.9207,33,884.0000,392.0000
 ESM-MSR,msrp0:wt,recall_ddG_gt_0.5,0.3494,0.2602,0.4168,33,884.0000,392.0000
