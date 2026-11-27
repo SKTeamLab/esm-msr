@@ -139,7 +139,10 @@ def _attach_companion_cols_to_pval(
     df['pearson_r_comparator'] = r_c
     df['rmse_msr'] = rm_m
     df['rmse_comparator'] = rm_c
-    df['n_variants'] = nv_list
+    df['n_variants'] = pd.array(
+        [int(round(v)) if (v is not None and pd.notna(v) and np.isfinite(float(v))) else pd.NA for v in nv_list],
+        dtype='Int64',
+    )
     atomic_to_csv(df, pval_csv, index=False, float_format='%.6g')
 
 

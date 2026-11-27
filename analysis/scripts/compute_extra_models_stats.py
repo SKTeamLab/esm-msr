@@ -676,7 +676,7 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
             'p_one_sided': one_sided_p(reps_msr - reps_c),
             'p_one_sided_prot': np.nan,
             'n_units': len(cats),
-            'n_variants': 2351490,
+            'n_variants': 2351488,
             'B': B_FAST,
         })
 
@@ -717,7 +717,7 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
             'p_one_sided': one_sided_p(reps_msr - reps_cb),
             'p_one_sided_prot': np.nan,
             'n_units': len(cats),
-            'n_variants': 2351490,
+            'n_variants': 2351488,
             'B': B_FAST,
         })
     return rows

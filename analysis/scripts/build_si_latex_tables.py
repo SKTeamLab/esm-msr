@@ -1653,7 +1653,7 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
     """Vertical multi-section longtable for all 4 Held-Out OOD benchmarks with ALL models & per-dataset homology notes."""
     df = pd.read_csv(MAIN_PVAL / 'figure3b_heldout_benchmarks_pvalues.csv')
     specs = [
-        ('ProteinGym_heldout_173_assays', 'category_weighted_mean_spearman_rho', 'proteingym_heldout', r'ProteinGym (173 held-out DMS assays; $n=2{,}351{,}490$; category-weighted macro average)', False),
+        ('ProteinGym_heldout_173_assays', 'category_weighted_mean_spearman_rho', 'proteingym_heldout', r'ProteinGym (173 held-out DMS assays; $n=2{,}351{,}488$; category-weighted macro average)', False),
         ('Domainome_heldout_436_domains', 'per_domain_mean_spearman_rho', 'domainome_heldout', r'Domainome (436 held-out domains; $n=451{,}569$; per-domain mean)', True),
         ('MGnify_heldout_pooled', 'pooled_spearman_rho', 'mgnify', r'MGnify Stability (140,694 held-out scaffolds; $n=612{,}406$; pooled)', True),
         ('Rocklin_designs_heldout_pooled', 'pooled_spearman_rho', 'rocklin_denovo', r'Rocklin De Novo Designs (623 held-out scaffolds; $n=109{,}581$; pooled)', True),
