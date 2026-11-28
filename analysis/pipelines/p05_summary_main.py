@@ -113,7 +113,7 @@ def _read_pg_summary_df(B: int) -> tuple[pd.DataFrame, int, int, str]:
         k05, n_mm = 30, 30
 
     tsu_note_f = pg_dir / 'pg_tsu_note.txt'
-    tsu_note = tsu_note_f.read_text().strip() if tsu_note_f.exists() else '40 homologous ProteinGym assays and 86 homologous Domainome domains'
+    tsu_note = tsu_note_f.read_text().strip() if tsu_note_f.exists() else '41 homologous ProteinGym assays and 86 homologous Domainome domains'
     return R, k05, n_mm, tsu_note
 
 
@@ -164,10 +164,10 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
     if sigma_cache is not None:
         t_all, Rp = sigma_cache
     else:
-        t_held, per_seed_held = load_sigma_pgym(heldout=True, drop_large=True, include_fallback_small=False)
+        t_held, per_seed_held = load_sigma_pgym(heldout=True, drop_large=False, include_fallback_small=True)
         b_sig = B
         Rp = sigma_delta_pvalues(t_held, per_seed_dep=per_seed_held, B=b_sig, seed=3)
-        t_all, _ = load_sigma_pgym(heldout=False, drop_large=True, include_fallback_small=False)
+        t_all, _ = load_sigma_pgym(heldout=False, drop_large=False, include_fallback_small=True)
 
     mm_note = (
         f'ESM-MSR σ = 1, σ = 0.5 and ESM3-small-open (σ = 0, the same architecture with the adapters off) are read as deployed: '

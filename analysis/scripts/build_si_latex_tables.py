@@ -28,22 +28,20 @@ import pandas as pd
 from scipy.stats import spearmanr
 
 ROOT = Path('/home/sareeves/playground/esm-msr-devel')
-WT_DDDG = ROOT / 'wt-dddg-scatters'
-WT_TOBIT = ROOT / 'wt-tobit-floor-ablation'
 WT_SI = Path(__file__).resolve().parents[2]
 
-MAIN_PVAL = WT_DDDG / 'analysis/results/00_main_text_figs/pvalues'
-MAIN_SRC = WT_DDDG / 'analysis/results/00_main_text_figs/source_data'
-SUPP_PVAL = WT_DDDG / 'analysis/results/00_supplementary_figs/pvalues'
-REF_DIR = WT_DDDG / 'analysis/reference'
-ABL_DIR = WT_TOBIT / 'analysis/results/09_ablation'
+MAIN_PVAL = WT_SI / 'analysis/results/00_main_text_figs/pvalues'
+MAIN_SRC = WT_SI / 'analysis/results/00_main_text_figs/source_data'
+SUPP_PVAL = WT_SI / 'analysis/results/00_supplementary_figs/pvalues'
+REF_DIR = WT_SI / 'analysis/reference'
+ABL_DIR = WT_SI / 'analysis/results/09_ablation'
 
 OUT_DIR = WT_SI / 'analysis/results/00_supplementary_figs/tables'
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 EXTRA_CSV = OUT_DIR / '_extra_models_pvalues.csv'
 TOBIT_CSV = OUT_DIR / '_tobit_linked_si_overrides.csv'
 
-for _p in (str(WT_DDDG / 'src'), str(WT_DDDG / 'analysis')):
+for _p in (str(WT_SI / 'src'), str(WT_SI / 'analysis')):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
@@ -535,7 +533,7 @@ def _compute_extra_ablation_row_stats(row_key: str) -> dict[str, tuple[float, fl
     fb = ROOT / 'final_bench/stats'
     dom_excl = heldout_excluded('domainome')
     f3c = pd.read_csv(MAIN_SRC / 'figure3_panel_c_proteingym_sigma_sourcedata.csv')
-    pg_held = f3c[(~f3c['leaked']) & (~f3c['dropped_large'])][['assay', 'category']].copy()
+    pg_held = f3c[~f3c['leaked']][['assay', 'category']].copy()
 
     fam, tag, seeds = 'FINAL_p0', 'sigma0.5_unmasked', (1, 2, 3)
     tsu_all, tsu_sng, tsu_dbl, ext_s, ext_m, dom_l, pg_m = [], [], [], [], [], [], []
@@ -595,7 +593,7 @@ def _compute_extra_ablation_row_stats(row_key: str) -> dict[str, tuple[float, fl
 
 def _compute_pgym_mt_p0() -> tuple[float, float]:
     f3c = pd.read_csv(MAIN_SRC / 'figure3_panel_c_proteingym_sigma_sourcedata.csv')
-    pg_held = f3c[(~f3c['leaked']) & (~f3c['dropped_large'])][['assay', 'category']].copy()
+    pg_held = f3c[~f3c['leaked']][['assay', 'category']].copy()
     vals: list[float] = []
     for s in (1, 2, 3):
         pg_dir = ROOT / 'final_pgym_comb/FINAL_p0' / f's{s}'
@@ -803,7 +801,7 @@ def build_table_s1_ablations() -> list[Path]:
             r"Thermostability columns match the 8 main-text benchmarks: Singles (7) averages pooled $\rho$ across Ssym, S461, K2369, S783, S2648, Q3421, and S8754; "
             r"PTMUL reports pooled $\rho$ on the multi-mutant thermostability set ($n=914$). "
             r"Held-out DMS columns strictly use the 4-part homology-held-out sets defined against Homology-Restricted MegaScale train: Domainome reports mean per-domain $\rho$ across 436 held-out domains ($n=451{,}569$) "
-            r"and ProteinGym reports equal-category-weighted macro-average $\rho$ across 173 held-out assays (WT-View except Dual-View [incl. singles] and MT-View only; deployed Dual-View for reference and p1 differs from WT-View by $<0.001$). "
+            r"and ProteinGym reports equal-category-weighted macro-average $\rho$ across 176 held-out assays (WT-View except Dual-View [incl. singles] and MT-View only; deployed Dual-View for reference and p1 differs from WT-View by $<0.001$). "
             r"Highest performing Homology-Restricted models in each column are indicated in bold; Dual-View (Reference) is also bolded if its mean $\pm$ SD range overlaps the highest average performance. "
             r"$^\dagger$Trained on the full MegaScale split (\texttt{mega\_splits}) and evaluated on the identical OOD sets; excluded from bolding in all columns."
         ),
@@ -1652,8 +1650,17 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
 def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> tuple[Path, Path]:
     """Vertical multi-section longtable for all 4 Held-Out OOD benchmarks with ALL models & per-dataset homology notes."""
     df = pd.read_csv(MAIN_PVAL / 'figure3b_heldout_benchmarks_pvalues.csv')
+    # Models with partial (<176) held-out ProteinGym coverage (averaged over scored assays; zero length-based exclusion)
+    pg_partial_n = {
+        'Mutate Everything': 174,
+        'MutateEverything': 174,
+        'GeoDDG-3D': 174,
+        'Rosetta': 174,
+        'ESM3ΔG': 173,
+        'ESMtherm': 173,
+    }
     specs = [
-        ('ProteinGym_heldout_173_assays', 'category_weighted_mean_spearman_rho', 'proteingym_heldout', r'ProteinGym (173 held-out DMS assays; $n=2{,}351{,}488$; category-weighted macro average)', False),
+        ('ProteinGym_heldout_176_assays', 'category_weighted_mean_spearman_rho', 'proteingym_heldout', r'ProteinGym (176 held-out DMS assays; $n=2{,}367{,}688$; category-weighted macro average)', False),
         ('Domainome_heldout_436_domains', 'per_domain_mean_spearman_rho', 'domainome_heldout', r'Domainome (436 held-out domains; $n=451{,}569$; per-domain mean)', True),
         ('MGnify_heldout_pooled', 'pooled_spearman_rho', 'mgnify', r'MGnify Stability (140,694 held-out scaffolds; $n=612{,}406$; pooled)', True),
         ('Rocklin_designs_heldout_pooled', 'pooled_spearman_rho', 'rocklin_denovo', r'Rocklin De Novo Designs (623 held-out scaffolds; $n=109{,}581$; pooled)', True),
@@ -1680,8 +1687,11 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
         body_rows.append(r'\midrule')
         for m in models:
             d = pan[m]
+            disp_m = clean_model_display(m, overlap=d['overlap'])
+            if bm == 'ProteinGym_heldout_176_assays' and m in pg_partial_n:
+                disp_m = disp_m + r'$^\dagger$'
             cells = [
-                clean_model_display(m, overlap=d['overlap']),
+                disp_m,
                 fmt_num(d['val'], 3, bold=(m in b_rho)),
                 fmt_num(d['pearson'], 3, bold=(m in b_r)),
                 fmt_num(d['rmse'], 3, bold=(m in b_rm)) if has_rmse else '---',
@@ -1694,12 +1704,15 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
         caption_title='Comprehensive All-Model Comparison on Large-Scale Held-Out Out-of-Distribution Benchmarks',
         caption_body=(
             r"Comparison of all models with available predictions across the four 4-part homology-held-out benchmarks "
-            r"(ProteinGym 173 assays, Domainome 436 domains, MGnify pooled, and Rocklin de novo designs pooled). "
+            r"(ProteinGym 176 assays, Domainome 436 domains, MGnify pooled, and Rocklin de novo designs pooled). "
             r"RMSE is omitted on ProteinGym because assays span heterogeneous fitness scales. "
             r"On MGnify and Rocklin, ESM-MSR uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE only. "
             r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired assay/domain/scaffold $\times$ seed bootstrap "
             r"($B=10{,}000$ on ProteinGym and Domainome; $B=1{,}000$ on MGnify and Rocklin; uncorrected). "
             r"Internal variant ESM-MSR ($\sigma=0.5$) is excluded from bolding of external comparators. "
+            r"$^\dagger$Partial ProteinGym coverage (averaged over scored assays; zero length-based assay exclusions): "
+            r"Mutate Everything (174/176; missing \texttt{BRCA2}, \texttt{SCN5A}), GeoDDG-3D (174/176; missing \texttt{BRCA2}, \texttt{POLG\_CXB3N}), "
+            r"Rosetta (174/176; missing \texttt{BRCA2}, \texttt{POLG\_HCVJF}), ESM3$\Delta G$ (173/176), and ESMtherm (173/176). "
             r"ProteinGym overlap codes for external models reflect the full ProteinGym audit (GeoDDG-3D's encoder was pretrained on GeoFitness, 74 DMS assays); "
             r"Domainome overlap codes reflect the held-out Domainome audit. "
             + HOMOLOGY_LEGEND
@@ -1718,7 +1731,7 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
     # Table S5b: ProteinGym LoRA scale sigma sweep across 5 categories
     df_3c = pd.read_csv(MAIN_PVAL / 'figure3c_proteingym_sigma_pvalues.csv')
     src_3c = pd.read_csv(MAIN_SRC / 'figure3_panel_c_proteingym_sigma_sourcedata.csv')
-    held = src_3c[(~src_3c['leaked']) & (~src_3c['dropped_large'])]
+    held = src_3c[~src_3c['leaked']]
     cats = [
         ('Stability', 'Stability'), ('Expression', 'Expression'), ('Activity', 'Activity'),
         ('Binding', 'Binding'), ('OrganismalFitness', 'Org. Fitness'),
@@ -1749,13 +1762,13 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
         ]) + r' \\')
     cat_r0, cat_r05, cat_r10 = (held.groupby('category')[f'rho_dep_{s}'].mean().mean() for s in ('0.0', '0.5', '1.0'))
     cat_p0, cat_p05, cat_p10 = (held.groupby('category')[f'pearson_r_dep_{s}'].mean().mean() for s in ('0.0', '0.5', '1.0'))
-    pg_sub = df[(df['benchmark'] == 'ProteinGym_heldout_173_assays') & (df['test_type'] == 'pairwise')]
+    pg_sub = df[(df['benchmark'] == 'ProteinGym_heldout_176_assays') & (df['test_type'] == 'pairwise')]
     p_mac_10_0 = pg_sub[pg_sub['comparator'] == 'ESM3-small-open']['p_one_sided_uncorrected'].iloc[0]
     p_mac_10_05 = pg_sub[pg_sub['comparator'] == 'ESM-MSR σ=0.5']['p_one_sided_uncorrected'].iloc[0]
     best_mr, best_mp = max(cat_r0, cat_r05, cat_r10), max(cat_p0, cat_p05, cat_p10)
     rows_5b.append(r'\midrule')
     rows_5b.append(' & '.join([
-        r'Macro average (173 assays)',
+        r'Macro average (176 assays)',
         fmt_num(cat_r0, 3, bold=(round(cat_r0, 3) == round(best_mr, 3))),
         fmt_num(cat_p0, 3, bold=(round(cat_p0, 3) == round(best_mp, 3))),
         fmt_num(cat_r05, 3, bold=(round(cat_r05, 3) == round(best_mr, 3))),
@@ -1769,7 +1782,7 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
     tex_5b = render_table(
         caption_title=r'ESM-MSR LoRA Scale ($\sigma$) Breakdown Across the 5 Held-Out ProteinGym Functional Categories',
         caption_body=(
-            r"Per-category mean Spearman's $\rho$ and Pearson's $r$ across the 173 held-out ProteinGym DMS assays under the deployed readout for "
+            r"Per-category mean Spearman's $\rho$ and Pearson's $r$ across the 176 held-out ProteinGym DMS assays under the deployed readout for "
             r"zero-shot ESM3-small-open ($\sigma=0$), ESM-MSR ($\sigma=0.5$), and ESM-MSR ($\sigma=1.0$). "
             r"One-sided paired assay $\times$ seed bootstrap $p$-values ($B=10{,}000$; uncorrected). Best $\rho$ and $r$ per row are indicated in bold."
         ),
@@ -2001,7 +2014,7 @@ def build_table_s0_dataset_summary() -> Path:
         ],
         [
             ('Domainome', 522, 86, 536145, 85456, '', ''),
-            ('ProteinGym', 186, 41, 2339676, 107739, '', r'$^\ddagger$'),
+            ('ProteinGym', 186, 38, 2339676, 91539, '', r'$^\ddagger$'),
             ('MGnify', 180367, 39673, 766790, 154384, '', ''),
             (r'Rocklin \textit{de novo}', 1000, 377, 209818, 100237, '', ''),
         ],
@@ -2047,9 +2060,9 @@ def build_table_s0_dataset_summary() -> Path:
         r'Homology-Restricted MegaScale Train (MMseqs2 $E \le 10^{-3}$, shorter-chain identity $>0.40$, Foldseek $E \le 10^{-3}$, or $\mathrm{TM}_{\max} > 0.70$): '
         r'Domainome counts measured unique variants (450,689 unique retained [451,569 rows] across 436 held-out domains; 86 homologous domains excluded; '
         r'36,059 additional unmeasured NaN-label variants are omitted prior to analysis). '
-        r'$^\ddagger$ProteinGym spans 186 unique UniProt/AF2 structures (217 DMS assays); 41 structures (44 assays: 41 homologous + 4 $>1{,}800$-aa length-excluded, '
-        r'1 overlap) are excluded, retaining 145 structures (173 assays) with 2,231,937 unique $(\text{protein}, \text{mutation})$ pairs '
-        r'(2,351,488 assay-variant measurements out of 2,465,767 total across 217 assays, as 119,551 retained variants appear in multiple assays). '
+        r'$^\ddagger$ProteinGym spans 186 unique UniProt/AF2 structures (217 DMS assays); 38 structures (41 homologous assays; zero length-based exclusions) '
+        r'are excluded, retaining 148 structures (176 assays) with 2,248,137 unique $(\text{protein}, \text{mutation})$ pairs '
+        r'(2,367,688 assay-variant measurements out of 2,465,767 total across 217 assays, as 119,551 retained variants appear in multiple assays). '
         r'MGnify (180,367 scaffolds) excludes 27,687 homologous scaffolds (100,365 variants) plus 11,986 non-homologous all-censored scaffolds '
         r'and 54,019 off-scale/censored variants on held-out scaffolds, retaining 140,694 scaffolds and 612,406 scored variants. '
         r'Rocklin \textit{de novo} (1,000 designs) excludes 258 homologous designs (52,642 variants) plus 119 non-homologous all-censored designs '
@@ -2161,7 +2174,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
                 'ddgemb_s2450': 'n.a.',
                 'ddmut': 'n.a.',
             }),
-            (r'ProteinGym (held-out 173; $n$=2,351,488)$^\dagger$', '__pg_ho__', {
+            (r'ProteinGym (held-out 176; $n$=2,367,688)$^\dagger$', '__pg_ho__', {
                 'esm_msr_capped': '---',
                 'rosetta_beta_nov16': r'V$\le$.002',
                 'geoddg_s8754': r'P (GeoFit.)$^\ddagger$',
@@ -2261,7 +2274,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
         r'Capped Retrains covers ESM-MSR (all heads/$\sigma$), SPURS/SPURS-multi, MutateEverything Stage~1/2, and ThermoMPNN/ThermoMPNN-D, '
         r'all trained on subsets of the same 172 Homology-Restricted MegaScale train domains (zero M/m/P/H overlap across all 12 external thermostability sets and MegaScale val/test). '
         r'Rosetta values report global calibration overlap (\texttt{beta\_nov16\_cart} 20 reference energies and 1/2.94 scale factor tuned with Kellogg-2011 ProTherm and Rocklin-2017 design stability). '
-        r'$^\dagger$Canonical four-part sequence+structure holdout rows (Domainome 436 domains, ProteinGym 173 assays, MGnify 140,694 scored scaffolds, Rocklin \textit{de novo} 623 scored designs) '
+        r'$^\dagger$Canonical four-part sequence+structure holdout rows (Domainome 436 domains, ProteinGym 176 assays, MGnify 140,694 scored scaffolds, Rocklin \textit{de novo} 623 scored designs) '
         r'remove every protein matching any of the 172 capped-train libraries at MMseqs2 $E \le 10^{-3}$, BLOSUM62 shorter-chain identity $>0.40$, Foldseek $E \le 10^{-3}$, or $\mathrm{TM}_{\max} > 0.70$, '
         r'yielding zero overlap (---) for Capped Retrains (removing 27,687/180,367 MGnify scaffolds [100,365/766,790 rows; H/h.13] and 258/1,000 Rocklin designs [52,642/209,818 rows; H/h.25]). '
         r'$^\ddagger$GeoDDG-3D was not scored on ProteinGym; its GeoFitness encoder was pretrained on 74 DMS fitness assays overlapping ProteinGym at the protein level (P).'

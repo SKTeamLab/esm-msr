@@ -25,9 +25,9 @@
 | Binding | mean per-assay rho | 13 | 0.349  [0.233, 0.450] | 0.209  [0.052, 0.351] | +0.140  [+0.047, +0.226] | – |
 | OrganismalFitness | mean per-assay rho | 67 | 0.415  [0.375, 0.455] | 0.285  [0.230, 0.336] | +0.130  [+0.096, +0.167] | – |
 | **MGnify / Rocklin (not held out for ESM3ΔG)** | | | | | | |
-| MGnify | pooled rho | 612,406 | 0.644  [0.640, 0.647] | 0.686  [0.682, 0.690] | -0.042  (separate intervals) | same source |
-| Rocklin designs | pooled rho | 109,581 | 0.454  [0.427, 0.482] | 0.384  [0.355, 0.422] | +0.070  (separate intervals) | same source |
-| MGnify | mean per-scaffold rho | 5,505 | 0.677  [0.670, 0.684] | 0.731  [0.725, 0.737] | -0.054  (separate intervals) | same source |
-| Rocklin designs | mean per-scaffold rho | 618 | 0.273  [0.253, 0.294] | 0.362  [0.342, 0.384] | -0.089  (separate intervals) | same source |
+| MGnify | pooled rho | 612,406 | 0.644  [0.640, 0.647] | 0.697  [0.693, 0.700] | -0.053  (separate intervals) | same source |
+| Rocklin designs | pooled rho | 109,581 | 0.454  [0.427, 0.484] | 0.510  [0.480, 0.549] | -0.056  (separate intervals) | same source |
+| MGnify | mean per-scaffold rho | 5,505 | 0.677  [0.669, 0.684] | 0.731  [0.725, 0.737] | -0.054  (separate intervals) | same source |
+| Rocklin designs | mean per-scaffold rho | 618 | 0.273  [0.252, 0.295] | 0.362  [0.340, 0.383] | -0.089  (separate intervals) | same source |
 
 ESM-MSR: deployed readout (WT-view on singles, Dual-view where multi-mutants are scored), seeds 1-3 averaged; ESM3ΔG: one run, direct prediction. Δρ intervals: paired bootstrap (B = 1,000, seeds resampled; mutation level for thermostability & DMS, domain level for Domainome, category-stratified assays × seeds for ProteinGym; MGnify & Rocklin: separate scaffold bootstraps). ESM3ΔG is fine-tuned on MGnify stability data (960,216 sequences), so MGnify & Rocklin are not held out for it. Green / red: Δρ interval excludes 0 (ESM-MSR higher / lower).

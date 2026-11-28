@@ -108,15 +108,15 @@ def _load_assay_wt_seeds(dms_id: str) -> list[pd.DataFrame]:
 
 
 def compute_sigma_mechanisms_cache(refresh: bool = False) -> dict:
-    """Compute or load cached per-assay mechanistic matrices across the 173 held-out ProteinGym assays."""
-    cache_path = CACHE / 'sigma_mechanisms_p0_v1.pkl'
+    """Compute or load cached per-assay mechanistic matrices across the 176 held-out ProteinGym assays."""
+    cache_path = CACHE / 'sigma_mechanisms_p0_v2.pkl'
     if cache_path.exists() and not refresh:
         with open(cache_path, 'rb') as fh:
             cached = pickle.load(fh)
         if isinstance(cached, dict) and cached.get('version') == CACHE_VERSION:
             return cached
 
-    ref = PG.pgym_reference(heldout=True, drop_large=True, include_fallback_small=False)
+    ref = PG.pgym_reference(heldout=True, drop_large=False, include_fallback_small=True)
     dms_ids = list(ref.index)
 
     # Per-seed arrays keyed by metric -> (n_assays, 3)

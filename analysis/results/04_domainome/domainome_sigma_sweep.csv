@@ -1,4 +1,4 @@
 dataset,label,sigma,key,rho,lo,hi
-domainome,Domainome,0.0000,msrrel@0:wt,0.5589,0.5560,0.5607
+domainome,Domainome,0.0000,msrrel@0:wt,0.5588,0.5559,0.5606
 domainome,Domainome,0.5000,msrp0@0.5:wt,0.5676,0.5644,0.5696
 domainome,Domainome,1.0000,msrp0:wt,0.5395,0.5348,0.5430

@@ -297,8 +297,8 @@ def _draw_main_pgym_figures(
 # ----------------------------------------------------------------------------------------------
 def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tuple[pd.DataFrame, pd.DataFrame]:
     out_dms = results_dir('dms3')
-    sig_all213, seeds_213 = PG.load_sigma_pgym(heldout=False, drop_large=True, include_fallback_small=False, include_dms3=False, refresh=refresh)
-    sig_173, seeds_173 = PG.load_sigma_pgym(heldout=True, drop_large=True, include_fallback_small=False, include_dms3=False, refresh=False)
+    sig_all217, seeds_217 = PG.load_sigma_pgym(heldout=False, drop_large=False, include_fallback_small=True, include_dms3=False, refresh=refresh)
+    sig_176, seeds_176 = PG.load_sigma_pgym(heldout=True, drop_large=False, include_fallback_small=True, include_dms3=False, refresh=False)
     sig_pg217, _ = PG.load_sigma_pgym(heldout=False, drop_large=False, include_fallback_small=True, include_dms3=False, refresh=False)
     sig_with_dms, _ = PG.load_sigma_pgym(heldout=False, drop_large=False, include_fallback_small=True, include_dms3=True, refresh=False)
 
@@ -306,22 +306,22 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
     sig_dms_only = sig_with_dms[sig_with_dms['source'] != 'ProteinGym'].reset_index(drop=True)
     if len(sig_dms_only):
         atomic_to_csv(sig_dms_only, out_dms / 'per_assay_sigma_rho.csv', index=False, float_format='%.4f')
-    pvals_173 = PG.sigma_delta_pvalues(sig_173, per_seed_dep=seeds_173, B=B, seed=3)
-    atomic_to_csv(pvals_173, out / 'property_delta_pvalues.csv', index=False, float_format='%.4g')
+    pvals_176 = PG.sigma_delta_pvalues(sig_176, per_seed_dep=seeds_176, B=B, seed=3)
+    atomic_to_csv(pvals_176, out / 'property_delta_pvalues.csv', index=False, float_format='%.4g')
 
-    n_mm = int(sig_173['has_multi'].astype(bool).sum())
-    k05 = int((sig_173.loc[sig_173['has_multi'].astype(bool), 'dep_head_0.5'] == 'combined').sum())
+    n_mm = int(sig_176['has_multi'].astype(bool).sum())
+    k05 = int((sig_176.loc[sig_176['has_multi'].astype(bool), 'dep_head_0.5'] == 'combined').sum())
     note_common = (
-        f'ESM-MSR deployed readout across {len(sig_173)} held-out ProteinGym assays (of {len(sig_all213)} non-dropped assays; '
-        f'4 ultra-large BRCA1/BRCA2/POLG/SCN5A assays excluded uniformly across Figure 3b and 3c): Dual-view combined '
+        f'ESM-MSR deployed readout across all {len(sig_176)} non-homologous held-out ProteinGym assays (of {len(sig_all217)} total; '
+        f'zero length-based assay exclusions): Dual-view combined '
         f'prediction on the {n_mm} multi-mutant assays ({k05}/{n_mm} available at σ = 0.5), WT-view on single-mutant assays. '
         f'Box = IQR, thick dark bar = median (value labelled), thin darker bar = mean; p-values under ticks are two-sided '
         f'joint [assay × triplicate-seed] bootstrap tests (B = {B:,}), Holm-adjusted across the 10 category × σ comparisons.'
     )
 
     fig, ax = plt.subplots(figsize=(13.6, 5.6))
-    PG.draw_property_sigma_panel(ax, sig_173, pvals_173, mark_leaks=False, stats_without_leaks=False, compact=False)
-    ax.set_title(f'ProteinGym Δρ vs LoRA scale σ by coarse property ({len(sig_173)} held-out assays)', loc='left', fontsize=10.5, fontweight='bold', pad=26)
+    PG.draw_property_sigma_panel(ax, sig_176, pvals_176, mark_leaks=False, stats_without_leaks=False, compact=False)
+    ax.set_title(f'ProteinGym Δρ vs LoRA scale σ by coarse property ({len(sig_176)} held-out assays)', loc='left', fontsize=10.5, fontweight='bold', pad=26)
     style.finish_figure(
         fig,
         out / 'pg_property_sigma_summary',
@@ -330,8 +330,8 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
     )
 
     fig2, ax2 = plt.subplots(figsize=(13.6, 5.7))
-    PG.draw_property_sigma_panel(ax2, sig_all213, pvals_173, mark_leaks=True, stats_without_leaks=True, compact=False)
-    ax2.set_title(f'ProteinGym Δρ vs LoRA scale σ ({len(sig_173)} held-out dots; {len(sig_all213) - len(sig_173)} homologous assays marked ×)', loc='left', fontsize=10.5, fontweight='bold', pad=26)
+    PG.draw_property_sigma_panel(ax2, sig_all217, pvals_176, mark_leaks=True, stats_without_leaks=True, compact=False)
+    ax2.set_title(f'ProteinGym Δρ vs LoRA scale σ ({len(sig_176)} held-out dots; {len(sig_all217) - len(sig_176)} homologous assays marked ×)', loc='left', fontsize=10.5, fontweight='bold', pad=26)
     style.finish_figure(
         fig2,
         out / 'pg_property_sigma_summary_with_homologs',
@@ -477,7 +477,7 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
 
     # Worst-degraded held-out assays at sigma=1 (integrating p0_sigma/05_worst_assays.py, previously omitted from run_all.sh)
     w_rows = []
-    held_set = set(sig_173['assay'])
+    held_set = set(sig_176['assay'])
     for a_name in [w for w in WORST_ASSAYS if w in held_set]:
         ds_list = _load_wt_assay_seeds(a_name, 'ProteinGym')
         if not ds_list:
@@ -509,7 +509,7 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
                 hydropathy_added=float(spearmanr(hyd, dl)[0]),
             ))
         if per_sd:
-            cat_a = str(sig_173.loc[sig_173['assay'] == a_name, 'category'].iloc[0])
+            cat_a = str(sig_176.loc[sig_176['assay'] == a_name, 'category'].iloc[0])
             w_rows.append(dict(assay=a_name, category=cat_a, **pd.DataFrame(per_sd).mean().to_dict(), n_seeds=len(per_sd)))
     w_df = pd.DataFrame(w_rows).sort_values('delta_rho').reset_index(drop=True)
     atomic_to_csv(w_df, out / 'worst_assays_sigma1.csv', index=False, float_format='%.4f')
@@ -550,7 +550,7 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
             title=f'Mechanistic decomposition of held-out assays where σ = 1 reduces ρ ({len(w_df)} assays; FINAL_p0 seeds 1–3)',
             note='Single mutants only. Adapter stability signal z(s1) − z(s0) promotes hydrophobic substitutions; losses occur where membrane expression or polar active-site assays penalize hydrophobicity.',
         )
-    return sig_173, pvals_173
+    return sig_176, pvals_176
 
 
 # ----------------------------------------------------------------------------------------------
@@ -560,7 +560,7 @@ def _activity_ours_vs_published_curves(B: int) -> dict[tuple[str, str], tuple[pd
     """Compute Activity hurt-rate screening curves (0.5 assay SD drop) for ESM3-small-open and ProteinMPNN (ours vs published)."""
     ref = pd.read_csv(PGYM_REF_CSV)
     ref = ref[ref['coarse_selection_type'] == 'Activity'].set_index('DMS_id')
-    ref = ref[~ref.index.isin(excluded('proteingym')) & ~ref.index.isin(PG.PG_DROP)]
+    ref = ref[~ref.index.isin(excluded('proteingym'))]
     wtref = pd.read_csv(REFERENCE / 'pg_activity' / 'wt_reference.csv').set_index('DMS_id')
     aicda = pd.read_csv(REFERENCE / 'pg_activity' / 'aicda_wt_by_position.csv').set_index('pos')
 
@@ -749,7 +749,7 @@ def _run_ours_vs_published(
         (
             f'Ours: ESM3-small-open = per_res_plddt=1.0, unmasked (WT-view on singles assays, Dual-view on multi-mutant assays); '
             f'ProteinMPNN = our 3 per-variant runs (seeds resampled jointly with assays, B = {B:,}). '
-            f'Published: scores shipped by ProteinGym. ProSST source: {prosst_src}. Held-out = {len(Tf_173)} of 213 assays.\n'
+            f'Published: scores shipped by ProteinGym. ProSST source: {prosst_src}. Held-out = {len(Tf_173)} of 217 assays.\n'
         ),
     )
     style.finish_figure(
@@ -774,8 +774,8 @@ def main(argv: list[str] | None = None) -> int:
     out_pg = results_dir('proteingym')
     out_supp = results_dir('supplementary_figs')
 
-    T_213, seeds_213 = PG.load_all_models_pgym(heldout=False, drop_large=True, refresh=args.refresh)
-    Tf_173, seeds_173 = PG.load_all_models_pgym(heldout=True, drop_large=True, refresh=False)
+    T_213, seeds_213 = PG.load_all_models_pgym(heldout=False, drop_large=False, refresh=args.refresh)
+    Tf_173, seeds_173 = PG.load_all_models_pgym(heldout=True, drop_large=False, refresh=False)
 
     prosst_dir = PUBLIC / 'prosst' / 'proteingym'
     prosst_src = 'ours' if all((prosst_dir / f'{d}.csv').exists() for d in T_213.index) else 'published'
@@ -843,7 +843,7 @@ def main(argv: list[str] | None = None) -> int:
     atomic_write_text(
         out_pg / 'pg_categories_note.txt',
         f'* Four-part training-homology filter leaves {len(Tf_173)} of {len(T_213)} ProteinGym assays and '
-        f'{dom["ESM-MSR"][3]} of 522 Domainome domains (4 large BRCA1/BRCA2/POLG/SCN5A assays omitted uniformly).\n'
+        f'{dom["ESM-MSR"][3]} of 522 Domainome domains (zero length-based exclusions; models with partial coverage averaged over scored assays).\n'
         f'Joint [assay × triplicate-seed] bootstrap (B = {B:,}).\n',
     )
 
