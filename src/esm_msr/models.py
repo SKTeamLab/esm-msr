@@ -295,7 +295,8 @@ class MSRModel(ESM3PredictorBase):
             adapter_mode: str = 'dual', lora_mode: str = 'ensemble', strict_loading: bool = True,
             combined_mode: str = 'mean', per_mutation_bias: bool = True, tie_mt_scale: bool = False,
             native_cond_mt_input: bool = False, mask_native_cond_struct: bool = False,
-            fused_antisymmetric: bool = False, epistasis_weight: float = 0.5
+            fused_antisymmetric: bool = False, epistasis_weight: float = 0.5,
+            disable_calibration: bool = False
         ):
         if (combined_mode or 'mean') != 'mean':
             raise AssertionError(f"combined_mode {combined_mode!r} was removed: the reported prediction is the mean of the two heads.")
@@ -308,6 +309,7 @@ class MSRModel(ESM3PredictorBase):
         self.mask_native_cond_struct = bool(mask_native_cond_struct)
         self.fused_antisymmetric = bool(fused_antisymmetric)
         self.epistasis_weight = float(epistasis_weight)
+        self.disable_calibration = bool(disable_calibration)
         logging.info("Initializing ESM3 Base Model...")
         base_esm3 = ESM3_sm_open_v0()
         base_esm3.to(model_dtype)
@@ -971,7 +973,9 @@ class MSRModel(ESM3PredictorBase):
         # same mask that selected the positions.
         n_mut = mut_mask.sum(dim=1)
 
-        if pass_type == 'wt':
+        if getattr(self, 'disable_calibration', False):
+            llr_sum_cal = llr_sum_raw
+        elif pass_type == 'wt':
             cal_wt = getattr(self, 'calibration_head_fused', None) if self.adapter_mode == 'fused' else getattr(self, 'calibration_head_wt', None)
             llr_sum_cal = cal_wt(llr_sum_raw, n_mut) if cal_wt is not None else llr_sum_raw
         elif pass_type == 'mt':
@@ -1263,7 +1267,10 @@ class MSRModel(ESM3PredictorBase):
             mt_llr_sum = unsummed_llr_mt.sum(dim=1)
 
             _n_mut = mut_mask.sum(dim=1)
-            if self.adapter_mode == 'fused':
+            if getattr(self, 'disable_calibration', False):
+                wt_lora_pred = wt_llr_sum
+                mt_lora_pred = mt_llr_sum
+            elif self.adapter_mode == 'fused':
                 cal_f = getattr(self, 'calibration_head_fused', None)
                 wt_lora_pred = cal_f(wt_llr_sum, _n_mut) if cal_f is not None else wt_llr_sum
                 if cal_f is None:

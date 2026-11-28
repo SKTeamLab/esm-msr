@@ -625,7 +625,16 @@ def main_(args):
         eff_plddt_mode = ckpt_plddt_mode
     eff_sequence_only = ckpt_sequence_only if args.sequence_only is None else bool(args.sequence_only)
     model_dtype = torch.bfloat16 if args.dtype == 'bf16' else torch.float32
-    print(f"[MODEL] inference dtype = {args.dtype} ({model_dtype}), plddt_mode = {eff_plddt_mode}, sequence_only = {eff_sequence_only}")
+    eff_sigma = 0.0 if CHECKPOINT_STR == 'zeroshot' else float(args.sigma)
+    print(f"[MODEL] inference dtype = {args.dtype} ({model_dtype}), plddt_mode = {eff_plddt_mode}, sequence_only = {eff_sequence_only}, disable_calibration = {bool(args.disable_calibration)}")
+    for _wmsg in inference.warn_sigma_zero_settings(
+        sigma=eff_sigma,
+        disable_calibration=bool(args.disable_calibration),
+        plddt_mode=eff_plddt_mode,
+        has_checkpoint=bool(args.checkpoint),
+        sequence_only=eff_sequence_only,
+    ):
+        print(f"[WARNING] {_wmsg}")
     # Resource tracking (on by default, --no_resource_tracking to skip): per-dataset and per-protein wall time, CPU, RAM,
     # VRAM and I/O of the inference calls only; model loading and data handling are separate `stage` / dataset rows.
     tracker = resource_tracker.Tracker.from_args(
@@ -637,13 +646,14 @@ def main_(args):
               'skip_reverse': bool(args.skip_reverse),
               'plddt_mode': eff_plddt_mode,
               'default_plddt_one': (eff_plddt_mode == 'one'),
+              'disable_calibration': bool(args.disable_calibration),
               'sequence_only': eff_sequence_only,
               'batch_mode': args.batch_mode or ('auto' if args.auto_batch_size else 'legacy'), 'batch_size_arg': args.batch_size,
               'auto_batch_headroom': args.auto_batch_headroom if (args.batch_mode in ('auto', 'table') or args.auto_batch_size) else None})
     _model_load = tracker.stage('model_load')
     _model_load.__enter__()
     cal = inference.resolve_calibration(checkpoint_cal, args.tie_mt_scale, args.per_mutation_bias)
-    print(f"[MODEL] calibration: tie_mt_scale={cal['tie_mt_scale']} per_mutation_bias={cal['per_mutation_bias']}")
+    print(f"[MODEL] calibration: disabled={bool(args.disable_calibration)} tie_mt_scale={cal['tie_mt_scale']} per_mutation_bias={cal['per_mutation_bias']}")
     target_device = args.device or ('cuda:0' if torch.cuda.is_available() else 'cpu')
     model = models.MSRModel(
         lora_config=lora_config, shared_scale_init=1, shared_bias_init=0, adapter_mode=adapter_mode,
@@ -655,6 +665,7 @@ def main_(args):
         mask_native_cond_struct=mask_native_cond_struct,
         fused_antisymmetric=fused_antisymmetric,
         epistasis_weight=args.epistasis_weight,
+        disable_calibration=bool(args.disable_calibration),
     ).to(target_device)
 
     # ---------------------------------------------------------
@@ -1160,6 +1171,8 @@ if __name__ == "__main__":
                             help="Apply the calibration bias once per mutated position. Default: the checkpoint's "
                                  "hparams (ON when the key is missing: the released and dc8 models were trained with "
                                  "one bias per item, so this shifts their multi-mutants by (k - 1) * bias).")
+        parser.add_argument('--disable_calibration', action='store_true',
+                            help="Bypass affine calibration heads (return raw LLR sums). Recommended with --sigma 0 for true zero-shot ESM3 scoring.")
         parser.add_argument('--epistasis_weight', type=float, default=0.5,
                             help="Blend weight lambda in (1 - lambda) * y_WT + lambda * y_MT (default 0.5).")
         parser.add_argument('--plddt_mode', type=str, default=None, choices=['zero', 'one', 'infer'],

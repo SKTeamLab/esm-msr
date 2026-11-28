@@ -174,6 +174,37 @@ def resolve_calibration(checkpoint_cal: Optional[dict], tie_mt_scale: Optional[b
     return cal
 
 
+def warn_sigma_zero_settings(
+    sigma: float,
+    disable_calibration: bool = False,
+    plddt_mode: str = 'zero',
+    has_checkpoint: bool = True,
+    sequence_only: bool = False,
+) -> list[str]:
+    """Emit warnings when running zero-shot (sigma == 0) with non-standard calibration or pLDDT settings."""
+    msgs: list[str] = []
+    if float(sigma) != 0.0:
+        return msgs
+    if has_checkpoint and not disable_calibration:
+        msg = (
+            "sigma=0 disables LoRA adapters, but trained calibration heads (calibration_head_wt / "
+            "calibration_head_mt) remain active and rescale/shift zero-shot log-odds (including unequal "
+            "WT vs MT scale weighting in Dual-view and kcal/mol RMSE). Pass --disable_calibration for "
+            "true zero-shot ESM3 log-odds."
+        )
+        logging.warning(msg)
+        msgs.append(msg)
+    if str(plddt_mode).strip().lower() == 'zero' and not sequence_only:
+        msg = (
+            "sigma=0 with plddt_mode='zero' passes per_res_plddt=None (all zeros), which does not match "
+            "standard ESM3 zero-shot inference (per_res_plddt=1.0 on finite coordinates) and can decrease "
+            "zero-shot performance. Pass --plddt_mode one (or --plddt_mode infer) for typical zero-shot scoring."
+        )
+        logging.warning(msg)
+        msgs.append(msg)
+    return msgs
+
+
 def _handle_mutated_backbone(sequence, coords, structure_tokens, backbone_mutation=None, assert_wt=False, assert_mut=False, mask_ctx=False, mask_struct_only=False):
     corrected_seq = sequence
     if backbone_mutation:
@@ -537,6 +568,8 @@ if __name__ == "__main__":
                         help="Apply the calibration bias once per mutated position. Default: what the checkpoint was "
                              "trained with (its hparams; ON when the key is missing, which for the released and dc8 "
                              "checkpoints, trained with one bias per item, shifts multi-mutants by (k - 1) * bias).")
+    parser.add_argument("--disable_calibration", action="store_true",
+                        help="Bypass affine calibration heads (return raw LLR sums). Recommended with --sigma 0 for true zero-shot ESM3 scoring.")
     
     # Model configuration
     parser.add_argument("--log_likelihood", action="store_true", help="Process raw logits into log likelihoods")
@@ -749,8 +782,16 @@ if __name__ == "__main__":
     device = torch.device(args.device)
 
     cal = resolve_calibration(checkpoint_cal, args.tie_mt_scale, args.per_mutation_bias)
+    warn_sigma_zero_settings(
+        sigma=args.sigma,
+        disable_calibration=args.disable_calibration,
+        plddt_mode=eff_plddt_mode,
+        has_checkpoint=(args.checkpoint_path is not None),
+        sequence_only=eff_sequence_only,
+    )
     logging.info(f"Initializing MSRModel on {device} (dtype: {model_dtype}, adapter: {adapter_mode}, lora: {lora_mode}, "
-                 f"plddt_mode: {eff_plddt_mode}, tie_mt_scale: {cal['tie_mt_scale']}, per_mutation_bias: {cal['per_mutation_bias']}, mask_strategy: {eff_mask_strategy})...")
+                 f"plddt_mode: {eff_plddt_mode}, disable_calibration: {args.disable_calibration}, "
+                 f"tie_mt_scale: {cal['tie_mt_scale']}, per_mutation_bias: {cal['per_mutation_bias']}, mask_strategy: {eff_mask_strategy})...")
 
     model = MSRModel(
         lora_config=lora_config,
@@ -770,6 +811,7 @@ if __name__ == "__main__":
         mask_native_cond_struct=mask_native_cond_struct,
         fused_antisymmetric=fused_antisymmetric,
         epistasis_weight=args.epistasis_weight,
+        disable_calibration=args.disable_calibration,
     )
 
     if args.base_model_loc:

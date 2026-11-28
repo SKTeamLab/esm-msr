@@ -32,6 +32,9 @@ def main():
     parser.add_argument("--lora_mode", type=str, default="ensemble")
     parser.add_argument("--quaternary_mode", type=str, default="single_chain")
     parser.add_argument("--base_model_loc", type=str, default="")
+    parser.add_argument("--sigma", type=float, default=1.0)
+    parser.add_argument("--plddt_mode", type=str, default=None, choices=["zero", "one", "infer"])
+    parser.add_argument("--disable_calibration", action="store_true")
 
     args = parser.parse_args()
 
@@ -94,8 +97,14 @@ def main():
             "--lora_mode", args.lora_mode,
             "--quaternary_mode", args.quaternary_mode,
             "--base_model_loc", args.base_model_loc,
+            "--sigma", str(args.sigma),
             "--calculate_distance"
         ]
+
+        if args.plddt_mode is not None:
+            cmd += ["--plddt_mode", args.plddt_mode]
+        if args.disable_calibration:
+            cmd += ["--disable_calibration"]
 
         if args.checkpoint_path:
             cmd += ["--checkpoint_path", os.path.join(REPO_ROOT, args.checkpoint_path)]

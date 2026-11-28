@@ -81,20 +81,36 @@ FINAL_PGYM_WT_S05 = Path(os.environ.get('MSR_FINAL_PGYM_WT_S05', MSR_ROOT / 'fin
 FINAL_PGYM_COMB = Path(os.environ.get('MSR_FINAL_PGYM_COMB', MSR_ROOT / 'final_pgym_comb')).expanduser()
 FINAL_PGYM_COMB_S05 = Path(os.environ.get('MSR_FINAL_PGYM_COMB_S05', MSR_ROOT / 'final_pgym_comb_sigma0.5')).expanduser()
 FINAL_PGYM_XMASK = Path(os.environ.get('MSR_FINAL_PGYM_XMASK', MSR_ROOT / 'final_pgym_wt_xmask')).expanduser()
+# Default ESM3-small-open zero-shot catalog: true zero-shot (sigma=0, calibration disabled, plddt_mode=one).
+# Keep ESM3_ZS_CATALOG_CAL pointing to the calibrated sigma=0 catalog (sigma=0, cal.) for multi-sigma comparisons.
 ESM3_ZS_CATALOG = Path(
-    os.environ.get('MSR_ESM3_ZS_CATALOG', MSR_ROOT / 'esm3_zeroshot_catalog' / 'esm3-small-open')
+    os.environ.get('MSR_ESM3_ZS_CATALOG', MSR_ROOT / 'esm3_zeroshot_catalog' / 'esm3-small-open-true-zs')
+).expanduser()
+ESM3_ZS_CATALOG_CAL = Path(
+    os.environ.get('MSR_ESM3_ZS_CATALOG_CAL', MSR_ROOT / 'esm3_zeroshot_catalog' / 'esm3-small-open')
 ).expanduser()
 ESM3_S0_UNMASKED = ESM3_ZS_CATALOG / 'unmasked'
 ESM3_S0_INDEPENDENT = ESM3_ZS_CATALOG / 'independent'
 ESM3_S0_MARGINAL = ESM3_ZS_CATALOG / 'marginal'
+
+
+def _prefer_true_zs_path(rel: str) -> Path:
+    """Return ``ESM3_ZS_CATALOG / rel`` when populated, else fall back to ``ESM3_ZS_CATALOG_CAL / rel``."""
+    p = ESM3_ZS_CATALOG / rel
+    if p.exists() and (p.is_file() or any(p.iterdir())):
+        return p
+    p_cal = ESM3_ZS_CATALOG_CAL / rel
+    return p_cal if p_cal.exists() else p
+
+
 ESM3_S0_PGYM_WT = Path(
-    os.environ.get('MSR_ESM3_S0_PGYM_WT', ESM3_S0_UNMASKED / 'proteingym_wt')
+    os.environ.get('MSR_ESM3_S0_PGYM_WT', _prefer_true_zs_path('unmasked/proteingym_wt'))
 ).expanduser()
 ESM3_S0_PGYM_COMB = Path(
-    os.environ.get('MSR_ESM3_S0_PGYM_COMB', ESM3_S0_UNMASKED / 'proteingym_multi')
+    os.environ.get('MSR_ESM3_S0_PGYM_COMB', _prefer_true_zs_path('unmasked/proteingym_multi'))
 ).expanduser()
 ESM3_S0_MGNIFY = Path(
-    os.environ.get('MSR_ESM3_S0_MGNIFY', ESM3_S0_UNMASKED / 'mgnify' / 'predictions.csv.gz')
+    os.environ.get('MSR_ESM3_S0_MGNIFY', _prefer_true_zs_path('unmasked/mgnify/predictions.csv.gz'))
 ).expanduser()
 
 FINAL_MGNIFY = Path(os.environ.get('MSR_MGNIFY_RUNS', MSR_ROOT / 'final_mgnify')).expanduser()
@@ -184,13 +200,15 @@ _ESM3_CATALOG_MEGA = frozenset({
 })
 
 
-def esm3_catalog_file(ds: str, strategy: str = 'unmasked') -> Path:
-    """Resolve the canonical ``esm3_zeroshot_catalog/esm3-small-open/<strategy>`` CSV for dataset ``ds``.
+def esm3_catalog_file(ds: str, strategy: str = 'unmasked', *, calibrated: bool = False) -> Path:
+    """Resolve the canonical ``esm3_zeroshot_catalog/<variant>/<strategy>`` CSV for dataset ``ds``.
 
-    Uses ``per_res_plddt = 1.0`` catalog files everywhere available, falling back to legacy
-    ``released_capped_w2a4_m16a16/sigma0_no_plddt`` only for niche DMS tables absent from the catalog.
+    Defaults to **true zero-shot** (`esm3-small-open-true-zs`: sigma=0, calibration disabled,
+    ``per_res_plddt = 1.0``). Pass ``calibrated=True`` to read ``esm3-small-open`` (``sigma=0, cal.``,
+    with trained affine calibration heads active) for multi-sigma comparison figures.
     """
-    base = ESM3_ZS_CATALOG / strategy
+    root = ESM3_ZS_CATALOG_CAL if calibrated else ESM3_ZS_CATALOG
+    base = root / strategy
     ds_eff = PARENT_DATASET.get(ds, ds)
     if ds_eff in _ESM3_CATALOG_MEGA:
         p = base / 'megascale' / f'{runner_folder(ds_eff)}.csv'
@@ -202,6 +220,11 @@ def esm3_catalog_file(ds: str, strategy: str = 'unmasked') -> Path:
         p = base / 'external' / f'{ds_eff}.csv'
     if p.exists():
         return p
+    if not calibrated:
+        # Fallback to calibrated catalog only if true-ZS catalog has not been populated for this strategy/dataset
+        p_cal = ESM3_ZS_CATALOG_CAL / strategy / p.relative_to(base)
+        if p_cal.exists():
+            return p_cal
     if strategy == 'unmasked':
         fb = MSR / 'released_capped_w2a4_m16a16' / 'sigma0_no_plddt' / f'{ds}.csv'
         if fb.exists():

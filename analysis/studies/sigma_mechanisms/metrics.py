@@ -33,7 +33,7 @@ from msr_analysis.paths import (
     atomic_pickle_dump,
 )
 
-CACHE_VERSION = 2
+CACHE_VERSION = 3
 AAS = list('AVILMFWYCGPSTNQHDEKR')
 AA_CLASS = {
     'P': 'Pro', 'G': 'Gly',

@@ -46,9 +46,9 @@ from msr_analysis.data import Frame
 from msr_analysis.final_runs import load_final_frame
 from msr_analysis.heldout import excluded
 from msr_analysis.mgnify import RUNS, STRATA, finished_seeds, legacy_cens, load_mgnify
-from msr_analysis.paths import ESM3_S0_MGNIFY, FINAL_MGNIFY, MGNIFY_TABLE, PUBLIC, TASKS, atomic_to_csv, atomic_write_text, results_dir
+from msr_analysis.paths import ESM3_S0_MGNIFY, ESM3_ZS_CATALOG_CAL, FINAL_MGNIFY, MGNIFY_TABLE, PUBLIC, TASKS, atomic_to_csv, atomic_write_text, results_dir
 from msr_analysis.stats import boot_domain_seeds, make_domain_seed_draws, seed_sd
-from msr_analysis.tobit import TOBIT
+from msr_analysis.tobit import TOBIT, linked
 
 from . import base_parser, resolve_b
 
@@ -673,6 +673,8 @@ def _read_me_rocklin(seed: int, ids: np.ndarray) -> np.ndarray | None:
 def _read_esm3_wt(ids: np.ndarray) -> np.ndarray | None:
     f = ESM3_S0_MGNIFY
     if not f.exists():
+        f = ESM3_ZS_CATALOG_CAL / 'unmasked' / 'mgnify' / 'predictions.csv.gz'
+    if not f.exists():
         f = BASE_DIR / 'esm3_zeroshot_no_plddt' / 'mgnify' / 'predictions.csv.gz'
     if f.exists():
         d = pd.read_csv(f, usecols=['uid', 'wt_lora_pred'], low_memory=False)
@@ -712,12 +714,19 @@ def _pooled_scaffold_boot(preds_list: list[np.ndarray], y: np.ndarray, code: np.
     return pt, float(lo), float(hi)
 
 
+KCAL_TOBIT_MODELS = frozenset({
+    'ESM-MSR', 'ESM-MSR σ=0.5', 'SPURS', 'ThermoMPNN', 'MutateEverything',
+    'GeoDDG-3D', 'ESM3dG', 'ESMtherm', 'IFUM',
+})
+
+
 def _prepare_heldout_models(cfg: dict) -> tuple[pd.DataFrame, dict]:
     fr = load_mgnify(run=cfg['run'], heldout=True)
     sp = fr.spine
     m = sp['use'].to_numpy()
     d = sp[m].reset_index(drop=True)
     ids = d['id'].to_numpy()
+    dg_wt = d['dG_wt'].to_numpy(float)
     preds = {
         'ESM-MSR': (
             'combined (latent)',
@@ -737,7 +746,8 @@ def _prepare_heldout_models(cfg: dict) -> tuple[pd.DataFrame, dict]:
             c = _read_chunks(tpl, s, cfg['src'], col)
             P.append(None if c is None else c.reindex(ids).to_numpy(float))
         if not any(p is None for p in P):
-            preds[mn] = (readout, P, P)
+            P_pool = [linked(p, dg_wt, **TOBIT) for p in P] if mn in KCAL_TOBIT_MODELS else P
+            preds[mn] = (readout, P, P_pool)
     # Use ProSST dual-view unmasked where full coverage exists (Rocklin) and for multi-mutant strata on MGnify.
     pm_s = _read_prosst_multi_chunks(cfg['src'], 'comb_pred')
     if pm_s is not None:
@@ -749,11 +759,12 @@ def _prepare_heldout_models(cfg: dict) -> tuple[pd.DataFrame, dict]:
     if cfg['src'] == 'rocklin_denovo':
         me = [_read_me_rocklin(k, ids) for k in (1, 2, 3)]
         if all(x is not None for x in me):
-            preds['MutateEverything'] = ('stage 2, every variant', me, me)
+            preds['MutateEverything'] = ('stage 2, every variant', me, [linked(p, dg_wt, **TOBIT) for p in me])
     for mn, md in HARNESS_CFG.items():
         h = _read_harness(md, ids)
         if h is not None and np.isfinite(h).any():
-            preds[mn] = ('direct', [h], [h])
+            h_pool = linked(h, dg_wt, **TOBIT) if mn in KCAL_TOBIT_MODELS else h
+            preds[mn] = ('direct', [h], [h_pool])
     e3 = _read_esm3_wt(ids)
     if e3 is not None and np.isfinite(e3).any():
         preds['ESM3-small-open'] = ('WT head (sigma 0)', [e3], [e3])
@@ -850,7 +861,7 @@ def run_all_models_and_mutcount(B: int, workers: int = 8) -> None:
                 pt, lo, hi = _pooled_scaffold_boot(P_pool, y, code, n_uniq, scaf_counts_all, seed_w_pool, mask=msk, workers=workers)
             rows_p.append(dict(
                 dataset=name, model=mn,
-                readout=readout + (', Tobit-linked' if mn.startswith('ESM-MSR') else ''),
+                readout=readout + (', Tobit-linked' if mn in KCAL_TOBIT_MODELS else ''),
                 rho=pt, lo=lo, hi=hi, n_variants=int(ok.sum()), n_set=len(y),
                 coverage=float(ok.mean()), overlap=(mn in OVERLAP_MODELS),
             ))

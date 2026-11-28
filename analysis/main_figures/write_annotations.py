@@ -148,9 +148,13 @@ ANNOTATIONS: dict[str, str] = {
         "on ProteinGym multi-mutant assays and Rocklin Designs; ProteinMPNN direct; Rosetta covers ProteinGym singles only, not Domainome). ESM-MSR sigma = 1, sigma = 0.5, "
         "and ESM3-small-open (sigma = 0, per_res_plddt = 1.0, unmasked, adapters off) use deployed readouts (combined on multi-mutant assays, WT "
         "head on singles). On MGnify and Rocklin Designs, one pooled Spearman rho is computed across all measured "
-        "variants (whiskers resample scaffolds x seeds), reading ESM-MSR on the observed Tobit-linked scale "
-        "h(dG_wt + latent) - dG_wt and other models raw. Red open rings indicate training overlap (ESM3dG was "
-        "fine-tuned on MGnify stability data; 'train src').\n"
+        "variants (whiskers resample scaffolds x seeds), applying the shared Tobit observation link "
+        "h(dG_wt + ddG_hat) - dG_wt to all calibrated kcal/mol ddG models (ESM-MSR, ESM-MSR sigma = 0.5, "
+        "MutateEverything, ThermoMPNN, SPURS, GeoDDG-3D, ESM3dG) while leaving uncalibrated zero-shot log-odds "
+        "models (ProSST, ProteinMPNN, ESM3-small-open) unlinked (see supplementary figure "
+        "_mgnify_rocklin_tobit_all_models for raw vs Tobit-linked comparisons across all models and the "
+        "dG_wt-only floor null). Red open rings indicate training overlap (ESM3dG was fine-tuned on MGnify "
+        "stability data; 'train src').\n"
     ),
     'figure3_panel_c.txt': (
         "Figure 3, Panel c — ProteinGym per-assay delta-rho by functional property across sigma = 0.5 and 1.0\n"

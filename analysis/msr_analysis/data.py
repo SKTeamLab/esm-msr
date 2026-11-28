@@ -35,7 +35,7 @@ from .paths import (
 )
 from .registry import DMS3, EXT12, PER_PROTEIN, TSU_CAPPED, TSU_MEGA
 
-CACHE_SCHEMA_VERSION = 3
+CACHE_SCHEMA_VERSION = 4
 TSU_SETS = frozenset(TSU_CAPPED) | frozenset(TSU_MEGA)
 NO_ESM3DG = frozenset(TSU_CAPPED) | frozenset(TSU_MEGA)
 

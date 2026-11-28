@@ -182,7 +182,8 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
         part = [f'{m} on {n.replace(chr(10), " ")} ({v[3]:,} of {k:,} {"variants" if pooled else "scaffolds"})' for n, k, vals in extra for m, v in vals.items() if v[4] < 0.999]
         how = (
             'one Spearman rho over all measured variants of the set (seeds 1-3 averaged), whiskers resample scaffolds & seeds; '
-            'ESM-MSR is read on the observed Tobit-linked scale h(dG_wt + latent) − dG_wt, the other models raw'
+            'all calibrated kcal/mol ddG models are read on the shared observed Tobit-linked scale h(dG_wt + ddG_hat) − dG_wt, '
+            'uncalibrated zero-shot log-odds models raw'
             if pooled else
             'mean over WTs of per-WT Spearman rho (≥ 10 measured variants), seeds 1-3 averaged, whiskers resample WTs & seeds'
         )

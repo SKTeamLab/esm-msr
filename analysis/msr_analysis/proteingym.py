@@ -67,8 +67,8 @@ SUPPLEMENT_PG = ('ESMtherm',)
 SEEDS = (1, 2, 3)
 SIGMAS = (0.0, 0.5, 1.0)
 
-_SEEDS_CACHE_VERSION = 4
-_SIGMA_CACHE_VERSION = 3
+_SEEDS_CACHE_VERSION = 5
+_SIGMA_CACHE_VERSION = 4
 _ASSAY_META_CACHE: dict[str, tuple[bool, bool]] = {}
 
 

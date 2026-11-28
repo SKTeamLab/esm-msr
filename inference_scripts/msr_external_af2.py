@@ -53,9 +53,11 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument('--af2_dir', default='/home/sreeves/stability-baselines/structures/af2_external')
     ap.add_argument('--structures_dir', default=None, help='Crystal PDB dir (default: <repo_dir>/data/structures)')
     ap.add_argument('--sigma', type=float, default=1.0, help='LoRA alpha scaling factor (default 1.0)')
+    ap.add_argument('--disable_calibration', action='store_true',
+                    help='Bypass affine calibration heads (return raw LLR sums). Recommended with --sigma 0 for true zero-shot ESM3 scoring.')
     ap.add_argument('--dtype', choices=('bf16', 'fp32'), default='bf16')
-    ap.add_argument('--plddt_mode', choices=('zero', 'one'), default='zero',
-                    help='"zero" matches pre-95f6b42 FINAL_p0_s{1,2,3} training & final_bench; "one" uses per_res_plddt=1.0')
+    ap.add_argument('--plddt_mode', choices=('zero', 'one', 'infer'), default='zero',
+                    help='"zero" matches pre-95f6b42 FINAL_p0_s{1,2,3} training & final_bench; "one" uses per_res_plddt=1.0; "infer" uses normalized PDB pLDDTs')
     ap.add_argument('--batch_mode', choices=('auto', 'fixed'), default='auto')
     ap.add_argument('--batch_size', type=int, default=1, help='Fixed batch size or starting batch size')
     ap.add_argument('--auto_batch_headroom', type=float, default=0.80)
@@ -134,9 +136,16 @@ def main() -> None:
     print(
         f'[CONFIG] ckpt={resolved_ckpt}\n'
         f'         adapter_mode={adapter_mode} lora_mode={lora_mode} sigma={a.sigma} dtype={a.dtype}\n'
-        f'         calibration={cal} mask_strategy={mask_strategy} plddt_mode={a.plddt_mode} batch_mode={a.batch_mode}',
+        f'         calibration={cal} disable_calibration={bool(a.disable_calibration)} mask_strategy={mask_strategy} plddt_mode={a.plddt_mode} batch_mode={a.batch_mode}',
         flush=True,
     )
+    for _wmsg in inference.warn_sigma_zero_settings(
+        sigma=a.sigma,
+        disable_calibration=bool(a.disable_calibration),
+        plddt_mode=a.plddt_mode,
+        has_checkpoint=True,
+    ):
+        print(f'[WARNING] {_wmsg}', flush=True)
 
     # Map benchmark group (<code+chain>) -> ColabFold relaxed rank-1 PDB
     man = pd.read_csv(af2_dir / 'manifest.csv')
@@ -201,18 +210,16 @@ def main() -> None:
             lora_mode=lora_mode,
             model_dtype=model_dtype,
             inference_mode=True,
+            plddt_mode=a.plddt_mode,
             tie_mt_scale=cal['tie_mt_scale'],
             per_mutation_bias=cal['per_mutation_bias'],
             native_cond_mt_input=native_cond_for_mt,
             mask_native_cond_struct=mask_native_cond_struct,
             fused_antisymmetric=fused_antisymmetric,
+            disable_calibration=bool(a.disable_calibration),
         ).to('cuda:0')
         model.load_lora_weights(str(resolved_ckpt), load_wt_only=False)
-        if a.plddt_mode == 'zero':
-            _install_plddt_zero_hook(model)
-            print('[MODEL] installed pre-95f6b42 per_res_plddt=None hook (matches FINAL_p0 training & final_bench)', flush=True)
-        else:
-            print('[MODEL] using default per_res_plddt=1.0 for finite coordinates', flush=True)
+        print(f'[MODEL] plddt_mode={a.plddt_mode} disable_calibration={bool(a.disable_calibration)}', flush=True)
         model.eval()
         if a.batch_mode == 'auto':
             sizer = auto_batch.AutoBatchSizer(
@@ -228,6 +235,7 @@ def main() -> None:
         sigma=a.sigma,
         dtype=a.dtype,
         plddt_mode=a.plddt_mode,
+        disable_calibration=bool(a.disable_calibration),
         mask_strategy=mask_strategy,
         calibration=cal,
         adapter_mode=adapter_mode,
