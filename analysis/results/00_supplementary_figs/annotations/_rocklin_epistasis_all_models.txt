@@ -1,0 +1,22 @@
+Supplementary Figure — All-Model Epistasis Evaluation on Held-Out Rocklin de novo Designs
+=========================================================================================
+
+Evaluates all 9 main models with complete multi-mutant and constituent-single predictions on
+4-part held-out Rocklin de novo designs (including newly completed Rosetta Cartesian ddG direct + constituent singles,
+scaled by 1/2.94; ESM3dG† flagged with a red ring due to direct training overlap with MGnify/Rocklin stability data).
+
+Panels a, b (Figure 2e-style measured epistasis hierarchy, n = 230 doubles across 178 scaffolds where
+both constituent singles were experimentally assayed & uncensored; 3 seeds averaged; B = 1,000 joint scaffold x seed bootstrap):
+  - a. Naive / raw pooled Spearman rho between predicted epistasis (deployed multi - single_add) and measured dddG_ML.
+  - b. Saturation-subtracted pooled Spearman rho (beyond_rho; removing global E[dddG | dG_add] floor trend).
+  - Black horizontal dashes: unsaturated subset dG_add > 0 (n = 174). Red dotted line: -dG_add floor ceiling (0.49).
+  - Note: Pair, line, and cell ANOVA levels from Figure 2e require dense position-pair matrices (>= 20 doubles/pair and
+    >= 3x3 blocks), which do not exist in Rocklin de novo designs (sparse random combinations: max = 1 double/pair across
+    the 230 assayed doubles and max = 3 doubles/pair across all 24,645 held-out doubles).
+
+Panels c, d (Figure 1c-style full-library multi-mutant additive vs direct epistatic scoring across 620 held-out scaffolds;
+mean within-scaffold Spearman rho on scaffolds with >= 10 variants; paired one-sided scaffold x seed bootstrap p-values
+testing H1: rho_direct > rho_additive, B = 1,000):
+  - c. Held-out Rocklin doubles (n = 24,645).
+  - d. Held-out Rocklin triples (n = 79,010). *ThermoMPNN-D predicts pairwise epistasis for doubles only and reduces to
+    exact additive singles on triples.
