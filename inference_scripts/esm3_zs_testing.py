@@ -30,7 +30,7 @@ from esm.utils.misc import maybe_list, deserialize_tensors
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "data" / "preprocessed"
-FORGE_DEFAULT_URL = "https://forge.evolutionaryscale.ai"
+FORGE_DEFAULT_URL = "https://biohub.ai"
 
 _CAP_RE = re.compile(r"usage cap of\s+(\d+)\s+tokens", re.IGNORECASE)
 _REQ_CAP_RE = re.compile(r"usage cap of\s+(\d+)\s+requests", re.IGNORECASE)
@@ -1166,6 +1166,7 @@ def run_mgnify(predictor: ESM3ForgePredictor, args, out_root: Path):
 def main():
     parser = argparse.ArgumentParser(description="High-throughput ESM3 Forge zero-shot runner (independent masking).")
     parser.add_argument("--model_name", type=str, default="esm3-small-2024-08")
+    parser.add_argument("--url", type=str, default=FORGE_DEFAULT_URL, help="Biohub Platform API base URL (default: https://biohub.ai)")
     parser.add_argument("--forge_token", type=str, default=None, help="Forge API token (or set ESM_API_KEY env var)")
     parser.add_argument("--token_file", type=str, default=None, help="Path to file containing Forge API token")
     parser.add_argument("--out_dir", type=str, required=True, help="Output root directory for this model")
@@ -1205,6 +1206,7 @@ def main():
     predictor = ESM3ForgePredictor(
         token=token,
         model_name=args.model_name,
+        url=args.url,
         max_concurrency=args.max_concurrency,
         tokens_per_min=args.tokens_per_min if args.tokens_per_min > 0 else None,
     )
