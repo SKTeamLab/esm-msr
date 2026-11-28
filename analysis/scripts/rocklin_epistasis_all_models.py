@@ -525,11 +525,11 @@ def make_figure(
       c, d: Figure 1c-style within-scaffold Additive vs. Direct multi-mutant Spearman rho on
             all 24,645 held-out doubles (c) and 79,010 held-out triples (d), with paired p-value brackets.
     """
-    model_names = list(models.keys())
-    cols_top = [dict(name=mn, cat=models[mn]['group'], color=models[mn]['color'], label=models[mn]['label_dep']) for mn in model_names]
+    plot_models = [mn for mn in models if mn not in OVERLAP_MODELS]
+    cols_top = [dict(name=mn, cat=models[mn]['group'], color=models[mn]['color'], label=models[mn]['label_dep']) for mn in plot_models]
     xs_top, spans_top = style.layout_grouped_columns(cols_top, gap=1.05)
 
-    fig = plt.figure(figsize=(16.8, 12.2), facecolor='white')
+    fig = plt.figure(figsize=(16.2, 12.2), facecolor='white')
     gs_top = fig.add_gridspec(1, 2, left=0.060, right=0.988, top=0.908, bottom=0.575, wspace=0.14)
     gs_bot = fig.add_gridspec(1, 2, left=0.060, right=0.988, top=0.390, bottom=0.105, wspace=0.14)
     ax_a = fig.add_subplot(gs_top[0, 0])
@@ -538,14 +538,14 @@ def make_figure(
     ax_d = fig.add_subplot(gs_bot[0, 1])
 
     # --- Top row (a, b): Figure 2e-style 2-level measured epistasis on n=230 doubles ---
-    sub_dep = df_230[df_230['definition'] == 'deployed']
+    sub_dep = df_230[(df_230['definition'] == 'deployed') & (df_230['model'].isin(plot_models))]
     y_lo = min(-0.22, float(sub_dep['lo'].min()) - 0.06)
     y_hi = max(0.56, float(floor_ceil['naive_rho']) + 0.08, float(sub_dep['hi'].max()) + 0.14)
     short_cats = {'zeroshot': 'Zero-shot', 'transfer': 'Retrained', 'supervised': 'Supervised'}
 
     for ax_i, (met, ttl) in enumerate((
-        ('naive_rho', f'naive / raw ρ (n = {floor_ceil["n_doubles"]} doubles, {floor_ceil["n_scaffolds"]} scaffolds)'),
-        ('beyond_rho', f'saturation-subtracted ρ (n = {floor_ceil["n_doubles"]} doubles, {floor_ceil["n_scaffolds"]} scaffolds)'),
+        ('naive_rho', f'pooled naive / raw ρ (n = {floor_ceil["n_doubles"]} doubles, {floor_ceil["n_scaffolds"]} scaffolds)'),
+        ('beyond_rho', f'pooled saturation-subtracted ρ (n = {floor_ceil["n_doubles"]} doubles, {floor_ceil["n_scaffolds"]} scaffolds)'),
     )):
         ax = ax_a if ax_i == 0 else ax_b
         if 'transfer' in spans_top:
@@ -570,8 +570,6 @@ def make_figure(
             y_txt = max(hi, val, 0.0) + 0.018 if val >= 0 else min(lo, val) - 0.018
             va_txt = 'bottom' if val >= 0 else 'top'
             ax.text(x_p, y_txt, f'{val:.2f}', ha='center', va=va_txt, fontsize=8.0, fontweight='semibold', color='#111111', zorder=7)
-            if c['name'] in OVERLAP_MODELS:
-                ax.plot(x_p, val, marker='o', ms=11.0, mfc='none', mec=style.RING, mew=1.2, ls='none', zorder=8)
 
         if met == 'naive_rho' and np.isfinite(floor_ceil['naive_rho']):
             ax.axhline(floor_ceil['naive_rho'], color='#c0392b', ls=':', lw=1.4, zorder=4)
@@ -587,20 +585,20 @@ def make_figure(
             ax.plot([x0 - 0.4, x1 + 0.4], [1.015, 1.015], transform=ax.get_xaxis_transform(), color='#333333', lw=0.9, clip_on=False)
             ax.text(0.5 * (x0 + x1), 1.028, short_cats[cat], transform=ax.get_xaxis_transform(), ha='center', va='bottom', fontsize=8.8, fontweight='bold')
 
-    ax_a.set_ylabel("Spearman's ρ (measured δΔΔG)", fontsize=10.5)
+    ax_a.set_ylabel("Pooled Spearman's ρ (measured δΔΔG)", fontsize=10.5)
     leg_top = [
         Line2D([0], [0], color='#111111', lw=2.0, label=f'ΔG_add > 0 (n = {floor_ceil["n_doubles_sub0"]})'),
         Line2D([0], [0], color='#c0392b', ls=':', lw=1.4, label=f'−ΔG_add floor ({floor_ceil["naive_rho"]:.2f})'),
-        Line2D([0], [0], marker='o', ms=8.5, mfc='none', mec=style.RING, mew=1.2, ls='none', label='training overlap (ESM3ΔG†)'),
     ]
     ax_a.legend(handles=leg_top, loc='upper left', fontsize=8.0, frameon=True, facecolor='white', edgecolor='#cccccc')
 
     # --- Bottom row (c, d): Figure 1c-style Additive vs Direct on all 24,645 doubles & 79,010 triples ---
-    cols_bot = [dict(name=mn, cat=models[mn]['group'], color=models[mn]['color'], label=models[mn]['label_pair']) for mn in model_names]
+    cols_bot = [dict(name=mn, cat=models[mn]['group'], color=models[mn]['color'], label=models[mn]['label_pair']) for mn in plot_models]
     xs_bot, spans_bot = style.layout_grouped_columns(cols_bot, gap=1.05)
     w = 0.36
 
-    ymax_bot = float(df_multi[df_multi['subset'].isin(['doubles', 'triples'])]['hi'].max()) + 0.14
+    df_multi_plot = df_multi[df_multi['model'].isin(plot_models)]
+    ymax_bot = float(df_multi_plot[df_multi_plot['subset'].isin(['doubles', 'triples'])]['hi'].max()) + 0.14
     for ax_i, (sub_k, ttl_b) in enumerate((
         ('doubles', 'Held-out Rocklin doubles (n = 24,645; within-scaffold ρ)'),
         ('triples', 'Held-out Rocklin triples (n = 79,010; within-scaffold ρ)'),
@@ -611,7 +609,7 @@ def make_figure(
             ax.axvspan(tx0 - 0.55, tx1 + 0.55, color='#f3f3f3', zorder=0)
         ax.axhline(0.0, color='#444444', lw=0.8, zorder=1)
         ax.grid(axis='y', color=style.GRID, lw=0.6, zorder=0)
-        sub_m = df_multi[df_multi['subset'] == sub_k]
+        sub_m = df_multi_plot[df_multi_plot['subset'] == sub_k]
 
         for x_p, c in zip(xs_bot, cols_bot):
             ra = sub_m[(sub_m['model'] == c['name']) & (sub_m['form'] == 'additive')].iloc[0]
@@ -667,13 +665,13 @@ def make_figure(
     ann_txt = (
         "Supplementary Figure — All-Model Epistasis Evaluation on Held-Out Rocklin de novo Designs\n"
         "=========================================================================================\n\n"
-        f"Evaluates all {len(models)} main models with complete multi-mutant and constituent-single predictions on\n"
+        f"Evaluates all {len(plot_models)} clean main models with complete multi-mutant and constituent-single predictions on\n"
         "4-part held-out Rocklin de novo designs (including newly completed Rosetta Cartesian ddG direct + constituent singles,\n"
-        "scaled by 1/2.94; ESM3dG† flagged with a red ring due to direct training overlap with MGnify/Rocklin stability data).\n\n"
+        "scaled by 1/2.94; ESM3dG omitted from the figure due to direct training overlap with MGnify/Rocklin stability data).\n\n"
         f"Panels a, b (Figure 2e-style measured epistasis hierarchy, n = {floor_ceil['n_doubles']} doubles across {floor_ceil['n_scaffolds']} scaffolds where\n"
         "both constituent singles were experimentally assayed & uncensored; 3 seeds averaged; B = " + f"{B:,}" + " joint scaffold x seed bootstrap):\n"
-        "  - a. Naive / raw pooled Spearman rho between predicted epistasis (deployed multi - single_add) and measured dddG_ML.\n"
-        "  - b. Saturation-subtracted pooled Spearman rho (beyond_rho; removing global E[dddG | dG_add] floor trend).\n"
+        "  - a. Pooled naive / raw Spearman rho between predicted epistasis (deployed multi - single_add) and measured dddG_ML.\n"
+        "  - b. Pooled saturation-subtracted Spearman rho (beyond_rho; removing global E[dddG | dG_add] floor trend).\n"
         f"  - Black horizontal dashes: unsaturated subset dG_add > 0 (n = {floor_ceil['n_doubles_sub0']}). Red dotted line: -dG_add floor ceiling ({floor_ceil['naive_rho']:.2f}).\n"
         "  - Note: Pair, line, and cell ANOVA levels from Figure 2e require dense position-pair matrices (>= 20 doubles/pair and\n"
         "    >= 3x3 blocks), which do not exist in Rocklin de novo designs (sparse random combinations: max = 1 double/pair across\n"
@@ -711,7 +709,7 @@ def main(argv: list[str] | None = None) -> int:
     atomic_to_csv(df_230, out_local / 'rocklin_epistasis_levels_230.csv', index=False, float_format='%.5f')
     atomic_to_csv(df_multi, out_local / 'rocklin_multi_additive_vs_direct.csv', index=False, float_format='%.5f')
     atomic_to_csv(df_modref, out_local / 'rocklin_model_referenced_epistasis.csv', index=False, float_format='%.5f')
-    atomic_to_csv(df_230, src_dir / '_rocklin_epistasis_all_models_sourcedata.csv', index=False, float_format='%.5f')
+    atomic_to_csv(df_230[~df_230['overlap']], src_dir / '_rocklin_epistasis_all_models_sourcedata.csv', index=False, float_format='%.5f')
 
     make_figure(df_230, floor_ceil, df_multi, models, out_supp, out_local, B=args.B)
 
