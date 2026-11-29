@@ -319,7 +319,7 @@ def load_pg_ablation_data(refresh: bool = False, procs: int = 8) -> tuple[pd.Ser
         if isinstance(cached, dict) and cached.get('dms_ids') == dms_ids:
             return cat, cached['matrices']
 
-    min_complete = len(dms_ids) - 3
+    min_complete = len(dms_ids)
     has_mm_mask = np.array([PG.assay_has_multi(d)[0] for d in dms_ids], dtype=bool)
     tasks = [(fam, 'wt') for fam in FAMILIES] + [(fam, 'comb') for fam in FAMILIES if '@' not in fam]
 

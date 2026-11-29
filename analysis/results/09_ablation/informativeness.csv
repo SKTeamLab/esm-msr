@@ -81,7 +81,7 @@ tsuboyama_capped_test|singles,primary,11,0.0019,0.0029,1.1350,rank censor 0,0.00
 domainome,primary,11,0.0017,0.0041,0.7406,no seq. head,0.0058
 domainome|lowid,primary,11,0.0017,0.0041,0.7406,no seq. head,0.0058
 s783,primary,11,0.0025,0.0067,0.6454,no rank loss,0.0074
-pg|OrganismalFitness,wt,11,0.0065,0.0026,4.2943,"flat floor (0, 0.5)",0.0197
+pg|OrganismalFitness,wt,11,0.0047,0.0026,3.1604,rank censor 0,0.0136
 s8754,wt,11,0.0061,0.0039,2.7373,no rank loss,0.0237
 tsuboyama_capped_val|singles,wt,11,0.0031,0.0020,2.6745,p1 masked,0.0102
 s461,wt,11,0.0069,0.0046,2.6126,no pair loss,0.0201
@@ -93,9 +93,9 @@ s2648,wt,11,0.0073,0.0056,2.2817,no rank loss,0.0263
 ptmuld,wt,11,0.0090,0.0070,2.2300,no rank loss,0.0300
 ext_multi_mean,wt,11,0.0108,0.0085,2.2080,"deep floor (-1, 1)",0.0331
 ptmul,wt,11,0.0130,0.0105,2.1451,"flat floor (0, 0.5)",0.0397
-pg|avg,wt,11,0.0022,0.0018,2.1080,"flat floor (0, 0.5)",0.0065
-pg|avg_lowid,wt,11,0.0022,0.0018,2.1080,"flat floor (0, 0.5)",0.0065
 s571,wt,11,0.0050,0.0045,1.9303,MSE (no range-tagged),0.0163
+pg|avg,wt,11,0.0020,0.0018,1.9122,rank censor 0,0.0062
+pg|avg_lowid,wt,11,0.0020,0.0018,1.9122,rank censor 0,0.0062
 pg|Activity,wt,11,0.0030,0.0028,1.8863,rank censor 0,0.0093
 ext_singles_mean,wt,11,0.0040,0.0037,1.8650,no rank loss,0.0136
 pg|Expression,wt,11,0.0016,0.0016,1.7881,no seq. head,0.0055
