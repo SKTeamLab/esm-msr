@@ -1,0 +1,20 @@
+Supplementary Figure — Assay Floor-Compression Epistasis Curves Across Models
+=============================================================================
+
+Evaluates whether each model predicts inflated positive epistasis when its own additive stability
+expectation x_pred = dG_wt + single_add falls below the protease assay floor (x_pred < 0, pink shading).
+Every model uses exact double_AB - single_add (3-seed mean where applicable; Rosetta scaled by 1/2.94).
+Data are grouped into 20 equal-count quantile bins covering 100% of finite doubles (7 bins for n=261
+subsets); shaded bands denote 95% joint domain/scaffold x seed cluster bootstrap CIs (B = 1,000).
+The x-axis covers the full quantile-bin span of all non-Rosetta models (truncating only Rosetta's extreme
+steric-clash tail at -8.3 / -7.6 kcal/mol).
+
+  - a. MegaScale capped test doubles (n = 12,455 across 13 domains with both constituent singles measured).
+       ESM-MSR (+ Tobit) applies the Tobit link to A, B, and AB consistently (P_AB - P_A - P_B) and tracks
+       Measured dddG across x < 0. Latent ESM-MSR flattens below x = -0.5, and tying dG <= 0 in ListMLE
+       (ESM-MSR rank censor 0, purple) flattens the sub-floor curve further while extending x_pred deeper.
+  - b. Held-out Rocklin de novo design doubles (n = 24,645 across 620 scaffolds; Measured dddG n = 261).
+       Because Rocklin scaffolds have low dG_wt (median +0.50 kcal/mol), unlinked models stay relatively
+       flat (+0.15 to +0.77 at x ~ -2.5), whereas ESM-MSR (+ Tobit, AB linked - WT_add) tracks the steep
+       measured floor slope directly. ESM-MSR (+ Tobit, exact A,B,AB; n = 261) links both singles and double
+       on the subset with assayed constituent singles (compressing x_pred upward via single-mutant flooring).

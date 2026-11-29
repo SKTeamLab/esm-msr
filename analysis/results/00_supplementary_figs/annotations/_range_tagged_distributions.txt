@@ -1,0 +1,20 @@
+Supplementary Figure — Predicted Stability on Range-Tagged MegaScale Test Variants
+==================================================================================
+
+Evaluates whether models trained with or without censoring collapse range-tagged MegaScale
+test variants (excluded from standard numeric-ddG evaluation) across assay boundaries.
+All curves show predicted absolute stability dG_pred = dG_wt + ddG_pred (3-seed mean where
+applicable; raw latent ESM-MSR with no inference-time Tobit link; Rosetta scaled by 1/2.94)
+at 100% coverage across all 3,331 range-tagged test items with finite dG_wt (31 domains).
+Solid curves denote models retrained on Homology-Restricted MegaScale; dashed curves denote
+external non-MegaScale kcal/mol baselines (GeoDDG-3D, Rosetta).
+
+  - a. Lower-bounded unfolded variants (measured dG < -1 kcal/mol, n = 3,211: 2,223 doubles,
+       988 singles). Uncensored MegaScale-retrained models pile above the folding threshold
+       dG = 0 (SPURS: mean +0.47, 71% > 0; ThermoMPNN / -D: +0.24, 61% > 0; MutateEverything:
+       +0.17, 61% > 0). Raw latent ESM-MSR stays shifted below zero (mean -0.28, 38% > 0,
+       33% < -1), approaching non-MegaScale GeoDDG-3D (-0.92, 35% > 0).
+  - b. Upper-bounded ultra-stable variants (measured dG > +5 kcal/mol, n = 120).
+       MutateEverything (mean +4.50, 9% >= +5) and ThermoMPNN / -D (+4.51, 8% >= +5) are
+       compressed below the +5 kcal/mol ceiling, whereas raw latent ESM-MSR shifts rightward
+       (mean +4.75, 32% >= +5, violation MAE 0.35), exceeding SPURS (20%) and GeoDDG-3D (26%).
