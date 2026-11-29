@@ -664,11 +664,11 @@ def enrich_figure3a() -> None:
 
 
 # --------------------------------------------------------------------------------------
-# 4. Figure 3b & 3c (ProteinGym 173, Domainome 436, MGnify Pooled 612k, Rocklin Pooled 110k)
+# 4. Figure 3b & 3c (ProteinGym 176, Domainome 436, MGnify Pooled 612k, Rocklin Pooled 110k)
 # --------------------------------------------------------------------------------------
 def _pgym_all_models_pearson_and_n() -> tuple[dict[str, float], int]:
-    """Compute category-weighted mean per-assay Pearson r (matching Figure 3b PG avg) and total n_variants across the 173 held-out assays."""
-    ref = pg_mod.pgym_reference(heldout=True, drop_large=True, include_fallback_small=False)
+    """Compute category-weighted mean per-assay Pearson r (matching Figure 3b PG avg) and total n_variants across the 176 held-out assays."""
+    ref = pg_mod.pgym_reference(heldout=True, drop_large=False, include_fallback_small=True)
     assays = list(ref.index)
     cats = ref['category']
     seeds = (1, 2, 3)
@@ -869,7 +869,7 @@ def enrich_figure3bc() -> None:
             r_col.append(pg_r_map.get(m, np.nan))
             rm_col.append(np.nan)
             nv_col.append(pg_n_var)
-            nu_col.append(173)
+            nu_col.append(176)
         elif gk == 'Domainome':
             rv, rmv, nv, nu = dom_stats.get(m, (np.nan, np.nan, np.nan, np.nan))
             r_col.append(rv); rm_col.append(rmv); nv_col.append(nv); nu_col.append(nu)
@@ -878,8 +878,14 @@ def enrich_figure3bc() -> None:
             r_col.append(rv); rm_col.append(rmv); nv_col.append(nv); nu_col.append(nu)
     df_s3b['pearson_r'] = r_col
     df_s3b['rmse'] = rm_col
-    df_s3b['n_variants'] = nv_col
-    df_s3b['n_units'] = nu_col
+    df_s3b['n_variants'] = pd.array(
+        [int(round(v)) if (v is not None and pd.notna(v) and np.isfinite(float(v))) else pd.NA for v in nv_col],
+        dtype='Int64',
+    )
+    df_s3b['n_units'] = pd.array(
+        [int(round(v)) if (v is not None and pd.notna(v) and np.isfinite(float(v))) else pd.NA for v in nu_col],
+        dtype='Int64',
+    )
     atomic_to_csv(df_s3b, p_s3b, index=False, float_format='%.6g')
 
     # Enrich Figure 3b p-value table
@@ -887,7 +893,7 @@ def enrich_figure3bc() -> None:
         bm = str(row.benchmark)
         comp = str(row.comparator)
         is_pair = row.test_type in ('pairwise', 'next_best_clean')
-        if bm == 'ProteinGym_heldout_173_assays':
+        if bm == 'ProteinGym_heldout_176_assays':
             return pg_r_map.get('ESM-MSR', np.nan), (pg_r_map.get(comp, np.nan) if is_pair else np.nan), np.nan, np.nan
         if bm == 'Domainome_heldout_436_domains':
             rm_m, rms_m, _, _ = dom_stats.get('ESM-MSR', (np.nan,) * 4)
@@ -898,7 +904,7 @@ def enrich_figure3bc() -> None:
         return rm_m, rm_c, rms_m, rms_c
 
     def _nv_3b(row):
-        if str(row.benchmark) == 'ProteinGym_heldout_173_assays':
+        if str(row.benchmark) == 'ProteinGym_heldout_176_assays':
             return pg_n_var
         return row.n_variants
 

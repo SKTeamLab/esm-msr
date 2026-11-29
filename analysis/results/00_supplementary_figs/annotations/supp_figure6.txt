@@ -1,4 +1,4 @@
 Actual PDB / AlphaFold structure Cα sequence lengths across all 16 datasets from Supplementary Figure 1.
 Each column shows individual structures (MGnify* displays a 1,800-structure random subsample for legibility; summary statistics use all 152,680 scaffolds), horizontal black bar = median, vertical black line = interquartile range (IQR), and top annotations = median, (min–max), and structure count n.
 a. External thermostability benchmarks (Ssym includes both wild-type and reverse-mutation structures).
-b. Homology-Restricted MegaScale splits (grey: Train, Validation, Test) and reduced, held-out external benchmarks (teal): ProteinGym* (173/213 scored assays), Domainome* (436/522 domains), MGnify* (152,680/180,367 scaffolds), and Rocklin designs* (742/1,000 designs).
+b. Homology-Restricted MegaScale splits (grey: Train, Validation, Test) and reduced, held-out external benchmarks (teal): ProteinGym* (176/217 assays), Domainome* (436/522 domains), MGnify* (152,680/180,367 scaffolds), and Rocklin designs* (742/1,000 designs).

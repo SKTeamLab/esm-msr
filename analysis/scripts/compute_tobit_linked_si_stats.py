@@ -22,11 +22,10 @@ import pandas as pd
 from scipy.stats import pearsonr, spearmanr
 
 ROOT = Path('/home/sareeves/playground/esm-msr-devel')
-WT_DDDG = ROOT / 'wt-dddg-scatters'
 WT_SI = Path(__file__).resolve().parents[2]
 OUT_CSV = WT_SI / 'analysis/results/00_supplementary_figs/tables/_tobit_linked_si_overrides.csv'
 
-for _p in (str(WT_DDDG / 'src'), str(WT_DDDG / 'analysis')):
+for _p in (str(WT_SI / 'src'), str(WT_SI / 'analysis')):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 

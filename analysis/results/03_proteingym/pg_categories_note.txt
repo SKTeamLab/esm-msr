@@ -1,2 +1,2 @@
-* Four-part training-homology filter leaves 173 of 213 ProteinGym assays and 436 of 522 Domainome domains (4 large BRCA1/BRCA2/POLG/SCN5A assays omitted uniformly).
+* Four-part training-homology filter leaves 176 of 217 ProteinGym assays and 436 of 522 Domainome domains (zero length-based exclusions; models with partial coverage averaged over scored assays).
 Joint [assay × triplicate-seed] bootstrap (B = 1,000).

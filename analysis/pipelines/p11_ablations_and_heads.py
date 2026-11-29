@@ -303,14 +303,14 @@ def score_columns(frames: dict) -> pd.DataFrame:
 # ProteinGym per-family × seed × readout ('wt', 'comb', AND true 'deployed') + joint [assay × seed] boot
 # ----------------------------------------------------------------------------------------------
 def load_pg_ablation_data(refresh: bool = False, procs: int = 8) -> tuple[pd.Series, dict[tuple[str, str], pd.DataFrame]]:
-    """Load per-seed Spearman rhos on the canonical 173 held-out ProteinGym assays for every family & readout.
+    """Load per-seed Spearman rhos on the canonical 176 held-out ProteinGym assays for every family & readout.
 
     A family receives a ``'deployed'`` (`primary`) matrix ONLY when it has at least one complete ``final_pgym_comb``
-    seed (so ``comb`` is genuinely evaluated on the 47 multi-mutant held-out assays and ``wt`` on the 126 single-mutant
+    seed (so ``comb`` is genuinely evaluated on the 47 multi-mutant held-out assays and ``wt`` on the 129 single-mutant
     held-out assays).
     """
-    cache_pkl = CACHE / 'pgym_ablation_matrices_v1.pkl'
-    ref = PG.pgym_reference(heldout=True, drop_large=True, include_fallback_small=False)
+    cache_pkl = CACHE / 'pgym_ablation_matrices_v2.pkl'
+    ref = PG.pgym_reference(heldout=True, drop_large=False, include_fallback_small=True)
     cat = ref['category']
     dms_ids = list(ref.index)
     if cache_pkl.exists() and not refresh:
@@ -1079,7 +1079,7 @@ def render_delta_tables(
     summ: pd.DataFrame,
     deltas: pd.DataFrame,
     B: int,
-    n_pg_held: int = 173,
+    n_pg_held: int = 176,
     n_pg_mm: int = 47,
     z: float = 2.0,
 ) -> None:
@@ -1329,13 +1329,13 @@ def build_dual_view_study(
         bold_rows.append(b_d)
     write_stat_table(pd.DataFrame(piv_rows), out_dv / 'table_all_families', bold_mask=pd.DataFrame(bold_rows), float_fmt='%+.4f')
 
-    # ProteinGym per-assay WT, MT, Comb + r(WT, MT) across all 3 seeds of FINAL_p0 and FINAL_p1 (173 held-out + 40 hom)
-    cvw_cache = CACHE / 'pgym_cvw_per_assay_v1.pkl'
+    # ProteinGym per-assay WT, MT, Comb + r(WT, MT) across all 3 seeds of FINAL_p0 and FINAL_p1 (176 held-out + 41 hom)
+    cvw_cache = CACHE / 'pgym_cvw_per_assay_v2.pkl'
     if cvw_cache.exists():
         with open(cvw_cache, 'rb') as fh:
             pg_df = pickle.load(fh)
     else:
-        ref_213 = PG.pgym_reference(heldout=False, drop_large=True, include_fallback_small=False)
+        ref_213 = PG.pgym_reference(heldout=False, drop_large=False, include_fallback_small=True)
 
         def _score_cvw_assay(item):
             dms, r_meta = item
@@ -1526,7 +1526,7 @@ def draw_ablation_architecture_suite(
         ('Domainome\nheld-out', [
             ('domainome|lowid', 'Domainome', 'both'),
         ]),
-        ('ProteinGym\n(173 held-out)', [
+        ('ProteinGym\n(176 held-out)', [
             ('pg|avg', 'PG avg', 'both'),
             ('pg|Stability', 'Stability', 'both'),
             ('pg|Expression', 'Expression', 'both'),

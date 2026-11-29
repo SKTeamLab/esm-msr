@@ -800,7 +800,7 @@ CRITICAL DISTINCTION — Next-Best Clean Model vs Exceeding Every Clean Model:
     )
 
 def export_figure3bc() -> None:
-    # --- Figure 3b: Held-out benchmarks (ProteinGym 173, Domainome 436, MGnify Pooled 612k, Rocklin Pooled 110k) ---
+    # --- Figure 3b: Held-out benchmarks (ProteinGym 176, Domainome 436, MGnify Pooled 612k, Rocklin Pooled 110k) ---
     print('[4/10] Exporting Figure 3b (ProteinGym, Domainome, MGnify Pooled, Rocklin Pooled)...')
     pg_prep = p05._pg_prepare(B=1000, pooled=True)
     # Source data for Figure 3b
@@ -822,10 +822,11 @@ def export_figure3bc() -> None:
     atomic_to_csv(pd.DataFrame(b_src_rows), MAIN_SRC / 'figure3_panel_b_heldout_benchmarks_sourcedata.csv', index=False, float_format='%.6f')
 
     p_rows_3b = []
-    # (i) ProteinGym avg (173 held-out assays) — paired category-stratified assay x seed bootstrap B=10,000
+    # (i) ProteinGym avg (176 held-out assays) — paired category-stratified assay x seed bootstrap B=10,000
     mean_pg, seeds_pg = load_all_models_pgym(heldout=True)
     sum_pg, reps_pg = boot_pgym_categories(seeds_pg, mean_pg['category'], B=B_FAST, seed=41)
     pt_pg = {(r.model, r.column): float(r.value) for r in sum_pg.itertuples()}
+    n_dms_pg = {(r.model, r.column): int(r.n_dms) for r in sum_pg.itertuples()}
     n_pg_assays = int(len(mean_pg))
     comps_pg = []
     for m in p05.MODEL_ORDER:
@@ -833,14 +834,20 @@ def export_figure3bc() -> None:
             continue
         is_int = (m == 'ESM-MSR σ=0.5')
         is_ov = (m == 'ESM3ΔG')
+        n_m = n_dms_pg.get((m, 'PG avg'), n_pg_assays)
+        cov_note = f'Partial coverage ({n_m}/{n_pg_assays} assays scored).' if n_m < n_pg_assays else ''
+        base_note = (
+            'Documented training overlap (H 2%); excluded from clean family.' if is_ov
+            else ('Internal LoRA-scale variant of ESM-MSR.' if is_int else '')
+        )
+        note_str = ' '.join(s for s in (base_note, cov_note) if s)
         comps_pg.append(dict(
             name=m, point=pt_pg[(m, 'PG avg')], reps=reps_pg[m]['PG avg'],
             excluded_overlap=is_ov, internal_variant=is_int,
-            notes=('Documented training overlap (H 2%); excluded from clean family.' if is_ov
-                   else ('Internal LoRA-scale variant of ESM-MSR.' if is_int else '')),
+            notes=note_str,
         ))
     p_rows_3b += build_comparison_rows(
-        benchmark='ProteinGym_heldout_173_assays',
+        benchmark='ProteinGym_heldout_176_assays',
         subset_or_metric='category_weighted_mean_spearman_rho',
         resampling_unit='category_stratified_assay_x_seed',
         msr_label='ESM-MSR (σ=1)',
@@ -942,9 +949,11 @@ def export_figure3bc() -> None:
 Figure / Panel: Main-Text Figure 3, Panel b (Held-out external benchmarks: ProteinGym avg., Domainome avg., MGnify Pooled, Rocklin Designs Pooled).
 
 Metrics & Resampling Units (matching Figure 3b exactly):
-  1. ProteinGym avg. (173 held-out assays): Equal-category-weighted mean of per-assay Spearman's rho
+  1. ProteinGym avg. (176 held-out assays): Equal-category-weighted mean of per-assay Spearman's rho
      (macro average across the 5 functional categories: Stability, Expression, Activity, Binding, Org. fitness).
      Resampling unit: paired category-stratified assay x training-seed bootstrap (B = {B_FAST:,}).
+     Zero length-based exclusions; models with partial coverage are averaged over their scored assays
+     (MutateEverything 174/176, GeoDDG-3D 174/176, Rosetta 174/176, ESM3dG 173/176).
      ESM3dG is excluded from the clean family (H 2% training overlap); ESM-MSR sigma=0.5 is marked internal variant.
   2. Domainome avg. (436 held-out domains): Mean per-domain Spearman's rho.
      Resampling unit: paired domain-cluster x training-seed bootstrap (B = {B_FAST:,}).
@@ -969,8 +978,8 @@ Key Assumptions & Limitations:
 
     # --- Figure 3c: ProteinGym delta-rho vs sigma=0 across 5 functional categories ---
     print('[5/10] Exporting Figure 3c (ProteinGym LoRA scale sigma sweep)...')
-    t_all, _ = load_sigma_pgym(heldout=False, drop_large=True, include_fallback_small=False)
-    t_held, per_seed_held = load_sigma_pgym(heldout=True, drop_large=True, include_fallback_small=False)
+    t_all, _ = load_sigma_pgym(heldout=False, drop_large=False, include_fallback_small=True)
+    t_held, per_seed_held = load_sigma_pgym(heldout=True, drop_large=False, include_fallback_small=True)
     atomic_to_csv(t_all.reset_index(), MAIN_SRC / 'figure3_panel_c_proteingym_sigma_sourcedata.csv', index=False, float_format='%.6f')
 
     p_rows_3c = []
@@ -1019,7 +1028,7 @@ Key Assumptions & Limitations:
                 bonferroni_m=fam_m,
                 p_one_sided_bonferroni=float(min(1.0, fam_m * p_one)),
                 bonferroni_family=fam_name,
-                notes='Held-out assays only (40 homologous assays excluded).',
+                notes='Held-out assays only (41 homologous assays excluded; zero length-based exclusions).',
             ))
 
     save_table_and_annotation(
@@ -1031,7 +1040,7 @@ Figure / Panel: Main-Text Figure 3, Panel c (Per-category ProteinGym delta-rho v
 
 Metric Tested:
   Mean per-assay paired gain Delta_rho = rho(sigma) - rho(sigma = 0) across held-out ProteinGym assays within each
-  of the 5 functional categories (Stability: 37, Expression: 18, Activity: 38, Binding: 13, Organismal fitness: 67),
+  of the 5 functional categories (Stability: 37, Expression: 18, Activity: 38, Binding: 13, Organismal fitness: 70),
   plus sigma = 1.0 vs sigma = 0.5 within each category.
 
 Statistical Test & Resampling Procedure:

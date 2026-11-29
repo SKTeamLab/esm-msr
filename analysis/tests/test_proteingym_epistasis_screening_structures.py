@@ -12,19 +12,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from msr_analysis import epistasis, proteingym, screening, structures, style, tables  # noqa: E402
 
 
-def test_pgym_reference_canonical_173_and_176_counts():
-    ref_173 = proteingym.pgym_reference()
-    assert len(ref_173) == 173
+def test_pgym_reference_canonical_176_and_legacy_173_counts():
+    ref_176 = proteingym.pgym_reference()
+    assert len(ref_176) == 176
     assert proteingym.heldout_category_counts() == {
         'Activity': 38,
         'Binding': 13,
         'Expression': 18,
-        'OrganismalFitness': 67,
+        'OrganismalFitness': 70,
         'Stability': 37,
     }
-    ref_176 = proteingym.pgym_reference(include_fallback_small=True)
-    assert len(ref_176) == 176
-    ref_213 = proteingym.pgym_reference(heldout=False, drop_large=True)
+    ref_173 = proteingym.pgym_reference(drop_large=True, include_fallback_small=False)
+    assert len(ref_173) == 173
+    ref_217 = proteingym.pgym_reference(heldout=False)
+    assert len(ref_217) == 217
+    ref_213 = proteingym.pgym_reference(heldout=False, drop_large=True, include_fallback_small=False)
     assert len(ref_213) == 213
 
 

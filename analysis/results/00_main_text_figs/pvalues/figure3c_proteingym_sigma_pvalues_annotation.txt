@@ -4,7 +4,7 @@ Figure / Panel: Main-Text Figure 3, Panel c (Per-category ProteinGym delta-rho v
 
 Metric Tested:
   Mean per-assay paired gain Delta_rho = rho(sigma) - rho(sigma = 0) across held-out ProteinGym assays within each
-  of the 5 functional categories (Stability: 37, Expression: 18, Activity: 38, Binding: 13, Organismal fitness: 67),
+  of the 5 functional categories (Stability: 37, Expression: 18, Activity: 38, Binding: 13, Organismal fitness: 70),
   plus sigma = 1.0 vs sigma = 0.5 within each category.
 
 Statistical Test & Resampling Procedure:

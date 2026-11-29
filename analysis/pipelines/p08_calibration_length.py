@@ -402,14 +402,10 @@ def build_supp_figure6() -> Path:
          (ProteinGym*, Domainome*, MGnify*, Rocklin designs*).
     """
     from audits.homology_and_splits.active_builders import set_overlap_matrix as som
-    from msr_analysis.proteingym import PG_DROP
 
     out_supp = results_dir('supplementary_figs')
     out_len = results_dir('sequence_length')
     sets, seqs, _pdbs = som.members()
-
-    # Keep canonical 173 scored held-out ProteinGym assays (excluding >1,800-aa PG_DROP)
-    sets['ProteinGym'] = [k for k in sets['ProteinGym'] if k.split('::', 1)[1] not in PG_DROP]
 
     thermo_order = [
         ('ssym', 'Ssym'),
@@ -507,7 +503,7 @@ def build_supp_figure6() -> Path:
         'horizontal black bar = median, vertical black line = interquartile range (IQR), and top annotations = median, (min–max), and structure count n.\n'
         'a. External thermostability benchmarks (Ssym includes both wild-type and reverse-mutation structures).\n'
         'b. Homology-Restricted MegaScale splits (grey: Train, Validation, Test) and reduced, held-out external benchmarks (teal): '
-        'ProteinGym* (173/213 scored assays), Domainome* (436/522 domains), MGnify* (152,680/180,367 scaffolds), and Rocklin designs* (742/1,000 designs).\n'
+        'ProteinGym* (176/217 assays), Domainome* (436/522 domains), MGnify* (152,680/180,367 scaffolds), and Rocklin designs* (742/1,000 designs).\n'
     )
     ann_dir = out_supp / 'annotations'
     ann_dir.mkdir(parents=True, exist_ok=True)

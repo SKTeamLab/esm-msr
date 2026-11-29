@@ -3,9 +3,11 @@ Statistical Annotation: figure3b_heldout_benchmarks_pvalues.csv
 Figure / Panel: Main-Text Figure 3, Panel b (Held-out external benchmarks: ProteinGym avg., Domainome avg., MGnify Pooled, Rocklin Designs Pooled).
 
 Metrics & Resampling Units (matching Figure 3b exactly):
-  1. ProteinGym avg. (173 held-out assays): Equal-category-weighted mean of per-assay Spearman's rho
+  1. ProteinGym avg. (176 held-out assays): Equal-category-weighted mean of per-assay Spearman's rho
      (macro average across the 5 functional categories: Stability, Expression, Activity, Binding, Org. fitness).
      Resampling unit: paired category-stratified assay x training-seed bootstrap (B = 10,000).
+     Zero length-based exclusions; models with partial coverage are averaged over their scored assays
+     (MutateEverything 174/176, GeoDDG-3D 174/176, Rosetta 174/176, ESM3dG 173/176).
      ESM3dG is excluded from the clean family (H 2% training overlap); ESM-MSR sigma=0.5 is marked internal variant.
   2. Domainome avg. (436 held-out domains): Mean per-domain Spearman's rho.
      Resampling unit: paired domain-cluster x training-seed bootstrap (B = 10,000).

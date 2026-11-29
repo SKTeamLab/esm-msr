@@ -67,25 +67,25 @@ SUPPLEMENT_PG = ('ESMtherm',)
 SEEDS = (1, 2, 3)
 SIGMAS = (0.0, 0.5, 1.0)
 
-_SEEDS_CACHE_VERSION = 5
-_SIGMA_CACHE_VERSION = 4
+_SEEDS_CACHE_VERSION = 6
+_SIGMA_CACHE_VERSION = 5
 _ASSAY_META_CACHE: dict[str, tuple[bool, bool]] = {}
 
 
 # ----------------------------------------------------------------------------------------------
-# Reference metadata & canonical 173 held-out assay filter
+# Reference metadata & canonical 176 held-out assay filter (zero PG_DROP length exclusions)
 # ----------------------------------------------------------------------------------------------
 def pgym_reference(
     heldout: bool = True,
-    drop_large: bool = True,
-    include_fallback_small: bool = False,
+    drop_large: bool = False,
+    include_fallback_small: bool = True,
 ) -> pd.DataFrame:
     """Return ProteinGym assay metadata DataFrame indexed by ``DMS_id``.
 
     Columns: ``category``, ``uniprot``, ``homologous`` (4-part training-overlap rule), ``dropped_large`` (``PG_DROP``).
-    With defaults ``(heldout=True, drop_large=True, include_fallback_small=False)``, returns the canonical
-    **173 held-out assays** (``Activity=38, Binding=13, Expression=18, OrganismalFitness=67, Stability=37``).
-    Passing ``include_fallback_small=True`` retains the 3 large assays scored via ``esm-msr-small`` fallback (176).
+    With defaults ``(heldout=True, drop_large=False)``, returns the canonical **176 held-out assays**
+    (``217 - 41`` homologous; ``Activity=38, Binding=13, Expression=18, OrganismalFitness=70, Stability=37``).
+    Passing ``drop_large=True, include_fallback_small=False`` recovers the legacy 173-assay subset.
     """
     hom = excluded('proteingym')
     if PGYM_REF_CSV.exists():
@@ -111,14 +111,14 @@ def pgym_reference(
     return df.loc[mask].copy()
 
 
-def heldout_assay_ids(include_fallback_small: bool = False) -> list[str]:
-    """Return the canonical list of held-out ProteinGym ``DMS_id``s (173 by default, 176 if ``include_fallback_small``)."""
-    return list(pgym_reference(heldout=True, drop_large=True, include_fallback_small=include_fallback_small).index)
+def heldout_assay_ids(include_fallback_small: bool = True) -> list[str]:
+    """Return the canonical list of held-out ProteinGym ``DMS_id``s (176 by default; 173 if ``include_fallback_small=False``)."""
+    return list(pgym_reference(heldout=True, drop_large=not include_fallback_small, include_fallback_small=include_fallback_small).index)
 
 
-def heldout_category_counts(include_fallback_small: bool = False) -> dict[str, int]:
-    """Return ``{category: count}`` for the held-out ProteinGym assays (sums to 173 by default)."""
-    ref = pgym_reference(heldout=True, drop_large=True, include_fallback_small=include_fallback_small)
+def heldout_category_counts(include_fallback_small: bool = True) -> dict[str, int]:
+    """Return ``{category: count}`` for the held-out ProteinGym assays (sums to 176 by default)."""
+    ref = pgym_reference(heldout=True, drop_large=not include_fallback_small, include_fallback_small=include_fallback_small)
     vc = ref['category'].value_counts()
     return {c: int(vc.get(c, 0)) for c in PG_CATEGORIES_ALPHA}
 
@@ -128,11 +128,11 @@ def format_category_labels(
     unfiltered_counts: dict[str, int] | None = None,
     multiline: bool = True,
 ) -> dict[str, str]:
-    """Build dynamic axis/header labels with exact assay counts (e.g. ``'Activity\\n(38)'``, ``'DMS mean\\n(173/213)'``)."""
+    """Build dynamic axis/header labels with exact assay counts (e.g. ``'Activity\\n(38)'``, ``'DMS mean\\n(176/217)'``)."""
     if counts is None:
-        counts = heldout_category_counts(include_fallback_small=False)
+        counts = heldout_category_counts(include_fallback_small=True)
     if unfiltered_counts is None:
-        unfilt_ref = pgym_reference(heldout=False, drop_large=True, include_fallback_small=False)
+        unfilt_ref = pgym_reference(heldout=False, drop_large=False, include_fallback_small=True)
         vc = unfilt_ref['category'].value_counts()
         unfiltered_counts = {c: int(vc.get(c, 0)) for c in PG_CATEGORIES_ALPHA}
     sep = '\n' if multiline else ' '
@@ -267,7 +267,7 @@ def load_final_pgym_seeds(
     dms_ids=None,
     seeds=SEEDS,
     heldout: bool = True,
-    include_fallback_small: bool = False,
+    include_fallback_small: bool = True,
 ) -> pd.DataFrame:
     """Return ``(n_assays, len(seeds))`` DataFrame of per-DMS Spearman rhos for ``family``.
 
@@ -280,7 +280,7 @@ def load_final_pgym_seeds(
     if mode not in ('wt', 'comb', 'deployed'):
         raise ValueError(f"mode must be 'wt', 'comb', or 'deployed', got {mode!r}")
     if dms_ids is None:
-        dms_ids = list(pgym_reference(heldout=heldout, drop_large=True, include_fallback_small=include_fallback_small).index)
+        dms_ids = list(pgym_reference(heldout=heldout, drop_large=not include_fallback_small, include_fallback_small=include_fallback_small).index)
     dms_ids = list(dms_ids)
     seeds = tuple(seeds) if float(sigma) != 0.0 else (1,)
     out = pd.DataFrame(np.nan, index=pd.Index(dms_ids, name='DMS_id'), columns=list(seeds), dtype=float)
@@ -323,8 +323,8 @@ def load_final_pgym_seeds(
 def load_sigma_pgym(
     dms_ids=None,
     heldout: bool = True,
-    drop_large: bool = True,
-    include_fallback_small: bool = False,
+    drop_large: bool = False,
+    include_fallback_small: bool = True,
     include_dms3: bool = False,
     refresh: bool = False,
 ) -> tuple[pd.DataFrame, dict[tuple[str, float], pd.DataFrame]]:
@@ -496,7 +496,7 @@ PMPNN_RUNS = ('mpnn_score_s0', 'mpnn_score_s1', 'mpnn_score_s2')
 def load_all_models_pgym(
     dms_ids=None,
     heldout: bool = False,
-    drop_large: bool = True,
+    drop_large: bool = False,
     refresh: bool = False,
 ) -> tuple[pd.DataFrame, dict[str, pd.DataFrame]]:
     """Compute (or load cached) per-DMS Spearman rhos (seed means AND per-seed DataFrames) across all models.
@@ -509,8 +509,8 @@ def load_all_models_pgym(
 
     cache_pkl = CACHE / 'pgym_all_models_seeds_v2.pkl'
     cache_csv = CACHE / 'pg_all_models.csv'
-    ref_213 = pgym_reference(heldout=False, drop_large=True, include_fallback_small=False)
-    base_ids = list(ref_213.index)
+    ref_217 = pgym_reference(heldout=False, drop_large=False, include_fallback_small=True)
+    base_ids = list(ref_217.index)
 
     mean_df, seeds_map = None, None
     if cache_pkl.exists() and not refresh:
@@ -550,7 +550,10 @@ def load_all_models_pgym(
             return _safe_rho(v2, dt_spine['DMS_score'].to_numpy(dtype=float))
 
         def _score_rowid_dir(folder, dms, y_full):
-            dp = pd.read_csv(folder / f'{dms}.csv', usecols=['row_id', 'pred'])
+            fp = folder / f'{dms}.csv'
+            if not fp.exists():
+                return np.nan
+            dp = pd.read_csv(fp, usecols=['row_id', 'pred'])
             rid = dp['row_id'].to_numpy(dtype=int)
             return _safe_rho(dp['pred'].to_numpy(dtype=float), y_full[rid])
 
@@ -639,8 +642,8 @@ def load_all_models_pgym(
             per_model_rows['ESMtherm'][dms] = [_score_rowid_dir(esmtherm_dir, dms, y_full)]
             per_model_rows['Rosetta'][dms] = [float(ro.loc[dms, 'rho']) if dms in ro.index else np.nan]
             meta_rows[dms] = {
-                'category': str(ref_213.loc[dms, 'category']),
-                'homologous': bool(ref_213.loc[dms, 'homologous']),
+                'category': str(ref_217.loc[dms, 'category']),
+                'homologous': bool(ref_217.loc[dms, 'homologous']),
                 'has_multi': has_mm,
                 'has_double': has_dbl,
                 'msr_p0_head': p0_head,
@@ -667,7 +670,7 @@ def load_all_models_pgym(
         atomic_to_csv(mean_df, cache_csv)
 
     target_ids = list(dms_ids) if dms_ids is not None else list(
-        pgym_reference(heldout=heldout, drop_large=drop_large, include_fallback_small=False).index
+        pgym_reference(heldout=heldout, drop_large=drop_large, include_fallback_small=not drop_large).index
     )
     out_mean = mean_df.reindex(target_ids).copy()
     out_seeds = {m: sdf.reindex(target_ids).copy() for m, sdf in seeds_map.items()}

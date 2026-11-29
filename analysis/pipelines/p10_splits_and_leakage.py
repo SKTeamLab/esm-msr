@@ -515,7 +515,7 @@ def build_supp_figure1(groups: dict[str, pd.DataFrame] | None = None) -> Path:
         'Homology-Restricted MegaScale split construction and four-criterion global homology bounds.  '
         'a, b. Pairwise maximum sequence identity (MMseqs2, shorter-chain normalised; rule ≤ 0.40) and structural similarity (Foldseek TM-score, shorter-chain normalised; rule ≤ 0.70) across the Train/Validation/Test splits, external thermostability sets, and held-out benchmarks.\n'
         '* Reduced, held-out benchmark sets after removing homologs to Train under the four-part rule: '
-        'ProteinGym* (173/213 scored assays; 2,351,488/2,447,730 variants), '
+        'ProteinGym* (176/217 assays; 2,367,688/2,465,767 variants), '
         'Domainome* (436/522 domains; 451,569/540,265 variants), '
         'MGnify* (152,680/180,367 scaffolds; 612,406/705,864 scored variants), and '
         'Rocklin designs* (742/1,000 designs; 109,581/149,119 scored variants).\n'
@@ -907,7 +907,7 @@ def build_supp_table2() -> tuple[Path, Path, Path]:
 
     legend_text = (
         '* `ESM-MSR & capped retrains` covers ESM-MSR, MutateEverything, ThermoMPNN, and SPURS retrained on the Homology-Restricted MegaScale split (`splits_oct06_capped.pkl`). '
-        'Note that all held-out evaluations of Domainome (436/522 domains) and ProteinGym (173/213 scored assays) in the main text remove homologs to Train under the four-part rule; '
+        'Note that all held-out evaluations of Domainome (436/522 domains) and ProteinGym (176/217 assays) in the main text remove homologs to Train under the four-part rule; '
         'this table audits the full unfiltered benchmarks for completeness.\n'
         '**Overlap tier codes** (fraction of benchmark rows affected, e.g. `M.91` = 91%, `M1` = 100%): '
         '`M` = exact mutation in training set (`#` = test set equals training set); '

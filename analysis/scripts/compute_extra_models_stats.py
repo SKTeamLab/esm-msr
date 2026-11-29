@@ -22,12 +22,11 @@ import pandas as pd
 from scipy.stats import pearsonr, spearmanr
 
 ROOT = Path('/home/sareeves/playground/esm-msr-devel')
-WT_DDDG = ROOT / 'wt-dddg-scatters'
 WT_SI = Path(__file__).resolve().parents[2]
 OUT_CSV = WT_SI / 'analysis/results/00_supplementary_figs/tables/_extra_models_pvalues.csv'
 OUT_CSV.parent.mkdir(parents=True, exist_ok=True)
 
-for _p in (str(WT_DDDG / 'src'), str(WT_DDDG / 'analysis')):
+for _p in (str(WT_SI / 'src'), str(WT_SI / 'analysis')):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
@@ -606,7 +605,7 @@ def compute_epistasis_extras() -> list[dict]:
 
 
 def compute_domainome_and_pgym_extras() -> list[dict]:
-    print('[4/5] Computing extra models for Held-Out Domainome (436) and ProteinGym (173)...')
+    print('[4/5] Computing extra models for Held-Out Domainome (436) and ProteinGym (176)...')
     rows: list[dict] = []
 
     # Domainome (436 held-out domains)
@@ -627,42 +626,61 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
         section='ood_s5a', benchmark='Domainome_heldout_436_domains', subset='per_domain_mean_spearman_rho',
     ))
 
-    # ProteinGym (173 held-out assays)
+    # ProteinGym (176 held-out assays)
     meta_df, pg_dict = load_all_models_pgym(heldout=True)
     cats = meta_df['category'].astype(str).to_numpy()
     uniq_cats = list(PG_CATEGORIES)
-    msr_df = pg_dict['ESM-MSR']  # (173, 3)
+    msr_df = pg_dict['ESM-MSR']  # (176, 3)
     M_msr = msr_df.to_numpy(float)
 
-    # Category-stratified assay x seed bootstrap (matching figure3b)
+    # Category-stratified assay x seed bootstrap (matching figure3b, NaN-safe for partial-coverage models)
     rng = np.random.default_rng(123)
     s_w3 = rng.multinomial(3, np.full(3, 1.0 / 3.0), size=B_FAST).astype(float) / 3.0
-    cat_weights = np.zeros((B_FAST, len(cats)), dtype=float)
-    for c in uniq_cats:
-        idx_c = np.flatnonzero(cats == c)
-        w_c = rng.multinomial(len(idx_c), np.full(len(idx_c), 1.0 / len(idx_c)), size=B_FAST).astype(float) / len(idx_c)
-        cat_weights[:, idx_c] = w_c / len(uniq_cats)
+    cat_idx = {c: np.flatnonzero(cats == c) for c in uniq_cats}
+    cat_draws = {
+        c: rng.multinomial(len(idx_c), np.full(len(idx_c), 1.0 / len(idx_c)), size=B_FAST).astype(float)
+        for c, idx_c in cat_idx.items()
+    }
 
     def macro_point(arr_2d: np.ndarray) -> float:
         per_a = np.nanmean(arr_2d, axis=1)
         return float(np.mean([np.nanmean(per_a[cats == c]) for c in uniq_cats]))
 
-    reps_msr = np.einsum('ba,as,bs->b', cat_weights, M_msr, s_w3)
+    def macro_reps(arr_2d: np.ndarray) -> np.ndarray:
+        if arr_2d.ndim == 1:
+            arr_2d = arr_2d[:, None]
+        if arr_2d.shape[1] == 3:
+            fin = np.isfinite(arr_2d)
+            num_s = np.einsum('bs,as->ba', s_w3, np.where(fin, arr_2d, 0.0))
+            den_s = np.einsum('bs,as->ba', s_w3, fin.astype(float))
+            with np.errstate(invalid='ignore', divide='ignore'):
+                per_ba = np.where(den_s > 0, num_s / den_s, np.nan)
+        else:
+            per_a = np.nanmean(arr_2d, axis=1)
+            per_ba = np.broadcast_to(per_a[None, :], (B_FAST, len(per_a)))
+        cat_means = []
+        for c in uniq_cats:
+            idx_c = cat_idx[c]
+            vals_c = per_ba[:, idx_c]
+            fin_c = np.isfinite(vals_c)
+            w_c = cat_draws[c] * fin_c.astype(float)
+            den_c = w_c.sum(axis=1)
+            num_c = (w_c * np.where(fin_c, vals_c, 0.0)).sum(axis=1)
+            with np.errstate(invalid='ignore', divide='ignore'):
+                cat_means.append(np.where(den_c > 0, num_c / den_c, np.nan))
+        return np.nanmean(np.stack(cat_means, axis=0), axis=0)
+
+    reps_msr = macro_reps(M_msr)
     pt_msr = macro_point(M_msr)
 
     for mname in ('ESMtherm', 'ProSST published'):
         if mname not in pg_dict:
             continue
         arr = pg_dict[mname].to_numpy(float)
-        if arr.ndim == 1:
-            arr = arr[:, None]
-        if arr.shape[1] == 3:
-            reps_c = np.einsum('ba,as,bs->b', cat_weights, arr, s_w3)
-        else:
-            reps_c = cat_weights @ np.nanmean(arr, axis=1)
+        reps_c = macro_reps(arr)
         rows.append({
             'section': 'ood_s5a',
-            'benchmark': 'ProteinGym_heldout_173_assays',
+            'benchmark': 'ProteinGym_heldout_176_assays',
             'dataset_key': 'proteingym',
             'subset': 'category_weighted_mean_spearman_rho',
             'resampling_unit': 'category_stratified_assay_x_seed',
@@ -675,8 +693,8 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
             'rmse': np.nan,
             'p_one_sided': one_sided_p(reps_msr - reps_c),
             'p_one_sided_prot': np.nan,
-            'n_units': len(cats),
-            'n_variants': 2351488,
+            'n_units': int(np.isfinite(np.nanmean(arr, axis=1)).sum()),
+            'n_variants': 2367688,
             'B': B_FAST,
         })
 
@@ -700,10 +718,10 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
                 M_cb_rho[a_i, s_idx] = safe_spearman(pv_a, yv_a)
                 M_cb_r[a_i, s_idx] = safe_pearson(pv_a, yv_a)
     if np.isfinite(M_cb_rho).all():
-        reps_cb = np.einsum('ba,as,bs->b', cat_weights, M_cb_rho, s_w3)
+        reps_cb = macro_reps(M_cb_rho)
         rows.append({
             'section': 'ood_s5a',
-            'benchmark': 'ProteinGym_heldout_173_assays',
+            'benchmark': 'ProteinGym_heldout_176_assays',
             'dataset_key': 'proteingym',
             'subset': 'category_weighted_mean_spearman_rho',
             'resampling_unit': 'category_stratified_assay_x_seed',
@@ -717,7 +735,7 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
             'p_one_sided': one_sided_p(reps_msr - reps_cb),
             'p_one_sided_prot': np.nan,
             'n_units': len(cats),
-            'n_variants': 2351488,
+            'n_variants': 2367688,
             'B': B_FAST,
         })
     return rows
