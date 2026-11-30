@@ -10,6 +10,7 @@
 | rank censor 0 | rank_censor_threshold -1 -> 0 | 1,2,3 | 0.653 ± 0.005 (-0.001) | 0.600 ± 0.006 (+0.006) | 0.541 ± 0.004 (**+0.001**) | 0.541 ± 0.004 (**+0.001**) | — | — | — |
 | no range-tagged cells | Tobit regression without the assay's range-tagged (<-1 / >5) cells (--reg_exclude_range) | 1,2,3 | 0.653 ± 0.004 (-0.001) | 0.588 ± 0.010 (-0.006) | 0.543 ± 0.001 (+0.003) | 0.543 ± 0.001 (+0.003) | — | — | — |
 | MSE (no range-tagged) | Tobit NLL -> plain MSE on ddG, range-tagged cells excluded (--reg_nll none) | 1,2,3 | 0.654 ± 0.001 (-0.000) | 0.589 ± 0.004 (-0.006) | 0.538 ± 0.002 (-0.001) | 0.538 ± 0.002 (-0.001) | — | — | — |
+| naive (MSE, measured TF) | plain MSE + measured teacher-forcing labels + range-tagged excluded + rank censor -1 | 1,2,3 | 0.655 ± 0.002 (+0.001) | 0.588 ± 0.001 (-0.006) | 0.539 ± 0.002 (-0.000) | 0.539 ± 0.002 (-0.000) | — | — | — |
 | deep floor (-1, 1) | Tobit floor mu_f/sigma_f -0.14/0.5 -> -1.0/1.0 (also the posterior teacher-forcing label); sigma_y unchanged | 1,2,3 | 0.655 ± 0.002 (+0.001) | 0.599 ± 0.006 (+0.005) | 0.541 ± 0.002 (+0.001) | 0.541 ± 0.002 (+0.001) | — | — | — |
 | flat floor (0, 0.5) | Tobit floor mu_f/sigma_f -0.14/0.5 -> 0.0/0.5 (also the posterior teacher-forcing label); sigma_y unchanged | 1,2,3 | 0.655 ± 0.003 (+0.001) | 0.599 ± 0.003 (+0.005) | 0.539 ± 0.005 (-0.000) | 0.539 ± 0.005 (-0.000) | — | — | — |
 | no seq. head | incl_sequence_head_wt/mt True -> False | 1,2,3 | 0.656 ± 0.004 (+0.001) | 0.587 ± 0.010 (-0.007) | 0.544 ± 0.004 (**+0.005**) | 0.544 ± 0.004 (**+0.005**) | — | — | — |

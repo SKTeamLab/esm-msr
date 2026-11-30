@@ -32,13 +32,46 @@ for _p in (str(WT_SI / 'src'), str(WT_SI / 'analysis')):
 from esm_msr import epi_metrics as E  # noqa: E402
 from esm_msr.val_stats import tobit_link  # noqa: E402
 from msr_analysis import epistasis as EPI_LIB  # noqa: E402
-from msr_analysis.data import load_frame  # noqa: E402
+from msr_analysis.data import _align_id, load_frame  # noqa: E402
 from msr_analysis.heldout import excluded as heldout_excluded  # noqa: E402
 from msr_analysis.tobit import TOBIT  # noqa: E402
 
 H_LINK = tobit_link(**TOBIT)
 B_BOOT = 10000
 B_EPI_HIER = 2000
+
+
+def load_ctx_preds(fr, folder: str, fam: str = 'FINAL_p0', col: str = 'combined_pred') -> np.ndarray | None:
+    """Load 3-seed context-control predictions from final_ctx aligned to fr.spine."""
+    sp = fr.spine
+    ids_ref = sp['id'].astype(str).to_numpy()
+    arrs = []
+    for s in (1, 2, 3):
+        f = ROOT / 'final_ctx/predictions' / folder / 'final_checkpoints' / fam / f's{s}' / 'best.ckpt_sigma1.0_unmasked_predictions.csv'
+        if not f.exists():
+            f = ROOT / 'final_ctx' / folder / 'final_checkpoints' / fam / f's{s}' / 'best.ckpt_sigma1.0_unmasked_predictions.csv'
+        if not f.exists():
+            return None
+        hdr = set(pd.read_csv(f, nrows=0).columns)
+        if col not in hdr:
+            return None
+        if 'id' in hdr:
+            df_c = pd.read_csv(f, usecols=['id', col], low_memory=False)
+            a = _align_id(ids_ref, df_c['id'].astype(str).to_numpy(), df_c[col].to_numpy(float))
+        elif 'code' in hdr and 'mut_type' in hdr:
+            df_c = pd.read_csv(f, usecols=['code', 'mut_type', col], low_memory=False)
+            df_c['code'] = df_c['code'].astype(str)
+            df_c['mut_type'] = df_c['mut_type'].astype(str)
+            df_c = df_c.drop_duplicates(['code', 'mut_type'])
+            a = pd.DataFrame({'code': sp['code'].astype(str), 'mut_type': sp['mut'].astype(str)}).merge(
+                df_c, on=['code', 'mut_type'], how='left'
+            )[col].to_numpy(float)
+        else:
+            return None
+        if not np.isfinite(a).any():
+            return None
+        arrs.append(a)
+    return np.vstack(arrs) if len(arrs) == 3 else None
 
 
 def apply_link(P: np.ndarray, dg_wt: np.ndarray) -> np.ndarray:
@@ -91,7 +124,7 @@ def one_sided_p(diffs: np.ndarray) -> float:
     return float((np.sum(diffs <= 0.0) + 1.0) / (len(diffs) + 1.0))
 
 
-def _row(section, benchmark, subset, model, val=np.nan, r=np.nan, rmse=np.nan, p=np.nan, B=B_BOOT, is_unlinked=False):
+def _row(section, benchmark, subset, model, val=np.nan, r=np.nan, rmse=np.nan, p=np.nan, B=B_BOOT, is_unlinked=False, p_prot=np.nan):
     return {
         'section': section,
         'benchmark': benchmark,
@@ -101,6 +134,7 @@ def _row(section, benchmark, subset, model, val=np.nan, r=np.nan, rmse=np.nan, p
         'pearson_r': r,
         'rmse': rmse,
         'p_one_sided': p,
+        'p_one_sided_prot': p_prot,
         'B': int(B),
         'is_unlinked': bool(is_unlinked),
     }
@@ -247,6 +281,9 @@ def compute_s2_megascale() -> list[dict]:
         ('ESM3-small-open', fr.preds['msrrel@0:comb']),
         ('ProteinMPNN', fr.preds['pmpnn']),
     ]
+    ctx_capped = load_ctx_preds(fr, 'splits_oct06_capped-test', 'FINAL_p0')
+    if ctx_capped is not None:
+        comps_epi.insert(1, ('ESM-MSR ctx ctrl', apply_link(ctx_capped, dg)))
     comps_add = [
         ('ESM-MSR σ=0.5', apply_link(fr.preds['msrp0@0.5:wt+'], dg)),
         ('SPURS', fr.preds['spurs']),
@@ -304,7 +341,10 @@ def compute_s2_megascale() -> list[dict]:
     comps_m_dep = [
         ('ESM-MSR Dual-View (incl. singles)', m_cb_all_lk),
         ('SPURS', deployed_arr(fr_m, 'spurs', 'spursm')),
-        ('SPURS published', deployed_arr(fr_m, 'spurspub', 'spurspubm')),
+    ]
+    if 'spurspub' in fr_m.preds and 'spurspubm' in fr_m.preds:
+        comps_m_dep.append(('SPURS published', deployed_arr(fr_m, 'spurspub', 'spurspubm')))
+    comps_m_dep.extend([
         ('MutateEverything', deployed_arr(fr_m, 'me1', 'me2')),
         ('ThermoMPNN', deployed_arr(fr_m, 'tmpnn', 'tmpnnd')),
         ('ThermoMPNN published*', deployed_arr(fr_m, 'tmpnnpub', 'tmpnndpub')),
@@ -312,7 +352,8 @@ def compute_s2_megascale() -> list[dict]:
         ('ESM3-small-open', deployed_arr(fr_m, 'msrrel@0:wt', 'msrrel@0:comb')),
         ('ProteinMPNN', fr_m.preds['pmpnn']),
         ('ProSST', fr_m.preds['prosst']),
-    ]
+    ])
+    comps_m_dep = [(n, a) for n, a in comps_m_dep if a is not None]
     for sub, m_sub in [
         ('per_domain_mean_spearman_overall', use_m),
         ('per_domain_mean_spearman_stabilizing', use_m & (y_m > 0)),
@@ -330,17 +371,26 @@ def compute_s2_megascale() -> list[dict]:
     m_wt_lk = apply_link(m_wt_un, dg_m)
     comps_m_epi = [
         ('SPURS', fr_m.preds['spursm']),
-        ('SPURS published', fr_m.preds['spurspubm']),
+    ]
+    if 'spurspubm' in fr_m.preds:
+        comps_m_epi.append(('SPURS published', fr_m.preds['spurspubm']))
+    comps_m_epi.extend([
         ('MutateEverything', fr_m.preds['me2']),
         ('ThermoMPNN', fr_m.preds['tmpnnd']),
         ('ThermoMPNN published*', fr_m.preds['tmpnndpub']),
         ('Rosetta', fr_m.preds['rosetta']),
         ('ESM3-small-open', fr_m.preds['msrrel@0:comb']),
         ('ProteinMPNN', fr_m.preds['pmpnn']),
-    ]
+    ])
+    ctx_mega = load_ctx_preds(fr_m, 'mega_splits-test', 'FINAL_p0_mega')
+    if ctx_mega is not None:
+        comps_m_epi.insert(0, ('ESM-MSR ctx ctrl', apply_link(ctx_mega, dg_m)))
     comps_m_add = [
         ('SPURS', fr_m.preds['spurs']),
-        ('SPURS published', fr_m.preds['spurspub']),
+    ]
+    if 'spurspub' in fr_m.preds:
+        comps_m_add.append(('SPURS published', fr_m.preds['spurspub']))
+    comps_m_add.extend([
         ('MutateEverything', fr_m.preds['me1']),
         ('ThermoMPNN', fr_m.preds['tmpnn']),
         ('ThermoMPNN published*', fr_m.preds['tmpnnpub']),
@@ -348,7 +398,7 @@ def compute_s2_megascale() -> list[dict]:
         ('ESM3-small-open', fr_m.preds['msrrel@0:wt']),
         ('ProteinMPNN', fr_m.preds['pmpnn+']),
         ('ProSST', fr_m.preds['prosst']),
-    ]
+    ])
     rows.extend(eval_per_group_panel(
         fr_m, m_cb_lk, m_cb_un, comps_m_epi, dbl_m, 'group',
         section='megascale_s2c', benchmark='MegaScale_mega_splits_test_doubles', subset='per_domain_mean_spearman_epistatic',
@@ -425,11 +475,17 @@ def compute_s3_epistasis() -> list[dict]:
 
     wt05_lk = apply_link(np.atleast_2d(fr.preds['msrp0@0.5:wt'])[:, idx], dg)
     cb05_lk = apply_link(np.atleast_2d(fr.preds['msrp0@0.5:comb'])[:, idx], dg)
+    ctx_full = load_ctx_preds(fr, 'splits_oct06_capped-test', 'FINAL_p0')
 
     model_defs = [
         ('ESM-MSR', wt_lk, cb_lk),
         ('ESM-MSR (unlinked)', wt_un, cb_un),
         ('ESM-MSR σ=0.5', wt05_lk, cb05_lk),
+    ]
+    if ctx_full is not None:
+        ctx_cb_lk = apply_link(ctx_full[:, idx], dg)
+        model_defs.append(('ESM-MSR ctx ctrl', wt_lk, ctx_cb_lk))
+    model_defs.extend([
         ('SPURS-multi', np.atleast_2d(fr.preds['spurs'])[:, idx], np.atleast_2d(fr.preds['spursm'])[:, idx]),
         ('MutateEverything Stage 2', np.atleast_2d(fr.preds['me1'])[:, idx], np.atleast_2d(fr.preds['me2'])[:, idx]),
         ('ThermoMPNN-D', np.atleast_2d(fr.preds['tmpnn'])[:, idx], np.atleast_2d(fr.preds['tmpnnd'])[:, idx]),
@@ -437,16 +493,19 @@ def compute_s3_epistasis() -> list[dict]:
         ('Rosetta', np.atleast_2d(fr.preds['rosetta+'])[:, idx], np.atleast_2d(fr.preds['rosetta'])[:, idx]),
         ('ESM3-small-open', np.atleast_2d(fr.preds['msrrel@0:wt'])[:, idx], np.atleast_2d(fr.preds['msrrel@0:comb'])[:, idx]),
         ('ProteinMPNN', np.atleast_2d(fr.preds['pmpnn+'])[:, idx], np.atleast_2d(fr.preds['pmpnn'])[:, idx]),
-    ]
+    ])
 
-    # Point metrics for linked ESM-MSR, unlinked ESM-MSR, and linked ESM-MSR σ=0.5
+    # Point metrics for linked ESM-MSR, unlinked ESM-MSR, ESM-MSR σ=0.5, and ESM-MSR ctx ctrl
     rows: list[dict] = []
     dpred_by_model: dict[str, np.ndarray] = {}
+    sat_pred_by_model: dict[str, np.ndarray] = {}
+    sat_true_ref: np.ndarray | None = None
     tbl_ref = None
 
     for mname, W, C in model_defs:
         n_s = min(W.shape[0], C.shape[0])
         dps = []
+        sat_ps = []
         acc = {k: [] for k in ('naive', 'beyond', 'pair', 'line', 'cmag_all', 'cmag_gt0', 'r_all', 'rm_all', 'r_gt0', 'rm_gt0', 'mcc_raw', 'mcc_sat')}
         for s in range(n_s):
             items = dict(base_items, wt=W[s], mt=C[s], comb=C[s])
@@ -458,6 +517,10 @@ def compute_s3_epistasis() -> list[dict]:
             dps.append(dp)
             dt = tbl.dddG
             gt0 = tbl.x > 0
+            ym_s, yp_s = E.beyond_global(tbl, 'comb')
+            if sat_true_ref is None:
+                sat_true_ref = ym_s
+            sat_ps.append(yp_s)
             acc['naive'].append(res['epi_naive_rho_comb'])
             acc['beyond'].append(res['epi_beyond_rho_comb'])
             acc['pair'].append(res['epi_pair_rho_comb'])
@@ -468,12 +531,16 @@ def compute_s3_epistasis() -> list[dict]:
             acc['r_gt0'].append(safe_pearson(dp[gt0], dt[gt0]))
             acc['rm_gt0'].append(safe_rmse(dp[gt0], dt[gt0]))
             acc['mcc_raw'].append(safe_mcc(dp > 0, dt > 0))
+            ok_s = np.isfinite(ym_s) & np.isfinite(yp_s)
+            acc['mcc_sat'].append(safe_mcc(yp_s[ok_s] > 0, ym_s[ok_s] > 0))
             items_g = dict(base_items_gt0, wt=W[s][keep_gt0], mt=C[s][keep_gt0], comb=C[s][keep_gt0])
             tbl_g = E.Table(items_g, None, heads=('comb', 'add'))
             acc['cmag_gt0'].append(E.compute(tbl_g)['epi_cell_mag_comb'])
         dpred_by_model[mname] = np.vstack(dps)
+        sat_pred_by_model[mname] = np.vstack(sat_ps)
 
-        if mname == 'ESM-MSR':
+        if mname in ('ESM-MSR', 'ESM-MSR (unlinked)', 'ESM-MSR σ=0.5', 'ESM-MSR ctx ctrl'):
+            is_un = (mname == 'ESM-MSR (unlinked)')
             for mk, sub_lbl in [
                 ('naive', 'naive_rho (all_doubles)'),
                 ('beyond', 'beyond_rho (all_doubles)'),
@@ -482,42 +549,23 @@ def compute_s3_epistasis() -> list[dict]:
                 ('cmag_all', 'cell_mag_pooled (all_doubles)'),
                 ('cmag_gt0', 'cell_mag_gt0 (dG_add_gt0)'),
             ]:
-                rows.append(_row(
-                    'epistasis_s3a', 'MegaScale_epistasis_5level_hierarchy', sub_lbl, 'ESM-MSR',
-                    val=float(np.mean(acc[mk])), r=float(np.mean(acc['r_all'])), rmse=float(np.mean(acc['rm_all'])),
-                ))
-            rows.append(_row('epistasis_s3b_rmse', 'MegaScale_capped_test_epistasis_RMSE', 'all_doubles', 'ESM-MSR',
-                             val=float(np.mean(acc['rm_all'])), r=float(np.mean(acc['r_all'])), rmse=float(np.mean(acc['rm_all']))))
-            rows.append(_row('epistasis_s3b_rmse', 'MegaScale_capped_test_epistasis_RMSE', 'dG_add_gt0', 'ESM-MSR',
-                             val=float(np.mean(acc['rm_gt0'])), r=float(np.mean(acc['r_gt0'])), rmse=float(np.mean(acc['rm_gt0']))))
-            rows.append(_row('epistasis_s3b_mcc', 'MegaScale_capped_test_epistasis', 'epistasis_sign_MCC_raw_dddG_gt0', 'ESM-MSR',
-                             val=float(np.mean(acc['mcc_raw']))))
-        elif mname == 'ESM-MSR (unlinked)':
-            rows.append(_row('epistasis_s3a', 'MegaScale_epistasis_5level_hierarchy', 'naive_rho (all_doubles)',
-                             'ESM-MSR (unlinked)', rmse=float(np.mean(acc['rm_all'])), is_unlinked=True))
-            rows.append(_row('epistasis_s3b_rmse', 'MegaScale_capped_test_epistasis_RMSE', 'all_doubles',
-                             'ESM-MSR (unlinked)', rmse=float(np.mean(acc['rm_all'])), is_unlinked=True))
-            rows.append(_row('epistasis_s3b_rmse', 'MegaScale_capped_test_epistasis_RMSE', 'dG_add_gt0',
-                             'ESM-MSR (unlinked)', rmse=float(np.mean(acc['rm_gt0'])), is_unlinked=True))
-        elif mname == 'ESM-MSR σ=0.5':
-            for mk, sub_lbl in [
-                ('naive', 'naive_rho (all_doubles)'),
-                ('beyond', 'beyond_rho (all_doubles)'),
-                ('pair', 'pair_rho (all_doubles)'),
-                ('line', 'line_rho (all_doubles)'),
-                ('cmag_all', 'cell_mag_pooled (all_doubles)'),
-                ('cmag_gt0', 'cell_mag_gt0 (dG_add_gt0)'),
-            ]:
-                rows.append(_row(
-                    'epistasis_s3a', 'MegaScale_epistasis_5level_hierarchy', sub_lbl, 'ESM-MSR σ=0.5',
-                    val=float(np.mean(acc[mk])), r=float(np.mean(acc['r_all'])), rmse=float(np.mean(acc['rm_all'])),
-                ))
-            rows.append(_row('epistasis_s3b_rmse', 'MegaScale_capped_test_epistasis_RMSE', 'all_doubles', 'ESM-MSR σ=0.5',
-                             val=float(np.mean(acc['rm_all'])), r=float(np.mean(acc['r_all'])), rmse=float(np.mean(acc['rm_all']))))
-            rows.append(_row('epistasis_s3b_rmse', 'MegaScale_capped_test_epistasis_RMSE', 'dG_add_gt0', 'ESM-MSR σ=0.5',
-                             val=float(np.mean(acc['rm_gt0'])), r=float(np.mean(acc['r_gt0'])), rmse=float(np.mean(acc['rm_gt0']))))
+                # Keep existing verified paired p-values for ctx ctrl in S3a; emit point rows for all others
+                if mname != 'ESM-MSR ctx ctrl':
+                    rows.append(_row(
+                        'epistasis_s3a', 'MegaScale_epistasis_5level_hierarchy', sub_lbl, mname,
+                        val=float(np.mean(acc[mk])), r=float(np.mean(acc['r_all'])), rmse=float(np.mean(acc['rm_all'])),
+                        is_unlinked=is_un,
+                    ))
+            rows.append(_row('epistasis_s3b_rmse', 'MegaScale_capped_test_epistasis_RMSE', 'all_doubles', mname,
+                             val=float(np.mean(acc['rm_all'])), r=float(np.mean(acc['r_all'])), rmse=float(np.mean(acc['rm_all'])), is_unlinked=is_un))
+            rows.append(_row('epistasis_s3b_rmse', 'MegaScale_capped_test_epistasis_RMSE', 'dG_add_gt0', mname,
+                             val=float(np.mean(acc['rm_gt0'])), r=float(np.mean(acc['r_gt0'])), rmse=float(np.mean(acc['rm_gt0'])), is_unlinked=is_un))
+            rows.append(_row('epistasis_s3b_mcc', 'MegaScale_capped_test_epistasis', 'epistasis_sign_MCC_raw_dddG_gt0', mname,
+                             val=float(np.mean(acc['mcc_raw'])), is_unlinked=is_un))
+            rows.append(_row('epistasis_s3b_mcc', 'MegaScale_capped_test_epistasis', 'epistasis_sign_MCC_saturation_corrected_r_gt0', mname,
+                             val=float(np.mean(acc['mcc_sat'])), is_unlinked=is_un))
 
-    # Paired domain-cluster x seed bootstrap for S3b RMSE (all_doubles & dG_add_gt0) & MCC (raw)
+    # Paired domain-cluster x seed bootstrap for S3b RMSE (all_doubles & dG_add_gt0) & MCC (raw & sat_corrected)
     dt_all = tbl_ref.dddG
     gt0_mask = tbl_ref.x > 0
     dg_id = np.asarray(tbl_ref.lib, dtype=int)
@@ -527,10 +575,12 @@ def compute_s3_epistasis() -> list[dict]:
     gw = rng.multinomial(n_dg, np.full(n_dg, 1.0 / n_dg), size=B_BOOT).astype(float)
     sw3 = rng.multinomial(3, np.full(3, 1.0 / 3.0), size=B_BOOT).astype(float) / 3.0
 
+    comp_s3b = ['ESM-MSR σ=0.5'] + (['ESM-MSR ctx ctrl'] if 'ESM-MSR ctx ctrl' in dpred_by_model else []) + [
+        'SPURS-multi', 'MutateEverything Stage 2', 'ThermoMPNN-D', 'GeoDDG-3D', 'Rosetta', 'ESM3-small-open', 'ProteinMPNN'
+    ]
     for sub_k, mask_s in (('all_doubles', np.ones(len(dt_all), bool)), ('dG_add_gt0', gt0_mask)):
         dt_s = dt_all[mask_s]
         dg_s = dg_id[mask_s]
-        # Per-domain count and sum of squared errors per seed
         cnt_d = np.bincount(dg_s, minlength=n_dg).astype(float)
         tot_n = gw @ cnt_d
 
@@ -540,45 +590,51 @@ def compute_s3_epistasis() -> list[dict]:
             sse_ds = np.zeros((n_dg, n_s), dtype=float)
             for s in range(n_s):
                 np.add.at(sse_ds[:, s], dg_s, (dp_s[s] - dt_s) ** 2)
-            # (B, n_s)
             sse_bs = gw @ sse_ds
             rmse_bs = np.sqrt(sse_bs / np.maximum(tot_n[:, None], 1.0))
             return np.sum(rmse_bs * sw3, axis=1) if n_s == 3 else rmse_bs[:, 0]
 
         reps_msr = boot_rmse(dpred_by_model['ESM-MSR'])
-        for mname in ('ESM-MSR σ=0.5', 'SPURS-multi', 'MutateEverything Stage 2', 'ThermoMPNN-D', 'GeoDDG-3D', 'Rosetta', 'ESM3-small-open', 'ProteinMPNN'):
+        for mname in comp_s3b:
             reps_c = boot_rmse(dpred_by_model[mname])
-            # Lower RMSE is better => H1: RMSE_comp - RMSE_msr > 0
             p_v = one_sided_p(reps_c - reps_msr)
-            # Keep existing value/r/rmse for external comparators; only update p_one_sided (except σ=0.5 already added)
-            if mname == 'ESM-MSR σ=0.5':
+            if mname in ('ESM-MSR σ=0.5', 'ESM-MSR ctx ctrl'):
                 for rr in rows:
                     if rr['section'] == 'epistasis_s3b_rmse' and rr['subset'] == sub_k and rr['model'] == mname:
                         rr['p_one_sided'] = p_v
             else:
                 rows.append(_row('epistasis_s3b_rmse', 'MegaScale_capped_test_epistasis_RMSE', sub_k, mname, p=p_v))
 
-    # Paired bootstrap for raw MCC
-    tpos = dt_all > 0
-    def boot_mcc(dp_arr: np.ndarray) -> np.ndarray:
-        n_s = dp_arr.shape[0]
-        tp_ds = np.zeros((n_dg, n_s)); tn_ds = np.zeros((n_dg, n_s))
-        fp_ds = np.zeros((n_dg, n_s)); fn_ds = np.zeros((n_dg, n_s))
-        for s in range(n_s):
-            ppos = dp_arr[s] > 0
-            np.add.at(tp_ds[:, s], dg_id, (ppos & tpos).astype(float))
-            np.add.at(tn_ds[:, s], dg_id, ((~ppos) & (~tpos)).astype(float))
-            np.add.at(fp_ds[:, s], dg_id, (ppos & (~tpos)).astype(float))
-            np.add.at(fn_ds[:, s], dg_id, ((~ppos) & tpos).astype(float))
-        tp = gw @ tp_ds; tn = gw @ tn_ds; fp = gw @ fp_ds; fn = gw @ fn_ds
-        den = np.sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))
-        mcc_bs = np.where(den > 0, (tp * tn - fp * fn) / np.maximum(den, 1e-12), 0.0)
-        return np.sum(mcc_bs * sw3, axis=1) if n_s == 3 else mcc_bs[:, 0]
+    # Paired bootstrap for raw & sat_corrected MCC
+    def _boot_mcc_for(pred_dict: dict[str, np.ndarray], tpos: np.ndarray, sub_lbl: str):
+        def boot_mcc(dp_arr: np.ndarray) -> np.ndarray:
+            n_s = dp_arr.shape[0]
+            tp_ds = np.zeros((n_dg, n_s)); tn_ds = np.zeros((n_dg, n_s))
+            fp_ds = np.zeros((n_dg, n_s)); fn_ds = np.zeros((n_dg, n_s))
+            for s in range(n_s):
+                ok = np.isfinite(dp_arr[s]) & np.isfinite(tpos)
+                ppos = dp_arr[s] > 0
+                np.add.at(tp_ds[:, s], dg_id[ok], (ppos[ok] & tpos[ok]).astype(float))
+                np.add.at(tn_ds[:, s], dg_id[ok], ((~ppos[ok]) & (~tpos[ok])).astype(float))
+                np.add.at(fp_ds[:, s], dg_id[ok], (ppos[ok] & (~tpos[ok])).astype(float))
+                np.add.at(fn_ds[:, s], dg_id[ok], ((~ppos[ok]) & tpos[ok]).astype(float))
+            tp = gw @ tp_ds; tn = gw @ tn_ds; fp = gw @ fp_ds; fn = gw @ fn_ds
+            den = np.sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))
+            mcc_bs = np.where(den > 0, (tp * tn - fp * fn) / np.maximum(den, 1e-12), 0.0)
+            return np.sum(mcc_bs * sw3, axis=1) if n_s == 3 else mcc_bs[:, 0]
 
-    mcc_msr = boot_mcc(dpred_by_model['ESM-MSR'])
-    for mname in ('SPURS-multi', 'MutateEverything Stage 2', 'ThermoMPNN-D', 'GeoDDG-3D', 'Rosetta', 'ESM3-small-open', 'ProteinMPNN'):
-        p_m = one_sided_p(mcc_msr - boot_mcc(dpred_by_model[mname]))
-        rows.append(_row('epistasis_s3b_mcc', 'MegaScale_capped_test_epistasis', 'epistasis_sign_MCC_raw_dddG_gt0', mname, p=p_m))
+        mcc_msr = boot_mcc(pred_dict['ESM-MSR'])
+        for mname in comp_s3b:
+            p_m = one_sided_p(mcc_msr - boot_mcc(pred_dict[mname]))
+            if mname in ('ESM-MSR σ=0.5', 'ESM-MSR ctx ctrl'):
+                for rr in rows:
+                    if rr['section'] == 'epistasis_s3b_mcc' and rr['subset'] == sub_lbl and rr['model'] == mname:
+                        rr['p_one_sided'] = p_m
+            else:
+                rows.append(_row('epistasis_s3b_mcc', 'MegaScale_capped_test_epistasis', sub_lbl, mname, p=p_m))
+
+    _boot_mcc_for(dpred_by_model, dt_all > 0, 'epistasis_sign_MCC_raw_dddG_gt0')
+    _boot_mcc_for(sat_pred_by_model, sat_true_ref > 0, 'epistasis_sign_MCC_saturation_corrected_r_gt0')
 
     return rows
 
@@ -638,8 +694,66 @@ def compute_s4c_megascale_rmse() -> list[dict]:
     return rows
 
 
+def compute_s4_ctx_ptmul() -> list[dict]:
+    print('[3b/6] Computing context-control stats for S4 (PTMUL & PTMUL-D) and S4c (PTMUL RMSE)...')
+    rows: list[dict] = []
+    for bm_lbl, ds_key, folder in (('PTMUL', 'ptmul', 'PTMUL'), ('PTMUL-D', 'ptmuld', 'ptmuld')):
+        fr = load_frame(ds_key)
+        ctx = load_ctx_preds(fr, folder, 'FINAL_p0')
+        if ctx is None:
+            print(f'  [skip] no final_ctx predictions for {folder}')
+            continue
+        sp = fr.spine
+        ok = sp['use'].to_numpy(bool)
+        y = sp['y'].to_numpy(float)[ok]
+        msr = np.atleast_2d(fr.preds['msrp0:comb'])[:, ok]
+        ctx_ok = np.atleast_2d(ctx)[:, ok]
+        n_s = min(msr.shape[0], ctx_ok.shape[0])
+        rho_c = float(np.mean([safe_spearman(ctx_ok[s], y) for s in range(n_s)]))
+        r_c = float(np.mean([safe_pearson(ctx_ok[s], y) for s in range(n_s)]))
+        rm_c = float(np.mean([safe_rmse(ctx_ok[s], y) for s in range(n_s)]))
+
+        # Paired mutation x seed and protein-cluster x seed bootstrap (B=2000 for fast exact rank)
+        B_p = 2000
+        rng = np.random.default_rng(202)
+        n_v = len(y)
+        grps = sp['cluster'].astype(str).to_numpy()[ok] if 'cluster' in sp else sp['group'].astype(str).to_numpy()[ok]
+        uniq_g = sorted(np.unique(grps))
+        g_idx_lists = [np.flatnonzero(grps == g) for g in uniq_g]
+        diffs_mut = np.empty(B_p, dtype=float)
+        diffs_prot = np.empty(B_p, dtype=float)
+        diffs_rmse = np.empty(B_p, dtype=float)
+        for b in range(B_p):
+            s_draw = rng.integers(0, n_s, size=n_s)
+            m_idx = rng.integers(0, n_v, size=n_v)
+            rm_m = np.mean([safe_spearman(msr[s, m_idx], y[m_idx]) for s in s_draw])
+            rm_c_b = np.mean([safe_spearman(ctx_ok[s, m_idx], y[m_idx]) for s in s_draw])
+            diffs_mut[b] = rm_m - rm_c_b
+            em_m = np.mean([safe_rmse(msr[s, m_idx], y[m_idx]) for s in s_draw])
+            em_c = np.mean([safe_rmse(ctx_ok[s, m_idx], y[m_idx]) for s in s_draw])
+            diffs_rmse[b] = em_c - em_m  # lower RMSE is better
+            g_draw = rng.integers(0, len(uniq_g), size=len(uniq_g))
+            p_idx = np.concatenate([g_idx_lists[g] for g in g_draw])
+            rp_m = np.mean([safe_spearman(msr[s, p_idx], y[p_idx]) for s in s_draw])
+            rp_c = np.mean([safe_spearman(ctx_ok[s, p_idx], y[p_idx]) for s in s_draw])
+            diffs_prot[b] = rp_m - rp_c
+        p_mut = one_sided_p(diffs_mut)
+        p_prot = one_sided_p(diffs_prot)
+        p_rmse = one_sided_p(diffs_rmse)
+        rows.append(_row(
+            'thermostability_ctx', bm_lbl, 'pooled_spearman_rho', 'ESM-MSR ctx ctrl',
+            val=rho_c, r=r_c, rmse=rm_c, p=p_mut, p_prot=p_prot, B=B_p,
+        ))
+        if ds_key == 'ptmul':
+            rows.append(_row(
+                'thermo_rmse_s4c', 'ptmul', 'rmse_raw', 'ESM-MSR ctx ctrl',
+                val=rm_c, r=r_c, rmse=rm_c, p=p_rmse, B=B_p,
+            ))
+    return rows
+
+
 def compute_s5a_unlinked_mgnify_rocklin() -> list[dict]:
-    print('[4/5] Computing unlinked RMSEs for S5a (MGnify & Rocklin)...')
+    print('[4/6] Computing unlinked pooled rho, r & RMSE for S5a (MGnify & Rocklin)...')
     rows: list[dict] = []
     for run, src, bm in (
         ('all', 'mgnify', 'MGnify_heldout_pooled'),
@@ -652,13 +766,18 @@ def compute_s5a_unlinked_mgnify_rocklin() -> list[dict]:
         m = sp['use'].to_numpy() & (~sp['code_wt'].astype(str).isin(excl).to_numpy())
         y = sp.loc[m, 'y'].to_numpy(float)
         P_un = np.atleast_2d(fr.preds['comb'])[:, m]
+        rho_un = float(np.mean([safe_spearman(P_un[s], y) for s in range(P_un.shape[0])]))
+        r_un = float(np.mean([safe_pearson(P_un[s], y) for s in range(P_un.shape[0])]))
         rm_un = float(np.mean([safe_rmse(P_un[s], y) for s in range(P_un.shape[0])]))
-        rows.append(_row('ood_s5a_unlinked', bm, 'pooled_spearman_rho', 'ESM-MSR (unlinked)', rmse=rm_un, is_unlinked=True))
+        rows.append(_row(
+            'ood_s5a_unlinked', bm, 'pooled_spearman_rho', 'ESM-MSR (unlinked)',
+            val=rho_un, r=r_un, rmse=rm_un, is_unlinked=True,
+        ))
     return rows
 
 
 def compute_s6b_megascale_singles() -> list[dict]:
-    print('[5/5] Computing Tobit-linked Pool r & RMSE for S6b (MegaScale Singles no-Cys)...')
+    print('[5/6] Computing Tobit-linked & unlinked Pool r & RMSE for S6b (MegaScale Singles no-Cys)...')
     fr = load_frame('tsuboyama_capped_test')
     sp = fr.spine
     ok = sp['use'].to_numpy(bool)
@@ -671,6 +790,7 @@ def compute_s6b_megascale_singles() -> list[dict]:
     wt_lk = apply_link(wt_un, dg)
     r_lk = float(np.mean([safe_pearson(wt_lk[s], y) for s in range(wt_lk.shape[0])]))
     rm_lk = float(np.mean([safe_rmse(wt_lk[s], y) for s in range(wt_lk.shape[0])]))
+    r_un = float(np.mean([safe_pearson(wt_un[s], y) for s in range(wt_un.shape[0])]))
     rm_un = float(np.mean([safe_rmse(wt_un[s], y) for s in range(wt_un.shape[0])]))
     cb_un = np.atleast_2d(fr.preds['msrp0:comb'])[:, m]
     cb_lk = apply_link(cb_un, dg)
@@ -678,7 +798,7 @@ def compute_s6b_megascale_singles() -> list[dict]:
     rm_cb_lk = float(np.mean([safe_rmse(cb_lk[s], y) for s in range(cb_lk.shape[0])]))
     return [
         _row('screening_s6b', 'Figure4b_MegaScale_singles_nocys', 'pool', 'ESM-MSR', r=r_lk, rmse=rm_lk),
-        _row('screening_s6b', 'Figure4b_MegaScale_singles_nocys', 'pool', 'ESM-MSR (unlinked)', rmse=rm_un, is_unlinked=True),
+        _row('screening_s6b', 'Figure4b_MegaScale_singles_nocys', 'pool', 'ESM-MSR (unlinked)', r=r_un, rmse=rm_un, is_unlinked=True),
         _row('screening_s6b', 'Figure4b_MegaScale_singles_nocys', 'pool', 'ESM-MSR Dual-View (incl. singles)', r=r_cb_lk, rmse=rm_cb_lk),
     ]
 
@@ -688,11 +808,12 @@ def main() -> None:
     rows.extend(compute_s2_megascale())
     rows.extend(compute_s3_epistasis())
     rows.extend(compute_s4c_megascale_rmse())
+    rows.extend(compute_s4_ctx_ptmul())
     rows.extend(compute_s5a_unlinked_mgnify_rocklin())
     rows.extend(compute_s6b_megascale_singles())
     df = pd.DataFrame(rows)
     df.to_csv(OUT_CSV, index=False)
-    print(f'\nSaved {len(df)} Tobit-linked override/unlinked rows to {OUT_CSV}')
+    print(f'\nSaved {len(df)} Tobit-linked override/unlinked/ctx rows to {OUT_CSV}')
     print(df.groupby(['section', 'benchmark'])['model'].count().to_string())
 
 
