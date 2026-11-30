@@ -159,10 +159,20 @@ def _merge_pgym_dir(
 
 
 def organize_esm3_small_open(stage_root: Path, catalog_root: Path) -> None:
+    """Organize calibration-ENABLED esm3-small-open (sigma=0, cal., plddt_mode=one) from cluster stage."""
     raw = stage_root / "esm3_sigma0_plddt1"
     out_base = catalog_root / "esm3-small-open"
     if not raw.is_dir():
         return
+    out_base.mkdir(parents=True, exist_ok=True)
+    (out_base / "README.md").write_text(
+        "# ESM3-small-open Calibrated Zero-Shot Catalog (sigma=0, calibration ENABLED, plddt_mode=one)\n\n"
+        "Generated on subhak-gpu with:\n"
+        "  --checkpoint FINAL_p0/s1/best.ckpt --sigma 0 --default_plddt_one\n\n"
+        "Calibration heads (calibration_head_wt / calibration_head_mt) remain ENABLED at sigma=0.\n"
+        "For true zero-shot raw ESM3 log-odds (--disable_calibration), use\n"
+        "esm3_zeroshot_catalog/esm3-small-open-true-zs/.\n"
+    )
 
     for strategy in ("unmasked", "independent", "marginal"):
         s_out = out_base / strategy
@@ -225,6 +235,98 @@ def organize_esm3_small_open(stage_root: Path, catalog_root: Path) -> None:
         marg_pgym_dir,
         [raw / "pgym_marginal_multi", long4 / "pgym_independent"],
         copy_singles_fallback_dir=(out_base / "independent" / "proteingym_wt"),
+    )
+    # marginal multi (69 joint-masked multi-mutant assays)
+    _merge_pgym_dir(
+        out_base / "marginal" / "proteingym_multi",
+        [raw / "pgym_marginal_multi"],
+    )
+
+
+def organize_esm3_small_open_true_zs(stage_root: Path, catalog_root: Path) -> None:
+    """Organize calibration-DISABLED true zero-shot esm3-small-open (--sigma 0 --disable_calibration --plddt_mode one)."""
+    raw = stage_root / "esm3_s0_plddt1_nocal"
+    out_base = catalog_root / "esm3-small-open-true-zs"
+    if not raw.is_dir():
+        return
+    out_base.mkdir(parents=True, exist_ok=True)
+    readme = out_base / "README.md"
+    if not readme.is_file():
+        readme.write_text(
+            "# ESM3-small-open True Zero-Shot Catalog (sigma=0, calibration disabled, plddt_mode=one)\n\n"
+            "Generated locally on RTX 5090 with:\n"
+            "  --checkpoint FINAL_p0/s1/best.ckpt --sigma 0 --disable_calibration --plddt_mode one\n\n"
+            "Calibration heads (calibration_head_wt / calibration_head_mt) are bypassed, returning exact raw ESM3 log-odds\n"
+            "(verified identical to official ESM3_sm_open_v0.logits()).\n"
+            "Use esm3_zeroshot_catalog/esm3-small-open/ only when explicitly comparing calibrated sigma=0 (sigma=0, cal.).\n"
+        )
+
+    for strategy in ("unmasked", "independent", "marginal"):
+        s_out = out_base / strategy
+        # 1. Gamut (external + DMS + domainome + splits_oct06_capped)
+        for preds_root in (
+            raw / f"gamut_{strategy}" / "predictions",
+            raw / f"gamut_{strategy}" / "analysis" / "predictions",
+            raw / f"megascale_{strategy}" / "predictions",
+            raw / f"megascale_{strategy}" / "analysis" / "predictions",
+        ):
+            if not preds_root.is_dir():
+                continue
+            for runner_dir, (cat, fname) in RUNNER_FOLDER_MAP.items():
+                if runner_dir.startswith("mega_splits"):
+                    continue
+                hit = _find_single_csv(preds_root / runner_dir)
+                if hit:
+                    safe_copy(hit, s_out / cat / fname)
+        # 2. mega_splits
+        for mega_preds in (
+            raw / f"mega_splits_{strategy}" / "predictions",
+            raw / f"mega_splits_{strategy}" / "analysis" / "predictions",
+        ):
+            if not mega_preds.is_dir():
+                continue
+            for split_dir in ("mega_splits-val", "mega_splits-test"):
+                hit = _find_single_csv(mega_preds / split_dir)
+                if hit:
+                    safe_copy(hit, s_out / "megascale" / f"{split_dir}.csv")
+        # 3. MGnify
+        mgn_src = raw / f"mgnify_{strategy}"
+        if mgn_src.is_dir():
+            for fn in ("predictions.csv.gz", "stats.csv", "summary.json"):
+                safe_copy(mgn_src / fn, s_out / "mgnify" / fn)
+
+    # 4. ProteinGym across all 3 masking modes (true zero-shot)
+    _merge_pgym_dir(
+        out_base / "independent" / "proteingym_wt",
+        [raw / "pgym_independent_wt"],
+    )
+    _merge_pgym_dir(
+        out_base / "independent" / "proteingym_full_multi",
+        [raw / "pgym_independent_full_multi"],
+    )
+    _merge_pgym_dir(
+        out_base / "unmasked" / "proteingym_wt",
+        [raw / "pgym_unmasked_wt"],
+    )
+    _merge_pgym_dir(
+        out_base / "unmasked" / "proteingym_multi",
+        [raw / "pgym_unmasked_multi"],
+    )
+    marg_pgym_dir = out_base / "marginal" / "proteingym"
+    if marg_pgym_dir.is_dir():
+        mm_dir = raw / "pgym_marginal_multi"
+        mm_names = {p.name for p in mm_dir.glob("*.csv")} if mm_dir.is_dir() else set()
+        for existing in list(marg_pgym_dir.glob("*.csv")):
+            if existing.name not in mm_names and not _is_single_only_pgym(existing):
+                existing.unlink()
+    _merge_pgym_dir(
+        marg_pgym_dir,
+        [raw / "pgym_marginal_multi"],
+        copy_singles_fallback_dir=(out_base / "independent" / "proteingym_wt"),
+    )
+    _merge_pgym_dir(
+        out_base / "marginal" / "proteingym_multi",
+        [raw / "pgym_marginal_multi"],
     )
 
 
@@ -348,29 +450,34 @@ def build_manifest_and_report(catalog_root: Path) -> pd.DataFrame:
     """Walk the catalog, compute MD5s/counts/correlations, write MANIFEST.tsv, COVERAGE_MATRIX.csv, README.md."""
     manifest_rows = []
     model_dirs = [
-        ("esm3-small-open", "unmasked", catalog_root / "esm3-small-open" / "unmasked"),
-        ("esm3-small-open", "independent", catalog_root / "esm3-small-open" / "independent"),
-        ("esm3-small-open", "marginal", catalog_root / "esm3-small-open" / "marginal"),
-        ("esm3-small-2024-08", "independent", catalog_root / "esm3-small-2024-08"),
-        ("esm3-medium-2024-08", "independent", catalog_root / "esm3-medium-2024-08"),
-        ("esm3-large-2024-03", "independent", catalog_root / "esm3-large-2024-03"),
+        ("esm3-small-open-true-zs", "disabled", "unmasked", catalog_root / "esm3-small-open-true-zs" / "unmasked"),
+        ("esm3-small-open-true-zs", "disabled", "independent", catalog_root / "esm3-small-open-true-zs" / "independent"),
+        ("esm3-small-open-true-zs", "disabled", "marginal", catalog_root / "esm3-small-open-true-zs" / "marginal"),
+        ("esm3-small-open-cal", "enabled", "unmasked", catalog_root / "esm3-small-open" / "unmasked"),
+        ("esm3-small-open-cal", "enabled", "independent", catalog_root / "esm3-small-open" / "independent"),
+        ("esm3-small-open-cal", "enabled", "marginal", catalog_root / "esm3-small-open" / "marginal"),
+        ("esm3-small-2024-08", "none (API)", "independent", catalog_root / "esm3-small-2024-08"),
+        ("esm3-medium-2024-08", "none (API)", "independent", catalog_root / "esm3-medium-2024-08"),
+        ("esm3-large-2024-03", "none (API)", "independent", catalog_root / "esm3-large-2024-03"),
     ]
 
     cov_rows = []
-    for model, variant, root in model_dirs:
+    for model, calibration, variant, root in model_dirs:
         ext_ok = sum(1 for e in EXTERNAL_PARENTS if (root / "external" / f"{e}.csv").is_file())
         dms_ok = sum(1 for d in DMS3 if (root / "dms" / f"{d}.csv").is_file())
         dom_ok = int((root / "domainome" / "domainome.csv").is_file())
         ms_ok = sum(1 for s in MEGASCALE_SPLITS if (root / "megascale" / f"{s}.csv").is_file())
         pg_wt_dir = root / ("proteingym" if variant == "marginal" else "proteingym_wt")
         pg_wt_n = _count_valid_pgym(pg_wt_dir)
-        pg_mt_dir = root / ("proteingym_multi" if variant == "unmasked" else "proteingym_full_multi")
+        pg_mt_dir = root / ("proteingym_multi" if variant in ("unmasked", "marginal") else "proteingym_full_multi")
         pg_mt_n = _count_valid_pgym(pg_mt_dir)
         mgn_files = list((root / "mgnify").glob("*.csv.gz")) if (root / "mgnify").is_dir() else []
 
         cov_rows.append({
             "model": model,
+            "calibration": calibration,
             "masking": variant,
+            "catalog_dir": str(root.relative_to(catalog_root)),
             "external_9": f"{ext_ok}/9",
             "dms_3": f"{dms_ok}/3",
             "domainome": "1/1" if dom_ok else "0/1",
@@ -391,6 +498,7 @@ def build_manifest_and_report(catalog_root: Path) -> pd.DataFrame:
                 n, n_ok, n_nan, rho = _summarize_csv(f) if f.name.endswith(".csv") else (-1, -1, -1, float("nan"))
                 manifest_rows.append({
                     "model": model,
+                    "calibration": calibration,
                     "masking": variant,
                     "category": cat,
                     "dataset": f.stem.replace(".csv", ""),
@@ -408,14 +516,17 @@ def build_manifest_and_report(catalog_root: Path) -> pd.DataFrame:
     man_df = pd.DataFrame(manifest_rows)
     man_df.to_csv(catalog_root / "MANIFEST.tsv", sep="\t", index=False)
 
-    parity = audit_public_esm3_parity(catalog_root / "esm3-small-open" / "independent" / "proteingym_wt")
+    parity = audit_public_esm3_parity(catalog_root / "esm3-small-open-true-zs" / "independent" / "proteingym_wt")
+    if not parity:
+        parity = audit_public_esm3_parity(catalog_root / "esm3-small-open" / "independent" / "proteingym_wt")
 
     lines = [
         "# ESM3 Zero-Shot Prediction Catalog",
         "",
         "Unified, verified zero-shot predictions for all ESM3 models described in the manuscript analysis:",
-        "- **`esm3-small-open`**: evaluated as ESM-MSR at σ = 0 with `per_res_plddt = 1.0` wherever structure coordinates are finite (`src/esm_msr/models.py`), across **all three masking variations** (`unmasked`, `independent`, `marginal`).",
-        "- **`esm3-small-2024-08`**, **`esm3-medium-2024-08`**, **`esm3-large-2024-03`**: evaluated via Forge API using unified **independent masking** (`inference_scripts/esm3_zs_testing.py`).",
+        "- **`esm3-small-open-true-zs`** (`esm3-small-open-true-zs/`, **calibration DISABLED**): local RTX 5090 ESM-MSR at σ = 0 with `--disable_calibration --plddt_mode one` (raw ESM3 log-odds, identical to official `ESM3_sm_open_v0.logits()`), across **all three masking variations** (`unmasked`, `independent`, `marginal`).",
+        "- **`esm3-small-open-cal`** (`esm3-small-open/`, **calibration ENABLED**): `subhak-gpu` ESM-MSR at σ = 0 with `--default_plddt_one` and learned WT/MT linear calibration heads active, across **all three masking variations** (`unmasked`, `independent`, `marginal`).",
+        "- **`esm3-small-2024-08`**, **`esm3-medium-2024-08`**, **`esm3-large-2024-03`** (**API, uncalibrated**): evaluated via Biohub/Forge API using unified **independent masking** (`inference_scripts/esm3_zs_testing.py`).",
         "",
         "## Coverage Matrix",
         "",
@@ -450,6 +561,7 @@ def main():
     if not args.no_sync:
         rsync_from_cluster(stage_root)
     organize_esm3_small_open(stage_root, catalog_root)
+    organize_esm3_small_open_true_zs(stage_root, catalog_root)
     organize_forge_models(stage_root, catalog_root)
     cov_df = build_manifest_and_report(catalog_root)
     print("\n=== ESM3 ZERO-SHOT COVERAGE MATRIX ===")
