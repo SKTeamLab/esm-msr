@@ -5,7 +5,9 @@ import json
 import time
 import math
 import base64
+import pickle
 import random
+import ssl
 import asyncio
 import logging
 import argparse
@@ -34,6 +36,43 @@ FORGE_DEFAULT_URL = "https://biohub.ai"
 
 _CAP_RE = re.compile(r"usage cap of\s+(\d+)\s+tokens", re.IGNORECASE)
 _REQ_CAP_RE = re.compile(r"usage cap of\s+(\d+)\s+requests", re.IGNORECASE)
+_DAILY_CREDIT_RE = re.compile(r"daily\s+credit\s+limit", re.IGNORECASE)
+
+
+class DailyCreditLimitError(RuntimeError):
+    """Raised immediately when Biohub API returns HTTP 429 due to daily credit exhaustion."""
+    pass
+
+
+def _save_state_cache_atomic(
+    cache_path: Path,
+    state_results: Dict[Tuple[Tuple[int, int], ...], Optional[Dict[int, torch.Tensor]]],
+) -> int:
+    """Atomically persist completed state logits as compact float16 numpy arrays."""
+    packed: Dict[Tuple[Tuple[int, int], ...], Dict[int, np.ndarray]] = {}
+    for st, pos_map in state_results.items():
+        if pos_map is not None:
+            packed[st] = {p: t.detach().cpu().numpy().astype(np.float16) for p, t in pos_map.items()}
+    tmp = cache_path.with_suffix(cache_path.suffix + ".tmp")
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(tmp, "wb") as fh:
+        pickle.dump(packed, fh, protocol=pickle.HIGHEST_PROTOCOL)
+    os.replace(tmp, cache_path)
+    return len(packed)
+
+
+def _load_state_cache(
+    cache_path: Path,
+) -> Dict[Tuple[Tuple[int, int], ...], Optional[Dict[int, torch.Tensor]]]:
+    """Load persisted float16 state logits back into float32 torch tensors."""
+    if not cache_path.is_file():
+        return {}
+    with open(cache_path, "rb") as fh:
+        packed = pickle.load(fh)
+    out: Dict[Tuple[Tuple[int, int], ...], Optional[Dict[int, torch.Tensor]]] = {}
+    for st, pos_map in packed.items():
+        out[st] = {p: torch.from_numpy(np.asarray(arr, dtype=np.float32)) for p, arr in pos_map.items()}
+    return out
 
 
 def resolve_forge_token(
@@ -281,7 +320,7 @@ class ESM3ForgePredictor:
                         headers=headers,
                         timeout=self.request_timeout,
                     )
-                except (httpx.TimeoutException, httpx.TransportError) as exc:
+                except (httpx.TimeoutException, httpx.TransportError, ssl.SSLError, OSError) as exc:
                     backoff = min(30.0, (1.5 ** attempt) + random.uniform(0.1, 0.8))
                     if attempt == self.max_retries - 1:
                         print(f"[FORGE-ERR] {endpoint} transport failed after {self.max_retries} tries: {exc}", flush=True)
@@ -304,6 +343,8 @@ class ESM3ForgePredictor:
 
             text = resp.text[:400]
             if resp.status_code == 429:
+                if _DAILY_CREDIT_RE.search(text):
+                    raise DailyCreditLimitError(text)
                 self.total_429s += 1
                 ra = resp.headers.get("Retry-After")
                 retry_after = float(ra) if ra and ra.replace(".", "", 1).isdigit() else None
@@ -442,6 +483,9 @@ class ESM3ForgePredictor:
         quiet: bool = False,
         http_client: Optional[httpx.AsyncClient] = None,
         sem: Optional[asyncio.Semaphore] = None,
+        state_cache_path: Optional[Path] = None,
+        checkpoint_every: int = 5000,
+        credit_wait_sec: float = 300.0,
     ) -> pd.DataFrame:
         """Score arbitrary K>=1 mutants on a single structure via deduplicated independent masking.
 
@@ -499,6 +543,9 @@ class ESM3ForgePredictor:
                     quiet=quiet,
                     http_client=local_client,
                     sem=local_sem,
+                    state_cache_path=state_cache_path,
+                    checkpoint_every=checkpoint_every,
+                    credit_wait_sec=credit_wait_sec,
                 )
 
         encoded_wt = await self._encode_wt(http_client, sem, pdb_path, chain_id, backbone_mutation)
@@ -556,16 +603,75 @@ class ESM3ForgePredictor:
             )
 
         # Phase B: execute all deduplicated /logits calls concurrently on shared client
+        # with optional atomic mid-assay checkpointing & clean pause on daily credit exhaustion.
+        cache_p = Path(state_cache_path) if state_cache_path is not None else None
         state_results: Dict[Tuple[Tuple[int, int], ...], Optional[Dict[int, torch.Tensor]]] = {}
+        if cache_p is not None and cache_p.is_file():
+            try:
+                loaded = _load_state_cache(cache_p)
+                valid_keys = {st for st, _ in unique_states}
+                state_results = {st: val for st, val in loaded.items() if st in valid_keys}
+                if not quiet and state_results:
+                    print(
+                        f"  [FORGE-RESUME] {os.path.basename(pdb_path)}: loaded "
+                        f"{len(state_results):,}/{len(unique_states):,} cached states from {cache_p.name}",
+                        flush=True,
+                    )
+            except Exception as exc:
+                print(f"  [FORGE-WARN] Could not load state cache {cache_p}: {exc}; starting fresh", flush=True)
+                state_results = {}
+
+        pending_states = [(st, pset) for st, pset in unique_states if st not in state_results or state_results[st] is None]
+        chunk_sz = max(200, self.max_concurrency * 16)
+        since_ckpt = 0
+        credit_hit = False
 
         async def _run_one(st, pos_set):
-            res = await self._fetch_state_positions(http_client, sem, encoded_wt, st, tuple(sorted(pos_set)))
-            state_results[st] = res
+            nonlocal credit_hit
+            if credit_hit:
+                return
+            try:
+                res = await self._fetch_state_positions(http_client, sem, encoded_wt, st, tuple(sorted(pos_set)))
+                state_results[st] = res
+            except DailyCreditLimitError:
+                credit_hit = True
 
-        chunk_sz = max(200, self.max_concurrency * 16)
-        for start in range(0, len(unique_states), chunk_sz):
-            batch = unique_states[start : start + chunk_sz]
+        idx_start = 0
+        while idx_start < len(pending_states):
+            batch = [
+                (st, pset)
+                for st, pset in pending_states[idx_start : idx_start + chunk_sz]
+                if st not in state_results or state_results[st] is None
+            ]
+            if not batch:
+                idx_start += chunk_sz
+                continue
+            credit_hit = False
             await asyncio.gather(*(_run_one(st, pset) for st, pset in batch))
+            if credit_hit:
+                done_now = sum(1 for v in state_results.values() if v is not None)
+                if cache_p is not None:
+                    _save_state_cache_atomic(cache_p, state_results)
+                print(
+                    f"  [FORGE-CREDIT] Daily credit limit reached on {os.path.basename(pdb_path)} "
+                    f"({done_now:,}/{len(unique_states):,} states saved). "
+                    f"Pausing {credit_wait_sec:.0f}s before probing for reset...",
+                    flush=True,
+                )
+                await asyncio.sleep(credit_wait_sec)
+                continue
+            since_ckpt += len(batch)
+            idx_start += chunk_sz
+            if cache_p is not None and checkpoint_every > 0 and since_ckpt >= checkpoint_every and idx_start < len(pending_states):
+                saved_n = _save_state_cache_atomic(cache_p, state_results)
+                pct = 100.0 * saved_n / max(1, len(unique_states))
+                if not quiet:
+                    print(
+                        f"  [FORGE-CKPT] {os.path.basename(pdb_path)}: "
+                        f"{saved_n:,}/{len(unique_states):,} states ({pct:.1f}%) checkpointed",
+                        flush=True,
+                    )
+                since_ckpt = 0
 
         # Phase C: assemble per-row scores
         ent_cache: Dict[Tuple[Tuple[Tuple[int, int], ...], int], float] = {}
@@ -653,6 +759,9 @@ class ESM3ForgePredictor:
         skip_reverse: bool = False,
         compute_entropy: bool = True,
         quiet: bool = False,
+        state_cache_path: Optional[Path] = None,
+        checkpoint_every: int = 5000,
+        credit_wait_sec: float = 300.0,
     ) -> pd.DataFrame:
         return self._run_async(
             self._infer_independent_async(
@@ -664,6 +773,9 @@ class ESM3ForgePredictor:
                 skip_reverse=skip_reverse,
                 compute_entropy=compute_entropy,
                 quiet=quiet,
+                state_cache_path=state_cache_path,
+                checkpoint_every=checkpoint_every,
+                credit_wait_sec=credit_wait_sec,
             )
         )
 
@@ -1073,11 +1185,30 @@ def run_protein_gym(predictor: ESM3ForgePredictor, args, out_root: Path):
         if not os.path.isfile(pdb):
             pdb = resolve_pdb_path(raw_pdb, args.structures_dir, base_dir=pgym_dir.parent / "ProteinGym")
         chain = str(df["chain"].iloc[0]) if "chain" in df.columns else "A"
-        res = predictor.infer_mutants_independent(
-            pdb, df, chain=chain, mut_col="mut_type_renumbered",
-            skip_reverse=args.skip_reverse, compute_entropy=False, quiet=False
-        )
-        res.to_csv(out_csv, index=False)
+        state_cache = out_csv.with_suffix(".state_cache.pkl") if (est_calls >= 2000 or len(df) >= 2000) else None
+        while True:
+            try:
+                res = predictor.infer_mutants_independent(
+                    pdb, df, chain=chain, mut_col="mut_type_renumbered",
+                    skip_reverse=args.skip_reverse, compute_entropy=False, quiet=False,
+                    state_cache_path=state_cache,
+                )
+                break
+            except DailyCreditLimitError:
+                print(
+                    f"  [FORGE-CREDIT] Daily credit limit reached during encode for {dms_id}. "
+                    f"Pausing 300s before probing for reset...",
+                    flush=True,
+                )
+                time.sleep(300.0)
+        tmp_csv = out_csv.with_suffix(".csv.tmp")
+        res.to_csv(tmp_csv, index=False)
+        os.replace(tmp_csv, out_csv)
+        if state_cache is not None and state_cache.is_file():
+            try:
+                state_cache.unlink()
+            except OSError:
+                pass
         pred_col = "wt_lora_pred" if args.skip_reverse else "combined_pred"
         valid = res[["DMS_score", pred_col]].dropna()
         rho = float(spearmanr(valid["DMS_score"], valid[pred_col]).statistic) if len(valid) > 1 else float("nan")
