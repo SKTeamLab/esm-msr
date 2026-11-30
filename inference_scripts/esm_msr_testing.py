@@ -719,6 +719,9 @@ def main_(args):
     # =========================================================================
     if not args.skip_external:
         external_test_dataloaders_names = ['s571', 's783', 's2648', 's8754', 's669', 's461', 'ssym', 'q3421', 'k3822', 'k2369', 'ptmul', 'ptmuld']
+        if getattr(args, 'external_sets', None):
+            wanted = {s.strip().lower() for s in args.external_sets.split(',') if s.strip()}
+            external_test_dataloaders_names = [n for n in external_test_dataloaders_names if n.lower() in wanted]
         
         stats_wt = pd.DataFrame()
         stats_mt = pd.DataFrame()
@@ -1111,6 +1114,7 @@ if __name__ == "__main__":
         parser.add_argument('--mask_coords', action='store_true')
         parser.add_argument('--regenerate_results', action='store_true')
         parser.add_argument('--skip_external', action='store_true')
+        parser.add_argument('--external_sets', type=str, default=None, help='Optional comma-separated subset of external datasets (e.g. ptmul,ptmuld)')
         parser.add_argument('--skip_tsuboyama', action='store_true')
         parser.add_argument('--skip_ctx', action='store_true')
         parser.add_argument('--skip_dms', action='store_true')
