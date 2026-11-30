@@ -33,7 +33,7 @@ WT_SI = Path(__file__).resolve().parents[2]
 MAIN_PVAL = WT_SI / 'analysis/results/00_main_text_figs/pvalues'
 MAIN_SRC = WT_SI / 'analysis/results/00_main_text_figs/source_data'
 if not MAIN_SRC.is_dir():
-    _fallback_src = ROOT / 'wt-dddg-scatters/analysis/results/00_main_text_figs/source_data'
+    _fallback_src = ROOT / 'repo/analysis/results/00_main_text_figs/source_data'
     if _fallback_src.is_dir():
         MAIN_SRC = _fallback_src
 SUPP_PVAL = WT_SI / 'analysis/results/00_supplementary_figs/pvalues'
@@ -810,10 +810,10 @@ def build_table_s1_ablations() -> list[Path]:
 
     row_specs = [
         ('FINAL_p0', 'Dual-View (Reference)', 'cl_primary'),
+        ('FINAL_p0_unlinked', 'ESM-MSR (unlinked)', 'unlinked'),
         ('FINAL_p0_comb', 'Dual-View (incl. singles)', 'cl_comb'),
         ('FINAL_p0_WT', 'WT-View only', 'cl_wt'),
         ('FINAL_p0_MT', 'MT-View only', 'cl_mt'),
-        ('FINAL_p0_unlinked', 'ESM-MSR (unlinked)', 'unlinked'),
         ('FINAL_p0_ctx', 'ESM-MSR (context control)', 'ctx'),
     ]
     if extra_s025:
@@ -893,9 +893,10 @@ def build_table_s1_ablations() -> list[Path]:
             rec['domainome'] = get_cl('FINAL_p0', 'domainome|lowid', 'mt')
             rec['pgym'] = pgym_mt_p0
         elif mode == 'unlinked':
-            rec['tsu_overall'] = un_ov
-            rec['tsu_singles'] = un_sng
-            rec['tsu_doubles'] = un_dbl
+            # Per-domain MegaScale Spearman rho is mechanically invariant to the monotonic Tobit link -> '---'
+            rec['tsu_overall'] = (np.nan, np.nan)
+            rec['tsu_singles'] = (np.nan, np.nan)
+            rec['tsu_doubles'] = (np.nan, np.nan)
             rec['tsu_beyond'] = un_bey
             rec['tsu_cellmag'] = un_cmag
             for ck in ood_cols:
@@ -961,6 +962,8 @@ def build_table_s1_ablations() -> list[Path]:
             r"under the unified deployed readout matching Supplementary Table~\ref{tab:si_ablations_ood} "
             r"(WT-View on single mutants and single-mutant benchmarks [MegaScale Singles, MGnify, Rocklin]; Dual-View on double mutants [MegaScale Doubles, Beyond $\rho$, Cell mag.]; "
             r"WT-View on singles + Dual-View on doubles for MegaScale Overall; Tobit-linked except ESM-MSR [unlinked]). "
+            r"ESM-MSR (unlinked) appears immediately below Dual-View (Reference) and shows --- for per-domain MegaScale $\rho$ (mechanically invariant to the monotonic observation link within each domain), "
+            r"reporting unlinked values where the observation link changes predictions (epistasis metrics and pooled cross-scaffold MGnify/Rocklin $\rho$). "
             r"Dual-View (incl. singles) applies the Dual-View readout to every mutation including singles; WT-View only and MT-View only evaluate each adapter alone; "
             r"ESM-MSR (context control) replaces the MT adapter with the WT adapter on reverse multi-mutant passes. "
             r"Models marked (Ret.) are retrained with modifications on the Homology-Restricted MegaScale split, while those without use the exact same weights as Dual-View (Reference). "
@@ -971,7 +974,7 @@ def build_table_s1_ablations() -> list[Path]:
             r"Highest performing Homology-Restricted models in each column are indicated in bold; Dual-View (Reference) is also bolded if its mean $\pm$ SD range overlaps the highest average performance. "
             r"$^\dagger$Trained on the full MegaScale split (\texttt{mega\_splits}): evaluated on its own 28-domain test split (22,213 doubles) for MegaScale columns, "
             r"and on the exact same Homology-Restricted held-out slice for MGnify and Rocklin (where additional training domains may introduce homology overlap); excluded from bolding in all columns. "
-            r"--- indicates not applicable or not evaluated."
+            r"--- indicates not applicable, mechanically identical to Dual-View (Reference), or not evaluated."
         ),
         label='tab:si_ablations_in_distribution',
         col_spec='l' + 'c' * len(id_cols),
@@ -986,6 +989,9 @@ def build_table_s1_ablations() -> list[Path]:
 
     rows_ood = []
     for rec in records:
+        # Omit ESM-MSR (unlinked) from S1b: no RMSE or Tobit-affected pooled Spearman on OOD benchmarks
+        if rec['key'] == 'FINAL_p0_unlinked':
+            continue
         cells = [rec['label']]
         for ck in ood_cols:
             m, sd = rec[ck]
@@ -998,7 +1004,7 @@ def build_table_s1_ablations() -> list[Path]:
             r"Spearman's $\rho$ (mean $\pm$ SD across 3 independent training seeds) on out-of-distribution benchmarks "
             r"under the unified deployed readout matching Supplementary Table~\ref{tab:si_ablations_in_distribution} "
             r"(WT-View on single-mutant thermostability sets, Domainome, and ProteinGym; Dual-View on PTMUL; except Dual-View [incl. singles], WT-View only, MT-View only, and ESM-MSR [context control]). "
-            r"Rows follow the identical outer-joined model list as Supplementary Table~\ref{tab:si_ablations_in_distribution} (--- indicates not applicable or not evaluated; e.g., the Tobit observation link does not apply to OOD benchmarks without proteolysis $\Delta G_{\mathrm{wt}}$). "
+            r"Rows match Supplementary Table~\ref{tab:si_ablations_in_distribution} (omitting ESM-MSR [unlinked], as the proteolysis observation link does not apply to OOD benchmarks without $\Delta G_{\mathrm{wt}}$; --- indicates not applicable or not evaluated). "
             r"Dual-View (incl. singles) applies the dual-view readout to every mutation including single mutants (using the exact same weights as Dual-View Reference). "
             r"Models marked (Ret.) are retrained with modifications on the Homology-Restricted MegaScale split, "
             r"while those without use the exact same weights as Dual-View (Reference). "
