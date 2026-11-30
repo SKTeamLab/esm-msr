@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\caption{ESM3-small-open variants on MegaScale (mega\_splits) test split.}
+\label{tab:S2b_megascale_mega_splits_test}
+\begin{tabular}{lrrrrrrrrrrrr}
+\toprule
+Variant & Singles $\rho$ (pp) & Singles $\rho$ (pool) & Stab. $\rho$ (pp) & Destab. $\rho$ (pp) & Doubles add $\rho$ (pp) & Doubles dir $\rho$ (pp) & $\Delta$(dir-add) & Epistasis $\rho$ (pp) & Epistasis $\rho$ (pool) & RMSE raw & RMSE OLS & RMSE OLS+Tobit \\
+\midrule
+True ZS (pLDDT=1, unmasked) & 0.5897 & 0.5220 & -0.0134 & 0.6159 & 0.3446 & 0.3449 & 0.0003 & 0.4154 & 0.3744 & 6.7266 & 0.8846 & 0.8752 \\
+Cal. $\sigma$=0 (pLDDT=1, unmasked) & 0.5896 & 0.5220 & -0.0129 & 0.6155 & 0.3440 & 0.3503 & 0.0063 & 0.4771 & 0.3842 & 1.6955 & 0.8847 & 0.8753 \\
+Cal. $\sigma$=0 (pLDDT=1, independent) & \textbf{0.6032} & \textbf{0.5290} & -0.0063 & 0.6282 & 0.3401 & \textbf{0.3554} & \textbf{0.0153} & \textbf{0.5053} & \textbf{0.3989} & 1.6975 & \textbf{0.8763} & \textbf{0.8678} \\
+Cal. $\sigma$=0 (pLDDT=1, marginal) & \textbf{0.6033} & \textbf{0.5290} & \textbf{-0.0059} & \textbf{0.6284} & 0.3398 & 0.3444 & 0.0045 & 0.0911 & 0.1639 & 1.6975 & \textbf{0.8763} & \textbf{0.8677} \\
+Cal. $\sigma$=0 (pLDDT=0, unmasked) & 0.5713 & 0.4931 & -0.0089 & 0.5922 & \textbf{0.3470} & 0.3530 & 0.0059 & 0.4600 & 0.3722 & \textbf{1.4154} & 0.9057 & 0.8966 \\
+Ref: ESM-MSR ($\sigma$=1, 3-seed, Tobit) & 0.8247 & 0.7760 & 0.3068 & 0.8149 & 0.5557 & 0.6655 & 0.1098 & 0.4862 & 0.5213 & 0.6625 & — & — \\
+\bottomrule
+\end{tabular}
+\end{table}

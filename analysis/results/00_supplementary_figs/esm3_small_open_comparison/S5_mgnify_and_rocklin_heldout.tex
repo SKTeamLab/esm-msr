@@ -1,0 +1,21 @@
+\begin{table}[htbp]
+\centering
+\caption{ESM3-small-open variants on held-out MGnify and Rocklin de novo stability benchmarks (4-part homology filter).}
+\label{tab:esm3_s0_mgnify_rocklin}
+\begin{tabular}{lrrrrrrrrrrrr}
+\toprule
+Benchmark & Variant & Overall $\rho$ (pp) & Overall $\rho$ (pool) & Singles $\rho$ (pp) & Doubles $\rho$ (pp) & 3-mut $\rho$ (pp) & Stab. $\rho$ (pp) & Destab. $\rho$ (pp) & dG>0 $\rho$ (pp) & RMSE raw & RMSE OLS+Tobit & Scaffolds \\
+\midrule
+MGnify & Cal. $\sigma$=0 (pLDDT=1, unmasked) & 0.3892 & 0.3879 & 0.3553 & 0.3570 & — & -0.0737 & 0.4337 & 0.3500 & 1.9764 & 0.8446 & 5,505 \\
+MGnify & Cal. $\sigma$=0 (pLDDT=1, independent) & 0.3967 & 0.3930 & 0.3641 & 0.3660 & — & -0.0552 & 0.4366 & 0.3575 & 1.9699 & 0.8360 & 5,505 \\
+MGnify & Cal. $\sigma$=0 (pLDDT=1, marginal) & 0.3969 & 0.3930 & 0.3643 & 0.3662 & — & -0.0548 & 0.4367 & 0.3578 & 1.9664 & 0.8355 & 5,505 \\
+MGnify & Cal. $\sigma$=0 (pLDDT=0, unmasked) & 0.3802 & 0.3761 & 0.3472 & 0.3467 & — & -0.0505 & 0.4170 & 0.3417 & 1.7375 & 0.8634 & 5,505 \\
+MGnify & Ref: ESM-MSR ($\sigma$=1, 3-seed, Tobit) & 0.6793 & 0.6457 & 0.6600 & 0.6708 & — & 0.2415 & 0.6635 & 0.6584 & 0.7185 & — & 5,505 \\
+Rocklin\_denovo & Cal. $\sigma$=0 (pLDDT=1, unmasked) & 0.0860 & 0.1128 & 0.0955 & 0.0787 & 0.0727 & -0.0660 & 0.1284 & 0.0318 & 3.3469 & 0.8444 & 618 \\
+Rocklin\_denovo & Cal. $\sigma$=0 (pLDDT=1, independent) & 0.0926 & 0.1160 & 0.1013 & 0.0861 & 0.0803 & -0.0511 & 0.1271 & 0.0410 & 3.0910 & 0.8229 & 618 \\
+Rocklin\_denovo & Cal. $\sigma$=0 (pLDDT=1, marginal) & 0.0925 & 0.1155 & 0.1008 & 0.0869 & 0.0796 & -0.0494 & 0.1275 & 0.0412 & 3.0683 & 0.8217 & 618 \\
+Rocklin\_denovo & Cal. $\sigma$=0 (pLDDT=0, unmasked) & 0.0902 & 0.1115 & 0.0913 & 0.0890 & 0.0769 & -0.0441 & 0.1213 & 0.0441 & 3.0176 & 0.8449 & 618 \\
+Rocklin\_denovo & Ref: ESM-MSR ($\sigma$=1, 3-seed, Tobit) & 0.2757 & 0.4562 & 0.2647 & 0.2599 & 0.2703 & 0.1333 & 0.1909 & 0.2249 & 0.7448 & — & 618 \\
+\bottomrule
+\end{tabular}
+\end{table}
