@@ -2296,7 +2296,7 @@ def build_table_s0_dataset_summary() -> Path:
         r'$(\text{Unique Mutations} - \text{Excluded Mutations}) / (\text{Unique Structures} - \text{Excluded Structures})$. '
         r'For MegaScale, parent wild-type structures are counted (destabilized mutant backbones share their parent structure: '
         r'Homology-Restricted Train/Validation/Test/Excluded contain 173/25/37/169 libraries across 172/23/33/142 parent structures, '
-        r'with 142 structures [132 external homologs, 8 transitive + 2 bridge domains] quarantined to enforce global homology bounds; '
+        r'with 142 structures [132 external homologs and 10 bridge domains] quarantined to enforce global homology bounds; '
         r'Full Split [\texttt{mega\_splits}] Train/Validation/Test contain 243/31/30 libraries across 239/31/28 parent structures, '
         r'including two destabilized backbone variants of 2K5H in Test, while 72 of the 370 usable Tsuboyama parent structures are unassigned). '
         r'$^\dagger$MegaScale Train retains all range-censored variants for Tobit likelihood training '
