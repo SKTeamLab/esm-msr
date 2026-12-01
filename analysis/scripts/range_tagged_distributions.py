@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Supplementary Figure — Predicted Stability Distributions on Range-Tagged MegaScale Variants.
 
-Compares raw latent ESM-MSR (no inference-time Tobit transform) against all main kcal/mol models
-at 100% coverage (3,331/3,331 range-tagged test variants with finite WT dG across 31 domains):
+Compares raw latent ESM-MSR (no inference-time Tobit transform) and its fully uncensored naive
+ablation (FINAL_p0_naive: plain MSE, measured teacher forcing, no range-tagged cells, no rank floor
+censoring) against all main kcal/mol models at 100% coverage (3,331/3,331 range-tagged test
+variants with finite WT dG across 31 domains):
   - Panel a: lower-bounded unfolded variants (measured dG < -1 kcal/mol, n = 3,211)
   - Panel b: upper-bounded ultra-stable variants (measured dG > +5 kcal/mol, n = 120)
 
@@ -50,18 +52,23 @@ test variants (excluded from standard numeric-ddG evaluation) across assay bound
 All curves show predicted absolute stability dG_pred = dG_wt + ddG_pred (3-seed mean where
 applicable; raw latent ESM-MSR with no inference-time Tobit link; Rosetta scaled by 1/2.94)
 at 100% coverage across all 3,331 range-tagged test items with finite dG_wt (31 domains).
-Solid curves denote models retrained on Homology-Restricted MegaScale; dashed curves denote
-external non-MegaScale kcal/mol baselines (GeoDDG-3D, Rosetta).
+Solid curves denote models retrained on Homology-Restricted MegaScale; the dash-dot curve
+denotes the fully uncensored ESM-MSR naive ablation (plain MSE, measured teacher forcing,
+excluding range-tagged cells and rank floor censoring); dashed curves denote external non-MegaScale kcal/mol baselines (GeoDDG-3D, Rosetta).
 
   - a. Lower-bounded unfolded variants (measured dG < -1 kcal/mol, n = 3,211: 2,223 doubles,
        988 singles). Uncensored MegaScale-retrained models pile above the folding threshold
        dG = 0 (SPURS: mean +0.47, 71% > 0; ThermoMPNN / -D: +0.24, 61% > 0; MutateEverything:
-       +0.17, 61% > 0). Raw latent ESM-MSR stays shifted below zero (mean -0.28, 38% > 0,
-       33% < -1), approaching non-MegaScale GeoDDG-3D (-0.92, 35% > 0).
+       +0.17, 61% > 0). Removing all censoring from ESM-MSR shifts predictions across zero
+       (ESM-MSR naive: mean +0.07, 51% > 0, 24% < -1, violation MAE 1.20), whereas raw latent
+       ESM-MSR stays shifted below zero (mean -0.28, 38% > 0, 33% < -1, violation MAE 1.00),
+       approaching non-MegaScale GeoDDG-3D (-0.92, 35% > 0).
   - b. Upper-bounded ultra-stable variants (measured dG > +5 kcal/mol, n = 120).
        MutateEverything (mean +4.50, 9% >= +5) and ThermoMPNN / -D (+4.51, 8% >= +5) are
-       compressed below the +5 kcal/mol ceiling, whereas raw latent ESM-MSR shifts rightward
-       (mean +4.75, 32% >= +5, violation MAE 0.35), exceeding SPURS (20%) and GeoDDG-3D (26%).
+       compressed below the +5 kcal/mol ceiling; ESM-MSR naive shifts slightly down (+4.71,
+       27% >= +5, violation MAE 0.37), whereas raw latent ESM-MSR shifts furthest rightward
+       among MegaScale-retrained models (mean +4.75, 32% >= +5, violation MAE 0.35), exceeding
+       SPURS (20%) and GeoDDG-3D (26%).
 """
 
 
@@ -73,7 +80,7 @@ def main() -> int:
     nmut = sp['n_mut'].to_numpy(int)
     dg_wt = sp['dG_wt'].to_numpy(float)
 
-    ff = load_final_frame('tsuboyama_capped_test', families=['FINAL_p0'])
+    ff = load_final_frame('tsuboyama_capped_test', families=['FINAL_p0', 'FINAL_p0_naive'])
 
     # Load SPURS unfrozen deployed (3 seeds: single on singles, multi on doubles)
     unf_dir = BASE / 'retrained' / 'spurs_unfrozen' / 'predictions'
@@ -111,10 +118,12 @@ def main() -> int:
     me_dep = np.where((nmut == 1)[None, :], me1, me2)
 
     msr_latent = np.where((nmut == 1)[None, :], ff.preds['FINAL_p0:wt'], ff.preds['FINAL_p0:comb'])
+    msr_naive = np.where((nmut == 1)[None, :], ff.preds['FINAL_p0_naive:wt'], ff.preds['FINAL_p0_naive:comb'])
 
     models = [
         # (name, color, ls, lw, pred_array (ns, N))
         ('ESM-MSR (latent)', M.color('ESM-MSR'), '-', 2.6, msr_latent),
+        ('ESM-MSR (naive, uncensored)', '#555555', '-.', 2.2, msr_naive),
         ('MutateEverything (retrained)', M.color('MutateEverything'), '-', 2.1, me_dep),
         ('ThermoMPNN / -D (retrained)', M.color('ThermoMPNN'), '-', 2.1, tmpnn_dep),
         ('SPURS (retrained)', M.color('SPURS'), '-', 2.1, spurs_u),
@@ -199,7 +208,7 @@ def main() -> int:
         yk = kde(gx_lo)
         ymax_a = max(ymax_a, float(yk.max()))
         lbl = f'{name} (μ={d.mean():+.2f}, >0: {100*(d>0).mean():.0f}%)'
-        z = 6 if 'ESM-MSR' in name else 4
+        z = 6 if name == 'ESM-MSR (latent)' else (5 if 'ESM-MSR' in name else 4)
         ax_a.plot(gx_lo, yk, color=col, ls=ls, lw=lw, label=lbl, zorder=z)
     ax_a.set_xlim(-4.6, 2.9)
     ylim_a = max(0.58, ymax_a * 1.15)
@@ -207,7 +216,7 @@ def main() -> int:
     ax_a.set_xlabel('Predicted absolute stability  ΔG_pred = ΔG_wt + ΔΔG_pred  (kcal/mol)', fontsize=10.0)
     ax_a.set_ylabel('Density on lower-bounded variants (n = 3,211)', fontsize=10.0)
     ax_a.set_title('Lower-bounded unfolded variants (measured ΔG < −1 kcal/mol, n = 3,211)', fontsize=10.4, fontweight='bold', pad=12)
-    ax_a.legend(loc='upper left', fontsize=7.2, frameon=True, facecolor='white', framealpha=0.92, edgecolor='#cccccc')
+    ax_a.legend(loc='upper left', fontsize=7.2, handlelength=2.6, frameon=True, facecolor='white', framealpha=0.92, edgecolor='#cccccc')
     ax_a.text(-1.12, ylim_a * 0.96, 'below bound\n(ΔG < −1)', ha='right', va='top', fontsize=7.8, color='#1e8449', fontweight='semibold')
     ax_a.text(2.78, ylim_a * 0.96, 'falsely predicted\nfolded (ΔG > 0)', ha='right', va='top', fontsize=7.8, color='#922b21', fontweight='semibold')
     ax_a.spines['top'].set_visible(False)
@@ -226,7 +235,7 @@ def main() -> int:
         yk = kde(gx_hi)
         ymax_b = max(ymax_b, float(yk.max()))
         lbl = f'{name} (μ={d.mean():+.2f}, ≥5: {100*(d>=5).mean():.0f}%)'
-        z = 6 if 'ESM-MSR' in name else 4
+        z = 6 if name == 'ESM-MSR (latent)' else (5 if 'ESM-MSR' in name else 4)
         ax_b.plot(gx_hi, yk, color=col, ls=ls, lw=lw, label=lbl, zorder=z)
     ax_b.set_xlim(2.3, 6.5)
     ylim_b = max(1.55, ymax_b * 1.15)
@@ -234,7 +243,7 @@ def main() -> int:
     ax_b.set_xlabel('Predicted absolute stability  ΔG_pred = ΔG_wt + ΔΔG_pred  (kcal/mol)', fontsize=10.0)
     ax_b.set_ylabel('Density on upper-bounded variants (n = 120)', fontsize=10.0)
     ax_b.set_title('Upper-bounded ultra-stable variants (measured ΔG > +5 kcal/mol, n = 120)', fontsize=10.4, fontweight='bold', pad=12)
-    ax_b.legend(loc='upper left', fontsize=7.0, frameon=True, facecolor='white', framealpha=0.92, edgecolor='#cccccc')
+    ax_b.legend(loc='upper left', fontsize=7.0, handlelength=2.6, frameon=True, facecolor='white', framealpha=0.92, edgecolor='#cccccc')
     ax_b.text(6.40, ylim_b * 0.96, 'above bound\n(ΔG ≥ +5)', ha='right', va='top', fontsize=7.8, color='#1e8449', fontweight='semibold')
     ax_b.spines['top'].set_visible(False)
     ax_b.spines['right'].set_visible(False)
