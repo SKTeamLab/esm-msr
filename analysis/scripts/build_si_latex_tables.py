@@ -32,6 +32,10 @@ WT_SI = Path(__file__).resolve().parents[2]
 
 MAIN_PVAL = WT_SI / 'analysis/results/00_main_text_figs/pvalues'
 MAIN_SRC = WT_SI / 'analysis/results/00_main_text_figs/source_data'
+if not MAIN_SRC.is_dir():
+    _fallback_src = ROOT / 'repo/analysis/results/00_main_text_figs/source_data'
+    if _fallback_src.is_dir():
+        MAIN_SRC = _fallback_src
 SUPP_PVAL = WT_SI / 'analysis/results/00_supplementary_figs/pvalues'
 REF_DIR = WT_SI / 'analysis/reference'
 ABL_DIR = WT_SI / 'analysis/results/09_ablation'
@@ -434,13 +438,14 @@ def _load_heldout_mgnify_spine(run: str, src_name: str) -> pd.DataFrame:
     }).set_index('uid')
 
 
-def _score_mgnify_task(args: tuple[str, str, str, str, tuple[str, ...], str]) -> tuple[str, str, dict[str, tuple[float, float]]]:
-    base_dir_s, fam, run, colkey, heads, src_name = args
+def _score_mgnify_task(args: tuple[str, str, str, str, tuple[str, ...], str, bool]) -> tuple[str, str, dict[str, tuple[float, float]]]:
+    base_dir_s, fam, run, colkey, heads, src_name, want_unlinked = args
     base_dir = Path(base_dir_s)
     spine = _load_heldout_mgnify_spine(run, src_name)
     h_link = tobit_link(**TOBIT)
     usecols = ['uid'] + list(heads)
     by_head: dict[str, list[float]] = {h: [] for h in heads}
+    by_head_un: dict[str, list[float]] = {h: [] for h in heads} if want_unlinked else {}
     dg_ok = spine['dG_wt'].to_numpy(float)
     y_ok = spine['y'].to_numpy(float)
     target_uids = spine.index
@@ -456,59 +461,168 @@ def _score_mgnify_task(args: tuple[str, str, str, str, tuple[str, ...], str]) ->
             ok = np.isfinite(pred) & np.isfinite(y_ok) & np.isfinite(dg_ok)
             linked = h_link(dg_ok[ok] + pred[ok]) - dg_ok[ok]
             by_head[h].append(float(spearmanr(linked, y_ok[ok]).statistic))
-    out = {}
+            if want_unlinked:
+                by_head_un[h].append(float(spearmanr(pred[ok], y_ok[ok]).statistic))
+    out: dict[str, tuple[float, float]] = {}
     for h, vals in by_head.items():
         if len(vals) == 3:
             out[h] = (float(np.mean(vals)), float(np.std(vals, ddof=1)))
-    tag = 'FINAL_p0_s05' if 'sigma0.5' in base_dir_s else ('FINAL_p1@unmasked' if fam == 'FINAL_p1_unmasked' else fam)
+    for h, vals in by_head_un.items():
+        if len(vals) == 3:
+            out[f'{h}_unlinked'] = (float(np.mean(vals)), float(np.std(vals, ddof=1)))
+    if 'sigma0.25' in base_dir_s:
+        tag = 'FINAL_p0_s025'
+    elif 'sigma0.5' in base_dir_s:
+        tag = 'FINAL_p0_s05'
+    elif 'sigma0.75' in base_dir_s:
+        tag = 'FINAL_p0_s075'
+    elif fam == 'FINAL_p1_unmasked':
+        tag = 'FINAL_p1@unmasked'
+    elif fam == 'FINAL_p0_independent':
+        tag = 'FINAL_p0@independent'
+    else:
+        tag = fam
     return tag, colkey, out
 
 
 def _load_mgnify_rocklin_ablations() -> dict[str, dict[str, tuple[float, float]]]:
     fams = [
-        'FINAL_p0', 'FINAL_p1', 'FINAL_p1_unmasked', 'FINAL_p1_marg',
+        'FINAL_p0', 'FINAL_p0_independent', 'FINAL_p1', 'FINAL_p1_unmasked', 'FINAL_p1_marg',
         'FINAL_p0_pw0', 'FINAL_p0_norank', 'FINAL_p0_rcthr0',
-        'FINAL_p0_norange', 'FINAL_p0_mse', 'FINAL_p0_deepfloor', 'FINAL_p0_floor0',
+        'FINAL_p0_norange', 'FINAL_p0_mse', 'FINAL_p0_naive', 'FINAL_p0_deepfloor', 'FINAL_p0_floor0',
         'FINAL_p0_noseqhwm', 'FINAL_p0_r2a4', 'FINAL_p0_mega',
     ]
     tasks = []
     for run, src_name, colkey in (('all', 'mgnify', 'mgnify'), ('rdenovo', 'rocklin_denovo', 'rocklin')):
         for fam in fams:
-            heads = ('combined_pred', 'wt_lora_pred', 'mt_lora_pred') if fam == 'FINAL_p0' else ('combined_pred',)
-            tasks.append((str(ROOT / 'final_mgnify'), fam, run, colkey, heads, src_name))
-        tasks.append((str(ROOT / 'final_mgnify_sigma0.5'), 'FINAL_p0', run, colkey, ('combined_pred',), src_name))
+            heads = ('wt_lora_pred', 'combined_pred', 'mt_lora_pred') if fam == 'FINAL_p0' else ('wt_lora_pred', 'combined_pred')
+            tasks.append((str(ROOT / 'final_mgnify'), fam, run, colkey, heads, src_name, fam == 'FINAL_p0'))
+        for sig in ('0.25', '0.5', '0.75'):
+            sig_dir = ROOT / f'final_mgnify_sigma{sig}'
+            if (sig_dir / 'FINAL_p0').is_dir():
+                tasks.append((str(sig_dir), 'FINAL_p0', run, colkey, ('wt_lora_pred', 'combined_pred'), src_name, False))
 
     res: dict[str, dict[str, tuple[float, float]]] = {}
     with ProcessPoolExecutor(max_workers=8) as ex:
         for tag, colkey, sc in ex.map(_score_mgnify_task, tasks):
-            if 'combined_pred' in sc:
+            # Deployed readout on single-mutant proteolysis sets (MGnify, Rocklin) uses WT-View (matching S1b)
+            if 'wt_lora_pred' in sc:
+                res.setdefault(tag, {})[colkey] = sc['wt_lora_pred']
+            elif 'combined_pred' in sc:
                 res.setdefault(tag, {})[colkey] = sc['combined_pred']
             if tag == 'FINAL_p0':
+                if 'combined_pred' in sc:
+                    res.setdefault('FINAL_p0_comb', {})[colkey] = sc['combined_pred']
                 if 'wt_lora_pred' in sc:
                     res.setdefault('FINAL_p0_WT', {})[colkey] = sc['wt_lora_pred']
                 if 'mt_lora_pred' in sc:
                     res.setdefault('FINAL_p0_MT', {})[colkey] = sc['mt_lora_pred']
+                if 'wt_lora_pred_unlinked' in sc:
+                    res.setdefault('FINAL_p0_unlinked', {})[colkey] = sc['wt_lora_pred_unlinked']
     return res
 
 
-def _compute_epi_beyond_cellmag(split_dir: str, fam: str, tag: str, seeds: tuple[int, ...] = (1, 2, 3)) -> tuple[tuple[float, float], tuple[float, float]]:
-    fpred = ROOT / 'final_bench/predictions' / split_dir / 'final_checkpoints' / fam
+def _pred_path_for_s1(split_dir: str, fam: str, tag: str, seed: int, root_base: Path | None = None) -> Path | None:
+    base_root = root_base if root_base is not None else (ROOT / 'final_bench/predictions')
+    d = base_root / split_dir / 'final_checkpoints' / fam / f's{seed}'
+    for name in (f'best.ckpt_{tag}_predictions.csv', f'best.ckpt_{tag.replace("unmasked", "skip_reverse_unmasked")}_predictions.csv'):
+        p = d / name
+        if p.exists():
+            return p
+    return None
+
+
+def _compute_megascale_deployed_overall(
+    split_dir: str,
+    fam: str,
+    tag: str,
+    seeds: tuple[int, ...] = (1, 2, 3),
+    use_tobit: bool = True,
+    ctx_for_doubles: bool = False,
+) -> tuple[tuple[float, float], tuple[float, float], tuple[float, float]]:
+    """Return ((overall_deployed), (singles_wt), (doubles_comb)) per-domain mean Spearman rho (mean, sd)."""
+    h_link = tobit_link(**TOBIT)
+    ov_vals, sng_vals, dbl_vals = [], [], []
+    for seed in seeds:
+        p = _pred_path_for_s1(split_dir, fam, tag, seed)
+        if p is None:
+            continue
+        df = pd.read_csv(p, low_memory=False)
+        use = np.isfinite(df['ddG_ML'].to_numpy(float)) & (df['cens'].to_numpy(float) == 0)
+        df = df.loc[use].reset_index(drop=True)
+        y = df['ddG_ML'].to_numpy(float)
+        dg = df['dG_ML'].to_numpy(float) - y
+        n_mut = df['mut_type'].astype(str).str.count(':').to_numpy(int) + 1
+        wt = df['wt_lora_pred'].to_numpy(float)
+        cb = df['combined_pred'].to_numpy(float)
+        if ctx_for_doubles:
+            p_ctx = _pred_path_for_s1(split_dir, fam, tag, seed, root_base=ROOT / 'final_ctx/predictions')
+            if p_ctx is None:
+                continue
+            dc = pd.read_csv(p_ctx, usecols=['id', 'combined_pred'], low_memory=False).drop_duplicates('id')
+            cb = df[['id']].merge(dc, on='id', how='left')['combined_pred'].to_numpy(float)
+        dep = np.where(n_mut == 1, wt, cb)
+        if use_tobit:
+            dep = h_link(dg + dep) - dg
+            wt_s = h_link(dg + wt) - dg
+            cb_s = h_link(dg + cb) - dg
+        else:
+            wt_s = wt
+            cb_s = cb
+        grp = df['code_wt'].astype(str).to_numpy()
+        def _mean_dom(arr: np.ndarray, mask: np.ndarray) -> float:
+            rs = []
+            for g in np.unique(grp[mask]):
+                mg = mask & (grp == g) & np.isfinite(arr)
+                if mg.sum() >= 3 and np.std(arr[mg]) > 0 and np.std(y[mg]) > 0:
+                    rs.append(float(spearmanr(arr[mg], y[mg]).statistic))
+            return float(np.mean(rs)) if rs else np.nan
+        ov_vals.append(_mean_dom(dep, np.ones(len(df), bool)))
+        sng_vals.append(_mean_dom(wt_s, n_mut == 1))
+        dbl_vals.append(_mean_dom(cb_s, n_mut > 1))
+
+    def agg(lst):
+        lst = [x for x in lst if math.isfinite(x)]
+        if not lst:
+            return (np.nan, np.nan)
+        return (float(np.mean(lst)), float(np.std(lst, ddof=1)) if len(lst) > 1 else np.nan)
+
+    return agg(ov_vals), agg(sng_vals), agg(dbl_vals)
+
+
+def _compute_epi_beyond_cellmag(
+    split_dir: str,
+    fam: str,
+    tag: str,
+    seeds: tuple[int, ...] = (1, 2, 3),
+    use_tobit: bool = True,
+    root_base: Path | None = None,
+) -> tuple[tuple[float, float], tuple[float, float]]:
+    fpred = (root_base if root_base is not None else (ROOT / 'final_bench/predictions')) / split_dir / 'final_checkpoints' / fam
+    h_link = tobit_link(**TOBIT)
     beys, cmags = [], []
     for seed in seeds:
         p_pred = fpred / f's{seed}' / f'best.ckpt_{tag}_predictions.csv'
         if not p_pred.exists():
             continue
         df = pd.read_csv(p_pred, low_memory=False)
+        use = np.isfinite(df['ddG_ML'].to_numpy(float)) & (df['cens'].to_numpy(float) == 0)
+        df = df.loc[use].reset_index(drop=True)
         code = df['code_wt'].astype(str).to_numpy()
         mut = df['mut_type'].astype(str).to_numpy()
         keys = [EPI_LIB.parse_mut_key(m, c) for m, c in zip(mut, code)]
         st = np.array(['single' if k and len(k) == 1 else ('double' if k and len(k) == 2 else 'other') for k in keys], dtype=object)
-        dg_wt = df['dG_ML'].to_numpy(float) - df['ddG_ML'].to_numpy(float)
+        ddg = df['ddG_ML'].to_numpy(float)
+        dg_wt = df['dG_ML'].to_numpy(float) - ddg
+        wt = df['wt_lora_pred'].to_numpy(float)
+        cb = df['combined_pred'].to_numpy(float)
+        if use_tobit:
+            wt = h_link(dg_wt + wt) - dg_wt
+            cb = h_link(dg_wt + cb) - dg_wt
         items = dict(
             code=code, mut_key=keys, subset_type=st,
-            ddG=df['ddG_ML'].to_numpy(float), dddG=df['dddG_ML'].to_numpy(float),
-            dG_wt=dg_wt, wt=df['wt_lora_pred'].to_numpy(float),
-            mt=df['combined_pred'].to_numpy(float), comb=df['combined_pred'].to_numpy(float),
+            ddG=ddg, dddG=df['dddG_ML'].to_numpy(float),
+            dG_wt=dg_wt, wt=wt, mt=cb, comb=cb,
         )
         tbl = E.Table(items, None, heads=('comb', 'add'))
         res_e = E.compute(tbl)
@@ -527,24 +641,19 @@ def _compute_epi_beyond_cellmag(split_dir: str, fam: str, tag: str, seeds: tuple
     return agg(beys), agg(cmags)
 
 
-def _compute_extra_ablation_row_stats(row_key: str) -> dict[str, tuple[float, float]]:
-    if row_key != 'FINAL_p0_s05':
-        return {}
+def _compute_extra_ablation_row_stats(sigma_str: str) -> dict[str, tuple[float, float]]:
     fb = ROOT / 'final_bench/stats'
     dom_excl = heldout_excluded('domainome')
     f3c = pd.read_csv(MAIN_SRC / 'figure3_panel_c_proteingym_sigma_sourcedata.csv')
     pg_held = f3c[~f3c['leaked']][['assay', 'category']].copy()
 
-    fam, tag, seeds = 'FINAL_p0', 'sigma0.5_unmasked', (1, 2, 3)
-    tsu_all, tsu_sng, tsu_dbl, ext_s, ext_m, dom_l, pg_m = [], [], [], [], [], [], []
-    bey_agg, cmag_agg = _compute_epi_beyond_cellmag('splits_oct06_capped-test', fam, tag, seeds)
+    fam, tag, seeds = 'FINAL_p0', f'sigma{sigma_str}_unmasked', (1, 2, 3)
+    if _pred_path_for_s1('splits_oct06_capped-test', fam, tag, 1) is None:
+        return {}
+    ov_agg, sng_agg, dbl_agg = _compute_megascale_deployed_overall('splits_oct06_capped-test', fam, tag, seeds, use_tobit=True)
+    bey_agg, cmag_agg = _compute_epi_beyond_cellmag('splits_oct06_capped-test', fam, tag, seeds, use_tobit=True)
+    ext_s, ext_m, dom_l, pg_m = [], [], [], []
     for s in seeds:
-        p_t = fb / 'splits_oct06_capped-test/final_checkpoints' / fam / f's{s}' / f'best.ckpt_{tag}_Combined_avg.csv'
-        if p_t.exists():
-            d = pd.read_csv(p_t).set_index('Unnamed: 0')['0']
-            tsu_all.append(float(d['spearman_all']))
-            tsu_sng.append(float(d['spearman_singles']))
-            tsu_dbl.append(float(d['spearman_doubles']))
         p_ew = fb / 'external/final_checkpoints' / fam / f's{s}' / f'best.ckpt_{tag}_WT_LoRA.csv'
         p_ec = fb / 'external/final_checkpoints' / fam / f's{s}' / f'best.ckpt_{tag}_Combined.csv'
         if p_ew.exists():
@@ -558,7 +667,7 @@ def _compute_extra_ablation_row_stats(row_key: str) -> dict[str, tuple[float, fl
             d = pd.read_csv(p_d)
             keep = ~d['Unnamed: 0'].astype(str).isin(dom_excl)
             dom_l.append(float(d.loc[keep, 'spearman_all'].mean()))
-        pg_dir = ROOT / 'final_pgym_wt_sigma0.5/FINAL_p0' / f's{s}'
+        pg_dir = ROOT / f'final_pgym_wt_sigma{sigma_str}/FINAL_p0' / f's{s}'
         if pg_dir.exists():
             cat_vals: dict[str, list[float]] = {}
             for _, row in pg_held.iterrows():
@@ -584,10 +693,43 @@ def _compute_extra_ablation_row_stats(row_key: str) -> dict[str, tuple[float, fl
         return (float(np.mean(lst)), float(np.std(lst, ddof=1)) if len(lst) > 1 else np.nan)
 
     return {
-        'tsu_overall': agg(tsu_all), 'tsu_singles': agg(tsu_sng), 'tsu_doubles': agg(tsu_dbl),
+        'tsu_overall': ov_agg, 'tsu_singles': sng_agg, 'tsu_doubles': dbl_agg,
         'tsu_beyond': bey_agg, 'tsu_cellmag': cmag_agg,
         'ext_singles': agg(ext_s), 'ext_multi': agg(ext_m),
         'domainome': agg(dom_l), 'pgym': agg(pg_m),
+    }
+
+
+def _compute_ctx_s1_stats() -> dict[str, tuple[float, float]]:
+    ov_agg, _, dbl_agg = _compute_megascale_deployed_overall(
+        'splits_oct06_capped-test', 'FINAL_p0', 'sigma1.0_unmasked', (1, 2, 3), use_tobit=True, ctx_for_doubles=True
+    )
+    bey_agg, cmag_agg = _compute_epi_beyond_cellmag(
+        'splits_oct06_capped-test', 'FINAL_p0', 'sigma1.0_unmasked', (1, 2, 3), use_tobit=True, root_base=ROOT / 'final_ctx/predictions'
+    )
+    ptmul_vals = []
+    for s in (1, 2, 3):
+        p = _pred_path_for_s1('PTMUL', 'FINAL_p0', 'sigma1.0_unmasked', s, root_base=ROOT / 'final_ctx/predictions')
+        if p is not None:
+            d = pd.read_csv(p, low_memory=False)
+            ycol = 'ddG_ML' if 'ddG_ML' in d.columns else ('ddG' if 'ddG' in d.columns else None)
+            if ycol and 'combined_pred' in d.columns:
+                ok = np.isfinite(d[ycol].to_numpy(float)) & np.isfinite(d['combined_pred'].to_numpy(float))
+                if ok.sum() >= 3:
+                    ptmul_vals.append(float(spearmanr(d.loc[ok, 'combined_pred'], d.loc[ok, ycol]).statistic))
+    ext_m = (float(np.mean(ptmul_vals)), float(np.std(ptmul_vals, ddof=1))) if len(ptmul_vals) > 1 else (
+        (float(ptmul_vals[0]), np.nan) if ptmul_vals else (np.nan, np.nan)
+    )
+    return {
+        'tsu_overall': ov_agg,
+        'tsu_singles': (np.nan, np.nan),
+        'tsu_doubles': dbl_agg,
+        'tsu_beyond': bey_agg,
+        'tsu_cellmag': cmag_agg,
+        'ext_singles': (np.nan, np.nan),
+        'ext_multi': ext_m,
+        'domainome': (np.nan, np.nan),
+        'pgym': (np.nan, np.nan),
     }
 
 
@@ -620,13 +762,37 @@ def _compute_pgym_mt_p0() -> tuple[float, float]:
     return (float(np.mean(vals)), float(np.std(vals, ddof=1)) if len(vals) > 1 else np.nan)
 
 
+def _family_split_and_tag(key: str) -> tuple[str, str, str]:
+    if key == 'FINAL_p0_mega':
+        return 'mega_splits-test', 'FINAL_p0_mega', 'sigma1.0_unmasked'
+    if key == 'FINAL_p0@independent':
+        return 'splits_oct06_capped-test', 'FINAL_p0', 'sigma1.0_independent'
+    if key == 'FINAL_p1@unmasked':
+        return 'splits_oct06_capped-test', 'FINAL_p1', 'sigma1.0_unmasked'
+    if key == 'FINAL_p1':
+        return 'splits_oct06_capped-test', 'FINAL_p1', 'sigma1.0_independent'
+    if key == 'FINAL_p1_marg':
+        return 'splits_oct06_capped-test', 'FINAL_p1_marg', 'sigma1.0_wt-independent_mt-marginal'
+    return 'splits_oct06_capped-test', key, 'sigma1.0_unmasked'
+
+
 def build_table_s1_ablations() -> list[Path]:
     cl = pd.read_csv(ABL_DIR / 'cells_long.csv')
     cl_mega = pd.read_csv(ABL_DIR / 'cells_long_mega_own_split.csv')
     mg_map = _load_mgnify_rocklin_ablations()
-    extra_s05 = _compute_extra_ablation_row_stats('FINAL_p0_s05')
+    extra_s025 = _compute_extra_ablation_row_stats('0.25')
+    extra_s05 = _compute_extra_ablation_row_stats('0.5')
+    extra_s075 = _compute_extra_ablation_row_stats('0.75')
+    ctx_stats = _compute_ctx_s1_stats()
     pgym_mt_p0 = _compute_pgym_mt_p0()
-    mega_beyond, mega_cellmag = _compute_epi_beyond_cellmag('mega_splits-test', 'FINAL_p0_mega', 'sigma1.0_unmasked', (1, 2, 3))
+
+    # Unlinked MegaScale stats (raw latent, no Tobit observation link)
+    un_ov, un_sng, un_dbl = _compute_megascale_deployed_overall(
+        'splits_oct06_capped-test', 'FINAL_p0', 'sigma1.0_unmasked', (1, 2, 3), use_tobit=False
+    )
+    un_bey, un_cmag = _compute_epi_beyond_cellmag(
+        'splits_oct06_capped-test', 'FINAL_p0', 'sigma1.0_unmasked', (1, 2, 3), use_tobit=False
+    )
 
     def get_cl(fam: str, col: str, head: str = 'primary', df_src: pd.DataFrame = cl) -> tuple[float, float]:
         sub = df_src[(df_src['family'] == fam) & (df_src['column'] == col) & (df_src['head'] == head)]
@@ -644,10 +810,18 @@ def build_table_s1_ablations() -> list[Path]:
 
     row_specs = [
         ('FINAL_p0', 'Dual-View (Reference)', 'cl_primary'),
+        ('FINAL_p0_unlinked', 'ESM-MSR (unlinked)', 'unlinked'),
         ('FINAL_p0_comb', 'Dual-View (incl. singles)', 'cl_comb'),
         ('FINAL_p0_WT', 'WT-View only', 'cl_wt'),
         ('FINAL_p0_MT', 'MT-View only', 'cl_mt'),
-        ('FINAL_p0_s05', r'$\sigma=0.5$', 'extra_s05'),
+        ('FINAL_p0_ctx', 'ESM-MSR (context control)', 'ctx'),
+    ]
+    if extra_s025:
+        row_specs.append(('FINAL_p0_s025', r'$\sigma=0.25$', 'extra_s025'))
+    row_specs.append(('FINAL_p0_s05', r'$\sigma=0.5$', 'extra_s05'))
+    if extra_s075:
+        row_specs.append(('FINAL_p0_s075', r'$\sigma=0.75$', 'extra_s075'))
+    row_specs.extend([
         ('FINAL_p0@independent', 'Indep. mask. (eval only)', 'cl_primary'),
         ('FINAL_p1', 'Indep. mask. (Ret.)', 'cl_primary'),
         ('FINAL_p1@unmasked', 'Indep. mask., eval unmask. (Ret.)', 'cl_primary'),
@@ -657,12 +831,13 @@ def build_table_s1_ablations() -> list[Path]:
         ('FINAL_p0_rcthr0', r'Rank censor $\tau=0$ (Ret.)', 'cl_primary'),
         ('FINAL_p0_norange', 'No range cells (Ret.)', 'cl_primary'),
         ('FINAL_p0_mse', 'MSE, no range (Ret.)', 'cl_primary'),
+        ('FINAL_p0_naive', 'Naive (Ret.)', 'cl_primary'),
         ('FINAL_p0_deepfloor', r'Tobit floor ($-1, 1$) (Ret.)', 'cl_primary'),
         ('FINAL_p0_floor0', r'Tobit floor ($0, 0.5$) (Ret.)', 'cl_primary'),
         ('FINAL_p0_noseqhwm', 'No seq. head (Ret.)', 'cl_primary'),
         ('FINAL_p0_r2a4', 'MT LoRA rank 2 (Ret.)', 'cl_primary'),
         ('FINAL_p0_mega', r'Full MegaScale$^\dagger$ (Ret.)', 'cl_mega'),
-    ]
+    ])
 
     id_cols = ['tsu_overall', 'tsu_singles', 'tsu_doubles', 'tsu_beyond', 'tsu_cellmag', 'mgnify', 'rocklin']
     ood_cols = ['ext_singles', 'ext_multi', 'domainome', 'pgym']
@@ -672,18 +847,27 @@ def build_table_s1_ablations() -> list[Path]:
     for key, label, mode in row_specs:
         rec = {'key': key, 'label': label}
         if mode == 'cl_primary':
-            rec['tsu_overall'] = get_cl(key, 'tsuboyama_capped_test', 'primary')
-            rec['tsu_singles'] = get_cl(key, 'tsuboyama_capped_test|singles', 'comb')
-            rec['tsu_doubles'] = get_cl(key, 'tsuboyama_capped_test|multi', 'primary')
-            rec['tsu_beyond'] = get_cl(key, 'tsuboyama_capped_test|beyond_rho', 'primary')
-            rec['tsu_cellmag'] = get_cl(key, 'tsuboyama_capped_test|cell_mag', 'primary')
+            # Matched deployed readout: WT-View on singles, Dual-View on multis, Tobit-linked on proteolysis
+            sp_dir, f_base, f_tag = _family_split_and_tag(key)
+            ov_dep, sng_wt, dbl_cb = _compute_megascale_deployed_overall(sp_dir, f_base, f_tag, (1, 2, 3), use_tobit=True)
+            bey_lk, cmag_lk = _compute_epi_beyond_cellmag(sp_dir, f_base, f_tag, (1, 2, 3), use_tobit=True)
+            rec['tsu_overall'] = ov_dep
+            rec['tsu_singles'] = sng_wt
+            rec['tsu_doubles'] = dbl_cb
+            rec['tsu_beyond'] = bey_lk
+            rec['tsu_cellmag'] = cmag_lk
             rec['ext_singles'] = get_cl_ext7(key, 'primary')
             rec['ext_multi'] = get_cl(key, 'ptmul', 'primary')
             rec['domainome'] = get_cl(key, 'domainome|lowid', 'primary')
             rec['pgym'] = get_cl(key, 'pg|avg_lowid', 'wt')
         elif mode == 'cl_comb':
-            for ck in ['tsu_overall', 'tsu_singles', 'tsu_doubles', 'tsu_beyond', 'tsu_cellmag']:
-                rec[ck] = (np.nan, np.nan)
+            # Dual-View applied to ALL variants including singles (appears identically in BOTH S1a and S1b)
+            bey_lk, cmag_lk = _compute_epi_beyond_cellmag('splits_oct06_capped-test', 'FINAL_p0', 'sigma1.0_unmasked', (1, 2, 3), use_tobit=True)
+            rec['tsu_overall'] = get_cl('FINAL_p0', 'tsuboyama_capped_test', 'comb')
+            rec['tsu_singles'] = get_cl('FINAL_p0', 'tsuboyama_capped_test|singles', 'comb')
+            rec['tsu_doubles'] = get_cl('FINAL_p0', 'tsuboyama_capped_test|multi', 'comb')
+            rec['tsu_beyond'] = bey_lk
+            rec['tsu_cellmag'] = cmag_lk
             rec['ext_singles'] = get_cl_ext7('FINAL_p0', 'comb')
             rec['ext_multi'] = get_cl('FINAL_p0', 'ptmul', 'comb')
             rec['domainome'] = get_cl('FINAL_p0', 'domainome|lowid', 'comb')
@@ -708,15 +892,30 @@ def build_table_s1_ablations() -> list[Path]:
             rec['ext_multi'] = get_cl('FINAL_p0', 'ptmul', 'mt')
             rec['domainome'] = get_cl('FINAL_p0', 'domainome|lowid', 'mt')
             rec['pgym'] = pgym_mt_p0
-        elif mode == 'extra_s05':
+        elif mode == 'unlinked':
+            # Per-domain MegaScale Spearman rho is mechanically invariant to the monotonic Tobit link -> '---'
+            rec['tsu_overall'] = (np.nan, np.nan)
+            rec['tsu_singles'] = (np.nan, np.nan)
+            rec['tsu_doubles'] = (np.nan, np.nan)
+            rec['tsu_beyond'] = un_bey
+            rec['tsu_cellmag'] = un_cmag
+            for ck in ood_cols:
+                rec[ck] = (np.nan, np.nan)
+        elif mode == 'ctx':
             for ck in ['tsu_overall', 'tsu_singles', 'tsu_doubles', 'tsu_beyond', 'tsu_cellmag', 'ext_singles', 'ext_multi', 'domainome', 'pgym']:
-                rec[ck] = extra_s05.get(ck, (np.nan, np.nan))
+                rec[ck] = ctx_stats.get(ck, (np.nan, np.nan))
+        elif mode in ('extra_s025', 'extra_s05', 'extra_s075'):
+            src_ex = {'extra_s025': extra_s025, 'extra_s05': extra_s05, 'extra_s075': extra_s075}[mode]
+            for ck in ['tsu_overall', 'tsu_singles', 'tsu_doubles', 'tsu_beyond', 'tsu_cellmag', 'ext_singles', 'ext_multi', 'domainome', 'pgym']:
+                rec[ck] = src_ex.get(ck, (np.nan, np.nan))
         elif mode == 'cl_mega':
-            rec['tsu_overall'] = get_cl('FINAL_p0_mega', 'tsuboyama_capped_test', 'comb', cl_mega)
-            rec['tsu_singles'] = get_cl('FINAL_p0_mega', 'tsuboyama_capped_test|singles', 'comb', cl_mega)
-            rec['tsu_doubles'] = get_cl('FINAL_p0_mega', 'tsuboyama_capped_test|multi', 'comb', cl_mega)
-            rec['tsu_beyond'] = mega_beyond
-            rec['tsu_cellmag'] = mega_cellmag
+            ov_m, sng_m, dbl_m = _compute_megascale_deployed_overall('mega_splits-test', 'FINAL_p0_mega', 'sigma1.0_unmasked', (1, 2, 3), use_tobit=True)
+            bey_m, cmag_m = _compute_epi_beyond_cellmag('mega_splits-test', 'FINAL_p0_mega', 'sigma1.0_unmasked', (1, 2, 3), use_tobit=True)
+            rec['tsu_overall'] = ov_m
+            rec['tsu_singles'] = sng_m
+            rec['tsu_doubles'] = dbl_m
+            rec['tsu_beyond'] = bey_m
+            rec['tsu_cellmag'] = cmag_m
             rec['ext_singles'] = get_cl_ext7('FINAL_p0_mega', 'primary')
             rec['ext_multi'] = get_cl('FINAL_p0_mega', 'ptmul', 'primary')
             rec['domainome'] = get_cl('FINAL_p0_mega', 'domainome|lowid', 'primary')
@@ -726,11 +925,12 @@ def build_table_s1_ablations() -> list[Path]:
         rec['rocklin'] = mg_map.get(key, {}).get('rocklin', (np.nan, np.nan))
         records.append(rec)
 
+    excl_bold = {'FINAL_p0_mega', 'FINAL_p0_unlinked', 'FINAL_p0_ctx'}
     best_by_col: dict[str, tuple[float, set[str]]] = {}
     for ck in all_cols:
         cands = []
         for rec in records:
-            if rec['key'] == 'FINAL_p0_mega':
+            if rec['key'] in excl_bold:
                 continue
             m, sd = rec[ck]
             if math.isfinite(m):
@@ -745,10 +945,9 @@ def build_table_s1_ablations() -> list[Path]:
             winners.add('FINAL_p0')
         best_by_col[ck] = (max_v, winners)
 
+    # Outer-join merged rows: identical ordered row set in BOTH S1a and S1b
     rows_id = []
     for rec in records:
-        if rec['key'] == 'FINAL_p0_comb':
-            continue
         cells = [rec['label']]
         for ck in id_cols:
             m, sd = rec[ck]
@@ -760,16 +959,22 @@ def build_table_s1_ablations() -> list[Path]:
         caption_title='Summary of ESM-MSR Ablations and Variations: In-Distribution Proteolysis Stability Benchmarks',
         caption_body=(
             r"Spearman's $\rho$ (mean $\pm$ SD across 3 independent training seeds) on proteolysis stability benchmarks "
-            r"under the Dual-View readout including singles (except WT-View only and MT-View only). Models marked (Ret.) are retrained with modifications on the Homology-Restricted "
-            r"MegaScale split, while those without use the exact same weights as Dual-View (Reference). "
-            r"MegaScale test columns report per-domain mean $\rho$ (Overall and Singles: 33 domains; Doubles: 13 domains) and epistasis metrics "
+            r"under the unified deployed readout matching Supplementary Table~\ref{tab:si_ablations_ood} "
+            r"(WT-View on single mutants and single-mutant benchmarks [MegaScale Singles, MGnify, Rocklin]; Dual-View on double mutants [MegaScale Doubles, Beyond $\rho$, Cell mag.]; "
+            r"WT-View on singles + Dual-View on doubles for MegaScale Overall; Tobit-linked except ESM-MSR [unlinked]). "
+            r"ESM-MSR (unlinked) appears immediately below Dual-View (Reference) and shows --- for per-domain MegaScale $\rho$ (mechanically invariant to the monotonic observation link within each domain), "
+            r"reporting unlinked values where the observation link changes predictions (epistasis metrics and pooled cross-scaffold MGnify/Rocklin $\rho$). "
+            r"Dual-View (incl. singles) applies the Dual-View readout to every mutation including singles; WT-View only and MT-View only evaluate each adapter alone; "
+            r"ESM-MSR (context control) replaces the MT adapter with the WT adapter on reverse multi-mutant passes. "
+            r"Models marked (Ret.) are retrained with modifications on the Homology-Restricted MegaScale split, while those without use the exact same weights as Dual-View (Reference). "
+            r"MegaScale test columns report per-domain mean $\rho$ (Overall and Singles: 33 domains; Doubles: 13 domains) and Tobit-linked epistasis metrics "
             r"(Beyond $\rho$: Spearman above global saturation curve; Cell mag.: double-centred complete-block residual correlation). "
-            r"MGnify and Rocklin columns report pooled Tobit-linked $\rho$ strictly on the 4-part homology-held-out sets defined against Homology-Restricted MegaScale train "
+            r"MGnify and Rocklin columns report pooled Tobit-linked $\rho$ (unlinked latent $\rho$ for ESM-MSR [unlinked]) strictly on the 4-part homology-held-out sets defined against Homology-Restricted MegaScale train "
             r"(MGnify: 612,406 variants across 140,694 scaffolds; Rocklin de novo designs: 109,581 variants across 623 scaffolds). "
             r"Highest performing Homology-Restricted models in each column are indicated in bold; Dual-View (Reference) is also bolded if its mean $\pm$ SD range overlaps the highest average performance. "
             r"$^\dagger$Trained on the full MegaScale split (\texttt{mega\_splits}): evaluated on its own 28-domain test split (22,213 doubles) for MegaScale columns, "
             r"and on the exact same Homology-Restricted held-out slice for MGnify and Rocklin (where additional training domains may introduce homology overlap); excluded from bolding in all columns. "
-            r"--- indicates not applicable or not evaluated."
+            r"--- indicates not applicable, mechanically identical to Dual-View (Reference), or not evaluated."
         ),
         label='tab:si_ablations_in_distribution',
         col_spec='l' + 'c' * len(id_cols),
@@ -784,6 +989,9 @@ def build_table_s1_ablations() -> list[Path]:
 
     rows_ood = []
     for rec in records:
+        # Omit ESM-MSR (unlinked) from S1b: no RMSE or Tobit-affected pooled Spearman on OOD benchmarks
+        if rec['key'] == 'FINAL_p0_unlinked':
+            continue
         cells = [rec['label']]
         for ck in ood_cols:
             m, sd = rec[ck]
@@ -794,7 +1002,9 @@ def build_table_s1_ablations() -> list[Path]:
         caption_title='Summary of ESM-MSR Ablations and Variations: Out-of-Distribution Benchmarks',
         caption_body=(
             r"Spearman's $\rho$ (mean $\pm$ SD across 3 independent training seeds) on out-of-distribution benchmarks "
-            r"under the deployed readout (WT-View on single-mutant thermostability sets, Domainome, and ProteinGym; Dual-View on PTMUL; except Dual-View (incl. singles), WT-View only, and MT-View only). "
+            r"under the unified deployed readout matching Supplementary Table~\ref{tab:si_ablations_in_distribution} "
+            r"(WT-View on single-mutant thermostability sets, Domainome, and ProteinGym; Dual-View on PTMUL; except Dual-View [incl. singles], WT-View only, MT-View only, and ESM-MSR [context control]). "
+            r"Rows match Supplementary Table~\ref{tab:si_ablations_in_distribution} (omitting ESM-MSR [unlinked], as the proteolysis observation link does not apply to OOD benchmarks without $\Delta G_{\mathrm{wt}}$; --- indicates not applicable or not evaluated). "
             r"Dual-View (incl. singles) applies the dual-view readout to every mutation including single mutants (using the exact same weights as Dual-View Reference). "
             r"Models marked (Ret.) are retrained with modifications on the Homology-Restricted MegaScale split, "
             r"while those without use the exact same weights as Dual-View (Reference). "
@@ -855,19 +1065,27 @@ def _apply_tobit_overrides(
         v_r = float(r['pearson_r']) if pd.notna(r.get('pearson_r')) else np.nan
         v_rm = float(r['rmse']) if pd.notna(r.get('rmse')) else np.nan
         v_p = float(r['p_one_sided']) if pd.notna(r.get('p_one_sided')) else np.nan
+        v_p_prot = float(r['p_one_sided_prot']) if pd.notna(r.get('p_one_sided_prot')) else np.nan
         v_B = int(r['B']) if pd.notna(r.get('B')) else 10000
 
         if is_un or m == 'ESM-MSR (unlinked)':
             panel['ESM-MSR (unlinked)'] = {
-                'val': np.nan, 'spearman': np.nan, 'pearson': np.nan,
-                'rmse': v_rm, 'p': np.nan, 'p_prot': np.nan,
-                'B': v_B, 'overlap': False, 'internal': True, 'hom_note': '---',
+                'val': v_val,
+                'spearman': np.nan if primary_val_is_rmse else v_val,
+                'pearson': v_r,
+                'rmse': v_rm,
+                'p': np.nan,
+                'p_prot': np.nan,
+                'B': v_B,
+                'overlap': False,
+                'internal': True,
+                'hom_note': '---',
             }
             continue
 
         target_key = msr_name if m == 'ESM-MSR' else m
         if target_key not in panel:
-            if target_key == 'ESM-MSR Dual-View (incl. singles)':
+            if target_key in ('ESM-MSR Dual-View (incl. singles)', 'ESM-MSR ctx ctrl', 'ESM-MSR σ=0.5'):
                 ref_d = panel.get(msr_name, {})
                 panel[target_key] = {
                     'val': v_val,
@@ -875,15 +1093,15 @@ def _apply_tobit_overrides(
                     'pearson': v_r,
                     'rmse': v_rm,
                     'p': v_p,
-                    'p_prot': np.nan,
+                    'p_prot': v_p_prot,
                     'B': v_B,
                     'overlap': ref_d.get('overlap', False),
-                    'internal': False,
+                    'internal': _is_internal_model(target_key),
                     'hom_note': ref_d.get('hom_note', '---'),
                 }
             continue
         d = panel[target_key]
-        if target_key in (msr_name, 'ESM-MSR σ=0.5', 'ESM-MSR Dual-View (incl. singles)'):
+        if target_key in (msr_name, 'ESM-MSR σ=0.5', 'ESM-MSR Dual-View (incl. singles)', 'ESM-MSR ctx ctrl'):
             if math.isfinite(v_val):
                 d['val'] = v_val
                 if not primary_val_is_rmse:
@@ -895,10 +1113,14 @@ def _apply_tobit_overrides(
             if target_key != msr_name and math.isfinite(v_p):
                 d['p'] = v_p
                 d['B'] = v_B
+            if target_key != msr_name and math.isfinite(v_p_prot):
+                d['p_prot'] = v_p_prot
         else:
             if math.isfinite(v_p):
                 d['p'] = v_p
                 d['B'] = v_B
+            if math.isfinite(v_p_prot):
+                d['p_prot'] = v_p_prot
 
 
 def _extract_model_panel(
@@ -1111,7 +1333,7 @@ def build_table_s2b_megascale_doubles(extra_df: pd.DataFrame, tobit_df: pd.DataF
         caption_body=(
             r"Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 13 held-out MegaScale double-mutant domains "
             r"($n=13{,}319$ double mutants; 3-seed mean for retrained models). "
-            r"ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE only. "
+            r"ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) evaluates raw latent predictions without the observation link. "
             r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ within each readout via paired domain-cluster $\times$ seed bootstrap "
             r"($B=10{,}000$; uncorrected). "
             + HOMOLOGY_LEGEND
@@ -1267,7 +1489,7 @@ def build_table_s2d_backbone_origin(extra_df: pd.DataFrame, tobit_df: pd.DataFra
         caption_body=(
             r"Mean per-library Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) stratified by wild-type backbone type "
             r"(native vs.\ pre-destabilized) and protein origin (natural vs.\ de novo synthetic domains). "
-            r"ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE only. "
+            r"ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) evaluates raw latent predictions without the observation link. "
             r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). "
             + HOMOLOGY_LEGEND
         ),
@@ -1332,7 +1554,7 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
         caption_body=(
             r"Evaluation of predicted epistasis ($\widehat{\Delta\Delta\Delta G} = \hat{y}_{AB} - \hat{y}_A - \hat{y}_B$) on the 12,455 "
             r"MegaScale test doubles with both constituent singles measured across 13 domains (7,405 doubles with $\Delta G_{\mathrm{add}}>0$). "
-            r"ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent $\Delta\Delta\Delta G$ RMSE only. "
+            r"ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) evaluates raw latent predictions without the observation link. "
             r"One-sided $p$-values test $H_1\colon \text{ESM-MSR} > \text{model}$ via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected; "
             r"point metrics shown for supplementary external comparators without paired bootstrap runs). "
             + HOMOLOGY_LEGEND
@@ -1373,6 +1595,7 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
             if _old in _pan and _new not in _pan:
                 _pan[_new] = _pan.pop(_old)
     _apply_tobit_overrides(p_mc_raw, msr_mc, tobit_df, 'epistasis_s3b_mcc', 'MegaScale_capped_test_epistasis', 'epistasis_sign_MCC_raw_dddG_gt0')
+    _apply_tobit_overrides(p_mc_sat, msr_mc, tobit_df, 'epistasis_s3b_mcc', 'MegaScale_capped_test_epistasis', 'epistasis_sign_MCC_saturation_corrected_r_gt0')
 
     all_m3b = sort_models(list(set(p_rm_all) | set(p_rm_gt0) | set(p_mc_raw) | set(p_mc_sat)), msr_first=msr_rm)
     b_rm1, b_r1 = _best_clean_set(p_rm_all, 'rmse', False), _best_clean_set(p_rm_all, 'pearson', True)
@@ -1392,9 +1615,9 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
             ]
         for pan, b_mc in ((p_mc_raw, b_m1), (p_mc_sat, b_m2)):
             d = pan.get(m)
-            cells += ['---'] * 2 if (not d or m == 'ESM-MSR (unlinked)') else [
+            cells += ['---'] * 2 if not d else [
                 fmt_num(d['val'], 3, bold=(m in b_mc)),
-                '---' if m == msr_mc else fmt_p(d['p'], B_mc),
+                '---' if m in (msr_mc, 'ESM-MSR (unlinked)') else fmt_p(d['p'], B_mc),
             ]
         cells.append(note)
         rows_3b.append(' & '.join(cells) + r' \\')
@@ -1404,7 +1627,7 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
         caption_body=(
             r"Epistasis calibration RMSE (kcal/mol, lower is better) and Pearson's $r$ on all 12,455 test doubles and 7,405 unsaturated doubles ($\Delta G_{\mathrm{add}}>0$), "
             r"alongside Matthews Correlation Coefficient (MCC) for classifying epistasis sign on raw $\Delta\Delta\Delta G>0$ and saturation-corrected residuals $r>0$. "
-            r"ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE only. "
+            r"ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) evaluates raw latent predictions without the observation link. "
             r"One-sided $p$-values test ESM-MSR superiority via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). "
             + HOMOLOGY_LEGEND
         ),
@@ -1492,6 +1715,8 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
                     'hom_note': note,
                 }
 
+        if is_multi:
+            _apply_tobit_overrides(pm, msr_name, tobit_df, 'thermostability_ctx', bm_label, 'pooled_spearman_rho')
         models = sort_models(list(pm.keys()), msr_first=msr_name)
         b_rho = _best_clean_set(pm, 'val', True)
         b_r = _best_clean_set(pm, 'pearson', True)
@@ -1562,7 +1787,7 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
             df_rmse, bk, 'rmse_raw', primary_val_is_rmse=True, dataset_key=ds_k, multi=is_m,
             extra_df=extra_df, extra_section='thermo_rmse_s4c_extra',
         )
-        if bk == 'tsuboyama_capped_test':
+        if bk in ('tsuboyama_capped_test', 'ptmul'):
             _apply_tobit_overrides(prw, msr, tobit_df, 'thermo_rmse_s4c', bk, 'rmse_raw', primary_val_is_rmse=True)
         msr_r = msr
         panels_raw.append((label_b, prw, B))
@@ -1705,7 +1930,7 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
             r"Comparison of all models with available predictions across the four 4-part homology-held-out benchmarks "
             r"(ProteinGym 176 assays, Domainome 436 domains, MGnify pooled, and Rocklin de novo designs pooled). "
             r"RMSE is omitted on ProteinGym because assays span heterogeneous fitness scales. "
-            r"On MGnify and Rocklin, ESM-MSR uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE only. "
+            r"On MGnify and Rocklin, ESM-MSR uses the Tobit observation link; ESM-MSR (unlinked) evaluates raw latent pooled $\rho$, $r$, and RMSE without the observation link. "
             r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired assay/domain/scaffold $\times$ seed bootstrap "
             r"($B=10{,}000$ on ProteinGym and Domainome; $B=1{,}000$ on MGnify and Rocklin; uncorrected). "
             r"Internal variant ESM-MSR ($\sigma=0.5$) is excluded from bolding of external comparators. "
@@ -1952,7 +2177,7 @@ def build_table_s6_screening_and_ndcg(extra_df: pd.DataFrame, tobit_df: pd.DataF
         ncols_total = 10 + (2 if has_rmse else 1)
         cmids = ' '.join(f'\\cmidrule(lr){{{2 + 2*i}-{3 + 2*i}}}' for i in range(5)) + extra_cmid
         tobit_note = (
-            r" ESM-MSR uses the Tobit observation link for full-pool $r$ and RMSE; ESM-MSR (unlinked) reports raw latent RMSE only."
+            r" ESM-MSR uses the Tobit observation link for full-pool $r$ and RMSE; ESM-MSR (unlinked) evaluates raw latent $r$ and RMSE without the observation link."
             if bm_key == 'Figure4b_MegaScale_singles_nocys' else ""
         )
         subtables_6b.append(

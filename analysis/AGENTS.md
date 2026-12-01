@@ -70,3 +70,8 @@ Unless the user explicitly specifies a bootstrap count `B`, choose `B` according
 ## 9. Clean Main & Supplementary Figures + Separate Text Annotation Files
 - **Never embed figure titles or caption/footnote text** (`fig.suptitle`, panel subtitle banners, or bottom figure footnotes) inside main-text (`analysis/results/00_main_text_figs/`) or supplementary (`analysis/results/00_supplementary_figs/`) figure images. Keep only bold panel letters (`a`, `b`, …), axis labels, legends, and compact in-panel plot statistics.
 - **Always write separate plain-text annotation files** containing that content alongside the figures (e.g., `analysis/results/00_main_text_figs/annotations/<fig>.txt` / `<fig>_panel_<letter>.txt` and `analysis/results/00_supplementary_figs/annotations/<fig>.txt`) via `atomic_write_text`.
+
+## 10. Manuscript Naming: Always Use `ESM-MSR` (Never `FINAL_p0`)
+- `FINAL_p0` is strictly an internal/backend checkpoint family identifier—it is the main **`ESM-MSR`** model assessed in the manuscript.
+- **Never** refer to it as `FINAL_p0` in user-facing responses, figure legends, plot callouts, tables, companion `annotations/*.txt` files, or manuscript-facing documentation. Always use **`ESM-MSR`** (or "the main model" / an appropriate contextual label such as `ESM-MSR (latent)`, `ESM-MSR (naive, uncensored)`, `ESM-MSR (rank censor 0)`).
+- Reserve the literal string `FINAL_p0` strictly for code keys, CLI arguments, or filesystem paths (`final_checkpoints/FINAL_p0/`, `load_final_frame(..., families=['FINAL_p0'])`) where the backend identifier is required.

@@ -48,7 +48,7 @@
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Summary of ESM-MSR Ablations and Variations: In-Distribution Proteolysis Stability Benchmarks}. Spearman's $\rho$ (mean $\pm$ SD across 3 independent training seeds) on proteolysis stability benchmarks under the Dual-View readout including singles (except WT-View only and MT-View only). Models marked (Ret.) are retrained with modifications on the Homology-Restricted MegaScale split, while those without use the exact same weights as Dual-View (Reference). MegaScale test columns report per-domain mean $\rho$ (Overall and Singles: 33 domains; Doubles: 13 domains) and epistasis metrics (Beyond $\rho$: Spearman above global saturation curve; Cell mag.: double-centred complete-block residual correlation). MGnify and Rocklin columns report pooled Tobit-linked $\rho$ strictly on the 4-part homology-held-out sets defined against Homology-Restricted MegaScale train (MGnify: 612,406 variants across 140,694 scaffolds; Rocklin de novo designs: 109,581 variants across 623 scaffolds). Highest performing Homology-Restricted models in each column are indicated in bold; Dual-View (Reference) is also bolded if its mean $\pm$ SD range overlaps the highest average performance. $^\dagger$Trained on the full MegaScale split (\texttt{mega\_splits}): evaluated on its own 28-domain test split (22,213 doubles) for MegaScale columns, and on the exact same Homology-Restricted held-out slice for MGnify and Rocklin (where additional training domains may introduce homology overlap); excluded from bolding in all columns. --- indicates not applicable or not evaluated.}
+\caption{\textbf{Summary of ESM-MSR Ablations and Variations: In-Distribution Proteolysis Stability Benchmarks}. Spearman's $\rho$ (mean $\pm$ SD across 3 independent training seeds) on proteolysis stability benchmarks under the unified deployed readout matching Supplementary Table~\ref{tab:si_ablations_ood} (WT-View on single mutants and single-mutant benchmarks [MegaScale Singles, MGnify, Rocklin]; Dual-View on double mutants [MegaScale Doubles, Beyond $\rho$, Cell mag.]; WT-View on singles + Dual-View on doubles for MegaScale Overall; Tobit-linked except ESM-MSR [unlinked]). ESM-MSR (unlinked) appears immediately below Dual-View (Reference) and shows --- for per-domain MegaScale $\rho$ (mechanically invariant to the monotonic observation link within each domain), reporting unlinked values where the observation link changes predictions (epistasis metrics and pooled cross-scaffold MGnify/Rocklin $\rho$). Dual-View (incl. singles) applies the Dual-View readout to every mutation including singles; WT-View only and MT-View only evaluate each adapter alone; ESM-MSR (context control) replaces the MT adapter with the WT adapter on reverse multi-mutant passes. Models marked (Ret.) are retrained with modifications on the Homology-Restricted MegaScale split, while those without use the exact same weights as Dual-View (Reference). MegaScale test columns report per-domain mean $\rho$ (Overall and Singles: 33 domains; Doubles: 13 domains) and Tobit-linked epistasis metrics (Beyond $\rho$: Spearman above global saturation curve; Cell mag.: double-centred complete-block residual correlation). MGnify and Rocklin columns report pooled Tobit-linked $\rho$ (unlinked latent $\rho$ for ESM-MSR [unlinked]) strictly on the 4-part homology-held-out sets defined against Homology-Restricted MegaScale train (MGnify: 612,406 variants across 140,694 scaffolds; Rocklin de novo designs: 109,581 variants across 623 scaffolds). Highest performing Homology-Restricted models in each column are indicated in bold; Dual-View (Reference) is also bolded if its mean $\pm$ SD range overlaps the highest average performance. $^\dagger$Trained on the full MegaScale split (\texttt{mega\_splits}): evaluated on its own 28-domain test split (22,213 doubles) for MegaScale columns, and on the exact same Homology-Restricted held-out slice for MGnify and Rocklin (where additional training domains may introduce homology overlap); excluded from bolding in all columns. --- indicates not applicable, mechanically identical to Dual-View (Reference), or not evaluated.}
 \label{tab:si_ablations_in_distribution}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccc}
@@ -57,24 +57,28 @@
 \cmidrule(lr){2-6} \cmidrule(lr){7-8}
 ID & Overall & Singles & Doubles & Beyond $\rho$ & Cell mag. & MGnify & Rocklin \\
 \midrule
-Dual-View (Reference) & \textbf{0.845 $\pm$ 0.000} & \textbf{0.846 $\pm$ 0.001} & \textbf{0.777 $\pm$ 0.005} & \textbf{0.487 $\pm$ 0.022} & 0.212 $\pm$ 0.004 & \textbf{0.644 $\pm$ 0.002} & \textbf{0.454 $\pm$ 0.005} \\
+Dual-View (Reference) & 0.832 $\pm$ 0.002 & 0.832 $\pm$ 0.003 & \textbf{0.777 $\pm$ 0.005} & \textbf{0.487 $\pm$ 0.021} & 0.193 $\pm$ 0.010 & 0.630 $\pm$ 0.001 & 0.451 $\pm$ 0.002 \\
+ESM-MSR (unlinked) & --- & --- & --- & 0.487 $\pm$ 0.022 & 0.212 $\pm$ 0.004 & 0.598 $\pm$ 0.002 & 0.277 $\pm$ 0.006 \\
+Dual-View (incl. singles) & \textbf{0.845 $\pm$ 0.000} & \textbf{0.846 $\pm$ 0.001} & \textbf{0.777 $\pm$ 0.005} & 0.487 $\pm$ 0.021 & 0.193 $\pm$ 0.010 & \textbf{0.644 $\pm$ 0.002} & \textbf{0.454 $\pm$ 0.005} \\
 WT-View only & 0.827 $\pm$ 0.003 & 0.833 $\pm$ 0.003 & 0.723 $\pm$ 0.004 & --- & --- & 0.630 $\pm$ 0.001 & 0.451 $\pm$ 0.002 \\
 MT-View only & 0.808 $\pm$ 0.001 & 0.829 $\pm$ 0.001 & 0.692 $\pm$ 0.011 & --- & --- & 0.637 $\pm$ 0.000 & 0.436 $\pm$ 0.009 \\
-$\sigma=0.5$ & 0.799 $\pm$ 0.001 & 0.799 $\pm$ 0.001 & 0.706 $\pm$ 0.005 & 0.419 $\pm$ 0.005 & 0.167 $\pm$ 0.002 & 0.576 $\pm$ 0.002 & 0.417 $\pm$ 0.000 \\
-Indep. mask. (eval only) & 0.820 $\pm$ 0.001 & 0.825 $\pm$ 0.002 & 0.704 $\pm$ 0.003 & 0.440 $\pm$ 0.031 & 0.224 $\pm$ 0.013 & --- & --- \\
-Indep. mask. (Ret.) & 0.835 $\pm$ 0.001 & 0.841 $\pm$ 0.002 & 0.747 $\pm$ 0.004 & \textbf{0.502 $\pm$ 0.018} & \textbf{0.232 $\pm$ 0.015} & 0.638 $\pm$ 0.001 & \textbf{0.458 $\pm$ 0.002} \\
-Indep. mask., eval unmask. (Ret.) & 0.819 $\pm$ 0.003 & 0.822 $\pm$ 0.001 & 0.729 $\pm$ 0.006 & 0.466 $\pm$ 0.012 & 0.181 $\pm$ 0.009 & 0.630 $\pm$ 0.000 & 0.456 $\pm$ 0.004 \\
-Masked marg. MT (Ret.) & 0.836 $\pm$ 0.002 & 0.842 $\pm$ 0.001 & 0.721 $\pm$ 0.006 & 0.431 $\pm$ 0.021 & $-$0.013 $\pm$ 0.006 & 0.637 $\pm$ 0.001 & 0.454 $\pm$ 0.002 \\
-No pair loss (Ret.) & 0.843 $\pm$ 0.002 & 0.845 $\pm$ 0.002 & 0.768 $\pm$ 0.002 & 0.416 $\pm$ 0.011 & 0.215 $\pm$ 0.008 & 0.641 $\pm$ 0.002 & 0.451 $\pm$ 0.001 \\
-No rank loss (Ret.) & 0.840 $\pm$ 0.005 & 0.842 $\pm$ 0.003 & 0.765 $\pm$ 0.008 & 0.443 $\pm$ 0.042 & 0.196 $\pm$ 0.012 & 0.638 $\pm$ 0.002 & 0.455 $\pm$ 0.002 \\
-Rank censor $\tau=0$ (Ret.) & 0.844 $\pm$ 0.001 & \textbf{0.846 $\pm$ 0.001} & 0.772 $\pm$ 0.005 & 0.436 $\pm$ 0.040 & 0.219 $\pm$ 0.008 & 0.643 $\pm$ 0.001 & 0.452 $\pm$ 0.002 \\
-No range cells (Ret.) & 0.843 $\pm$ 0.002 & 0.845 $\pm$ 0.003 & 0.772 $\pm$ 0.005 & 0.457 $\pm$ 0.024 & 0.226 $\pm$ 0.005 & 0.643 $\pm$ 0.001 & 0.451 $\pm$ 0.004 \\
-MSE, no range (Ret.) & 0.841 $\pm$ 0.002 & 0.843 $\pm$ 0.001 & 0.771 $\pm$ 0.003 & 0.461 $\pm$ 0.011 & 0.202 $\pm$ 0.018 & 0.642 $\pm$ 0.002 & 0.457 $\pm$ 0.002 \\
-Tobit floor ($-1, 1$) (Ret.) & 0.843 $\pm$ 0.001 & 0.845 $\pm$ 0.001 & 0.772 $\pm$ 0.007 & 0.460 $\pm$ 0.028 & 0.219 $\pm$ 0.016 & 0.643 $\pm$ 0.001 & 0.453 $\pm$ 0.003 \\
-Tobit floor ($0, 0.5$) (Ret.) & \textbf{0.845 $\pm$ 0.002} & \textbf{0.846 $\pm$ 0.002} & 0.775 $\pm$ 0.005 & 0.483 $\pm$ 0.009 & 0.216 $\pm$ 0.007 & \textbf{0.644 $\pm$ 0.001} & 0.454 $\pm$ 0.002 \\
-No seq. head (Ret.) & 0.842 $\pm$ 0.001 & 0.845 $\pm$ 0.001 & 0.763 $\pm$ 0.004 & 0.466 $\pm$ 0.024 & 0.209 $\pm$ 0.010 & 0.641 $\pm$ 0.002 & 0.450 $\pm$ 0.001 \\
-MT LoRA rank 2 (Ret.) & 0.837 $\pm$ 0.004 & 0.840 $\pm$ 0.003 & 0.752 $\pm$ 0.008 & 0.424 $\pm$ 0.007 & 0.207 $\pm$ 0.017 & 0.639 $\pm$ 0.001 & 0.454 $\pm$ 0.000 \\
-Full MegaScale$^\dagger$ (Ret.) & 0.827 $\pm$ 0.002$^\dagger$ & 0.830 $\pm$ 0.002$^\dagger$ & 0.662 $\pm$ 0.014$^\dagger$ & 0.403 $\pm$ 0.031$^\dagger$ & 0.126 $\pm$ 0.013$^\dagger$ & 0.648 $\pm$ 0.001$^\dagger$ & 0.463 $\pm$ 0.002$^\dagger$ \\
+ESM-MSR (context control) & 0.826 $\pm$ 0.003 & --- & 0.736 $\pm$ 0.003 & 0.485 $\pm$ 0.002 & 0.167 $\pm$ 0.003 & --- & --- \\
+$\sigma=0.5$ & 0.772 $\pm$ 0.002 & 0.770 $\pm$ 0.002 & 0.706 $\pm$ 0.005 & 0.456 $\pm$ 0.012 & 0.167 $\pm$ 0.006 & 0.551 $\pm$ 0.003 & 0.409 $\pm$ 0.001 \\
+Indep. mask. (eval only) & 0.818 $\pm$ 0.003 & 0.824 $\pm$ 0.003 & 0.704 $\pm$ 0.003 & 0.448 $\pm$ 0.029 & 0.215 $\pm$ 0.019 & 0.620 $\pm$ 0.001 & 0.442 $\pm$ 0.002 \\
+Indep. mask. (Ret.) & 0.828 $\pm$ 0.002 & 0.834 $\pm$ 0.003 & 0.747 $\pm$ 0.004 & \textbf{0.503 $\pm$ 0.019} & \textbf{0.228 $\pm$ 0.016} & 0.629 $\pm$ 0.000 & 0.452 $\pm$ 0.004 \\
+Indep. mask., eval unmask. (Ret.) & 0.809 $\pm$ 0.002 & 0.825 $\pm$ 0.001 & 0.729 $\pm$ 0.006 & 0.464 $\pm$ 0.014 & 0.183 $\pm$ 0.010 & 0.627 $\pm$ 0.000 & 0.449 $\pm$ 0.003 \\
+Masked marg. MT (Ret.) & 0.830 $\pm$ 0.003 & 0.834 $\pm$ 0.002 & 0.721 $\pm$ 0.006 & 0.452 $\pm$ 0.016 & $-$0.008 $\pm$ 0.019 & 0.627 $\pm$ 0.002 & 0.449 $\pm$ 0.001 \\
+No pair loss (Ret.) & 0.833 $\pm$ 0.003 & 0.834 $\pm$ 0.002 & 0.768 $\pm$ 0.002 & 0.422 $\pm$ 0.011 & 0.198 $\pm$ 0.012 & 0.629 $\pm$ 0.001 & 0.449 $\pm$ 0.002 \\
+No rank loss (Ret.) & 0.829 $\pm$ 0.004 & 0.829 $\pm$ 0.003 & 0.765 $\pm$ 0.008 & 0.458 $\pm$ 0.035 & 0.183 $\pm$ 0.011 & 0.625 $\pm$ 0.001 & 0.448 $\pm$ 0.000 \\
+Rank censor $\tau=0$ (Ret.) & 0.834 $\pm$ 0.002 & 0.835 $\pm$ 0.002 & 0.772 $\pm$ 0.005 & 0.442 $\pm$ 0.037 & 0.194 $\pm$ 0.005 & 0.630 $\pm$ 0.001 & 0.451 $\pm$ 0.003 \\
+No range cells (Ret.) & 0.831 $\pm$ 0.005 & 0.833 $\pm$ 0.006 & 0.772 $\pm$ 0.005 & 0.460 $\pm$ 0.020 & 0.209 $\pm$ 0.002 & 0.630 $\pm$ 0.001 & 0.451 $\pm$ 0.002 \\
+MSE, no range (Ret.) & 0.828 $\pm$ 0.002 & 0.829 $\pm$ 0.002 & 0.771 $\pm$ 0.003 & 0.465 $\pm$ 0.012 & 0.196 $\pm$ 0.016 & 0.631 $\pm$ 0.002 & 0.452 $\pm$ 0.001 \\
+Naive (Ret.) & 0.829 $\pm$ 0.002 & 0.830 $\pm$ 0.001 & 0.773 $\pm$ 0.002 & 0.445 $\pm$ 0.017 & 0.212 $\pm$ 0.005 & 0.630 $\pm$ 0.001 & 0.450 $\pm$ 0.001 \\
+Tobit floor ($-1, 1$) (Ret.) & 0.829 $\pm$ 0.000 & 0.831 $\pm$ 0.003 & 0.772 $\pm$ 0.007 & 0.462 $\pm$ 0.027 & 0.201 $\pm$ 0.015 & 0.630 $\pm$ 0.001 & 0.451 $\pm$ 0.001 \\
+Tobit floor ($0, 0.5$) (Ret.) & 0.832 $\pm$ 0.003 & 0.833 $\pm$ 0.003 & 0.775 $\pm$ 0.005 & 0.482 $\pm$ 0.008 & 0.195 $\pm$ 0.003 & 0.631 $\pm$ 0.000 & 0.452 $\pm$ 0.002 \\
+No seq. head (Ret.) & 0.831 $\pm$ 0.002 & 0.833 $\pm$ 0.001 & 0.763 $\pm$ 0.004 & 0.471 $\pm$ 0.022 & 0.188 $\pm$ 0.009 & 0.629 $\pm$ 0.002 & 0.445 $\pm$ 0.000 \\
+MT LoRA rank 2 (Ret.) & 0.828 $\pm$ 0.003 & 0.831 $\pm$ 0.003 & 0.752 $\pm$ 0.008 & 0.429 $\pm$ 0.011 & 0.192 $\pm$ 0.018 & 0.629 $\pm$ 0.001 & 0.448 $\pm$ 0.002 \\
+Full MegaScale$^\dagger$ (Ret.) & 0.820 $\pm$ 0.003$^\dagger$ & 0.821 $\pm$ 0.000$^\dagger$ & 0.661 $\pm$ 0.014$^\dagger$ & 0.489 $\pm$ 0.024$^\dagger$ & 0.151 $\pm$ 0.013$^\dagger$ & 0.636 $\pm$ 0.002$^\dagger$ & 0.458 $\pm$ 0.001$^\dagger$ \\
 \bottomrule
 \end{tabular}
 }
@@ -86,7 +90,7 @@ Full MegaScale$^\dagger$ (Ret.) & 0.827 $\pm$ 0.002$^\dagger$ & 0.830 $\pm$ 0.00
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Summary of ESM-MSR Ablations and Variations: Out-of-Distribution Benchmarks}. Spearman's $\rho$ (mean $\pm$ SD across 3 independent training seeds) on out-of-distribution benchmarks under the deployed readout (WT-View on single-mutant thermostability sets, Domainome, and ProteinGym; Dual-View on PTMUL; except Dual-View (incl. singles), WT-View only, and MT-View only). Dual-View (incl. singles) applies the dual-view readout to every mutation including single mutants (using the exact same weights as Dual-View Reference). Models marked (Ret.) are retrained with modifications on the Homology-Restricted MegaScale split, while those without use the exact same weights as Dual-View (Reference). Thermostability columns match the 8 main-text benchmarks: Singles (7) averages pooled $\rho$ across Ssym, S461, K2369, S783, S2648, Q3421, and S8754; PTMUL reports pooled $\rho$ on the multi-mutant thermostability set ($n=914$). Held-out DMS columns strictly use the 4-part homology-held-out sets defined against Homology-Restricted MegaScale train: Domainome reports mean per-domain $\rho$ across 436 held-out domains ($n=451{,}569$) and ProteinGym reports equal-category-weighted macro-average $\rho$ across 176 held-out assays (WT-View except Dual-View [incl. singles] and MT-View only; deployed Dual-View for reference and p1 differs from WT-View by $<0.001$). Highest performing Homology-Restricted models in each column are indicated in bold; Dual-View (Reference) is also bolded if its mean $\pm$ SD range overlaps the highest average performance. $^\dagger$Trained on the full MegaScale split (\texttt{mega\_splits}) and evaluated on the identical OOD sets; excluded from bolding in all columns.}
+\caption{\textbf{Summary of ESM-MSR Ablations and Variations: Out-of-Distribution Benchmarks}. Spearman's $\rho$ (mean $\pm$ SD across 3 independent training seeds) on out-of-distribution benchmarks under the unified deployed readout matching Supplementary Table~\ref{tab:si_ablations_in_distribution} (WT-View on single-mutant thermostability sets, Domainome, and ProteinGym; Dual-View on PTMUL; except Dual-View [incl. singles], WT-View only, MT-View only, and ESM-MSR [context control]). Rows match Supplementary Table~\ref{tab:si_ablations_in_distribution} (omitting ESM-MSR [unlinked], as the proteolysis observation link does not apply to OOD benchmarks without $\Delta G_{\mathrm{wt}}$; --- indicates not applicable or not evaluated). Dual-View (incl. singles) applies the dual-view readout to every mutation including single mutants (using the exact same weights as Dual-View Reference). Models marked (Ret.) are retrained with modifications on the Homology-Restricted MegaScale split, while those without use the exact same weights as Dual-View (Reference). Thermostability columns match the 8 main-text benchmarks: Singles (7) averages pooled $\rho$ across Ssym, S461, K2369, S783, S2648, Q3421, and S8754; PTMUL reports pooled $\rho$ on the multi-mutant thermostability set ($n=914$). Held-out DMS columns strictly use the 4-part homology-held-out sets defined against Homology-Restricted MegaScale train: Domainome reports mean per-domain $\rho$ across 436 held-out domains ($n=451{,}569$) and ProteinGym reports equal-category-weighted macro-average $\rho$ across 176 held-out assays (WT-View except Dual-View [incl. singles] and MT-View only; deployed Dual-View for reference and p1 differs from WT-View by $<0.001$). Highest performing Homology-Restricted models in each column are indicated in bold; Dual-View (Reference) is also bolded if its mean $\pm$ SD range overlaps the highest average performance. $^\dagger$Trained on the full MegaScale split (\texttt{mega\_splits}) and evaluated on the identical OOD sets; excluded from bolding in all columns.}
 \label{tab:si_ablations_ood}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccc}
@@ -98,8 +102,9 @@ ID & Singles (7) & PTMUL & Domainome & ProteinGym \\
 Dual-View (Reference) & 0.696 $\pm$ 0.004 & 0.592 $\pm$ 0.008 & 0.540 $\pm$ 0.004 & \textbf{0.508 $\pm$ 0.002} \\
 Dual-View (incl. singles) & 0.702 $\pm$ 0.005 & 0.592 $\pm$ 0.008 & 0.528 $\pm$ 0.003 & 0.501 $\pm$ 0.002 \\
 WT-View only & 0.696 $\pm$ 0.004 & 0.589 $\pm$ 0.004 & 0.540 $\pm$ 0.004 & 0.508 $\pm$ 0.002 \\
-MT-View only & 0.680 $\pm$ 0.005 & 0.528 $\pm$ 0.012 & 0.485 $\pm$ 0.010 & 0.453 $\pm$ 0.005 \\
-$\sigma=0.5$ & 0.619 $\pm$ 0.003 & 0.502 $\pm$ 0.009 & \textbf{0.568 $\pm$ 0.001} & 0.505 $\pm$ 0.001 \\
+MT-View only & 0.680 $\pm$ 0.005 & 0.528 $\pm$ 0.012 & 0.485 $\pm$ 0.010 & 0.454 $\pm$ 0.005 \\
+ESM-MSR (context control) & --- & 0.590 $\pm$ 0.004 & --- & --- \\
+$\sigma=0.5$ & 0.619 $\pm$ 0.003 & 0.502 $\pm$ 0.009 & \textbf{0.568 $\pm$ 0.001} & 0.506 $\pm$ 0.001 \\
 Indep. mask. (eval only) & 0.689 $\pm$ 0.005 & 0.571 $\pm$ 0.005 & 0.551 $\pm$ 0.003 & 0.502 $\pm$ 0.003 \\
 Indep. mask. (Ret.) & 0.688 $\pm$ 0.006 & 0.560 $\pm$ 0.010 & 0.540 $\pm$ 0.006 & 0.502 $\pm$ 0.002 \\
 Indep. mask., eval unmask. (Ret.) & 0.683 $\pm$ 0.005 & 0.568 $\pm$ 0.011 & 0.521 $\pm$ 0.005 & 0.504 $\pm$ 0.002 \\
@@ -109,6 +114,7 @@ No rank loss (Ret.) & \textbf{0.703 $\pm$ 0.002} & 0.591 $\pm$ 0.005 & 0.541 $\p
 Rank censor $\tau=0$ (Ret.) & 0.696 $\pm$ 0.006 & \textbf{0.601 $\pm$ 0.006} & 0.541 $\pm$ 0.004 & \textbf{0.509 $\pm$ 0.003} \\
 No range cells (Ret.) & 0.693 $\pm$ 0.004 & 0.584 $\pm$ 0.008 & 0.543 $\pm$ 0.001 & 0.507 $\pm$ 0.000 \\
 MSE, no range (Ret.) & 0.694 $\pm$ 0.001 & 0.586 $\pm$ 0.007 & 0.538 $\pm$ 0.002 & 0.506 $\pm$ 0.002 \\
+Naive (Ret.) & 0.695 $\pm$ 0.002 & 0.585 $\pm$ 0.001 & 0.539 $\pm$ 0.002 & 0.506 $\pm$ 0.002 \\
 Tobit floor ($-1, 1$) (Ret.) & 0.697 $\pm$ 0.003 & 0.597 $\pm$ 0.006 & 0.541 $\pm$ 0.002 & 0.507 $\pm$ 0.001 \\
 Tobit floor ($0, 0.5$) (Ret.) & 0.697 $\pm$ 0.003 & 0.599 $\pm$ 0.006 & 0.539 $\pm$ 0.005 & 0.508 $\pm$ 0.002 \\
 No seq. head (Ret.) & 0.697 $\pm$ 0.004 & 0.584 $\pm$ 0.010 & 0.544 $\pm$ 0.004 & 0.508 $\pm$ 0.001 \\
@@ -161,7 +167,7 @@ ProSST & 0.596 & 0.623 & 6.693 & $<10^{-4}$ & 0.049 & 0.059 & 4.610 & $<10^{-4}$
 
 \begin{table}[H]
 \centering
-\caption{\textbf{All-Model Comparison on Homology-Restricted MegaScale Test Double Mutants (Epistatic vs. Additive Readout)}. Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 13 held-out MegaScale double-mutant domains ($n=13{,}319$ double mutants; 3-seed mean for retrained models). ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE only. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ within each readout via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{All-Model Comparison on Homology-Restricted MegaScale Test Double Mutants (Epistatic vs. Additive Readout)}. Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 13 held-out MegaScale double-mutant domains ($n=13{,}319$ double mutants; 3-seed mean for retrained models). ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) evaluates raw latent predictions without the observation link. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ within each readout via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_megascale_doubles}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccccl}
@@ -173,6 +179,7 @@ ID & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap 
 ESM-MSR & \textbf{0.777} & \textbf{0.785} & \textbf{0.708} & --- & \textbf{0.723} & 0.710 & \textbf{0.773} & --- & h.16 \\
 ESM-MSR (unlinked) & --- & --- & 0.830 & --- & --- & --- & 1.202 & --- & --- \\
 ESM-MSR ($\sigma$=0.5) & 0.706 & 0.707 & 0.797 & $<10^{-4}$ & 0.644 & 0.610 & 0.982 & $<10^{-4}$ & h.16 \\
+ESM-MSR (context control) & 0.736 & 0.748 & 0.743 & 0.0002 & --- & --- & --- & --- & h.16 \\
 SPURS & 0.703 & 0.714 & 0.753 & 0.007 & 0.694 & \textbf{0.715} & 0.992 & 0.077 & h.16 \\
 Mutate Everything & 0.652 & 0.672 & 0.762 & $<10^{-4}$ & 0.617 & 0.635 & 1.008 & 0.0009 & h.16 \\
 ThermoMPNN & 0.668 & 0.688 & 0.808 & 0.0010 & 0.673 & 0.697 & 0.837 & 0.085 & h.16 \\
@@ -208,7 +215,7 @@ ESM-MSR & 0.820 & 0.834 & 0.698 & --- & 0.289 & 0.276 & 0.596 & --- & 0.803 & 0.
 ESM-MSR (unlinked) & --- & --- & 0.928 & --- & --- & --- & 0.625 & --- & --- & --- & 0.982 & --- \\
 ESM-MSR Dual-View (incl. singles) & \textbf{0.827} & \textbf{0.840} & \textbf{0.696} & 1.000 & \textbf{0.334} & \textbf{0.323} & \textbf{0.570} & 1.000 & \textbf{0.807} & \textbf{0.808} & 0.705 & 0.978 \\
 SPURS & 0.801 & 0.823 & 0.754 & 0.031 & 0.299 & 0.288 & 0.607 & 0.692 & 0.777 & 0.790 & 0.772 & 0.011 \\
-SPURS (published) & 0.794 & 0.805 & 1.016 & 0.086 & 0.280 & 0.268 & 0.652 & 0.227 & 0.769 & 0.772 & 1.076 & 0.047 \\
+SPURS (published) & 0.794 & 0.805 & 1.016 & 0.051 & 0.280 & 0.268 & 0.652 & 0.387 & 0.769 & 0.772 & 1.076 & 0.044 \\
 Mutate Everything & 0.775 & 0.805 & 0.779 & $<10^{-3}$ & 0.221 & 0.212 & 0.576 & 0.001 & 0.757 & 0.776 & 0.808 & $<10^{-3}$ \\
 ThermoMPNN & 0.779 & 0.795 & 0.760 & $<10^{-3}$ & 0.239 & 0.199 & 0.625 & 0.003 & 0.752 & 0.758 & 0.768 & $<10^{-3}$ \\
 ThermoMPNN (published) & 0.777 & 0.794 & 0.813 & $<10^{-3}$ & 0.235 & 0.197 & 0.645 & 0.001 & 0.751 & 0.759 & 0.830 & $<10^{-3}$ \\
@@ -235,8 +242,9 @@ ID & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ \\
 \midrule
 ESM-MSR & \textbf{0.661} & \textbf{0.633} & \textbf{0.836} & --- & 0.559 & 0.537 & \textbf{0.961} & --- \\
 ESM-MSR (unlinked) & --- & --- & 1.434 & --- & --- & --- & 2.082 & --- \\
+ESM-MSR (context control) & 0.615 & 0.597 & 0.894 & 0.022 & --- & --- & --- & --- \\
 SPURS & 0.598 & 0.612 & 1.040 & 0.021 & \textbf{0.567} & \textbf{0.579} & 1.555 & 0.683 \\
-SPURS (published) & 0.617 & 0.629 & 1.016 & 0.055 & 0.543 & 0.555 & 1.763 & 0.256 \\
+SPURS (published) & 0.617 & 0.629 & 1.016 & 0.050 & 0.543 & 0.555 & 1.763 & 0.102 \\
 Mutate Everything & 0.595 & 0.625 & 1.041 & 0.009 & 0.509 & 0.527 & 1.714 & 0.041 \\
 ThermoMPNN & 0.615 & 0.626 & 0.946 & 0.078 & 0.557 & 0.572 & 1.308 & 0.475 \\
 ThermoMPNN (published) & 0.611 & 0.626 & 0.991 & 0.079 & 0.564 & 0.576 & 1.158 & 0.632 \\
@@ -256,7 +264,7 @@ ProSST & 0.393 & 0.415 & 6.510 & $<10^{-3}$ & 0.370 & 0.390 & 12.221 & $<10^{-3}
 
 \begin{table}[H]
 \centering
-\caption{\textbf{All-Model Comparison on Homology-Restricted MegaScale Test Set Stratified by Backbone Stability and Domain Origin}. Mean per-library Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) stratified by wild-type backbone type (native vs.\ pre-destabilized) and protein origin (natural vs.\ de novo synthetic domains). ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE only. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{All-Model Comparison on Homology-Restricted MegaScale Test Set Stratified by Backbone Stability and Domain Origin}. Mean per-library Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) stratified by wild-type backbone type (native vs.\ pre-destabilized) and protein origin (natural vs.\ de novo synthetic domains). ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) evaluates raw latent predictions without the observation link. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_megascale_backbone_origin}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccccccccccccl}
@@ -292,7 +300,7 @@ ProSST & 0.592 & 0.626 & 6.679 & $<10^{-3}$ & 0.703 & 0.679 & 6.643 & $<10^{-3}$
 
 \begin{table}[H]
 \centering
-\caption{\textbf{All-Model Comparison Across the 5-Level Epistasis Hierarchy on Homology-Restricted MegaScale Test Doubles}. Evaluation of predicted epistasis ($\widehat{\Delta\Delta\Delta G} = \hat{y}_{AB} - \hat{y}_A - \hat{y}_B$) on the 12,455 MegaScale test doubles with both constituent singles measured across 13 domains (7,405 doubles with $\Delta G_{\mathrm{add}}>0$). ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent $\Delta\Delta\Delta G$ RMSE only. One-sided $p$-values test $H_1\colon \text{ESM-MSR} > \text{model}$ via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected; point metrics shown for supplementary external comparators without paired bootstrap runs). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{All-Model Comparison Across the 5-Level Epistasis Hierarchy on Homology-Restricted MegaScale Test Doubles}. Evaluation of predicted epistasis ($\widehat{\Delta\Delta\Delta G} = \hat{y}_{AB} - \hat{y}_A - \hat{y}_B$) on the 12,455 MegaScale test doubles with both constituent singles measured across 13 domains (7,405 doubles with $\Delta G_{\mathrm{add}}>0$). ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) evaluates raw latent predictions without the observation link. One-sided $p$-values test $H_1\colon \text{ESM-MSR} > \text{model}$ via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected; point metrics shown for supplementary external comparators without paired bootstrap runs). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_epistasis_hierarchy}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccccccccccl}
@@ -302,7 +310,7 @@ ProSST & 0.592 & 0.626 & 6.679 & $<10^{-3}$ & 0.703 & 0.679 & 6.643 & $<10^{-3}$
 ID & Score & $p$ & Score & $p$ & Score & $p$ & Score & $p$ & Score & $p$ & Score & $p$ & $r$ & RMSE & Homology / Overlap \\
 \midrule
 ESM-MSR & \textbf{0.482} & --- & \textbf{0.487} & --- & \textbf{0.616} & --- & \textbf{0.404} & --- & \textbf{0.193} & --- & \textbf{0.286} & --- & \textbf{0.444} & \textbf{0.789} & h.16 \\
-ESM-MSR (unlinked) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & 0.786 & --- \\
+ESM-MSR (unlinked) & 0.479 & --- & 0.487 & --- & 0.616 & --- & 0.400 & --- & 0.212 & --- & 0.295 & --- & 0.444 & 0.786 & --- \\
 ESM-MSR ($\sigma$=0.5) & 0.467 & --- & 0.456 & --- & 0.550 & --- & 0.379 & --- & 0.167 & --- & 0.250 & --- & 0.463 & 0.795 & h.16 \\
 ESM-MSR (context control) & 0.475 & 0.422 & 0.482 & 0.352 & 0.649 & 0.603 & 0.375 & 0.152 & 0.179 & 0.005 & 0.267 & 0.070 & 0.452 & 0.765 & h.16 \\
 SPURS-multi & 0.371 & 0.068 & 0.344 & 0.010 & 0.434 & 0.065 & 0.337 & 0.171 & 0.012 & $<10^{-3}$ & 0.025 & 0.002 & 0.373 & 0.878 & h.16 \\
@@ -328,7 +336,7 @@ $-\Delta G_{\mathrm{add}}$ (floor ceiling) & 0.642 & 0.754 & 0.000 & $<10^{-3}$ 
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Epistasis $\Delta\Delta\Delta G$ Calibration (RMSE, Pearson $r$) and Sign Classification (MCC) on MegaScale Test Doubles}. Epistasis calibration RMSE (kcal/mol, lower is better) and Pearson's $r$ on all 12,455 test doubles and 7,405 unsaturated doubles ($\Delta G_{\mathrm{add}}>0$), alongside Matthews Correlation Coefficient (MCC) for classifying epistasis sign on raw $\Delta\Delta\Delta G>0$ and saturation-corrected residuals $r>0$. ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE only. One-sided $p$-values test ESM-MSR superiority via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{Epistasis $\Delta\Delta\Delta G$ Calibration (RMSE, Pearson $r$) and Sign Classification (MCC) on MegaScale Test Doubles}. Epistasis calibration RMSE (kcal/mol, lower is better) and Pearson's $r$ on all 12,455 test doubles and 7,405 unsaturated doubles ($\Delta G_{\mathrm{add}}>0$), alongside Matthews Correlation Coefficient (MCC) for classifying epistasis sign on raw $\Delta\Delta\Delta G>0$ and saturation-corrected residuals $r>0$. ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) evaluates raw latent predictions without the observation link. One-sided $p$-values test ESM-MSR superiority via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_epistasis_calibration_mcc}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccccccl}
@@ -338,19 +346,20 @@ $-\Delta G_{\mathrm{add}}$ (floor ceiling) & 0.642 & 0.754 & 0.000 & $<10^{-3}$ 
 ID & RMSE & $r$ & $p_{\mathrm{RMSE}}$ & RMSE & $r$ & $p_{\mathrm{RMSE}}$ & MCC & $p_{\mathrm{MCC}}$ & MCC & $p_{\mathrm{MCC}}$ & Homology / Overlap \\
 \midrule
 ESM-MSR & \textbf{0.789} & \textbf{0.444} & --- & \textbf{0.552} & \textbf{0.433} & --- & \textbf{0.192} & --- & \textbf{0.378} & --- & h.16 \\
-ESM-MSR (unlinked) & 0.786 & --- & --- & 0.554 & --- & --- & --- & --- & --- & --- & --- \\
-ESM-MSR ($\sigma$=0.5) & 0.795 & 0.463 & 0.435 & 0.676 & 0.417 & 0.0003 & --- & --- & --- & --- & h.16 \\
+ESM-MSR (unlinked) & 0.786 & 0.444 & --- & 0.554 & 0.433 & --- & 0.198 & --- & 0.378 & --- & --- \\
+ESM-MSR ($\sigma$=0.5) & 0.795 & 0.463 & 0.435 & 0.676 & 0.417 & 0.0003 & 0.069 & 0.004 & 0.353 & 0.119 & h.16 \\
+ESM-MSR (context control) & 0.769 & 0.454 & 0.729 & 0.589 & 0.441 & 0.033 & 0.165 & 0.383 & 0.378 & 0.483 & h.16 \\
 SPURS-multi & 0.878 & 0.373 & 0.009 & 0.815 & 0.113 & $<10^{-4}$ & 0.053 & 0.057 & 0.245 & 0.004 & h.16 \\
 Mutate Everything (Stage 2) & 0.904 & 0.422 & 0.0010 & 0.892 & 0.110 & $<10^{-4}$ & 0.025 & 0.007 & 0.169 & $<10^{-3}$ & h.16 \\
 ThermoMPNN-D & 1.031 & 0.069 & $<10^{-4}$ & 0.837 & $-$0.042 & $<10^{-4}$ & 0.004 & $<10^{-3}$ & 0.066 & $<10^{-3}$ & h.16 \\
 GeoDDG-3D & 1.195 & 0.074 & $<10^{-4}$ & 0.781 & 0.067 & $<10^{-4}$ & 0.039 & 0.013 & 0.034 & $<10^{-3}$ & h.07 \\
-Rosetta & 1.146 & 0.343 & $<10^{-4}$ & 0.972 & 0.273 & $<10^{-4}$ & 0.101 & 0.091 & 0.198 & 0.002 & V.12 (Rocklin cal.) \\
+Rosetta & 1.146 & 0.343 & $<10^{-4}$ & 0.972 & 0.273 & $<10^{-4}$ & 0.101 & 0.091 & 0.198 & 0.001 & V.12 (Rocklin cal.) \\
 DDGemb & 1.108 & 0.018 & --- & 0.916 & $-$0.158 & --- & --- & --- & --- & --- & h.02 \\
 ESMtherm$^*$ & 0.806 & 0.588 & --- & 0.650 & 0.279 & --- & --- & --- & --- & --- & M.51 P.34 H.04 h.03 V.06 \\
 IFUM (WT backbone)$^*$ & 1.113 & 0.033 & --- & 0.708 & $-$0.020 & --- & --- & --- & --- & --- & M?.46 P.02 H.07 h.06 V?.47 \\
 IFUM (ESMFold)$^*$ & 1.132 & 0.110 & --- & 0.752 & 0.084 & --- & --- & --- & --- & --- & M?.46 P.02 H.07 h.06 V?.47 \\
-ESM3-small-open & 0.947 & 0.319 & 0.049 & 0.937 & 0.259 & $<10^{-4}$ & 0.041 & 0.029 & 0.299 & 0.043 & --- \\
-ProteinMPNN & 0.992 & 0.279 & $<10^{-4}$ & 0.721 & 0.334 & $<10^{-4}$ & 0.148 & 0.300 & 0.234 & 0.002 & --- \\
+ESM3-small-open & 0.947 & 0.319 & $<10^{-4}$ & 0.937 & 0.259 & $<10^{-4}$ & 0.041 & 0.003 & 0.299 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.992 & 0.279 & $<10^{-4}$ & 0.721 & 0.334 & $<10^{-4}$ & 0.148 & 0.300 & 0.234 & $<10^{-3}$ & --- \\
 ProSST & --- & --- & --- & --- & --- & --- & 0.146 & 0.285 & 0.251 & $<10^{-3}$ & --- \\
 \bottomrule
 \end{tabular}
@@ -430,6 +439,7 @@ ProSST & 0.476 & 0.522 & 4.929 & $<10^{-4}$ & $<10^{-4}$ & --- \\
 \midrule
 ESM-MSR & \textbf{0.592} & \textbf{0.599} & \textbf{1.888} & --- & --- & --- \\
 ESM-MSR ($\sigma$=0.5) & 0.502 & 0.516 & 2.078 & $<10^{-4}$ & 0.0007 & --- \\
+ESM-MSR (context control) & 0.590 & 0.603 & 1.879 & 0.392 & 0.398 & --- \\
 SPURS & 0.385 & 0.352 & 2.211 & $<10^{-4}$ & 0.0004 & --- \\
 Mutate Everything & 0.510 & 0.477 & 2.062 & 0.002 & 0.011 & --- \\
 ThermoMPNN & 0.433 & 0.405 & 2.141 & $<10^{-4}$ & 0.004 & --- \\
@@ -452,6 +462,7 @@ ProSST & 0.182 & 0.218 & 10.257 & $<10^{-4}$ & $<10^{-4}$ & --- \\
 \midrule
 ESM-MSR & \textbf{0.596} & \textbf{0.550} & \textbf{1.882} & --- & --- & --- \\
 ESM-MSR ($\sigma$=0.5) & 0.528 & 0.502 & 1.948 & $<10^{-4}$ & 0.009 & --- \\
+ESM-MSR (context control) & 0.590 & 0.555 & 1.892 & 0.151 & 0.212 & --- \\
 SPURS & 0.467 & 0.433 & 2.061 & $<10^{-4}$ & 0.035 & --- \\
 Mutate Everything & 0.489 & 0.438 & 2.096 & $<10^{-4}$ & 0.006 & --- \\
 ThermoMPNN & 0.514 & 0.489 & 2.033 & 0.002 & 0.045 & --- \\
@@ -674,6 +685,7 @@ ID & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$
 ESM-MSR & 0.730 & --- & 1.156 & --- & \textbf{0.839} & --- & \textbf{1.062} & --- & \textbf{1.375} & --- & 1.148 & --- & 1.662 & --- & \textbf{1.593} & --- & \textbf{1.888} & --- \\
 ESM-MSR (unlinked) & 0.798 & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
 ESM-MSR Dual-View (incl. singles) & 0.731 & 0.422 & \textbf{1.145} & 0.752 & 0.872 & 0.012 & 1.065 & 0.381 & 1.431 & $<10^{-3}$ & 1.124 & 0.998 & \textbf{1.657} & 0.727 & 1.594 & 0.415 & \textbf{1.888} & --- \\
+ESM-MSR (context control) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & 1.879 & 0.758 \\
 SPURS & \textbf{0.717} & 0.523 & 1.274 & $<10^{-3}$ & 1.101 & $<10^{-3}$ & 1.217 & $<10^{-3}$ & 1.562 & $<10^{-3}$ & 1.184 & 0.042 & 1.719 & 0.007 & 1.698 & $<10^{-3}$ & 2.211 & $<10^{-3}$ \\
 Mutate Everything & 0.744 & 0.373 & 1.428 & $<10^{-3}$ & 0.942 & $<10^{-3}$ & 1.173 & $<10^{-3}$ & 1.530 & $<10^{-3}$ & \textbf{1.116} & 0.956 & 1.691 & 0.047 & 1.665 & $<10^{-3}$ & 2.062 & $<10^{-3}$ \\
 ThermoMPNN & 0.755 & 0.300 & 1.389 & $<10^{-3}$ & 1.126 & $<10^{-3}$ & 1.227 & $<10^{-3}$ & 1.636 & $<10^{-3}$ & 1.215 & $<10^{-3}$ & 1.752 & $<10^{-3}$ & 1.705 & $<10^{-3}$ & 2.130 & $<10^{-3}$ \\
@@ -721,7 +733,7 @@ ProSST & $-$0.783 & $<10^{-3}$ & 3.134 & $<10^{-3}$ & 0.521 & 4.217 & --- \\
 \scriptsize
 \setlength{\tabcolsep}{4pt}
 \begin{longtable}{lccccl}
-\caption{\textbf{Comprehensive All-Model Comparison on Large-Scale Held-Out Out-of-Distribution Benchmarks}. Comparison of all models with available predictions across the four 4-part homology-held-out benchmarks (ProteinGym 176 assays, Domainome 436 domains, MGnify pooled, and Rocklin de novo designs pooled). RMSE is omitted on ProteinGym because assays span heterogeneous fitness scales. On MGnify and Rocklin, ESM-MSR uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE only. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired assay/domain/scaffold $\times$ seed bootstrap ($B=10{,}000$ on ProteinGym and Domainome; $B=1{,}000$ on MGnify and Rocklin; uncorrected). Internal variant ESM-MSR ($\sigma=0.5$) is excluded from bolding of external comparators. $^\dagger$Partial ProteinGym coverage (averaged over scored assays; zero length-based assay exclusions): Mutate Everything (174/176; missing \texttt{BRCA2}, \texttt{SCN5A}), GeoDDG-3D (174/176; missing \texttt{BRCA2}, \texttt{POLG\_CXB3N}), Rosetta (174/176; missing \texttt{BRCA2}, \texttt{POLG\_HCVJF}), ESM3$\Delta G$ (173/176), and ESMtherm (173/176). ProteinGym overlap codes for external models reflect the full ProteinGym audit (GeoDDG-3D's encoder was pretrained on GeoFitness, 74 DMS assays); Domainome overlap codes reflect the held-out Domainome audit. Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}\label{tab:si_heldout_ood} \\
+\caption{\textbf{Comprehensive All-Model Comparison on Large-Scale Held-Out Out-of-Distribution Benchmarks}. Comparison of all models with available predictions across the four 4-part homology-held-out benchmarks (ProteinGym 176 assays, Domainome 436 domains, MGnify pooled, and Rocklin de novo designs pooled). RMSE is omitted on ProteinGym because assays span heterogeneous fitness scales. On MGnify and Rocklin, ESM-MSR uses the Tobit observation link; ESM-MSR (unlinked) evaluates raw latent pooled $\rho$, $r$, and RMSE without the observation link. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired assay/domain/scaffold $\times$ seed bootstrap ($B=10{,}000$ on ProteinGym and Domainome; $B=1{,}000$ on MGnify and Rocklin; uncorrected). Internal variant ESM-MSR ($\sigma=0.5$) is excluded from bolding of external comparators. $^\dagger$Partial ProteinGym coverage (averaged over scored assays; zero length-based assay exclusions): Mutate Everything (174/176; missing \texttt{BRCA2}, \texttt{SCN5A}), GeoDDG-3D (174/176; missing \texttt{BRCA2}, \texttt{POLG\_CXB3N}), Rosetta (174/176; missing \texttt{BRCA2}, \texttt{POLG\_HCVJF}), ESM3$\Delta G$ (173/176), and ESMtherm (173/176). ProteinGym overlap codes for external models reflect the full ProteinGym audit (GeoDDG-3D's encoder was pretrained on GeoFitness, 74 DMS assays); Domainome overlap codes reflect the held-out Domainome audit. Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}\label{tab:si_heldout_ood} \\
 \toprule
 Model & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap \\
 \midrule
@@ -775,7 +787,7 @@ ProSST & 0.527 & 0.574 & 7.259 & 0.0004 & --- \\
 \multicolumn{6}{l}{\textbf{MGnify Stability (140,694 held-out scaffolds; $n=612{,}406$; pooled)}} \\*
 \midrule
 ESM-MSR & \textbf{0.644} & \textbf{0.692} & 0.722 & --- & --- \\
-ESM-MSR (unlinked) & --- & --- & 0.849 & --- & --- \\
+ESM-MSR (unlinked) & 0.617 & 0.650 & 0.849 & --- & --- \\
 ESM-MSR ($\sigma$=0.5) & 0.576 & 0.640 & 0.821 & $<10^{-3}$ & --- \\
 SPURS & 0.610 & 0.637 & \textbf{0.717} & $<10^{-3}$ & --- \\
 ThermoMPNN & 0.580 & 0.627 & 0.742 & $<10^{-3}$ & --- \\
@@ -790,7 +802,7 @@ ProSST & 0.403 & 0.458 & 7.080 & $<10^{-3}$ & --- \\
 \multicolumn{6}{l}{\textbf{Rocklin De Novo Designs (623 held-out scaffolds; $n=109{,}581$; pooled)}} \\*
 \midrule
 ESM-MSR & \textbf{0.454} & 0.436 & \textbf{0.748} & --- & --- \\
-ESM-MSR (unlinked) & --- & --- & 1.248 & --- & --- \\
+ESM-MSR (unlinked) & 0.292 & 0.259 & 1.248 & --- & --- \\
 ESM-MSR ($\sigma$=0.5) & 0.417 & 0.417 & 0.811 & $<10^{-3}$ & --- \\
 SPURS & 0.440 & \textbf{0.444} & 0.776 & 0.106 & --- \\
 Mutate Everything & 0.433 & 0.436 & 0.760 & 0.020 & --- \\
@@ -820,13 +832,13 @@ ProSST & 0.129 & 0.106 & 7.163 & $<10^{-3}$ & --- \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-6} \cmidrule(lr){7-10}
 Category & $\rho$ & $r$ & $\rho$ & $r$ & $p_{0.5\text{ vs }0}$ & $\rho$ & $r$ & $p_{1.0\text{ vs }0}$ & $p_{1.0\text{ vs }0.5}$ \\
 \midrule
-Stability ($n$=37) & 0.645 & 0.643 & 0.791 & 0.788 & $<10^{-4}$ & \textbf{0.827} & \textbf{0.822} & $<10^{-4}$ & $<10^{-4}$ \\
-Expression ($n$=18) & 0.463 & 0.463 & 0.492 & 0.504 & 0.003 & \textbf{0.519} & \textbf{0.547} & 0.002 & 0.005 \\
-Activity ($n$=38) & 0.430 & 0.424 & \textbf{0.448} & \textbf{0.449} & 0.0004 & 0.434 & 0.442 & 0.336 & 0.963 \\
-Binding ($n$=13) & \textbf{0.384} & 0.359 & \textbf{0.384} & \textbf{0.366} & 0.436 & 0.349 & 0.346 & 0.847 & 0.982 \\
-Org. Fitness ($n$=70) & 0.400 & 0.400 & \textbf{0.421} & \textbf{0.426} & $<10^{-4}$ & 0.409 & 0.425 & 0.212 & 0.946 \\
+Stability ($n$=37) & 0.627 & 0.625 & 0.791 & 0.788 & $<10^{-4}$ & \textbf{0.827} & \textbf{0.822} & $<10^{-4}$ & $<10^{-4}$ \\
+Expression ($n$=18) & 0.437 & 0.434 & 0.492 & 0.504 & 0.003 & \textbf{0.519} & \textbf{0.547} & 0.002 & 0.005 \\
+Activity ($n$=38) & 0.411 & 0.404 & \textbf{0.448} & \textbf{0.449} & 0.0004 & 0.434 & 0.442 & 0.336 & 0.963 \\
+Binding ($n$=13) & 0.371 & 0.343 & \textbf{0.384} & \textbf{0.366} & 0.436 & 0.349 & 0.346 & 0.847 & 0.982 \\
+Org. Fitness ($n$=67) & 0.390 & 0.384 & \textbf{0.428} & \textbf{0.432} & $<10^{-4}$ & 0.415 & 0.430 & 0.212 & 0.946 \\
 \midrule
-Macro average (176 assays) & 0.464 & 0.458 & 0.507 & 0.507 & --- & \textbf{0.508} & \textbf{0.516} & $<10^{-4}$ & 0.450 \\
+Macro average (176 assays) & 0.447 & 0.438 & \textbf{0.509} & 0.508 & --- & \textbf{0.509} & \textbf{0.518} & $<10^{-4}$ & 0.450 \\
 \bottomrule
 \end{tabular}
 }
@@ -895,7 +907,7 @@ Oracle (top 96 per domain) & \textbf{42.89} & 1.000 & \textbf{6.50} & 1.000 & \t
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Practical Library Screening Performance on MegaScale Singles (33 domains, no-Cys)}. Top-$K$ stabilizing hit rate ($\Delta\Delta G>0.5$ kcal/mol) and probability of at least one hit $P(\ge 1)$ across library budgets $K$, alongside full-pool Pearson's $r$ and raw RMSE (kcal/mol). ESM-MSR uses the Tobit observation link for full-pool $r$ and RMSE; ESM-MSR (unlinked) reports raw latent RMSE only. One-sided $p$-values test ESM-MSR (WT-view) superiority via paired cluster/assay $\times$ seed bootstrap ($B=10{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{Practical Library Screening Performance on MegaScale Singles (33 domains, no-Cys)}. Top-$K$ stabilizing hit rate ($\Delta\Delta G>0.5$ kcal/mol) and probability of at least one hit $P(\ge 1)$ across library budgets $K$, alongside full-pool Pearson's $r$ and raw RMSE (kcal/mol). ESM-MSR uses the Tobit observation link for full-pool $r$ and RMSE; ESM-MSR (unlinked) evaluates raw latent $r$ and RMSE without the observation link. One-sided $p$-values test ESM-MSR (WT-view) superiority via paired cluster/assay $\times$ seed bootstrap ($B=10{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_screening_figure4b_megascale_singles_nocys}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccccccccl}
@@ -905,7 +917,7 @@ Oracle (top 96 per domain) & \textbf{42.89} & 1.000 & \textbf{6.50} & 1.000 & \t
 ID & Rate & $p$ & Rate & $p$ & Rate & $p$ & Rate & $p$ & Rate & $p$ & $r$ & RMSE & Homology / Overlap \\
 \midrule
 ESM-MSR (WT-view) & 0.586 & --- & 0.446 & --- & 0.270 & --- & \textbf{0.879} & --- & 0.909 & --- & \textbf{0.837} & \textbf{0.537} & h.16 \\
-ESM-MSR (unlinked) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & 0.632 & --- \\
+ESM-MSR (unlinked) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & 0.812 & 0.632 & --- \\
 ESM-MSR Dual-View (incl. singles) & \textbf{0.606} & 0.684 & \textbf{0.483} & 0.962 & \textbf{0.289} & 0.997 & 0.869 & 0.491 & \textbf{0.939} & 1.000 & 0.834 & 0.539 & h.16 \\
 SPURS & 0.414 & 0.020 & 0.405 & 0.058 & 0.247 & 0.015 & 0.869 & 0.552 & 0.929 & 0.710 & 0.826 & 0.566 & h.16 \\
 Mutate Everything (Stage 1) & 0.323 & 0.009 & 0.259 & $<10^{-4}$ & 0.184 & $<10^{-4}$ & 0.717 & 0.002 & 0.909 & 0.539 & 0.799 & 0.580 & h.16 \\

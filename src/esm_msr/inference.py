@@ -14,7 +14,10 @@ from tqdm import tqdm
 from pathlib import Path
 
 from esm.utils.structure.protein_chain import ProteinChain
-from esm.utils.structure.protein_complex import ProteinComplex
+try:
+    from esm.utils.structure.protein_complex import ProteinComplex
+except ImportError:
+    ProteinComplex = None
 from esm.utils.constants import esm3 as C
 
 # Import structural data handling and prep logic from preprocess

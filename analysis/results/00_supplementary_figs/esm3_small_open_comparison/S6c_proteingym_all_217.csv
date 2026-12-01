@@ -1,0 +1,11 @@
+scope,config_id,variant,n_scored,PG_avg,DMS_mean,Stability,Expression,Activity,Binding,OrganismalFitness,r_vs_pub_ESM3,MAD_vs_pub_ESM3
+all_217,true_zs_unmasked_wt,"True ZS (pLDDT=1, unmasked, WT-view)",217,0.4660,0.4855,0.6381,0.4649,0.4350,0.3880,0.4041,0.9942,0.0143
+all_217,true_zs_unmasked_dual,"True ZS (pLDDT=1, unmasked, Dual-view on multi)",217,0.4634,0.4831,0.6386,0.4627,0.4316,0.3838,0.4002,0.9930,0.0159
+all_217,cal_p1_unmasked_wt,"Cal. σ=0 (pLDDT=1, unmasked, WT-view)",217,0.4652,0.4850,0.6379,0.4623,0.4344,0.3875,0.4040,0.9942,0.0143
+all_217,cal_p1_unmasked_dual,"Cal. σ=0 (pLDDT=1, unmasked, Dual-view on multi)",217,0.4640,0.4841,0.6402,0.4608,0.4318,0.3857,0.4016,0.9943,0.0149
+all_217,cal_p1_independent_wt,"Cal. σ=0 (pLDDT=1, independent, WT-view)",217,0.4649,0.4824,0.6404,0.4700,0.4290,0.3899,0.3952,0.9998,0.0019
+all_217,cal_p1_marginal_multi,"Cal. σ=0 (pLDDT=1, marginal, direct)",217,0.4645,0.4815,0.6400,0.4701,0.4294,0.3900,0.3929,0.9957,0.0064
+all_217,cal_p0_unmasked_wt,"Cal. σ=0 (pLDDT=0, unmasked, WT-view)",217,0.4473,0.4673,0.6205,0.4391,0.4168,0.3736,0.3865,0.9892,0.0231
+all_217,cal_p0_unmasked_dual,"Cal. σ=0 (pLDDT=0, unmasked, Dual-view on multi)",217,0.4453,0.4655,0.6204,0.4368,0.4147,0.3704,0.3839,0.9871,0.0256
+all_217,published_pgym_esm3,Ref: Published ProteinGym ESM3,217,0.4653,0.4827,0.6406,0.4703,0.4294,0.3904,0.3956,1.0000,0.0000
+all_217,esm_msr_ref,"Ref: ESM-MSR (σ=1, full)",213,0.5100,0.5552,0.8704,0.5155,0.4247,0.3449,0.3943,0.8580,0.1108
