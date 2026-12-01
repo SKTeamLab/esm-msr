@@ -297,7 +297,7 @@ class HomologyLookup:
             'domainome_heldout': 'domainome_low_id',
             'Domainome_heldout_436_domains': 'domainome_low_id',
             'proteingym_heldout': 'PG avg',
-            'ProteinGym_heldout_173_assays': 'PG avg',
+            'ProteinGym_heldout_176_assays': 'PG avg',
         }
         ds_l = ds_map.get(dataset_key, dataset_key.lower())
         code = self.inv_map.get((inv, ds_l), '')
@@ -1503,7 +1503,7 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
         sec_tag = 'Main-text' if in_3a else 'Additional'
         rel_part = f'; {rel_note}' if rel_note else ''
         body_rows.append(
-            f'\\multicolumn{{7}}{{l}}{{\\textbf{{{bm_label}}} ({sec_tag}, {tag_type}{rel_part}; $n={n_var:,}$ variants, {n_prot} protein clusters)}} \\\\*'
+            f'\\multicolumn{{6}}{{l}}{{\\textbf{{{bm_label}}} ({sec_tag}, {tag_type}{rel_part}; $n={n_var:,}$ variants, {n_prot} protein clusters)}} \\\\*'
         )
         body_rows.append(r'\midrule')
         for m in models:
@@ -1514,7 +1514,6 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
                 fmt_num(d['pearson'], 3, bold=(m in b_r)),
                 fmt_num(d['rmse'], 3, bold=(m in b_rm)),
                 '---' if m == msr_name else fmt_p(d['p'], d['B']),
-                '---' if m == msr_name else fmt_p(d['p_prot'], d['B']),
                 d['hom_note'],
             ]
             body_rows.append(' & '.join(cells) + r' \\')
@@ -1529,17 +1528,17 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
             r"Every model with available predictions is shown "
             r"(singles-only heads on single-mutant datasets; multi-mutant heads on PTMUL and PTMUL-D; 3-seed mean for retrained models). "
             r"Columns report pooled Spearman's $\rho$, Pearson's $r$, raw (unrecalibrated) RMSE (kcal/mol, except S571 which measures $\Delta T_m$ in $^\circ$C), one-sided paired bootstrap $p$-values testing "
-            r"$H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ under mutation $\times$ seed ($p_{\mathrm{mut}}$) and protein-cluster $\times$ seed ($p_{\mathrm{prot}}$) "
-            r"resampling ($B=10{,}000$; uncorrected), and per-(dataset, model) homology / training-set overlap notes. "
+            r"$H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ under mutation $\times$ seed resampling "
+            r"($B=10{,}000$; uncorrected), and per-(dataset, model) homology / training-set overlap notes. "
             + HOMOLOGY_LEGEND
         ),
         label='tab:si_thermostability_all',
-        col_spec='lcccccl',
+        col_spec='lccccl',
         header_lines=[
-            r'Model & $\rho$ & $r$ & RMSE & $p_{\mathrm{mut}}$ & $p_{\mathrm{prot}}$ & Homology / Overlap \\',
+            r'Model & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap \\',
         ],
         body_rows=body_rows,
-        ncols=7,
+        ncols=6,
         fontsize=r'\scriptsize',
     )
     p4_all = write_tex('table_S4_thermostability_all.tex', tex_s4)

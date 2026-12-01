@@ -13,7 +13,7 @@ from .figures import draw_aa_category_heatmaps, draw_sigma_mechanisms_composite
 from .metrics import compute_sigma_mechanisms_cache, summarize_mechanisms
 
 STAGE = 'sigma_mechanisms'
-DESCRIPTION = 'Mechanistic decomposition of LoRA scale σ ∈ {0, 0.5, 1} on FINAL_p0 across 173 held-out ProteinGym assays.'
+DESCRIPTION = 'Mechanistic decomposition of LoRA scale σ ∈ {0, 0.5, 1} on FINAL_p0 across 176 held-out ProteinGym assays.'
 
 
 def main(argv: list[str] | None = None) -> int:

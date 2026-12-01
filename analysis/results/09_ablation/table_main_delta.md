@@ -1,6 +1,6 @@
 | Ablation | Change from ESM-MSR | Seeds | Tsuboyama test | Tsuboyama doubles | Epistasis beyond ρ | Epistasis cell mag. | External singles (10) | PTMUL / PTMUL-D | Domainome low-id | ProteinGym avg |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **p0 (reference)** | reference recipe: unmasked WT and MT passes | 1,2,3 | 0.845 | 0.777 | 0.487 | 0.212 | 0.654 | 0.594 | 0.540 | 0.508 |
+| **p0 (reference)** | reference recipe: unmasked WT and MT passes | 1,2,3 | 0.845 | 0.777 | 0.487 | 0.212 | 0.654 | 0.594 | 0.540 | 0.507 |
 | *Masking* | | | | | | | | | | |
 | p1 masked | block_mask_wt/mt 0 -> 1 | 1,2,3 | **−0.010** | **−0.030** | +0.015 | +0.020 | −0.007 | −0.025 | 0.000 | **−0.004** |
 | p1 MT marginal | p1 + MT pass marginal | 1,2,3 | **−0.009** | **−0.056** | −0.056 | **−0.225** | **−0.010** | −0.034 | +0.001 | — |

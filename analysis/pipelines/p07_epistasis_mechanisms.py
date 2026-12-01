@@ -491,7 +491,7 @@ def _compute_epistasis_types(fr: Frame, x_kind: str, B: int) -> tuple[dict, list
     else:
         edges = np.arange(-6, 6)
     labels_bin = [f'{a}..{b}' for a, b in zip(edges[:-1], edges[1:])]
-    flag = np.abs(softplus_link(z, floor=LO_F, tau=TAU_F) - x) > D_THR
+    flag = x < 0.0
     bi = np.clip(np.floor(z).astype(int) - int(edges[0]), 0, len(labels_bin) - 1)
     half = (net > 0).astype(int)
     cat = np.where(eps > U_THR, 0, np.where(eps > S_THR, 1, np.where(eps > D_THR, 2, np.where(eps >= -D_THR, 3, np.where(eps >= -S_THR, 4, 5)))))
@@ -561,7 +561,7 @@ def run_fig7_epistasis_types(B: int, split: str = 'capped') -> tuple[dict, list[
         ax.tick_params(axis='y', labelsize=11.5)
         ov = np.bincount(cat, minlength=nc) / len(cat)
         handles = [Patch(fc=EPI_COLOURS[t], ec='#999999', lw=0.4) for t in range(nc)] + [Patch(fc='white', ec='black', lw=0, hatch='////')]
-        labels = [f'{EPI_TYPES[t]} ({EPI_RANGES[t]}; {100 * ov[t]:.0f}%)' for t in range(nc)] + [f'hatched: floor decides ({100 * flag.mean():.0f}%)']
+        labels = [f'{EPI_TYPES[t]} ({EPI_RANGES[t]}; {100 * ov[t]:.0f}%)' for t in range(nc)] + [f'hatched: ΔG_add < 0 ({100 * flag.mean():.0f}%)']
         ax.legend(handles, labels, loc='lower left', bbox_to_anchor=(0.008, 0.02), fontsize=10.2, handlelength=1.4, frameon=True, facecolor='white', framealpha=0.86, edgecolor='#999999').set_zorder(10)
         wd = 0.45
         an.bar(xs - wd / 2, r['half'][:, 0], color='#888888', width=wd, edgecolor='white', lw=0.4, label="singles' summed ΔΔG < 0")
@@ -944,7 +944,7 @@ def run_pair_heatmaps_and_dddg_tables(split: str = 'capped', pair_pngs: bool = F
     if split != 'mega' and 'rosetta' in fr.preds and 'rosetta+' in fr.preds:
         nm_u, use_u = sp['n_mut'].to_numpy(), sp['use'].to_numpy()
         y_u, d3_u = sp['y'].to_numpy(float), sp['dddG_ML'].to_numpy(float)
-        ros_kcal, add_kcal = fr.preds['rosetta'][0], fr.preds['rosetta+'][0]
+        ros_kcal, add_kcal = np.nanmean(fr.preds['rosetta'], axis=0), np.nanmean(fr.preds['rosetta+'], axis=0)
         ros_reu, add_reu = ros_kcal * 2.94, add_kcal * 2.94
         u_rows = []
         for what, a_reu, a_kcal, b_t, m_u in (

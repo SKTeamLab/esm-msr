@@ -3,7 +3,7 @@
 Consolidates:
   - ``08_screening.py``: pooled top-fraction external stability screens + per-protein top-K screens on MegaScale & Domainome
   - ``14_property_category_gain.py``: rectified top-K gain stratified by amino acid, ASA × hydrophobicity, volume, conservation
-  - ``15_tsuboyama_single_screening.py``: thresholded precision/recall/counts, top-6 hypergeometric recovery, best-ΔΔG curves
+  - ``15_tsuboyama_single_screening.py``: thresholded precision/recall/counts, top-6 recovery, best-ΔΔG curves
   - ``16_screening_overview.py``: 2×3 multi-benchmark screening overview + rectified gain per variant
   - ``17_gain_per_variant_fit.py``: logarithmic diminishing-returns law ``g(K) = a - b ln K`` + alternative functional forms
   - ``pg_activity/{01_wt_reference,02_activity_screening}.py``: ProteinGym Activity wild-type drop ("hurt rate") screening
@@ -30,7 +30,6 @@ import pandas as pd
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from scipy.optimize import curve_fit
-from scipy.special import gammaln
 from scipy.stats import gaussian_kde
 
 from msr_analysis import models as M
@@ -400,29 +399,6 @@ def run_08_screening(split: str, tau: float, frac: float, B: int, only_domainome
 # ----------------------------------------------------------------------------------------------
 # Part 2: 15_tsuboyama_single_screening (suggested hit rate, top-6 recovery, best-ddG vs K)
 # ----------------------------------------------------------------------------------------------
-def _logc(a, b):
-    return gammaln(a + 1) - gammaln(b + 1) - gammaln(a - b + 1)
-
-
-def _hypergeom_p_atleast1(n: int, n_hits: int, k: int) -> float:
-    k = min(k, n)
-    if n_hits <= 0 or k <= 0:
-        return 0.0
-    if n - n_hits < k:
-        return 1.0
-    return float(1.0 - np.exp(_logc(n - n_hits, k) - _logc(n, k)))
-
-
-def _exact_random_best(y_sorted: np.ndarray, k: int) -> float:
-    n = len(y_sorted)
-    k = min(k, n)
-    j = np.arange(1, n + 1)
-    mask = j >= k
-    logp = np.full(n, -np.inf)
-    logp[mask] = _logc(j[mask] - 1, k - 1) - _logc(n, k)
-    return float(np.sum(np.exp(logp) * y_sorted))
-
-
 def _single_columns(fr: Frame, best: str | None) -> list[dict]:
     cols = []
     for name in M.ZEROSHOT + M.TRANSFER + M.SUPERVISED:
@@ -635,10 +611,21 @@ def _compute_topn_recovery(fr: Frame, cols: list[dict], pool_mask: np.ndarray, l
     frac_vals, any1_vals = {}, {}
     rand_frac, rand_any1 = {}, {}
 
+    max_budget = max(budgets)
+    rand_draws = {}
+    for i_lib, lib in enumerate(libs):
+        _idx, _yd, topn_local, n_d = dom_info[lib]
+        is_topn = np.zeros(n_d, dtype=bool)
+        is_topn[list(topn_local)] = True
+        idx_r = scr_core.sample_random_indices(
+            n_d, min(max_budget, n_d), n_random=scr_core.DEFAULT_N_RANDOM, rng=np.random.default_rng(1000 + i_lib),
+        )
+        rand_draws[lib] = is_topn[idx_r]
+
     for K in budgets:
         b_label = f'K = {K}'
-        rf = pd.Series({lib: min(K, dom_info[lib][3]) / float(dom_info[lib][3]) for lib in libs})
-        ra = pd.Series({lib: _hypergeom_p_atleast1(dom_info[lib][3], top_n, K) for lib in libs})
+        rf = pd.Series({lib: float((rand_draws[lib][:, :min(K, dom_info[lib][3])].sum(axis=1) / float(top_n)).mean()) for lib in libs})
+        ra = pd.Series({lib: float((rand_draws[lib][:, :min(K, dom_info[lib][3])].any(axis=1)).mean()) for lib in libs})
         rand_frac[b_label] = float(rf.mean())
         rand_any1[b_label] = float(ra.mean())
 
@@ -694,10 +681,19 @@ def _compute_best_ddg_curve(fr: Frame, cols: list[dict], pool_mask: np.ndarray, 
         idx = np.flatnonzero(pool_mask & (g == lib) & np.isfinite(y))
         dom_y[lib] = (idx, y[idx], np.sort(y[idx]))
 
+    max_k = max(ks)
+    rand_cummax = {}
+    for i_lib, lib in enumerate(libs):
+        yd = dom_y[lib][1]
+        idx_r = scr_core.sample_random_indices(
+            len(yd), min(max_k, len(yd)), n_random=scr_core.DEFAULT_N_RANDOM, rng=np.random.default_rng(2000 + i_lib),
+        )
+        rand_cummax[lib] = np.maximum.accumulate(yd[idx_r], axis=1).mean(axis=0)
+
     rows, vals = [], {}
     for K in ks:
         orc_ser = pd.Series({lib: float(dom_y[lib][2][-1]) for lib in libs})
-        rnd_ser = pd.Series({lib: _exact_random_best(dom_y[lib][2], K) for lib in libs})
+        rnd_ser = pd.Series({lib: float(rand_cummax[lib][min(K, len(dom_y[lib][1])) - 1]) for lib in libs})
         for name, key, ser in (('Oracle (best in domain)', 'oracle', orc_ser), ('Random picks', 'random', rnd_ser)):
             pt, lo, hi, n_d = boot_mean(ser, libs, counts)
             rows.append(dict(column=name, key=key, K=K, value=pt, lo=lo, hi=hi, n_libraries=n_d))
@@ -1324,17 +1320,27 @@ def load_pg_activity_assays() -> tuple[Frame, pd.DataFrame]:
     pg_dir = ROOT / 'final_pgym_wt' / 'FINAL_p0' / 's1'
     esm3_s0 = ESM3_S0_PGYM_WT
     esm3_s0_fb = ESM3_S0_PGYM_COMB
-    rosetta_pg = PUBLIC / 'rosetta' / 'raw_narval' / 'proteingym_cartesian_preds_09_11.csv'
+    rosetta_pg_3 = PUBLIC / 'rosetta' / 'raw_narval' / 'proteingym_cartesian_preds_3iter.csv'
+    rosetta_pg = rosetta_pg_3 if rosetta_pg_3.exists() else (PUBLIC / 'rosetta' / 'raw_narval' / 'proteingym_cartesian_preds_09_11.csv')
 
     ref = pd.read_csv(PGYM_REF_CSV)
     row_of = {d: i for i, d in enumerate(ref.DMS_id)}
     ref = ref[ref.coarse_selection_type == 'Activity'].set_index('DMS_id')
     ref = ref[~ref.index.isin(excluded('proteingym'))]
 
-    ros = pd.read_csv(rosetta_pg).rename(columns={'Unnamed: 0': 'key', 'cartesian_ddg_dir': 'cart'})
+    ros = pd.read_csv(rosetta_pg)
+    if 'Unnamed: 0' in ros.columns:
+        ros = ros.rename(columns={'Unnamed: 0': 'key'})
+    elif 'protein' in ros.columns:
+        ros = ros.rename(columns={'protein': 'key'})
     ros['i'] = ros.key.str.extract(r'^P(\d+)_')[0].astype(int)
     ros['pm'] = ros.key.str.split('_', n=1).str[1]
-    ros_map = {i: g.drop_duplicates('pm').set_index('pm')['cart'] for i, g in ros.groupby('i')}
+    ros_rep_cols = [f'cartesian_ddg_{sd}' for sd in (1, 2, 3)]
+    ros_has_3 = all(c in ros.columns for c in ros_rep_cols)
+    if ros_has_3:
+        ros_maps = {sd: {i: g.drop_duplicates('pm').set_index('pm')[f'cartesian_ddg_{sd}'] for i, g in ros.groupby('i')} for sd in (1, 2, 3)}
+    else:
+        ros_map = {i: g.drop_duplicates('pm').set_index('pm')['cartesian_ddg_dir'] for i, g in ros.groupby('i')}
 
     wtref = pd.read_csv(pg_ref_dir / 'wt_reference.csv').set_index('DMS_id')
     aicda = pd.read_csv(pg_ref_dir / 'aicda_wt_by_position.csv').set_index('pos')
@@ -1348,7 +1354,11 @@ def load_pg_activity_assays() -> tuple[Frame, pd.DataFrame]:
     }
     pub_cols = {'prosst': 'ProSST-2048', 'pmpnn_pub': 'ProteinMPNN', 'esm3_pub': 'ESM3'}
     esm3dg_pg_dir = PUBLIC / 'esm3dg' / 'proteingym'
-    rows, preds, info = [], {**{k: {sd: [] for sd in seeds} for k in srcs}, **{k: [] for k in list(pub_cols) + ['rosetta', 'msrrel@0:wt', 'esm3dg']}}, []
+    seeded_keys = set(srcs) | ({'rosetta'} if ros_has_3 else set())
+    rows, preds, info = [], {
+        **{k: {sd: [] for sd in seeds} for k in seeded_keys},
+        **{k: [] for k in list(pub_cols) + ([] if ros_has_3 else ['rosetta']) + ['msrrel@0:wt', 'esm3dg']},
+    }, []
 
     for dms, r in ref.iterrows():
         base_full = pd.read_csv(pg_dir / f'{dms}.csv', usecols=['mutant', 'DMS_score'])
@@ -1404,7 +1414,11 @@ def load_pg_activity_assays() -> tuple[Frame, pd.DataFrame]:
             for sd_i in seeds:
                 s = pd.read_csv(dirs(sd_i) / f'{dms}.csv', usecols=['mutant', col]).drop_duplicates('mutant').set_index('mutant')[col]
                 preds[k][sd_i].append(s.reindex(base['mutant']).to_numpy(dtype=float))
-        preds['rosetta'].append(ros_map.get(row_of[dms], pd.Series(dtype=float)).reindex(base['mutant'].str[1:]).to_numpy(dtype=float))
+        if ros_has_3:
+            for sd_i in seeds:
+                preds['rosetta'][sd_i].append(ros_maps[sd_i].get(row_of[dms], pd.Series(dtype=float)).reindex(base['mutant'].str[1:]).to_numpy(dtype=float))
+        else:
+            preds['rosetta'].append(ros_map.get(row_of[dms], pd.Series(dtype=float)).reindex(base['mutant'].str[1:]).to_numpy(dtype=float))
         f0 = esm3_s0 / f'{dms}.csv' if (esm3_s0 / f'{dms}.csv').exists() else esm3_s0_fb / f'{dms}.csv'
         s0 = pd.read_csv(f0, usecols=['mutant', 'wt_lora_pred']).drop_duplicates('mutant').set_index('mutant')['wt_lora_pred']
         preds['msrrel@0:wt'].append(s0.reindex(base['mutant']).to_numpy(dtype=float))
@@ -1425,7 +1439,7 @@ def load_pg_activity_assays() -> tuple[Frame, pd.DataFrame]:
 
     spine = pd.concat(rows, ignore_index=True)
     info_df = pd.DataFrame(info).set_index('DMS_id')
-    arr = {k: (np.stack([np.concatenate(v[sd_i]) for sd_i in seeds]) if k in srcs else np.concatenate(v)[None, :]) for k, v in preds.items()}
+    arr = {k: (np.stack([np.concatenate(v[sd_i]) for sd_i in seeds]) if k in seeded_keys else np.concatenate(v)[None, :]) for k, v in preds.items()}
     return Frame('pg_activity', spine, arr), info_df
 
 

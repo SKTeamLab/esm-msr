@@ -54,7 +54,7 @@ from msr_analysis.data import _align_id, load_frame
 from msr_analysis.final_runs import load_final_frame
 from msr_analysis.paths import BASE, FINAL_CTX, REFERENCE, atomic_to_csv, atomic_write_text, results_dir
 from msr_analysis.registry import MODELS, PER_PROTEIN, tsu_datasets
-from msr_analysis.stats import boot_pvalue, fmt_p, holm, seed_sd
+from msr_analysis.stats import bonferroni, boot_pvalue, fmt_p, seed_sd
 
 from . import base_parser, resolve_b
 from ._tsu_common import (
@@ -685,7 +685,7 @@ def run_publication_epistasis_bars(B: int, split: str = 'capped') -> tuple[pd.Da
                 B=b_11l,
             ))
         df_11l = pd.DataFrame(l_rows)
-        df_11l['p_one_holm'] = holm(df_11l['p_one'].to_numpy())
+        df_11l['p_one_holm'] = bonferroni(df_11l['p_one'].to_numpy())
         atomic_to_csv(df_11l, out / f'epistatic_vs_additive{sfx}_pvalues.csv', index=False, float_format='%.5g')
         _render_epi_vs_add_table(df_11l, m_key, out)
         if m_key == 'spearman':
@@ -1048,7 +1048,7 @@ def _slice_paired_tests(T_df: pd.DataFrame, reps: np.ndarray, models_list: list[
                 p_two=boot_pvalue(d, null=0.0, alternative='two-sided'),
                 B=len(d),
             ))
-        p_adj = holm([g['p_one'] for g in grp])
+        p_adj = bonferroni([g['p_one'] for g in grp])
         for g, pa in zip(grp, p_adj):
             g['p_one_holm'] = float(pa)
         rows.extend(grp)

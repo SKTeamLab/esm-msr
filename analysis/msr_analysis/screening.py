@@ -1,9 +1,11 @@
-"""Protein-level and pooled variant-screening metrics with exact random/oracle baselines and fixed-cohort K-curves.
+"""Protein-level and pooled variant-screening metrics with random-model/oracle baselines and fixed-cohort K-curves.
 
 Conventions:
 - ``y`` is stabilizing-positive ddG (zero = wild type); a *hit* has ``y > tau`` (default ``0.5`` kcal/mol).
 - In per-protein screening (``protein_screen``, ``per_protein_table``, ``summarize``, ``boot_summary``),
   ``gain`` is **rectified gain @ K**: ``sum_{i in sel} max(y_i, 0)``.
+- The random baseline is evaluated directly by a uniform random-ranking model (``n_random = 1000`` random
+  orderings of each protein's variants without replacement, prefix-nested across budgets ``K``).
 - In ``pooled_screen``, both ``mean_y`` (unrectified mean ``y`` of the selected variants, also aliased as
   ``gain`` for backwards compatibility with ``08_screening``) and ``rectified_gain`` (rectified sum
   ``sum_{i in sel} max(y_i, 0)``) are returned explicitly, and ties in ``score`` are broken deterministically
@@ -13,9 +15,14 @@ Conventions:
 """
 from __future__ import annotations
 
+import hashlib
+
 import numpy as np
 import pandas as pd
-from scipy.special import gammaln
+
+DEFAULT_N_RANDOM = 1000
+_RANDOM_CACHE: dict[tuple[bytes, int, float, int], tuple[float, float, float, float]] = {}
+_RANDOM_CACHE_MAX = 4096
 
 
 def _top_idx(score: np.ndarray, k: int) -> np.ndarray:
@@ -32,8 +39,86 @@ def _jittered_score(score: np.ndarray) -> np.ndarray:
     return score + 1e-12 * np.arange(n, dtype=float) / n
 
 
-def protein_screen(score, y, K: int, tau: float = 0.5, rng=None) -> dict[str, float | int] | None:
-    """Compute screening metrics and exact random/oracle baselines on a single protein."""
+def sample_random_indices(
+    n: int,
+    k: int,
+    n_random: int = DEFAULT_N_RANDOM,
+    rng: np.random.Generator | None = None,
+) -> np.ndarray:
+    """Draw ``n_random`` independent uniform top-``k`` subsets without replacement (shape ``(n_random, k)``).
+
+    Uses partial Fisher-Yates so that, given the same initial RNG state for a protein, the top-``k``
+    picks are prefix-nested across increasing budgets ``k`` (matching a fixed set of ``n_random``
+    random-model rankings of that protein's variants).
+    """
+    k = min(int(k), int(n))
+    if k <= 0 or n <= 0:
+        return np.empty((n_random, 0), dtype=np.int32)
+    rgen = np.random.default_rng(0) if rng is None else rng
+    if k == 1:
+        return rgen.integers(0, n, size=n_random).astype(np.int32)[:, None]
+    arr = np.broadcast_to(np.arange(n, dtype=np.int32), (n_random, n)).copy()
+    rows = np.arange(n_random)
+    for i in range(k):
+        j = rgen.integers(i, n, size=n_random)
+        tmp = arr[rows, i].copy()
+        arr[rows, i] = arr[rows, j]
+        arr[rows, j] = tmp
+    return arr[:, :k]
+
+
+def random_screen_stats(
+    y: np.ndarray,
+    k: int,
+    tau: float = 0.5,
+    n_random: int = DEFAULT_N_RANDOM,
+    rng: np.random.Generator | None = None,
+) -> tuple[float, float, float, float]:
+    """Evaluate a uniform random-ranking model over ``n_random`` draws on a single protein.
+
+    Returns ``(rand_best, rand_rec, rand_hit, rand_gain)``. When ``rng is None``, uses a deterministic
+    per-protein seed derived from ``y`` (so draws are prefix-nested across ``k``) and memoizes results
+    across models/seeds sharing the same protein.
+    """
+    y64 = np.ascontiguousarray(y, dtype=np.float64)
+    n = len(y64)
+    k = min(int(k), n)
+    if rng is None:
+        digest = hashlib.blake2b(y64.tobytes(), digest_size=16).digest()
+        key = (digest, k, float(tau), int(n_random))
+        cached = _RANDOM_CACHE.get(key)
+        if cached is not None:
+            return cached
+        rgen = np.random.default_rng(int.from_bytes(digest[:8], 'little'))
+    else:
+        key = None
+        rgen = rng
+
+    idx = sample_random_indices(n, k, n_random=n_random, rng=rgen)
+    ys_r = y64[idx]
+    hits_r = ys_r > tau
+    res = (
+        float(ys_r.max(axis=1).mean()),
+        float(hits_r.any(axis=1).mean()),
+        float(hits_r.mean()),
+        float(np.maximum(ys_r, 0.0).sum(axis=1).mean()),
+    )
+    if key is not None:
+        if len(_RANDOM_CACHE) >= _RANDOM_CACHE_MAX:
+            _RANDOM_CACHE.clear()
+        _RANDOM_CACHE[key] = res
+    return res
+
+
+def protein_screen(
+    score,
+    y,
+    K: int,
+    tau: float = 0.5,
+    rng=None,
+    n_random: int = DEFAULT_N_RANDOM,
+) -> dict[str, float | int] | None:
+    """Compute screening metrics and empirical random-model / oracle baselines on a single protein."""
     score = np.asarray(score, dtype=float)
     y = np.asarray(y, dtype=float)
     ok = np.isfinite(score) & np.isfinite(y)
@@ -47,18 +132,13 @@ def protein_screen(score, y, K: int, tau: float = 0.5, rng=None) -> dict[str, fl
     hits = int((y > tau).sum())
 
     ysort = np.sort(y)
-    j = np.arange(1, n + 1)
-    logc = lambda a, b: gammaln(a + 1) - gammaln(b + 1) - gammaln(a - b + 1)
-    mask = j >= k
-    logp = np.full(n, -np.inf)
-    logp[mask] = logc(j[mask] - 1, k - 1) - logc(n, k)
-    rand_best = float(np.sum(np.exp(logp) * ysort))
-    p_rand = 1.0 - (float(np.exp(logc(n - hits, k) - logc(n, k))) if n - hits >= k else 0.0)
+    rand_best, rand_rec, rand_hit, rand_gain = random_screen_stats(
+        y, k, tau=tau, n_random=n_random, rng=rng,
+    )
 
     rect = np.maximum(y, 0.0)
     gain = float(rect[sel].sum())
     oracle_gain = float(np.sort(rect)[-k:].sum())
-    rand_gain = float(k * rect.mean())
 
     return dict(
         hit=float((ys > tau).mean()),
@@ -71,8 +151,8 @@ def protein_screen(score, y, K: int, tau: float = 0.5, rng=None) -> dict[str, fl
         oracle_hit=float(min(hits, k) / k),
         oracle_rec=float(hits > 0),
         rand_best=rand_best,
-        rand_rec=float(p_rand),
-        rand_hit=hits / n,
+        rand_rec=rand_rec,
+        rand_hit=rand_hit,
         hits=hits,
         n=n,
     )

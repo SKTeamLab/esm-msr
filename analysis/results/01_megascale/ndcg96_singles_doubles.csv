@@ -3,8 +3,8 @@ ProSST,prosst,singles,0.3408,0.2925,0.3877,33,35421
 ProSST,prosst:comb,doubles,0.4073,0.2724,0.5595,8,10586
 ProteinMPNN,pmpnn,singles,0.3403,0.2951,0.3855,33,35421
 ProteinMPNN,pmpnn,doubles,0.5037,0.3120,0.7385,8,10586
-ESM3-small-open,msrrel@0:wt,singles,0.3279,0.2810,0.3751,33,35421
-ESM3-small-open,msrrel@0:comb,doubles,0.4156,0.1971,0.6828,8,10586
+ESM3-small-open,msrrel@0:wt,singles,0.3278,0.2814,0.3738,33,35421
+ESM3-small-open,msrrel@0:comb,doubles,0.4273,0.2207,0.6767,8,10586
 ESM-MSR,msrp0:wt,singles,0.5887,0.5370,0.6361,33,35421
 ESM-MSR,msrp0:comb,doubles,0.7139,0.4949,0.8705,8,10586
 MutateEverything,me1,singles,0.4059,0.3648,0.4484,33,35421
@@ -15,17 +15,17 @@ SPURS,spurs,singles,0.5401,0.4899,0.5920,33,35421
 SPURS,spursm,doubles,0.4327,0.2070,0.6439,8,10586
 best other ddG,geoddg,singles,0.3555,0.3078,0.4006,33,35421
 best other ddG,geoddg,doubles,0.4009,0.1463,0.6534,8,10586
-Rosetta,rosetta,singles,0.3673,0.3206,0.4118,33,35421
-Rosetta,rosetta,doubles,0.2898,0.1277,0.4772,8,10586
-ESM3-small-open (alt),esm3avg,singles,0.3382,0.2882,0.3850,33,35421
-ESM3-small-open (alt),esm3avg,doubles,0.4218,0.1943,0.6755,8,10586
+Rosetta,rosetta,singles,0.3631,0.3156,0.4080,33,35421
+Rosetta,rosetta,doubles,0.2882,0.1235,0.4769,8,10586
+ESM3-small-open (alt),esm3avg,singles,0.3375,0.2880,0.3845,33,35421
+ESM3-small-open (alt),esm3avg,doubles,0.4341,0.2059,0.6969,8,10586
 ProSST,prosst,overall,0.3326,0.2847,0.3808,33,48740
 ProteinMPNN,pmpnn,overall,0.3289,0.2830,0.3752,33,48740
-ESM3-small-open,msrrel@0:wt|msrrel@0:comb,overall,0.3144,0.2628,0.3634,33,48740
+ESM3-small-open,msrrel@0:wt|msrrel@0:comb,overall,0.3136,0.2645,0.3612,33,48740
 ESM-MSR,msrp0:wt|msrp0:comb,overall,0.5624,0.5045,0.6147,33,48740
 MutateEverything,me1|me2,overall,0.3947,0.3465,0.4423,33,48740
 ThermoMPNN,tmpnn|tmpnnd,overall,0.4748,0.4192,0.5303,33,48740
 SPURS,spurs|spursm,overall,0.5253,0.4755,0.5756,33,48740
 best other ddG,geoddg,overall,0.3383,0.2871,0.3888,33,48740
-Rosetta,rosetta,overall,0.3440,0.2996,0.3890,33,48740
-ESM3-small-open (alt),esm3avg,overall,0.3266,0.2761,0.3766,33,48740
+Rosetta,rosetta,overall,0.3394,0.2931,0.3841,33,48740
+ESM3-small-open (alt),esm3avg,overall,0.3256,0.2751,0.3757,33,48740

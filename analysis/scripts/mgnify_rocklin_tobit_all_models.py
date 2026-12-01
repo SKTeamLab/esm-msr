@@ -81,21 +81,24 @@ def _load_esm3_cal_mgnify(ids: np.ndarray) -> np.ndarray | None:
     return d.drop_duplicates('uid').set_index('uid')['wt_lora_pred'].reindex(ids).to_numpy(float)
 
 
-def _rmse_boot(preds_list: list[np.ndarray], y: np.ndarray, code: np.ndarray, scaf_counts: np.ndarray, seed_w: np.ndarray) -> tuple[float, float, float]:
-    n_scaf = scaf_counts.shape[1]
+def _rmse_boot(preds_list: list[np.ndarray], y: np.ndarray, code: np.ndarray, scaf_counts: np.ndarray | None, seed_w: np.ndarray, mut_seed: int = 19) -> tuple[float, float, float]:
+    n = len(y)
     n_seeds = len(preds_list)
-    se_by_scaf = np.empty((n_seeds, n_scaf), dtype=np.float64)
-    cnt_by_scaf = np.bincount(code, minlength=n_scaf).astype(np.float64)
-    for s_i, p in enumerate(preds_list):
-        se_by_scaf[s_i] = np.bincount(code, weights=(p - y) ** 2, minlength=n_scaf)
-    pt = float(np.mean([np.sqrt(se_by_scaf[s_i].sum() / cnt_by_scaf.sum()) for s_i in range(n_seeds)]))
-    tot_n = scaf_counts @ cnt_by_scaf  # (B,)
-    reps = np.empty(len(scaf_counts), dtype=np.float64)
-    per_seed_b = np.sqrt((scaf_counts @ se_by_scaf.T) / tot_n[:, None])  # (B, n_seeds)
-    if n_seeds == 3:
-        reps = np.sum(per_seed_b * seed_w, axis=1)
+    B = len(seed_w)
+    sq_err = np.vstack([(p - y) ** 2 for p in preds_list])  # (n_seeds, n)
+    pt = float(np.mean(np.sqrt(sq_err.mean(axis=1))))
+    if n_seeds > 1 and seed_w.shape[1] != n_seeds:
+        sw = np.random.default_rng(701).multinomial(n_seeds, np.full(n_seeds, 1.0 / n_seeds), size=B).astype(np.float64) / n_seeds
     else:
-        reps = per_seed_b.mean(axis=1)
+        sw = seed_w
+    reps = np.empty(B, dtype=np.float64)
+    for bi in range(B):
+        w = np.bincount(
+            np.random.default_rng([mut_seed, bi]).integers(0, n, size=n),
+            minlength=n,
+        ).astype(np.float64)
+        per_s = np.sqrt((sq_err @ w) / n)
+        reps[bi] = float(np.dot(sw[bi], per_s)) if n_seeds > 1 else float(per_s[0])
     lo, hi = np.nanpercentile(reps, [2.5, 97.5])
     return pt, float(lo), float(hi)
 

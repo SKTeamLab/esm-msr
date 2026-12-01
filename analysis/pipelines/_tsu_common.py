@@ -16,7 +16,7 @@ from msr_analysis.boot import bootstrap_rho, ci
 from msr_analysis.common import subframe
 from msr_analysis.paths import atomic_to_csv
 from msr_analysis.registry import tsu_datasets
-from msr_analysis.stats import boot_pvalue, holm, make_domain_seed_draws, ndcg_at_k
+from msr_analysis.stats import bonferroni, boot_pvalue, make_domain_seed_draws, ndcg_at_k
 
 MIN_N = 10
 K_NDCG = 96
@@ -332,9 +332,10 @@ def add_holm_by_group(df: pd.DataFrame, by=('comparison', 'model_a')) -> pd.Data
         return df
     group_cols = [b for b in (*by, 'panel') if b in df.columns]
     df = df.reset_index(drop=True).copy()
-    df['p_holm'] = np.nan
+    df['p_bonf'] = np.nan
     for _, idx in df.groupby(group_cols).groups.items():
-        df.loc[idx, 'p_holm'] = holm(df.loc[idx, 'p'].to_numpy())
+        df.loc[idx, 'p_bonf'] = bonferroni(df.loc[idx, 'p'].to_numpy())
+    df['p_holm'] = df['p_bonf']
     return df
 
 

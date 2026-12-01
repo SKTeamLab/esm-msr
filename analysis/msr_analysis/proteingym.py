@@ -1,4 +1,4 @@
-"""Authoritative ProteinGym loader, 173-assay holdout filter, joint [assay × seed] bootstrapper, and σ panel plotter.
+"""Authoritative ProteinGym loader, 176-assay holdout filter, joint [assay × seed] bootstrapper, and σ panel plotter.
 
 Eliminates circular imports across ``01_summary``, ``05_proteingym``, ``22``, ``23``, ``98``,
 ``proteingym/p0_sigma``, ``combined_vs_wt``, ``ablation_vs_p0``, and ``leak_audit/22``.
@@ -37,7 +37,7 @@ from .paths import (
     atomic_to_csv,
     esm3_catalog_file,
 )
-from .stats import boot_pvalue, fmt_p, holm, seed_sd
+from .stats import bonferroni, boot_pvalue, fmt_p, seed_sd
 
 PG_CATEGORIES = ('Stability', 'Expression', 'Activity', 'Binding', 'OrganismalFitness')
 PG_CATEGORIES_ALPHA = ('Activity', 'Binding', 'Expression', 'OrganismalFitness', 'Stability')
@@ -67,7 +67,7 @@ SUPPLEMENT_PG = ('ESMtherm',)
 SEEDS = (1, 2, 3)
 SIGMAS = (0.0, 0.5, 1.0)
 
-_SEEDS_CACHE_VERSION = 6
+_SEEDS_CACHE_VERSION = 7
 _SIGMA_CACHE_VERSION = 5
 _ASSAY_META_CACHE: dict[str, tuple[bool, bool]] = {}
 
@@ -640,9 +640,13 @@ def load_all_models_pgym(
             per_model_rows['GeoDDG-3D'][dms] = [_score_rowid_dir(geo_dir, dms, y_full)]
             per_model_rows['ESM3ΔG'][dms] = [_score_rowid_dir(esm3dg_dir, dms, y_full)]
             per_model_rows['ESMtherm'][dms] = [_score_rowid_dir(esmtherm_dir, dms, y_full)]
-            per_model_rows['Rosetta'][dms] = [float(ro.loc[dms, 'rho']) if dms in ro.index else np.nan]
+            if dms in ro.index and all(f'rho_{s}' in ro.columns for s in SEEDS):
+                per_model_rows['Rosetta'][dms] = [float(ro.loc[dms, f'rho_{s}']) for s in SEEDS]
+            else:
+                per_model_rows['Rosetta'][dms] = [float(ro.loc[dms, 'rho']) if dms in ro.index else np.nan]
             meta_rows[dms] = {
                 'category': str(ref_217.loc[dms, 'category']),
+                'uniprot': str(ref_217.loc[dms, 'uniprot']),
                 'homologous': bool(ref_217.loc[dms, 'homologous']),
                 'has_multi': has_mm,
                 'has_double': has_dbl,
@@ -669,6 +673,10 @@ def load_all_models_pgym(
         atomic_pickle_dump({'version': _SEEDS_CACHE_VERSION, 'mean_df': mean_df, 'per_seed': seeds_map}, cache_pkl)
         atomic_to_csv(mean_df, cache_csv)
 
+    ref_all = pgym_reference(heldout=False)
+    if 'uniprot' not in mean_df.columns:
+        mean_df = mean_df.copy()
+        mean_df.insert(1, 'uniprot', ref_all['uniprot'].reindex(mean_df.index).astype(str))
     target_ids = list(dms_ids) if dms_ids is not None else list(
         pgym_reference(heldout=heldout, drop_large=drop_large, include_fallback_small=not drop_large).index
     )
@@ -677,27 +685,125 @@ def load_all_models_pgym(
     return out_mean, out_seeds
 
 
+def resolve_uniprots(index: pd.Index, uniprots: pd.Series | None = None) -> pd.Series:
+    """Resolve ``UniProt_ID`` for each ProteinGym ``DMS_id``.
+
+    Uses ``uniprots`` when provided; otherwise looks up official ``UniProt_ID`` from
+    ``pgym_reference(heldout=False)`` whenever all index entries are known ProteinGym ``DMS_id``s,
+    falling back to assay-level identity (1 assay = 1 unit) for synthetic test indices.
+    """
+    if uniprots is not None:
+        return uniprots.reindex(index).astype(str)
+    try:
+        ref = pgym_reference(heldout=False)['uniprot'].astype(str)
+        if len(index) and index.isin(ref.index).all():
+            return ref.reindex(index).astype(str)
+    except Exception:
+        pass
+    return pd.Series(index.astype(str), index=index)
+
+
+def _build_uniprot_category_units(
+    cats_ser: pd.Series,
+    up_ser: pd.Series,
+) -> tuple[dict[str, list[np.ndarray]], np.ndarray, list[np.ndarray]]:
+    """Group assay integer positions into official ProteinGym ``(UniProt_ID, Selection Type)`` units.
+
+    Returns ``(unit_idx_by_cat, unit_cat_names, unit_row_groups)`` where ``unit_row_groups`` is a list
+    of 1-D integer index arrays into ``cats_ser`` (one per unique ``(category, uniprot)`` pair,
+    deterministically ordered by ``PG_CATEGORIES_ALPHA`` then sorted ``uniprot``).
+    """
+    cats_arr = cats_ser.astype(str).to_numpy()
+    ups_arr = up_ser.astype(str).to_numpy()
+    unit_row_groups: list[np.ndarray] = []
+    unit_idx_by_cat: dict[str, list[int]] = {}
+    for c in PG_CATEGORIES_ALPHA:
+        c_rows = np.flatnonzero(cats_arr == c)
+        u_indices: list[int] = []
+        if len(c_rows):
+            for u in sorted(set(ups_arr[c_rows])):
+                rows_u = c_rows[ups_arr[c_rows] == u]
+                u_indices.append(len(unit_row_groups))
+                unit_row_groups.append(rows_u)
+        unit_idx_by_cat[c] = np.asarray(u_indices, dtype=int)
+    return unit_idx_by_cat, np.asarray([len(g) for g in unit_row_groups], dtype=float), unit_row_groups
+
+
+def collapse_by_uniprot_category(
+    values: pd.Series | pd.DataFrame | np.ndarray,
+    categories: pd.Series,
+    uniprots: pd.Series | None = None,
+) -> tuple[np.ndarray, dict[str, np.ndarray], list[np.ndarray]]:
+    """Collapse per-assay scores into ``(n_units, n_seeds)`` official ``(UniProt_ID, category)`` means."""
+    cats_ser = categories.astype(str)
+    up_ser = resolve_uniprots(cats_ser.index, uniprots)
+    unit_idx_by_cat, _sizes, unit_groups = _build_uniprot_category_units(cats_ser, up_ser)
+    arr = values.reindex(cats_ser.index).to_numpy(dtype=float) if isinstance(values, (pd.DataFrame, pd.Series)) else np.asarray(values, dtype=float)
+    if arr.ndim == 1:
+        arr = arr[:, None]
+    n_u, ns = len(unit_groups), arr.shape[1]
+    u_arr = np.full((n_u, ns), np.nan, dtype=float)
+    with np.errstate(invalid='ignore'):
+        for ui, rows_u in enumerate(unit_groups):
+            u_arr[ui] = np.nanmean(arr[rows_u], axis=0)
+    return u_arr, unit_idx_by_cat, unit_groups
+
+
+def pgym_category_means(
+    values: pd.Series,
+    categories: pd.Series,
+    uniprots: pd.Series | None = None,
+) -> dict[str, float]:
+    """Compute official ProteinGym category means and equal-category macro-average ``PG avg``.
+
+    Follows ProteinGym ``performance_DMS_benchmarks.py``:
+      1. Average assays sharing the same ``(UniProt_ID, Selection Type)``.
+      2. Average unique ``(UniProt_ID, Selection Type)`` units within each of the 5 categories.
+      3. Average equally across the 5 category means (``PG avg``).
+    """
+    u_arr, unit_idx_by_cat, _ = collapse_by_uniprot_category(values, categories, uniprots)
+    u_vals = u_arr[:, 0]
+    out: dict[str, float] = {}
+    with np.errstate(invalid='ignore'):
+        for c in PG_CATEGORIES_ALPHA:
+            idx = unit_idx_by_cat[c]
+            out[c] = float(np.nanmean(u_vals[idx])) if len(idx) and np.isfinite(u_vals[idx]).any() else np.nan
+        valid_cats = [out[c] for c in PG_CATEGORIES_ALPHA if np.isfinite(out[c])]
+        out['PG avg'] = float(np.mean(valid_cats)) if valid_cats else np.nan
+    return out
+
+
 def boot_pgym_categories(
     per_seed_by_model: dict[str, pd.DataFrame | pd.Series],
     categories: pd.Series,
     B: int = 1000,
     seed: int = 2,
     columns: tuple[str, ...] = (*PG_CATEGORIES_ALPHA, 'PG avg', 'DMS mean'),
+    uniprots: pd.Series | None = None,
 ) -> tuple[pd.DataFrame, dict[str, dict[str, np.ndarray]]]:
-    """Joint ``[category-stratified assay × triplicate-seed]`` bootstrapper across ProteinGym models.
+    """Joint ``[category-stratified (UniProt_ID, Selection Type) × replicate-seed]`` ProteinGym bootstrap.
 
-    Resamples assays with replacement within each of the 5 ``PG_CATEGORIES_ALPHA`` and jointly resamples
-    replicate seeds ``multinomial(ns, [1/ns]*ns)`` (shared across models and categories on each draw ``b``).
+    Matches the official ProteinGym benchmark aggregation (``performance_DMS_benchmarks.py``):
+      1. Within each seed, assays sharing ``(UniProt_ID, Selection Type)`` are averaged first.
+      2. Each of the 5 ``PG_CATEGORIES_ALPHA`` categories averages its unique ``(UniProt_ID, category)``
+         units and resamples those units with replacement (matching
+         ``compute_bootstrap_standard_error_functional_categories``), jointly with replicate-seed
+         weights ``multinomial(ns, [1/ns]*ns)`` shared across models and categories on each draw ``b``.
+      3. ``PG avg`` is the equal-weighted mean of the 5 category means; ``DMS mean`` is the flat
+         unweighted mean across all scored DMS assays (cluster-bootstrapped by ``(UniProt_ID, category)``).
     Returns ``(summary_df, reps_by_model_and_col)``.
     """
     cats_ser = categories.astype(str)
-    cat_indices = {c: np.flatnonzero((cats_ser == c).to_numpy()) for c in PG_CATEGORIES_ALPHA}
+    up_ser = resolve_uniprots(cats_ser.index, uniprots)
+    cat_assay_indices = {c: np.flatnonzero((cats_ser == c).to_numpy()) for c in PG_CATEGORIES_ALPHA}
+    unit_idx_by_cat, _unit_sizes, unit_groups = _build_uniprot_category_units(cats_ser, up_ser)
+    n_units_total = len(unit_groups)
     rng = np.random.default_rng(seed)
 
-    # Pre-draw stratified assay indices per category: shape (B, n_cat)
-    assay_picks = {
+    # Pre-draw stratified (UniProt_ID, category) unit indices per category: shape (B, n_units_cat)
+    unit_picks = {
         c: rng.integers(0, len(idx), size=(B, len(idx))) if len(idx) else np.zeros((B, 0), dtype=int)
-        for c, idx in cat_indices.items()
+        for c, idx in unit_idx_by_cat.items()
     }
     # Pre-draw shared seed weights per replicate b for every distinct seed count ns > 1
     distinct_ns = sorted({
@@ -719,49 +825,68 @@ def boot_pgym_categories(
 
         with np.errstate(invalid='ignore'):
             assay_mean = np.nanmean(arr, axis=1)
-        fin = np.isfinite(arr)
-        arr_zero = np.where(fin, arr, 0.0)
-        # Per draw b, assay i: seed-resampled value (B, n_assays)
-        num_all = np.einsum('bs,is->bi', sw, arr_zero)
-        den_all = np.einsum('bs,is->bi', sw, fin.astype(float))
+
+        # Collapse assays -> (UniProt_ID, category) units per seed: shape (n_units_total, ns)
+        u_arr = np.full((n_units_total, ns), np.nan, dtype=float)
+        u_scored_assays = np.zeros(n_units_total, dtype=float)
+        with np.errstate(invalid='ignore'):
+            for ui, rows_u in enumerate(unit_groups):
+                u_arr[ui] = np.nanmean(arr[rows_u], axis=0)
+                u_scored_assays[ui] = float(np.isfinite(assay_mean[rows_u]).sum())
+            u_mean = np.nanmean(u_arr, axis=1)
+
+        fin_u = np.isfinite(u_arr)
+        u_zero = np.where(fin_u, u_arr, 0.0)
+        # Per draw b, unit u: seed-resampled value (B, n_units_total)
+        num_all = np.einsum('bs,us->bu', sw, u_zero)
+        den_all = np.einsum('bs,us->bu', sw, fin_u.astype(float))
         with np.errstate(invalid='ignore', divide='ignore'):
-            draw_assay_vals = np.where(den_all > 0, num_all / den_all, np.nan)
+            draw_unit_vals = np.where(den_all > 0, num_all / den_all, np.nan)
 
         pt_col = {}
         rp_col = {}
-        cat_counts = {}
+        cat_assay_counts = {}
+        cat_unit_counts = {}
+        dms_num_b = np.zeros(B, dtype=float)
+        dms_den_b = np.zeros(B, dtype=float)
         for c in PG_CATEGORIES_ALPHA:
-            idx = cat_indices[c]
-            vals_c = assay_mean[idx]
-            cat_counts[c] = int(np.isfinite(vals_c).sum())
-            pt_col[c] = float(np.nanmean(vals_c)) if cat_counts[c] else np.nan
-            if len(idx):
-                picked = np.take_along_axis(draw_assay_vals[:, idx], assay_picks[c], axis=1)
+            a_idx = cat_assay_indices[c]
+            u_idx = unit_idx_by_cat[c]
+            cat_assay_counts[c] = int(np.isfinite(assay_mean[a_idx]).sum())
+            vals_u = u_mean[u_idx]
+            cat_unit_counts[c] = int(np.isfinite(vals_u).sum())
+            pt_col[c] = float(np.nanmean(vals_u)) if cat_unit_counts[c] else np.nan
+            if len(u_idx):
+                picked = np.take_along_axis(draw_unit_vals[:, u_idx], unit_picks[c], axis=1)
                 with np.errstate(invalid='ignore'):
                     rp_col[c] = np.nanmean(picked, axis=1)
+                # Cluster-weighted contribution to flat DMS mean
+                w_pick = u_scored_assays[u_idx][unit_picks[c]] * np.isfinite(picked).astype(float)
+                dms_num_b += np.sum(np.where(np.isfinite(picked), picked, 0.0) * w_pick, axis=1)
+                dms_den_b += np.sum(w_pick, axis=1)
             else:
                 rp_col[c] = np.full(B, np.nan)
 
         pt_col['PG avg'] = float(np.mean([pt_col[c] for c in PG_CATEGORIES_ALPHA]))
         rp_col['PG avg'] = np.mean([rp_col[c] for c in PG_CATEGORIES_ALPHA], axis=0)
-        tot_n = sum(cat_counts.values())
+        tot_n = sum(cat_assay_counts.values())
+        tot_u = sum(cat_unit_counts.values())
         pt_col['DMS mean'] = float(np.nanmean(assay_mean)) if tot_n else np.nan
-        rp_col['DMS mean'] = (
-            sum(rp_col[c] * cat_counts[c] for c in PG_CATEGORIES_ALPHA) / tot_n
-            if tot_n else np.full(B, np.nan)
-        )
+        with np.errstate(invalid='ignore', divide='ignore'):
+            rp_col['DMS mean'] = np.where(dms_den_b > 0, dms_num_b / dms_den_b, np.nan)
         reps_out[m] = rp_col
 
         seed_rhos_pg_avg = []
         if ns > 1:
             for s_idx in range(ns):
-                c_means = [np.nanmean(arr[cat_indices[c], s_idx]) for c in PG_CATEGORIES_ALPHA if len(cat_indices[c])]
+                c_means = [np.nanmean(u_arr[unit_idx_by_cat[c], s_idx]) for c in PG_CATEGORIES_ALPHA if len(unit_idx_by_cat[c])]
                 seed_rhos_pg_avg.append(float(np.mean(c_means)))
         pg_seed_sd = seed_sd(seed_rhos_pg_avg)
 
         for col in columns:
             lo, hi = ci(rp_col[col])
-            n_dms = cat_counts[col] if col in cat_counts else tot_n
+            n_dms = cat_assay_counts[col] if col in cat_assay_counts else tot_n
+            n_u_col = cat_unit_counts[col] if col in cat_unit_counts else tot_u
             rows.append(dict(
                 model=m,
                 column=col,
@@ -769,6 +894,7 @@ def boot_pgym_categories(
                 lo=lo,
                 hi=hi,
                 n_dms=n_dms,
+                n_units=n_u_col,
                 n_seeds=ns,
                 seed_sd_pg_avg=pg_seed_sd if col == 'PG avg' else np.nan,
             ))
@@ -781,26 +907,40 @@ def sigma_delta_pvalues(
     B: int = 20000,
     seed: int = 3,
 ) -> pd.DataFrame:
-    """Compute category × sigma (0.5, 1.0) paired ``Delta rho`` vs ``sigma = 0`` with Holm adjustment."""
+    """Compute category × sigma (0.5, 1.0) paired ``Delta rho`` vs ``sigma = 0`` with Holm adjustment.
+
+    Follows the official ProteinGym hierarchy by collapsing assays sharing ``(UniProt_ID, category)``
+    first and resampling unique ``(UniProt_ID, category)`` units jointly with replicate seeds.
+    """
     rng = np.random.default_rng(seed)
     rows = []
+    has_up = 'uniprot' in df.columns
     for cat in PG_CATEGORIES:
         g = df[df['category'] == cat]
         assays = list(g['assay'])
         n_a = len(assays)
         if n_a == 0:
             continue
-        picks = rng.integers(0, n_a, size=(B, n_a))
+        up_ser = g['uniprot'].astype(str) if has_up else resolve_uniprots(pd.Index(assays))
+        up_vals = up_ser.to_numpy(dtype=str)
+        uniq_ups = sorted(set(up_vals))
+        n_u = len(uniq_ups)
+        u_groups = [np.flatnonzero(up_vals == u) for u in uniq_ups]
+        picks = rng.integers(0, n_u, size=(B, n_u))
         for sg in (0.5, 1.0):
-            d_pt = (g[f'rho_dep_{sg}'] - g['rho_dep_0.0']).to_numpy(dtype=float)
+            d_assay = (g[f'rho_dep_{sg}'] - g['rho_dep_0.0']).to_numpy(dtype=float)
+            d_pt = np.array([float(np.nanmean(d_assay[idx])) for idx in u_groups], dtype=float)
             if per_seed_dep is not None and ('deployed', sg) in per_seed_dep and ('deployed', 0.0) in per_seed_dep:
-                s_hi = per_seed_dep[('deployed', sg)].reindex(assays).to_numpy(dtype=float)
-                s_0 = per_seed_dep[('deployed', 0.0)].reindex(assays).to_numpy(dtype=float)[:, :1]
-                ns = s_hi.shape[1]
+                s_hi_a = per_seed_dep[('deployed', sg)].reindex(assays).to_numpy(dtype=float)
+                s_0_a = per_seed_dep[('deployed', 0.0)].reindex(assays).to_numpy(dtype=float)[:, :1]
+                ns = s_hi_a.shape[1]
+                with np.errstate(invalid='ignore'):
+                    s_hi = np.vstack([np.nanmean(s_hi_a[idx], axis=0) for idx in u_groups])
+                    s_0 = np.vstack([np.nanmean(s_0_a[idx], axis=0) for idx in u_groups])
                 sw = rng.multinomial(ns, np.full(ns, 1.0 / ns), size=B).astype(float) / ns if ns > 1 else np.ones((B, 1))
                 fin = np.isfinite(s_hi)
-                num = np.einsum('bs,is->bi', sw, np.where(fin, s_hi, 0.0))
-                den = np.einsum('bs,is->bi', sw, fin.astype(float))
+                num = np.einsum('bs,us->bu', sw, np.where(fin, s_hi, 0.0))
+                den = np.einsum('bs,us->bu', sw, fin.astype(float))
                 with np.errstate(invalid='ignore', divide='ignore'):
                     hi_draw = np.where(den > 0, num / den, np.nan)
                 delta_draw = hi_draw - s_0.T
@@ -814,6 +954,7 @@ def sigma_delta_pvalues(
                 category=cat,
                 sigma=sg,
                 n_assays=n_a,
+                n_units=n_u,
                 mean_delta=float(d_pt.mean()),
                 median_delta=float(np.median(d_pt)),
                 ci_lo=lo,
@@ -824,8 +965,10 @@ def sigma_delta_pvalues(
             ))
     R = pd.DataFrame(rows)
     if len(R):
-        R['p_holm'] = holm(R['p_boot'])
-        R['p_wilcoxon_holm'] = holm(R['p_wilcoxon'])
+        R['p_bonf'] = bonferroni(R['p_boot'])
+        R['p_holm'] = R['p_bonf']
+        R['p_wilcoxon_bonf'] = bonferroni(R['p_wilcoxon'])
+        R['p_wilcoxon_holm'] = R['p_wilcoxon_bonf']
     return R
 
 
@@ -884,13 +1027,16 @@ def draw_property_sigma_panel(
                 lw=0.45 if lk[r_idx] else 0.6,
                 zorder=2 if lk[r_idx] else 2.2,
             )
+        r_cat_p = pval_df[pval_df['category'] == cat].set_index('sigma') if len(pval_df) else pd.DataFrame()
         for k in range(3):
             c = pos[(cat, k)]
             y = Y[:, k]
             if k > 0 and use.any():
                 q1, med, q3 = np.quantile(y[use], [0.25, 0.5, 0.75])
+                sg_k = 0.5 if k == 1 else 1.0
+                mean_k = float(r_cat_p.loc[sg_k, 'mean_delta']) if (sg_k in r_cat_p.index and 'mean_delta' in r_cat_p.columns) else float(y[use].mean())
                 ax.add_patch(plt.Rectangle((c - w / 2, q1), w, q3 - q1, fc=col, alpha=0.22, ec='none', zorder=1))
-                ax.plot([c - w / 2, c + w / 2], [float(y[use].mean())] * 2, color=style.darken(col), lw=0.9, zorder=4, solid_capstyle='butt')
+                ax.plot([c - w / 2, c + w / 2], [mean_k] * 2, color=style.darken(col), lw=0.9, zorder=4, solid_capstyle='butt')
             if lk.any():
                 ax.plot((c + jit)[lk], y[lk], 'x', ms=ms_ex, color=excluded_col, alpha=0.95, mew=0.5, zorder=2.8)
             if (~lk).any():
@@ -915,8 +1061,9 @@ def draw_property_sigma_panel(
     for cat in PG_CATEGORIES:
         r_cat = pval_df[pval_df['category'] == cat].set_index('sigma') if len(pval_df) else pd.DataFrame()
         xticks.extend([pos[(cat, 0)], pos[(cat, 1)], pos[(cat, 2)]])
-        p05 = fmt_p(r_cat.loc[0.5, 'p_holm'], prefix='p=') if 0.5 in r_cat.index else ''
-        p10 = fmt_p(r_cat.loc[1.0, 'p_holm'], prefix='p=') if 1.0 in r_cat.index else ''
+        p_col = 'p_bonf' if 'p_bonf' in r_cat.columns else 'p_holm'
+        p05 = fmt_p(r_cat.loc[0.5, p_col], prefix='p=') if 0.5 in r_cat.index else ''
+        p10 = fmt_p(r_cat.loc[1.0, p_col], prefix='p=') if 1.0 in r_cat.index else ''
         xlabels.extend(['0', f'0.5\n{p05}'.rstrip(), f'1\n{p10}'.rstrip()])
     ax.set_xticks(xticks)
     ax.set_xticklabels(xlabels, fontsize=f_tick)

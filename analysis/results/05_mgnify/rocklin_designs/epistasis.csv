@@ -11,9 +11,9 @@ test,readout,stat,value,sd_seeds,lo,hi,n,n_scaffolds
 "measured dddG (doubles, singles assayed)",mt_lora_dddg_pred,pearson,-0.0359,0.0064,-0.1807,0.0890,248,193
 "measured dddG (doubles, singles assayed)",mt_lora_dddg_pred,sign agreement,0.4785,0.0084,0.4254,0.5353,248,193
 "measured dddG (doubles, singles assayed)",mt_lora_dddg_pred,OLS slope (measured on predicted),-0.0646,0.0126,-0.3203,0.1620,248,193
-"model-referenced non-additivity, multi(n>=2), in range",epi_msr vs ddG - additive,pooled spearman,0.3018,0.0795,0.2053,0.3619,103655,620
+"model-referenced non-additivity, multi(n>=2), in range",epi_msr vs ddG - additive,pooled spearman,0.3018,0.0795,0.2106,0.3530,103655,620
 "model-referenced non-additivity, multi(n>=2), in range",epi_msr vs ddG - additive,within-scaffold spearman,0.2841,0.1058,0.1682,0.3638,616,620
-"model-referenced non-additivity, n=2, in range",epi_msr vs ddG - additive,pooled spearman,0.2271,0.0848,0.1246,0.2890,24645,620
+"model-referenced non-additivity, n=2, in range",epi_msr vs ddG - additive,pooled spearman,0.2271,0.0848,0.1246,0.2848,24645,620
 "model-referenced non-additivity, n=2, in range",epi_msr vs ddG - additive,within-scaffold spearman,0.2166,0.1070,0.1023,0.2979,598,620
-"model-referenced non-additivity, n>=3, in range",epi_msr vs ddG - additive,pooled spearman,0.3062,0.0798,0.2299,0.3740,79010,619
+"model-referenced non-additivity, n>=3, in range",epi_msr vs ddG - additive,pooled spearman,0.3062,0.0798,0.2487,0.3562,79010,619
 "model-referenced non-additivity, n>=3, in range",epi_msr vs ddG - additive,within-scaffold spearman,0.2789,0.1080,0.1600,0.3591,615,619

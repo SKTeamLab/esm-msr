@@ -1,7 +1,7 @@
 model,subset,scheme,rho,lo,hi,n_domains
-ESM3-small-open,doubles,unm,0.41597,0.33998,0.48444,13
-ESM3-small-open,doubles,ind,0.41584,0.33442,0.49194,13
-ESM3-small-open,doubles,mar,0.40535,0.32644,0.4819,13
+ESM3-small-open,doubles,unm,0.40774,0.32477,0.48332,13
+ESM3-small-open,doubles,ind,0.41395,0.32721,0.49633,13
+ESM3-small-open,doubles,mar,0.40629,0.32708,0.48347,13
 ESM-MSR,doubles,unm,0.77721,0.69564,0.83122,13
 ESM-MSR,doubles,ind,0.74716,0.66713,0.81068,13
 ESM-MSR,doubles,mar,0.72143,0.64318,0.78705,13

@@ -16,9 +16,15 @@
 | PTMUL-D | doubles | protein | iteration 1 | 536 | 0.472 | 0.379 | +0.093 | [+0.010, +0.183] | 0.016 | 0.032 |
 | PTMUL-D | doubles | mutation | 3 iterations | 536 | 0.473 | 0.397 | +0.076 | [+0.042, +0.112] | < 1.0e-03 | < 1.0e-03 |
 | PTMUL-D | doubles | protein | 3 iterations | 536 | 0.473 | 0.397 | +0.076 | [+0.014, +0.150] | 0.006 | 0.012 |
-| Tsuboyama test | doubles | mutation | iteration 1 | 13,225 | 0.556 | 0.533 | +0.023 | [+0.017, +0.028] | < 1.0e-03 | < 1.0e-03 |
-| Tsuboyama test | doubles | protein | iteration 1 | 13,225 | 0.556 | 0.533 | +0.023 | [-0.002, +0.054] | 0.034 | 0.068 |
-| Tsuboyama test | doubles | library mean | iteration 1 | 13,225 | 0.516 | 0.478 | +0.039 | [+0.019, +0.062] | < 1.0e-03 | < 1.0e-03 |
-| Tsuboyama val | doubles | mutation | iteration 1 | 8,494 | 0.716 | 0.714 | +0.003 | [-0.003, +0.008] | 0.17 | 0.33 |
-| Tsuboyama val | doubles | protein | iteration 1 | 8,494 | 0.716 | 0.714 | +0.003 | [-0.025, +0.040] | 0.35 | 0.71 |
-| Tsuboyama val | doubles | library mean | iteration 1 | 8,494 | 0.550 | 0.531 | +0.019 | [+0.003, +0.034] | 0.009 | 0.018 |
+| Tsuboyama test | doubles | mutation | iteration 1 | 13,225 | 0.555 | 0.528 | +0.027 | [+0.020, +0.033] | < 1.0e-03 | < 1.0e-03 |
+| Tsuboyama test | doubles | protein | iteration 1 | 13,225 | 0.555 | 0.528 | +0.027 | [+0.001, +0.062] | 0.024 | 0.048 |
+| Tsuboyama test | doubles | library mean | iteration 1 | 13,225 | 0.510 | 0.471 | +0.040 | [+0.022, +0.061] | < 1.0e-03 | < 1.0e-03 |
+| Tsuboyama test | doubles | mutation | 3 iterations | 13,225 | 0.553 | 0.527 | +0.026 | [+0.020, +0.032] | < 1.0e-03 | < 1.0e-03 |
+| Tsuboyama test | doubles | protein | 3 iterations | 13,225 | 0.553 | 0.527 | +0.026 | [+0.000, +0.060] | 0.025 | 0.050 |
+| Tsuboyama test | doubles | library mean | 3 iterations | 13,225 | 0.514 | 0.473 | +0.041 | [+0.021, +0.063] | < 1.0e-03 | < 1.0e-03 |
+| Tsuboyama val | doubles | mutation | iteration 1 | 8,494 | 0.714 | 0.715 | -0.001 | [-0.007, +0.004] | 0.66 | 0.69 |
+| Tsuboyama val | doubles | protein | iteration 1 | 8,494 | 0.714 | 0.715 | -0.001 | [-0.029, +0.034] | 0.47 | 0.94 |
+| Tsuboyama val | doubles | library mean | iteration 1 | 8,494 | 0.542 | 0.532 | +0.010 | [-0.012, +0.029] | 0.18 | 0.36 |
+| Tsuboyama val | doubles | mutation | 3 iterations | 8,494 | 0.714 | 0.710 | +0.004 | [-0.005, +0.015] | 0.28 | 0.55 |
+| Tsuboyama val | doubles | protein | 3 iterations | 8,494 | 0.714 | 0.710 | +0.004 | [-0.026, +0.046] | 0.37 | 0.74 |
+| Tsuboyama val | doubles | library mean | 3 iterations | 8,494 | 0.545 | 0.523 | +0.021 | [+0.000, +0.043] | 0.024 | 0.048 |

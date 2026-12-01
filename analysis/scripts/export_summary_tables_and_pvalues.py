@@ -822,12 +822,15 @@ def export_figure3bc() -> None:
     atomic_to_csv(pd.DataFrame(b_src_rows), MAIN_SRC / 'figure3_panel_b_heldout_benchmarks_sourcedata.csv', index=False, float_format='%.6f')
 
     p_rows_3b = []
-    # (i) ProteinGym avg (176 held-out assays) — paired category-stratified assay x seed bootstrap B=10,000
+    # (i) ProteinGym avg (176 held-out assays; official ProteinGym (UniProt_ID, category) -> category macro-average)
     mean_pg, seeds_pg = load_all_models_pgym(heldout=True)
-    sum_pg, reps_pg = boot_pgym_categories(seeds_pg, mean_pg['category'], B=B_FAST, seed=41)
+    sum_pg, reps_pg = boot_pgym_categories(
+        seeds_pg, mean_pg['category'], B=B_FAST, seed=41, uniprots=mean_pg['uniprot']
+    )
     pt_pg = {(r.model, r.column): float(r.value) for r in sum_pg.itertuples()}
     n_dms_pg = {(r.model, r.column): int(r.n_dms) for r in sum_pg.itertuples()}
     n_pg_assays = int(len(mean_pg))
+    n_pg_units = int(sum_pg[(sum_pg['model'] == 'ESM-MSR') & (sum_pg['column'] == 'PG avg')]['n_units'].iloc[0])
     comps_pg = []
     for m in p05.MODEL_ORDER:
         if m == 'ESM-MSR' or m not in reps_pg:
@@ -849,7 +852,7 @@ def export_figure3bc() -> None:
     p_rows_3b += build_comparison_rows(
         benchmark='ProteinGym_heldout_176_assays',
         subset_or_metric='category_weighted_mean_spearman_rho',
-        resampling_unit='category_stratified_assay_x_seed',
+        resampling_unit='category_stratified_uniprot_x_seed',
         msr_label='ESM-MSR (σ=1)',
         msr_point=pt_pg[('ESM-MSR', 'PG avg')],
         msr_reps=reps_pg['ESM-MSR']['PG avg'],
@@ -894,15 +897,15 @@ def export_figure3bc() -> None:
         bonferroni_family='Figure3b_Domainome_clean_models',
     )
 
-    # (iii) MGnify Pooled (612k variants) & Rocklin Pooled (110k variants) — paired scaffold x seed bootstrap B=1,000
+    # (iii) MGnify Pooled (612k variants) & Rocklin Pooled (110k variants) — paired mutation x seed bootstrap B=1,000
     for ds_name, cfg in (('MGnify', dict(run='all', src='mgnify')), ('Rocklin designs', dict(run='rdenovo', src='rocklin_denovo'))):
         d_df, preds_mg = p04._prepare_heldout_models(cfg)
         code, uniq = pd.factorize(d_df['code_wt'])
         code = code.astype(np.int64)
         n_uniq = len(uniq)
         y_mg = d_df['y'].to_numpy(float)
-        rng_p = np.random.default_rng(77 if ds_name == 'MGnify' else 78)
-        scaf_counts = rng_p.multinomial(n_uniq, np.full(n_uniq, 1.0 / n_uniq), size=B_MGNIFY_POOLED).astype(float)
+        m_seed = 77 if ds_name == 'MGnify' else 78
+        rng_p = np.random.default_rng(m_seed)
         seed_w = rng_p.multinomial(3, np.full(3, 1.0 / 3.0), size=B_MGNIFY_POOLED).astype(float) / 3.0
 
         # Filter to the Figure 3b INFERRED_MODEL roster
@@ -913,7 +916,8 @@ def export_figure3bc() -> None:
             if np.all([np.isfinite(p) for p in P_pool]):
                 xr_dict[p05.INFERRED_MODEL[mn]] = [p04._FastPooledRank(p) for p in P_pool]
         pt_mg, rep_mg = p04._eval_pooled_fast(
-            xr_dict, p04._FastPooledRank(y_mg, need_inv=True), len(y_mg), code, scaf_counts, seed_w, workers=WORKERS,
+            xr_dict, p04._FastPooledRank(y_mg, need_inv=True), len(y_mg), code, None, seed_w,
+            workers=WORKERS, unit='mutation', mut_seed=m_seed, B_mut=B_MGNIFY_POOLED,
         )
         comps_mg = []
         for m in p05.MODEL_ORDER:
@@ -930,13 +934,13 @@ def export_figure3bc() -> None:
         p_rows_3b += build_comparison_rows(
             benchmark=f'{ds_name.replace(" ", "_")}_heldout_pooled',
             subset_or_metric='pooled_spearman_rho',
-            resampling_unit='scaffold_cluster_x_seed',
+            resampling_unit='mutation_x_seed',
             msr_label='ESM-MSR',
             msr_point=float(pt_mg['ESM-MSR'][0]),
             msr_reps=rep_mg['ESM-MSR'],
             comparators=comps_mg,
             higher_is_better=True,
-            n_units=n_uniq,
+            n_units=len(y_mg),
             n_variants=len(y_mg),
             bonferroni_family=f'Figure3b_{ds_name.replace(" ", "_")}_clean_models',
         )
@@ -949,9 +953,12 @@ def export_figure3bc() -> None:
 Figure / Panel: Main-Text Figure 3, Panel b (Held-out external benchmarks: ProteinGym avg., Domainome avg., MGnify Pooled, Rocklin Designs Pooled).
 
 Metrics & Resampling Units (matching Figure 3b exactly):
-  1. ProteinGym avg. (176 held-out assays): Equal-category-weighted mean of per-assay Spearman's rho
-     (macro average across the 5 functional categories: Stability, Expression, Activity, Binding, Org. fitness).
-     Resampling unit: paired category-stratified assay x training-seed bootstrap (B = {B_FAST:,}).
+  1. ProteinGym avg. (176 held-out assays across {n_pg_units} unique (UniProt_ID, Selection Type) units):
+     Official ProteinGym 3-level hierarchy (performance_DMS_benchmarks.py): per-assay Spearman's rho is first
+     averaged across assays sharing (UniProt_ID, Selection Type), then averaged across unique units within each
+     of the 5 functional categories (Stability: 37, Expression: 18, Activity: 36, Binding: 12, Org. fitness: 59),
+     and then equally averaged across the 5 categories.
+     Resampling unit: paired category-stratified (UniProt_ID, category) x training-seed bootstrap (B = {B_FAST:,}).
      Zero length-based exclusions; models with partial coverage are averaged over their scored assays
      (MutateEverything 174/176, GeoDDG-3D 174/176, Rosetta 174/176, ESM3dG 173/176).
      ESM3dG is excluded from the clean family (H 2% training overlap); ESM-MSR sigma=0.5 is marked internal variant.
@@ -960,8 +967,8 @@ Metrics & Resampling Units (matching Figure 3b exactly):
      (Rosetta is not scored on Domainome; ESM-MSR sigma=0.5 is marked internal variant.)
   3. MGnify Pooled (612,406 variants across 152,680 held-out scaffolds) and Rocklin Designs Pooled
      (109,581 variants across 742 held-out scaffolds): One pooled Spearman's rho over all variants.
-     Resampling unit: paired scaffold-cluster x training-seed bootstrap (B = {B_MGNIFY_POOLED:,}) using shared
-     scaffold multinomial weights and seed weights across all models (exact O(n) rank engine).
+     Resampling unit: paired mutation x training-seed bootstrap (B = {B_MGNIFY_POOLED:,}) using shared
+     mutation multinomial weights and seed weights across all models (matching the pooled metric).
      ESM3dG is excluded from the clean family (fine-tuned directly on MGnify stability data).
 
 Hypotheses & One-Sided P-Value Formula:
@@ -986,13 +993,19 @@ Key Assumptions & Limitations:
     m_sig_family = len(PG_CATEGORIES) * 2  # 5 categories x 2 sigma levels (0.5 and 1.0)
     for cat in PG_CATEGORIES:
         sub_h = t_held[t_held['category'] == cat]
-        n_a = int(len(sub_h))
         assays = list(sub_h['assay'])
-        # Build (n_assays, n_seeds) arrays for sigma=0, 0.5, 1.0 using deployed readout (matching Figure 3c)
-        a0 = per_seed_held[('deployed', 0.0)].reindex(assays).to_numpy(float)[:, :1]
-        a05 = per_seed_held[('deployed', 0.5)].reindex(assays).to_numpy(float)
-        a1 = per_seed_held[('deployed', 1.0)].reindex(assays).to_numpy(float)
-        d_cnt, s_w = make_domain_seed_draws(n_a, B=B_FAST, seed=330 + PG_CATEGORIES.index(cat), seed_counts=(3,))
+        up_vals = sub_h['uniprot'].astype(str).to_numpy()
+        uniq_ups = sorted(set(up_vals))
+        u_groups = [np.flatnonzero(up_vals == u) for u in uniq_ups]
+        n_u = len(uniq_ups)
+        # Build (n_uniprot_units, n_seeds) arrays for sigma=0, 0.5, 1.0 using official UniProt grouping
+        a0_a = per_seed_held[('deployed', 0.0)].reindex(assays).to_numpy(float)[:, :1]
+        a05_a = per_seed_held[('deployed', 0.5)].reindex(assays).to_numpy(float)
+        a1_a = per_seed_held[('deployed', 1.0)].reindex(assays).to_numpy(float)
+        a0 = np.vstack([np.nanmean(a0_a[idx], axis=0) for idx in u_groups])
+        a05 = np.vstack([np.nanmean(a05_a[idx], axis=0) for idx in u_groups])
+        a1 = np.vstack([np.nanmean(a1_a[idx], axis=0) for idx in u_groups])
+        d_cnt, s_w = make_domain_seed_draws(n_u, B=B_FAST, seed=330 + PG_CATEGORIES.index(cat), seed_counts=(3,))
         pt0, rp0 = boot_domain_seeds(a0, B=B_FAST, counts=d_cnt, seed_weights=None)
         pt05, rp05 = boot_domain_seeds(a05, B=B_FAST, counts=d_cnt, seed_weights=s_w if a05.shape[1] > 1 else None)
         pt1, rp1 = boot_domain_seeds(a1, B=B_FAST, counts=d_cnt, seed_weights=s_w if a1.shape[1] > 1 else None)
@@ -1007,7 +1020,7 @@ Key Assumptions & Limitations:
             p_rows_3c.append(dict(
                 benchmark='ProteinGym_heldout_by_category',
                 subset_or_metric=f'{cat}: mean_delta_rho',
-                resampling_unit='assay_x_seed',
+                resampling_unit='uniprot_x_seed',
                 test_type='pairwise',
                 msr_model=sig_lbl,
                 comparator=comp_lbl,
@@ -1020,7 +1033,7 @@ Key Assumptions & Limitations:
                 ci95_lo=float(np.quantile(d, 0.025)),
                 ci95_hi=float(np.quantile(d, 0.975)),
                 se_boot=float(np.std(d, ddof=1)),
-                n_units=n_a,
+                n_units=n_u,
                 n_variants=np.nan,
                 B=Be,
                 n_boot_fail=nf,
@@ -1028,7 +1041,7 @@ Key Assumptions & Limitations:
                 bonferroni_m=fam_m,
                 p_one_sided_bonferroni=float(min(1.0, fam_m * p_one)),
                 bonferroni_family=fam_name,
-                notes='Held-out assays only (41 homologous assays excluded; zero length-based exclusions).',
+                notes=f'Held-out assays only ({len(sub_h)} assays across {n_u} UniProts; 41 homologous assays excluded; zero length-based exclusions).',
             ))
 
     save_table_and_annotation(
@@ -1039,14 +1052,15 @@ Key Assumptions & Limitations:
 Figure / Panel: Main-Text Figure 3, Panel c (Per-category ProteinGym delta-rho vs zero-shot sigma = 0 for ESM-MSR sigma = 0.5 and sigma = 1.0).
 
 Metric Tested:
-  Mean per-assay paired gain Delta_rho = rho(sigma) - rho(sigma = 0) across held-out ProteinGym assays within each
-  of the 5 functional categories (Stability: 37, Expression: 18, Activity: 38, Binding: 13, Organismal fitness: 70),
-  plus sigma = 1.0 vs sigma = 0.5 within each category.
+  Official ProteinGym UniProt-grouped paired gain Delta_rho = rho(sigma) - rho(sigma = 0) across held-out
+  ProteinGym assays within each of the 5 functional categories (assays sharing (UniProt_ID, category) are
+  averaged first: Stability 37/37, Expression 18/18, Activity 36/38, Binding 12/13, Organismal fitness 59/70
+  UniProt units/assays), plus sigma = 1.0 vs sigma = 0.5 within each category.
 
 Statistical Test & Resampling Procedure:
-  Paired nonparametric assay x training-seed bootstrap (B = {B_FAST:,}) within each functional category.
-  Assays are resampled with replacement identically across sigma = 0, 0.5, 1.0, jointly with Multinomial(3, 1/3)
-  seed weights for ESM-MSR seeds 1–3.
+  Paired nonparametric (UniProt_ID, category) x training-seed bootstrap (B = {B_FAST:,}) within each functional category.
+  Unique (UniProt_ID, category) units are resampled with replacement identically across sigma = 0, 0.5, 1.0, jointly
+  with Multinomial(3, 1/3) seed weights for ESM-MSR seeds 1–3.
 
 Hypotheses & One-Sided P-Value Formula:
   H0: E[rho(sigma_high) - rho(sigma_low)] <= 0  vs  H1: E[rho(sigma_high) - rho(sigma_low)] > 0.

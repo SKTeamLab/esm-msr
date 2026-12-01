@@ -551,9 +551,9 @@ def main() -> int:
     miss_map = {m: int(held176[m].isna().sum()) for m in m105 if held176[m].isna().any()}
     print(f"[coverage on 176 unseen] models with any missing assays: {miss_map}")
 
-    # 2. Build unified 176-assay summary tables (98 public+ESM-MSR, and 105 incl. all 7 stability baselines)
+    # 2. Build unified 176-assay summary tables using official ProteinGym (UniProt_ID, category) -> category hierarchy
     def _agg_table(sub_df: pd.DataFrame, mlist: list[str]) -> pd.DataFrame:
-        cm = sub_df.groupby('category')[mlist].mean().loc[list(CATS)].T
+        cm = sub_df.groupby(['category', 'uniprot'])[mlist].mean().groupby('category').mean().loc[list(CATS)].T
         cm['NonStab_macro'] = cm[['Expression', 'Activity', 'Binding', 'OrganismalFitness']].mean(axis=1)
         cm['Func3_macro'] = cm[['Activity', 'Binding', 'OrganismalFitness']].mean(axis=1)
         cm['Biophys2_macro'] = cm[['Stability', 'Expression']].mean(axis=1)
@@ -569,32 +569,40 @@ def main() -> int:
     atomic_to_csv(tab176.sort_values('PG_avg', ascending=False), out / 'pgym_176_all98_summary.csv', float_format='%.4f')
     atomic_to_csv(tab176_all.sort_values('PG_avg', ascending=False), out / 'pgym_176_all105_summary.csv', float_format='%.4f')
 
-    # 3. Joint [category-stratified assay x triplicate-seed] Bootstrap on 176 (98 models)
+    # 3. Joint [category-stratified (UniProt_ID, category) x triplicate-seed] Bootstrap on 176 (162 units, 98 models)
     B = args.B
     rng = np.random.default_rng(42)
     held176_ids = list(held176.index)
-    cat_ser176 = held176['category']
-    cat_idx176 = {c: np.flatnonzero((cat_ser176 == c).to_numpy()) for c in CATS}
-    picks176 = {c: rng.integers(0, len(idx), size=(B, len(idx))) for c, idx in cat_idx176.items()}
+    cat_ser176 = held176['category'].astype(str)
+    up_ser176 = held176['uniprot'].astype(str)
+    u_groups_by_cat: dict[str, list[np.ndarray]] = {}
+    for c in CATS:
+        c_rows = np.flatnonzero((cat_ser176 == c).to_numpy())
+        ups_c = up_ser176.to_numpy()[c_rows]
+        u_groups_by_cat[c] = [c_rows[ups_c == u] for u in sorted(set(ups_c))]
+    picks176 = {c: rng.integers(0, len(grps), size=(B, len(grps))) for c, grps in u_groups_by_cat.items()}
     sw3 = rng.multinomial(3, [1 / 3, 1 / 3, 1 / 3], size=B).astype(float) / 3.0
 
     boot176 = np.empty((B, len(m98), 5), dtype=float)
     for mi, m in enumerate(m98):
         if m == 'ESM-MSR (σ=1.0)':
             arr = sig_seeds_217[('deployed', 1.0)].reindex(held176_ids).to_numpy(float)
-            draw = np.einsum('bs,is->bi', sw3, arr)
+            is_3seed = True
         elif m == 'ESM-MSR (σ=0.5)':
             arr = sig_seeds_217[('deployed', 0.5)].reindex(held176_ids).to_numpy(float)
-            draw = np.einsum('bs,is->bi', sw3, arr)
+            is_3seed = True
         else:
             arr = held176[m].to_numpy(float)
-            draw = None
+            is_3seed = False
         for ci_k, c in enumerate(CATS):
-            idx = cat_idx176[c]
-            if draw is not None:
-                boot176[:, mi, ci_k] = np.take_along_axis(draw[:, idx], picks176[c], axis=1).mean(axis=1)
+            grps = u_groups_by_cat[c]
+            if is_3seed:
+                u_mat = np.vstack([np.nanmean(arr[g], axis=0) for g in grps])  # (n_u, 3)
+                u_draw = np.einsum('bs,us->bu', sw3, u_mat)
+                boot176[:, mi, ci_k] = np.nanmean(np.take_along_axis(u_draw, picks176[c], axis=1), axis=1)
             else:
-                boot176[:, mi, ci_k] = arr[idx][picks176[c]].mean(axis=1)
+                u_vec = np.array([float(np.nanmean(arr[g])) for g in grps], dtype=float)
+                boot176[:, mi, ci_k] = np.nanmean(u_vec[picks176[c]], axis=1)
 
     b_nonstab = boot176[:, :, 1:].mean(axis=2)
     b_func3 = boot176[:, :, 2:].mean(axis=2)
@@ -721,11 +729,11 @@ def main() -> int:
     _add_stress('5D: WT-head only (no Dual-view)', '176 unseen, 98 models', tab_wt, list(CATS), 'ESM-MSR (σ=1.0, WT-only)', 'ESM-MSR (σ=0.5, WT-only)')
     _add_stress('2D: Stab vs Func-3 (WT-head only)', '176 unseen, 98 models', tab_wt, ['Stability', 'Func3_macro'], 'ESM-MSR (σ=1.0, WT-only)', 'ESM-MSR (σ=0.5, WT-only)')
 
-    tab_up = held176.groupby(['category', 'uniprot'])[m98].mean().groupby('category').mean().loc[list(CATS)].T
-    tab_up['Func3_macro'] = tab_up[['Activity', 'Binding', 'OrganismalFitness']].mean(axis=1)
-    tab_up['NonStab_macro'] = tab_up[['Expression', 'Activity', 'Binding', 'OrganismalFitness']].mean(axis=1)
-    _add_stress('5D: UniProt-deduplicated', '162 cat×UniProt, 98 models', tab_up, list(CATS))
-    _add_stress('2D: Stab vs Func-3 (UniProt-dedup)', '162 cat×UniProt, 98 models', tab_up, ['Stability', 'Func3_macro'])
+    tab_assay = held176.groupby('category')[m98].mean().loc[list(CATS)].T
+    tab_assay['Func3_macro'] = tab_assay[['Activity', 'Binding', 'OrganismalFitness']].mean(axis=1)
+    tab_assay['NonStab_macro'] = tab_assay[['Expression', 'Activity', 'Binding', 'OrganismalFitness']].mean(axis=1)
+    _add_stress('5D: Assay-level (no UniProt dedup)', '176 assays, 98 models', tab_assay, list(CATS))
+    _add_stress('2D: Stab vs Func-3 (Assay-level)', '176 assays, 98 models', tab_assay, ['Stability', 'Func3_macro'])
 
     tab_med = held176.groupby('category')[m98].median().loc[list(CATS)].T
     tab_med['Func3_macro'] = tab_med[['Activity', 'Binding', 'OrganismalFitness']].mean(axis=1)

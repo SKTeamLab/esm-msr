@@ -34,7 +34,7 @@ from msr_analysis.data import Frame, _align_id, load_frame
 from msr_analysis.final_runs import load_final_frame
 from msr_analysis.paths import CORE_RHO_BOOTSTRAP_CSV, atomic_to_csv, atomic_write_text, results_dir
 from msr_analysis.registry import MEGASCALE_NOTE, MEGASCALE_TRAINED, MODELS, TSU_CAPPED, TSU_MEGA
-from msr_analysis.stats import fmt_p, holm
+from msr_analysis.stats import bonferroni, boot_domain_seeds, fmt_p, make_domain_seed_draws
 from msr_analysis.tobit import linked
 
 from . import base_parser, resolve_b
@@ -510,7 +510,7 @@ def run_doubles_vs_singles_on_singles(B: int) -> pd.DataFrame:
     res = pd.DataFrame(rows)
     tested = (res['headline'] & ~res['same_predictions']).to_numpy()
     res['p_holm'] = np.nan
-    res.loc[tested, 'p_holm'] = holm(res.loc[tested, 'p'].to_numpy())
+    res.loc[tested, 'p_holm'] = bonferroni(res.loc[tested, 'p'].to_numpy())
     res['B'] = b_dom
     atomic_to_csv(res, out / 'doubles_vs_singles_on_singles.csv', index=False, float_format='%.5g')
 
@@ -653,7 +653,7 @@ def build_supp_figure3(B: int = 1000, res: pd.DataFrame | None = None, fr=None) 
         if st['same']:
             p_lbl = 'identical\nnetwork'
         else:
-            p_lbl = f'p_Holm {fmt_p(st["p_holm"], B=st["B_p"], prefix="= ")}'.replace('= <', '<')
+            p_lbl = f'p_Bonf {fmt_p(st["p_holm"], B=st["B_p"], prefix="= ")}'.replace('= <', '<')
         ax_a.text(xs[i], y_br + 0.008, p_lbl, ha='center', va='bottom', fontsize=7.8,
                   color='#1e6b34' if (not st['same'] and st['delta'] > 0) else ('#a61c1c' if not st['same'] else '#555555'),
                   fontweight='bold' if not st['same'] else 'normal', zorder=7)
@@ -779,8 +779,8 @@ def run_overall_vs_transfer(B: int) -> tuple[pd.DataFrame, pd.DataFrame]:
             p_one=one, p=two, B=b_dom,
         ))
     df_dom = pd.DataFrame(d_rows)
-    df_dom['p_one_holm'] = holm(df_dom['p_one'].to_numpy())
-    df_dom['p_holm'] = holm(df_dom['p'].to_numpy())
+    df_dom['p_one_holm'] = bonferroni(df_dom['p_one'].to_numpy())
+    df_dom['p_holm'] = bonferroni(df_dom['p'].to_numpy())
     atomic_to_csv(df_dom, out / 'overall_vs_transfer_domain_mean.csv', index=False, float_format='%.5g')
 
     # Part B: pooled Spearman rho using O(n) SpearmanEngine + joint triplicate seed resampling!
@@ -836,8 +836,8 @@ def run_overall_vs_transfer(B: int) -> tuple[pd.DataFrame, pd.DataFrame]:
     df_pool = pd.DataFrame(p_rows)
     for _a, sub in df_pool.groupby('esm'):
         for unit in ('mutation', 'domain'):
-            df_pool.loc[sub.index, f'p_one_holm_{unit}'] = holm(sub[f'p_one_{unit}'].to_numpy())
-            df_pool.loc[sub.index, f'p_holm_{unit}'] = holm(sub[f'p_{unit}'].to_numpy())
+            df_pool.loc[sub.index, f'p_one_holm_{unit}'] = bonferroni(sub[f'p_one_{unit}'].to_numpy())
+            df_pool.loc[sub.index, f'p_holm_{unit}'] = bonferroni(sub[f'p_{unit}'].to_numpy())
     atomic_to_csv(df_pool, out / 'overall_vs_transfer_pooled.csv', index=False, float_format='%.5g')
 
     head1 = [
@@ -1144,22 +1144,35 @@ def run_mega_splits(B: int) -> None:
         y_s = fr_s.spine['y'].to_numpy()
         for subset, mask in (('all variants', np.ones(len(nm_s), bool)), ('doubles', nm_s == 2)):
             for a, b in ver_pairs:
-                def _lrho(key_v):
+                def _lrho_seeds(key_v):
                     P_v = np.atleast_2d(fr_s.preds[key_v])
                     out_v = {}
                     for g_v in pd.unique(fr_s.spine['group'][ok_s & mask]):
                         mv = ok_s & mask & (fr_s.spine['group'] == g_v).to_numpy() & np.isfinite(P_v).all(0)
                         if mv.sum() >= 5:
-                            out_v[g_v] = float(np.mean([spearmanr(pv[mv], y_s[mv])[0] for pv in P_v]))
-                    return pd.Series(out_v)
-                ra, rb = _lrho(a), _lrho(b)
-                d = (ra - rb).dropna()
-                boot = np.array([d.to_numpy()[rng.integers(0, len(d), len(d))].mean() for _ in range(B)])
+                            out_v[g_v] = [float(spearmanr(pv[mv], y_s[mv])[0]) for pv in P_v]
+                    return pd.DataFrame.from_dict(out_v, orient='index')
+
+                ra_df, rb_df = _lrho_seeds(a), _lrho_seeds(b)
+                common = ra_df.index.intersection(rb_df.index)
+                ra_arr = ra_df.loc[common].to_numpy(dtype=float)
+                rb_arr = rb_df.loc[common].to_numpy(dtype=float)
+                ok_row = np.isfinite(ra_arr).all(axis=1) & np.isfinite(rb_arr).all(axis=1)
+                ra_arr, rb_arr = ra_arr[ok_row], rb_arr[ok_row]
+                n_lib = len(ra_arr)
+                d_lib = ra_arr.mean(axis=1) - rb_arr.mean(axis=1)
+                d_cnt, sw_map = make_domain_seed_draws(
+                    n_lib, B=B, seed=int(rng.integers(0, 2**31 - 1)),
+                    seed_counts=tuple(sorted({ra_arr.shape[1], rb_arr.shape[1]})),
+                )
+                pt_a, rp_a = boot_domain_seeds(ra_arr, B=B, counts=d_cnt, seed_weights=sw_map)
+                pt_b, rp_b = boot_domain_seeds(rb_arr, B=B, counts=d_cnt, seed_weights=sw_map)
+                boot = rp_a - rp_b
                 v_rows.append(dict(
-                    split=sp_name, subset=subset, a=a, b=b, mean_diff=float(d.mean()),
-                    lo=float(np.percentile(boot, 2.5)), hi=float(np.percentile(boot, 97.5)),
-                    libs_a_higher=int((d > 0).sum()), libs_b_higher=int((d < 0).sum()),
-                    n_libraries=len(d), rho_a=float(ra.mean()), rho_b=float(rb.mean()),
+                    split=sp_name, subset=subset, a=a, b=b, mean_diff=float(pt_a - pt_b),
+                    lo=float(np.nanpercentile(boot, 2.5)), hi=float(np.nanpercentile(boot, 97.5)),
+                    libs_a_higher=int((d_lib > 0).sum()), libs_b_higher=int((d_lib < 0).sum()),
+                    n_libraries=n_lib, rho_a=float(pt_a), rho_b=float(pt_b),
                 ))
     VP = pd.DataFrame(v_rows)
     atomic_to_csv(VP, out / 'version_paired_rho.csv', index=False, float_format='%.4f')

@@ -6,7 +6,7 @@ FINAL_p0,tsuboyama_capped_test|cell_mag,primary,0.21179,3,"1,2,3",,0.00362,,0.00
 FINAL_p0,ext_singles_mean,primary,0.65437,3,"1,2,3",,0.00312,,0.00312,False
 FINAL_p0,ext_multi_mean,primary,0.59406,3,"1,2,3",,0.00259,,0.00259,False
 FINAL_p0,domainome|lowid,primary,0.53954,3,"1,2,3",,0.00313,,0.00313,False
-FINAL_p0,pg|avg,primary,0.50772,3,"1,2,3",,0.00211,,0.00211,False
+FINAL_p0,pg|avg,primary,0.50706,3,"1,2,3",,0.00203,,0.00203,False
 FINAL_p1,tsuboyama_capped_test,primary,0.83538,3,"1,2,3",-0.00972,0.00083,0.00431,0.00431,True
 FINAL_p1,tsuboyama_capped_test|multi,primary,0.74716,3,"1,2,3",-0.03005,0.00359,0.01425,0.01425,True
 FINAL_p1,tsuboyama_capped_test|beyond_rho,primary,0.50249,3,"1,2,3",0.01518,0.01652,0.04111,0.04111,False
@@ -14,7 +14,7 @@ FINAL_p1,tsuboyama_capped_test|cell_mag,primary,0.23206,3,"1,2,3",0.02027,0.0088
 FINAL_p1,ext_singles_mean,primary,0.64705,3,"1,2,3",-0.00732,0.00352,0.00439,0.00439,False
 FINAL_p1,ext_multi_mean,primary,0.56866,3,"1,2,3",-0.02540,0.00460,0.01621,0.01621,False
 FINAL_p1,domainome|lowid,primary,0.53978,3,"1,2,3",0.00024,0.00435,0.00501,0.00501,False
-FINAL_p1,pg|avg,primary,0.50362,3,"1,2,3",-0.00410,0.00203,0.00167,0.00167,True
+FINAL_p1,pg|avg,primary,0.50304,3,"1,2,3",-0.00402,0.00197,0.00192,0.00192,True
 FINAL_p1_marg,tsuboyama_capped_test,primary,0.83609,3,"1,2,3",-0.00901,0.00111,0.00348,0.00348,True
 FINAL_p1_marg,tsuboyama_capped_test|multi,primary,0.72143,3,"1,2,3",-0.05578,0.00446,0.01707,0.01707,True
 FINAL_p1_marg,tsuboyama_capped_test|beyond_rho,primary,0.43136,3,"1,2,3",-0.05595,0.01776,0.05623,0.05623,False

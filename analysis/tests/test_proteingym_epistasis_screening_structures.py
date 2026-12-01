@@ -57,6 +57,23 @@ def test_boot_pgym_categories_and_sigma_panel():
     assert np.std(reps['ModelSeeded']['PG avg']) > np.std(reps['ModelFixed']['PG avg'])
     assert pg_seeded['seed_sd_pg_avg'] > 0.05
 
+    # Verify official ProteinGym (UniProt_ID, category) grouping weights multi-assay proteins once per unit
+    u_ids = ['DMS_A1', 'DMS_A2', 'DMS_A3', 'DMS_B1', 'DMS_E1', 'DMS_O1', 'DMS_S1']
+    u_cats = pd.Series(['Activity', 'Activity', 'Activity', 'Binding', 'Expression', 'OrganismalFitness', 'Stability'], index=u_ids)
+    u_ups = pd.Series(['PROT_DUP', 'PROT_DUP', 'PROT_SINGLE', 'PROT_B', 'PROT_E', 'PROT_O', 'PROT_S'], index=u_ids)
+    # PROT_DUP has two assays (0.90, 0.90 -> unit mean 0.90), PROT_SINGLE has 0.10 -> official Activity mean = 0.50 (NOT 0.633)
+    u_scores = pd.Series([0.90, 0.90, 0.10, 0.40, 0.60, 0.50, 0.80], index=u_ids)
+    means_off = proteingym.pgym_category_means(u_scores, u_cats, uniprots=u_ups)
+    assert means_off['Activity'] == pytest.approx(0.50)
+    assert means_off['PG avg'] == pytest.approx(np.mean([0.50, 0.40, 0.60, 0.50, 0.80]))
+    u_sum, _ = proteingym.boot_pgym_categories({'M': pd.DataFrame({'s1': u_scores})}, u_cats, B=100, seed=5, uniprots=u_ups)
+    u_act = u_sum[(u_sum['model'] == 'M') & (u_sum['column'] == 'Activity')].iloc[0]
+    u_pg = u_sum[(u_sum['model'] == 'M') & (u_sum['column'] == 'PG avg')].iloc[0]
+    assert u_act['value'] == pytest.approx(0.50)
+    assert int(u_act['n_dms']) == 3 and int(u_act['n_units']) == 2
+    assert u_pg['value'] == pytest.approx(means_off['PG avg'])
+    assert int(u_pg['n_dms']) == 7 and int(u_pg['n_units']) == 6
+
     # Verify draw_property_sigma_panel renders cleanly and leaves rcParams untouched
     rc_before = dict(plt.rcParams)
     sig_df = pd.DataFrame({
@@ -164,6 +181,17 @@ def test_screening_pooled_gain_disambiguation_tie_jitter_and_fixed_cohort():
     y_curve = sc_curve - 0.3
     curve = screening.per_protein_curve(groups, sc_curve, y_curve, Ks=[1, 5, 10, 20], B=40, seed=0)
     assert set(curve['n_proteins'].unique()) == {2}
+
+    # Random-model baseline: prefix-nested across K (monotone rand_rec and rand_best) and unbiased hit rate
+    y_rand = np.linspace(-1.0, 1.0, 200)
+    s1 = screening.protein_screen(y_rand, y_rand, K=1, tau=0.5)
+    s5 = screening.protein_screen(y_rand, y_rand, K=5, tau=0.5)
+    s20 = screening.protein_screen(y_rand, y_rand, K=20, tau=0.5)
+    assert s1 is not None and s5 is not None and s20 is not None
+    assert s1['rand_rec'] <= s5['rand_rec'] <= s20['rand_rec']
+    assert s1['rand_best'] <= s5['rand_best'] <= s20['rand_best']
+    assert abs(s20['rand_hit'] - float((y_rand > 0.5).mean())) < 0.02
+    assert abs(s20['rand_gain'] / 20.0 - float(np.maximum(y_rand, 0.0).mean())) < 0.02
 
 
 def test_structures_pdb_virtual_cb_and_mutation_parsers(tmp_path):

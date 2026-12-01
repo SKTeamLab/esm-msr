@@ -5,9 +5,9 @@ ProSST,dG_additive_gt1,as is,3907,1,0.3783,0.3709,0.7615
 ProteinMPNN Dual-path,all_dG_additive,as is,12455,1,0.3135,0.2791,0.9924
 ProteinMPNN Dual-path,dG_additive_positive,as is,7405,1,0.3527,0.3345,0.7206
 ProteinMPNN Dual-path,dG_additive_gt1,as is,3907,1,0.2799,0.2958,0.7123
-ESM3-small-open,all_dG_additive,as is,12455,1,0.3148,0.3398,1.1473
-ESM3-small-open,dG_additive_positive,as is,7405,1,0.2531,0.2912,1.2019
-ESM3-small-open,dG_additive_gt1,as is,3907,1,0.2465,0.2593,1.2023
+ESM3-small-open,all_dG_additive,as is,12455,1,0.3986,0.3975,3.5684
+ESM3-small-open,dG_additive_positive,as is,7405,1,0.3392,0.3585,3.4014
+ESM3-small-open,dG_additive_gt1,as is,3907,1,0.3491,0.3438,3.2893
 ESM-MSR,all_dG_additive,latent,12455,3,0.4791,0.4437,0.7859
 ESM-MSR,dG_additive_positive,latent,7405,3,0.4545,0.4334,0.5539
 ESM-MSR,dG_additive_gt1,latent,3907,3,0.4643,0.4417,0.4950
@@ -23,9 +23,9 @@ SPURS-multi,dG_additive_gt1,as is,3907,3,0.0548,0.0101,0.7724
 GeoDDG-3D,all_dG_additive,as is,12455,1,0.0554,0.0739,1.1949
 GeoDDG-3D,dG_additive_positive,as is,7405,1,0.0537,0.0669,0.7815
 GeoDDG-3D,dG_additive_gt1,as is,3907,1,0.0609,0.0820,0.6652
-Rosetta,all_dG_additive,as is,12455,1,0.3813,0.3427,1.1463
-Rosetta,dG_additive_positive,as is,7405,1,0.3119,0.2733,0.9718
-Rosetta,dG_additive_gt1,as is,3907,1,0.3167,0.2229,0.9995
+Rosetta,all_dG_additive,as is,12455,3,0.3509,0.3101,1.2551
+Rosetta,dG_additive_positive,as is,7405,3,0.2799,0.2399,1.1034
+Rosetta,dG_additive_gt1,as is,3907,3,0.2791,0.1949,1.1402
 ESMtherm*,all_dG_additive,as is,12455,1,0.4952,0.5878,0.8056
 ESMtherm*,dG_additive_positive,as is,7405,1,0.2716,0.2785,0.6505
 ESMtherm*,dG_additive_gt1,as is,3907,1,0.1808,0.1579,0.5719

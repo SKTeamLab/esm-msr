@@ -51,14 +51,35 @@ def _valid(fr: Frame, k: str) -> np.ndarray:
 
 
 def _boot_sd(v: np.ndarray, cluster: np.ndarray, B: int = 1000, seed: int = 0) -> tuple[float, float]:
-    v, cl = np.asarray(v, float), np.asarray(cluster)
+    """Joint ``[protein-cluster × multinomial seed]`` bootstrap 95% CI for standard deviation.
+
+    Accepts 1-D ``(n,)`` (measured targets or single-seed predictions) or 2-D ``(n_seeds, n)``
+    replicate predictions (computing SD per seed and resampling seeds jointly with protein clusters).
+    """
+    arr = np.asarray(v, dtype=float)
+    cl = np.asarray(cluster)
     u, inv = np.unique(cl, return_inverse=True)
     n = np.bincount(inv).astype(float)
-    s1 = np.bincount(inv, v)
-    s2 = np.bincount(inv, v * v)
-    c = np.random.default_rng(seed).multinomial(len(u), np.full(len(u), 1.0 / len(u)), size=B).astype(float)
-    N, S1, S2 = c @ n, c @ s1, c @ s2
-    sd = np.sqrt(np.maximum(S2 / N - (S1 / N) ** 2, 0.0))
+    rng = np.random.default_rng(seed)
+    c = rng.multinomial(len(u), np.full(len(u), 1.0 / len(u)), size=B).astype(float)
+    N = c @ n
+    if arr.ndim == 1:
+        s1 = np.bincount(inv, arr)
+        s2 = np.bincount(inv, arr * arr)
+        sd = np.sqrt(np.maximum((c @ s2) / N - ((c @ s1) / N) ** 2, 0.0))
+        return tuple(float(x) for x in np.percentile(sd, [2.5, 97.5]))
+    ns = arr.shape[0]
+    sd_s = np.empty((B, ns), dtype=float)
+    for s in range(ns):
+        vs = arr[s]
+        s1 = np.bincount(inv, vs)
+        s2 = np.bincount(inv, vs * vs)
+        sd_s[:, s] = np.sqrt(np.maximum((c @ s2) / N - ((c @ s1) / N) ** 2, 0.0))
+    if ns == 1:
+        sd = sd_s[:, 0]
+    else:
+        sw = rng.multinomial(ns, np.full(ns, 1.0 / ns), size=B).astype(float) / ns
+        sd = np.sum(sd_s * sw, axis=1)
     return tuple(float(x) for x in np.percentile(sd, [2.5, 97.5]))
 
 
@@ -67,20 +88,22 @@ def run_rmse_calibration_for_donor(donor: str, star_sets: set[str], B: int) -> N
     sfx = '' if donor == 's461' else f'_{donor}'
     all_frames = {d: load_frame(d) for d in EXT12}
 
-    # 1. Calibration candidates table
+    # 1. Calibration candidates table (per-seed affine fit & Spearman, averaged across seeds)
     cand = []
     for d, fr in all_frames.items():
         k = calib.calibration_key('msr', fr)
         m = _valid(fr, k)
         y = fr.spine['y'].to_numpy()[m]
-        p_mean = fr.preds[k].mean(0)[m]
-        ab = calib.fit_scale_bias(p_mean, y)
+        p_s = np.atleast_2d(fr.preds[k])[:, m]
+        abs_s = [calib.fit_scale_bias(ps, y) for ps in p_s]
+        rhos_s = [float(spearmanr(ps, y)[0]) for ps in p_s]
         cand.append(dict(
             dataset=d, n=len(y), sd_y=float(y.std()),
             p05=float(np.percentile(y, 5)), p95=float(np.percentile(y, 95)),
             range_5_95=float(np.ptp(np.percentile(y, [5, 95]))),
-            fit_scale=ab[0], fit_bias=ab[1],
-            rho_in_set=float(spearmanr(p_mean, y)[0]),
+            fit_scale=float(np.mean([a for a, _ in abs_s])),
+            fit_bias=float(np.mean([b for _, b in abs_s])),
+            rho_in_set=float(np.mean(rhos_s)),
         ))
     atomic_to_csv(pd.DataFrame(cand), out / f'calibration_candidates{sfx}.csv', index=False, float_format='%.3f')
 
@@ -89,7 +112,7 @@ def run_rmse_calibration_for_donor(donor: str, star_sets: set[str], B: int) -> N
     gidx, ncl = global_cluster_index(names)
     rng = np.random.default_rng(3)
     counts = rng.multinomial(ncl, np.full(ncl, 1.0 / ncl), size=B).astype(float)
-    seed_w = rng.multinomial(3, np.full(3, 1.0 / 3.0), size=B).astype(float) / 3.0
+    seed_w_map: dict[int, np.ndarray] = {3: rng.multinomial(3, np.full(3, 1.0 / 3.0), size=B).astype(float) / 3.0}
 
     rows = []
     donor_fr = all_frames[donor]
@@ -112,13 +135,16 @@ def run_rmse_calibration_for_donor(donor: str, star_sets: set[str], B: int) -> N
             g = gidx[d][m]
             res = {}
             ns = p_raw.shape[0]
+            if ns > 1 and ns not in seed_w_map:
+                seed_w_map[ns] = rng.multinomial(ns, np.full(ns, 1.0 / ns), size=B).astype(float) / ns
+            sw_ns = seed_w_map[ns] if ns > 1 else None
             for tag, e2 in (('cal', e2_cal), ('raw', e2_raw)):
                 point = float(np.mean(np.sqrt(e2.mean(1))))
                 reps = np.empty(B, dtype=float)
                 for b_i in range(B):
                     w = counts[b_i][g]
                     per_seed_rm = np.sqrt((e2 * w).sum(1) / w.sum())
-                    reps[b_i] = float(np.dot(seed_w[b_i], per_seed_rm)) if ns == 3 else float(np.mean(per_seed_rm))
+                    reps[b_i] = float(np.dot(sw_ns[b_i], per_seed_rm)) if sw_ns is not None else float(per_seed_rm[0])
                 res[tag] = (point, *ci(reps))
             rows.append(dict(
                 model=fam, key=k, dataset=d,
@@ -168,10 +194,12 @@ def run_rmse_calibration_for_donor(donor: str, star_sets: set[str], B: int) -> N
         fd = frames[d]
         kd = calib.calibration_key('msr', fd)
         md = _valid(fd, kd)
-        vp, vy, cl = fd.preds[kd].mean(0)[md], fd.spine['y'].to_numpy()[md], fd.spine['cluster'].to_numpy()[md]
-        sd_pred.append(float(vp.std()))
+        vp_s = np.atleast_2d(fd.preds[kd])[:, md]
+        vy = fd.spine['y'].to_numpy()[md]
+        cl = fd.spine['cluster'].to_numpy()[md]
+        sd_pred.append(float(np.mean(vp_s.std(axis=1))))
         sd_y.append(float(vy.std()))
-        ci_pred.append(_boot_sd(vp, cl, B=B))
+        ci_pred.append(_boot_sd(vp_s, cl, B=B))
         ci_y.append(_boot_sd(vy, cl, B=B))
     x = np.arange(len(RMSE_SETS))
     err_fn = lambda sds, cis: [[max(v - c[0], 0) for v, c in zip(sds, cis)], [max(c[1] - v, 0) for v, c in zip(sds, cis)]]
@@ -223,19 +251,41 @@ def run_rmse_calibration_for_donor(donor: str, star_sets: set[str], B: int) -> N
 # ----------------------------------------------------------------------------------------------
 # 2. Sequence-length distributions & length vs performance (09_sequence_length.py)
 # ----------------------------------------------------------------------------------------------
-def _boot_len_corr(df: pd.DataFrame, col: str, B: int = 1000, seed: int = 0) -> tuple[float, float, float, int]:
-    d = df.dropna(subset=[col])
-    r0 = float(spearmanr(d['length'], d[col])[0])
+def _boot_len_corr(
+    df: pd.DataFrame,
+    col: str,
+    B: int = 1000,
+    seed: int = 0,
+    seed_vals: np.ndarray | None = None,
+) -> tuple[float, float, float, int]:
+    """Joint ``[protein-cluster × multinomial seed]`` bootstrap for ``Spearman(length, metric)``."""
+    if seed_vals is not None:
+        arr = np.asarray(seed_vals, dtype=float)
+        if arr.ndim == 1:
+            arr = arr[:, None]
+        ok = np.isfinite(arr).all(axis=1) & np.isfinite(df['length'].to_numpy(dtype=float))
+        d = df.loc[ok]
+        V_s = arr[ok]
+        ns = V_s.shape[1]
+        L = d['length'].to_numpy(dtype=float)
+        r0 = float(np.mean([spearmanr(L, V_s[:, s])[0] for s in range(ns)]))
+    else:
+        d = df.dropna(subset=[col])
+        L = d['length'].to_numpy(dtype=float)
+        V_s = d[col].to_numpy(dtype=float)[:, None]
+        ns = 1
+        r0 = float(spearmanr(L, V_s[:, 0])[0])
     cl = d['cluster'].astype(str).to_numpy()
     u, inv = np.unique(cl, return_inverse=True)
     rng = np.random.default_rng(seed)
     rows_of = [np.flatnonzero(inv == i) for i in range(len(u))]
-    L, V = d['length'].to_numpy(), d[col].to_numpy()
-    reps = []
-    for _ in range(B):
+    sw = rng.multinomial(ns, np.full(ns, 1.0 / ns), size=B).astype(float) / ns if ns > 1 else np.ones((B, 1), dtype=float)
+    reps = np.empty(B, dtype=float)
+    for bi in range(B):
         pick = rng.integers(0, len(u), len(u))
         ii = np.concatenate([rows_of[p] for p in pick])
-        reps.append(spearmanr(L[ii], V[ii])[0])
+        rs = np.array([spearmanr(L[ii], V_s[ii, s])[0] for s in range(ns)], dtype=float)
+        reps[bi] = float(np.dot(sw[bi], rs))
     lo, hi = np.nanquantile(reps, [0.025, 0.975])
     return r0, float(lo), float(hi), len(d)
 
@@ -287,15 +337,15 @@ def run_sequence_length(B: int) -> None:
     fig_d.text(0.01, -0.02, 'Blue: external thermostability sets; grey: small-domain benchmarks (Domainome, MegaScale test).', fontsize=8, color='#444444')
     style.save(fig_d, out / 'sequence_length_distribution')
 
-    # Per-protein Spearman & recalibrated RMSE vs sequence length
+    # Per-protein Spearman & recalibrated RMSE vs sequence length (per-seed S461 affine fit + per-seed metrics)
     s461_fr = load_frame('s461')
     ab_map = {}
     for m_fam in LEN_MODELS:
-        k_c = calib.calibration_key(m_fam, s461_fr)
-        ok_c = _valid(s461_fr, k_c)
-        ab_map[m_fam] = calib.fit_scale_bias(s461_fr.preds[k_c].mean(0)[ok_c], s461_fr.spine['y'].to_numpy()[ok_c])
+        ab_map[m_fam] = calib.fit_frame_scale_bias(s461_fr, m_fam)
 
     allrows = []
+    per_seed_rho: list[list[float]] = []
+    per_seed_rmse: list[list[float]] = []
     for fam in LEN_MODELS:
         for ds in LEN_SETS:
             fr = load_frame(ds)
@@ -305,15 +355,22 @@ def run_sequence_length(B: int) -> None:
             sp = fr.spine
             ok = _valid(fr, k)
             y = sp['y'].to_numpy()
+            p_raw_all = np.atleast_2d(fr.preds[k])
+            ab_f = ab_map[fam]
+            p_cal_all = np.vstack([
+                calib.apply(p_raw_all[s], ab_f[min(s, len(ab_f) - 1)]) for s in range(p_raw_all.shape[0])
+            ])
             idx = np.flatnonzero(ok)
             cl = sp['cluster'].to_numpy()[idx]
             for c_nm in pd.unique(cl):
                 m_idx = idx[cl == c_nm]
                 if len(m_idx) < MIN_PROT_N:
                     continue
-                rhos = [spearmanr(p[m_idx], y[m_idx])[0] for p in fr.preds[k]]
-                rrs = [calib.rmse(p[m_idx], y[m_idx]) for p in fr.preds[k]]
-                rms = [calib.rmse(calib.apply(p[m_idx], ab_map[fam]), y[m_idx]) for p in fr.preds[k]]
+                rhos = [float(spearmanr(p[m_idx], y[m_idx])[0]) for p in p_raw_all]
+                rrs = [float(calib.rmse(p[m_idx], y[m_idx])) for p in p_raw_all]
+                rms = [float(calib.rmse(p[m_idx], y[m_idx])) for p in p_cal_all]
+                per_seed_rho.append(rhos)
+                per_seed_rmse.append(rms)
                 allrows.append(dict(
                     dataset=ds, cluster=c_nm, length=float(sp['seq_len'].to_numpy()[m_idx].mean()),
                     n=len(m_idx), rho=float(np.mean(rhos)), rmse_raw=float(np.mean(rrs)), rmse=float(np.mean(rms)),
@@ -351,14 +408,20 @@ def run_sequence_length(B: int) -> None:
     fig_p, axes_p = plt.subplots(len(LEN_MODELS), 2, figsize=(9.2, 2.3 * len(LEN_MODELS)), sharex=True)
     stats = []
     for r_i, fam in enumerate(LEN_MODELS):
-        d_m = D[D['model'] == fam]
+        m_fam_mask = (D['model'] == fam).to_numpy()
+        d_m = D.loc[m_fam_mask]
         col = MODELS['msrp0:wt']['color'] if fam == 'msr' else MODELS[fam]['color']
-        for c_i, (metric, yl) in enumerate((('rho', 'per-protein Spearman ρ'), ('rmse', 'per-protein RMSE (kcal/mol), recalibrated'))):
+        for c_i, (metric, yl, seed_src) in enumerate((
+            ('rho', 'per-protein Spearman ρ', per_seed_rho),
+            ('rmse', 'per-protein RMSE (kcal/mol), recalibrated', per_seed_rmse),
+        )):
             ax = axes_p[r_i, c_i]
-            dd = d_m if metric == 'rho' else d_m[~d_m['dataset'].isin(['s461', 's669', 's571'])]
+            sub_mask = m_fam_mask if metric == 'rho' else (m_fam_mask & ~D['dataset'].isin(['s461', 's669', 's571']).to_numpy())
+            dd = D.loc[sub_mask]
+            s_mat = np.asarray([seed_src[idx_r] for idx_r in np.flatnonzero(sub_mask)], dtype=float)
             ax.scatter(dd['length'], dd[metric], s=11, color=col, alpha=0.5, lw=0, rasterized=True)
             ax.set_xscale('log')
-            r0, lo, hi, n_p = _boot_len_corr(dd, metric, B=B)
+            r0, lo, hi, n_p = _boot_len_corr(dd, metric, B=B, seed_vals=s_mat)
             stats.append(dict(model=fam, metric=metric, spearman_length=r0, lo=lo, hi=hi, n_pairs=n_p))
             clip = ''
             if metric == 'rmse':

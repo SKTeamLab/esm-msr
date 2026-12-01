@@ -1,20 +1,20 @@
 column,key,K,value,lo,hi,n_libraries
 Oracle (best in domain),oracle,1,1.4372,1.1974,1.7154,33
-Random picks,random,1,-0.7543,-0.8581,-0.6506,33
+Random picks,random,1,-0.7525,-0.8565,-0.6487,33
 Oracle (best in domain),oracle,2,1.4372,1.1974,1.7154,33
-Random picks,random,2,-0.2931,-0.3817,-0.2148,33
+Random picks,random,2,-0.2933,-0.3830,-0.2149,33
 Oracle (best in domain),oracle,3,1.4372,1.1974,1.7154,33
-Random picks,random,3,-0.0974,-0.1821,-0.0227,33
+Random picks,random,3,-0.0973,-0.1808,-0.0236,33
 Oracle (best in domain),oracle,6,1.4372,1.1974,1.7154,33
-Random picks,random,6,0.1500,0.0673,0.2247,33
+Random picks,random,6,0.1476,0.0664,0.2205,33
 Oracle (best in domain),oracle,12,1.4372,1.1974,1.7154,33
-Random picks,random,12,0.3428,0.2544,0.4248,33
+Random picks,random,12,0.3423,0.2552,0.4242,33
 Oracle (best in domain),oracle,24,1.4372,1.1974,1.7154,33
-Random picks,random,24,0.5177,0.4224,0.6075,33
+Random picks,random,24,0.5167,0.4200,0.6075,33
 Oracle (best in domain),oracle,48,1.4372,1.1974,1.7154,33
-Random picks,random,48,0.6893,0.5813,0.8017,33
+Random picks,random,48,0.6874,0.5814,0.7995,33
 Oracle (best in domain),oracle,96,1.4372,1.1974,1.7154,33
-Random picks,random,96,0.8641,0.7345,1.0077,33
+Random picks,random,96,0.8654,0.7373,1.0060,33
 ProSST,prosst,1,0.1187,-0.2516,0.4855,33
 ProSST,prosst,2,0.6530,0.3451,1.0043,33
 ProSST,prosst,3,0.7740,0.4838,1.0919,33
@@ -31,14 +31,14 @@ ProteinMPNN,pmpnn,12,1.0349,0.7705,1.3468,33
 ProteinMPNN,pmpnn,24,1.0964,0.8218,1.4166,33
 ProteinMPNN,pmpnn,48,1.1465,0.8748,1.4606,33
 ProteinMPNN,pmpnn,96,1.2589,0.9767,1.5588,33
-ESM3-small-open,msrrel@0:wt,1,0.5544,0.2534,0.8937,33
-ESM3-small-open,msrrel@0:wt,2,0.6694,0.3825,1.0038,33
-ESM3-small-open,msrrel@0:wt,3,0.7229,0.4400,1.0460,33
-ESM3-small-open,msrrel@0:wt,6,0.8607,0.5939,1.1707,33
-ESM3-small-open,msrrel@0:wt,12,0.9594,0.6977,1.2669,33
-ESM3-small-open,msrrel@0:wt,24,1.0145,0.7540,1.3158,33
-ESM3-small-open,msrrel@0:wt,48,1.1288,0.8860,1.4166,33
-ESM3-small-open,msrrel@0:wt,96,1.1716,0.9194,1.4499,33
+ESM3-small-open,msrrel@0:wt,1,0.5043,0.1848,0.8713,33
+ESM3-small-open,msrrel@0:wt,2,0.6712,0.3858,1.0038,33
+ESM3-small-open,msrrel@0:wt,3,0.7290,0.4453,1.0631,33
+ESM3-small-open,msrrel@0:wt,6,0.9222,0.6582,1.2433,33
+ESM3-small-open,msrrel@0:wt,12,0.9657,0.6977,1.2778,33
+ESM3-small-open,msrrel@0:wt,24,1.0171,0.7565,1.3171,33
+ESM3-small-open,msrrel@0:wt,48,1.1300,0.8883,1.4177,33
+ESM3-small-open,msrrel@0:wt,96,1.1793,0.9275,1.4513,33
 ESM-MSR,msrp0:wt,1,0.7791,0.5234,1.0524,33
 ESM-MSR,msrp0:wt,2,0.9626,0.7176,1.2344,33
 ESM-MSR,msrp0:wt,3,1.0222,0.7750,1.3038,33
@@ -79,11 +79,11 @@ GeoDDG-3D,geoddg,12,1.1036,0.8244,1.4189,33
 GeoDDG-3D,geoddg,24,1.2083,0.9574,1.5001,33
 GeoDDG-3D,geoddg,48,1.2902,1.0467,1.5809,33
 GeoDDG-3D,geoddg,96,1.3452,1.1101,1.6253,33
-Rosetta,rosetta,1,0.5110,0.1793,0.8729,33
-Rosetta,rosetta,2,0.6541,0.3332,0.9726,33
-Rosetta,rosetta,3,0.7271,0.4200,1.0375,33
-Rosetta,rosetta,6,0.9592,0.6847,1.2425,33
-Rosetta,rosetta,12,1.1066,0.8323,1.4397,33
-Rosetta,rosetta,24,1.1501,0.8781,1.4689,33
-Rosetta,rosetta,48,1.2236,0.9625,1.5265,33
-Rosetta,rosetta,96,1.2857,1.0291,1.5752,33
+Rosetta,rosetta,1,0.4447,0.1272,0.7900,33
+Rosetta,rosetta,2,0.6242,0.3118,0.9529,33
+Rosetta,rosetta,3,0.7285,0.4114,1.0340,33
+Rosetta,rosetta,6,0.9430,0.6642,1.2328,33
+Rosetta,rosetta,12,1.0783,0.8209,1.3915,33
+Rosetta,rosetta,24,1.1529,0.8780,1.4708,33
+Rosetta,rosetta,48,1.2183,0.9513,1.5240,33
+Rosetta,rosetta,96,1.2600,1.0078,1.5537,33

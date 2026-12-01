@@ -243,7 +243,8 @@ def _summarize_mechanisms_inner(payload: dict, cats: np.ndarray, ps: dict, B: in
                     rho_0=pt0, rho_sigma=pt_sg, delta=pt, lo=lo, hi=hi, p_boot=p_b, B=B,
                 ))
     site_df = pd.DataFrame(site_rows)
-    site_df['p_holm'] = ST.holm(site_df['p_boot'])
+    site_df['p_bonf'] = ST.bonferroni(site_df['p_boot'])
+    site_df['p_holm'] = site_df['p_bonf']
 
     # 2. 20-AA predicted percentile rank shift vs empirical category preference
     aa_meas = payload['aa_meas']

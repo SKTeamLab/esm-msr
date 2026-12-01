@@ -11,9 +11,9 @@ gain,ProSST,% conservation > 75,0.0000,0.0000,0.0000,0.0000,23
 gain,ProteinMPNN,% conservation ≤ 25,12.4082,8.6774,16.8660,13.0819,23
 gain,ProteinMPNN,25 < % conservation ≤ 75,4.4907,3.2984,5.7437,3.7995,23
 gain,ProteinMPNN,% conservation > 75,0.7255,0.2911,1.2512,0.0727,23
-gain,ESM3-small-open,% conservation ≤ 25,9.0232,6.2286,12.1426,8.6332,23
-gain,ESM3-small-open,25 < % conservation ≤ 75,2.5024,1.5372,3.5680,1.6741,23
-gain,ESM3-small-open,% conservation > 75,0.2533,0.0488,0.5872,0.0000,23
+gain,ESM3-small-open,% conservation ≤ 25,8.4040,5.7320,11.4953,7.8287,23
+gain,ESM3-small-open,25 < % conservation ≤ 75,2.1644,1.3366,3.1253,1.6741,23
+gain,ESM3-small-open,% conservation > 75,0.2262,0.0428,0.5193,0.0000,23
 gain,ESM-MSR,% conservation ≤ 25,18.0193,11.6882,25.5887,13.7811,23
 gain,ESM-MSR,25 < % conservation ≤ 75,9.1964,6.8287,11.7193,7.2662,23
 gain,ESM-MSR,% conservation > 75,1.6044,0.6569,2.9359,0.5115,23
@@ -29,9 +29,9 @@ gain,SPURS,% conservation > 75,1.4893,0.5156,2.7363,0.1902,23
 gain,GeoDDG-3D,% conservation ≤ 25,11.8388,7.4318,16.6504,8.8112,23
 gain,GeoDDG-3D,25 < % conservation ≤ 75,4.3369,2.9174,5.8476,3.5757,23
 gain,GeoDDG-3D,% conservation > 75,0.8201,0.1702,1.7585,0.0000,23
-gain,Rosetta,% conservation ≤ 25,11.3940,6.9721,16.0951,6.7863,23
-gain,Rosetta,25 < % conservation ≤ 75,5.9082,4.2045,7.8327,5.1462,23
-gain,Rosetta,% conservation > 75,1.3044,0.5999,2.1567,0.4516,23
+gain,Rosetta,% conservation ≤ 25,11.1566,6.9132,15.7859,6.7858,23
+gain,Rosetta,25 < % conservation ≤ 75,5.9457,4.2929,7.8436,4.9825,23
+gain,Rosetta,% conservation > 75,1.2651,0.5670,2.0971,0.4550,23
 picks,Total,% conservation ≤ 25,476.1304,328.0228,661.3478,418.0000,23
 picks,Total,25 < % conservation ≤ 75,505.2609,427.7554,599.6261,433.0000,23
 picks,Total,% conservation > 75,199.6087,159.7380,247.5707,190.0000,23
@@ -44,9 +44,9 @@ picks,ProSST,% conservation > 75,7.7391,3.9120,12.0000,5.0000,23
 picks,ProteinMPNN,% conservation ≤ 25,54.3043,42.8663,65.3489,61.0000,23
 picks,ProteinMPNN,25 < % conservation ≤ 75,32.6522,24.2598,41.3087,30.0000,23
 picks,ProteinMPNN,% conservation > 75,9.0435,5.5652,12.7402,6.0000,23
-picks,ESM3-small-open,% conservation ≤ 25,61.4783,50.0424,73.1337,80.0000,23
-picks,ESM3-small-open,25 < % conservation ≤ 75,26.3043,18.3043,34.3533,16.0000,23
-picks,ESM3-small-open,% conservation > 75,8.2174,3.9130,12.3489,1.0000,23
+picks,ESM3-small-open,% conservation ≤ 25,61.4348,49.8674,73.2620,82.0000,23
+picks,ESM3-small-open,25 < % conservation ≤ 75,26.2174,18.3033,34.4391,14.0000,23
+picks,ESM3-small-open,% conservation > 75,8.3478,4.0000,12.5663,1.0000,23
 picks,ESM-MSR,% conservation ≤ 25,51.9275,40.2888,63.1460,70.6667,23
 picks,ESM-MSR,25 < % conservation ≤ 75,33.9130,26.7728,41.8739,25.3333,23
 picks,ESM-MSR,% conservation > 75,10.1594,4.7819,15.7837,3.0000,23
@@ -62,6 +62,6 @@ picks,SPURS,% conservation > 75,10.6812,5.6232,16.7989,4.3333,23
 picks,GeoDDG-3D,% conservation ≤ 25,51.6522,39.4783,63.8761,65.0000,23
 picks,GeoDDG-3D,25 < % conservation ≤ 75,35.3478,25.3467,44.8283,27.0000,23
 picks,GeoDDG-3D,% conservation > 75,9.0000,4.5207,14.0043,2.0000,23
-picks,Rosetta,% conservation ≤ 25,46.4348,34.3043,57.7837,55.0000,23
-picks,Rosetta,25 < % conservation ≤ 75,38.2174,30.0859,46.7402,38.0000,23
-picks,Rosetta,% conservation > 75,11.3478,6.0848,16.9587,6.0000,23
+picks,Rosetta,% conservation ≤ 25,46.2754,34.1707,57.6670,55.3333,23
+picks,Rosetta,25 < % conservation ≤ 75,38.4928,30.4761,47.0018,36.6667,23
+picks,Rosetta,% conservation > 75,11.2319,5.9779,16.9460,6.0000,23

@@ -626,77 +626,11 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
         section='ood_s5a', benchmark='Domainome_heldout_436_domains', subset='per_domain_mean_spearman_rho',
     ))
 
-    # ProteinGym (176 held-out assays)
+    # ProteinGym (176 held-out assays; official ProteinGym (UniProt_ID, Selection Type) -> category macro-average)
     meta_df, pg_dict = load_all_models_pgym(heldout=True)
-    cats = meta_df['category'].astype(str).to_numpy()
-    uniq_cats = list(PG_CATEGORIES)
+    cats_ser = meta_df['category'].astype(str)
+    ups_ser = meta_df['uniprot'].astype(str)
     msr_df = pg_dict['ESM-MSR']  # (176, 3)
-    M_msr = msr_df.to_numpy(float)
-
-    # Category-stratified assay x seed bootstrap (matching figure3b, NaN-safe for partial-coverage models)
-    rng = np.random.default_rng(123)
-    s_w3 = rng.multinomial(3, np.full(3, 1.0 / 3.0), size=B_FAST).astype(float) / 3.0
-    cat_idx = {c: np.flatnonzero(cats == c) for c in uniq_cats}
-    cat_draws = {
-        c: rng.multinomial(len(idx_c), np.full(len(idx_c), 1.0 / len(idx_c)), size=B_FAST).astype(float)
-        for c, idx_c in cat_idx.items()
-    }
-
-    def macro_point(arr_2d: np.ndarray) -> float:
-        per_a = np.nanmean(arr_2d, axis=1)
-        return float(np.mean([np.nanmean(per_a[cats == c]) for c in uniq_cats]))
-
-    def macro_reps(arr_2d: np.ndarray) -> np.ndarray:
-        if arr_2d.ndim == 1:
-            arr_2d = arr_2d[:, None]
-        if arr_2d.shape[1] == 3:
-            fin = np.isfinite(arr_2d)
-            num_s = np.einsum('bs,as->ba', s_w3, np.where(fin, arr_2d, 0.0))
-            den_s = np.einsum('bs,as->ba', s_w3, fin.astype(float))
-            with np.errstate(invalid='ignore', divide='ignore'):
-                per_ba = np.where(den_s > 0, num_s / den_s, np.nan)
-        else:
-            per_a = np.nanmean(arr_2d, axis=1)
-            per_ba = np.broadcast_to(per_a[None, :], (B_FAST, len(per_a)))
-        cat_means = []
-        for c in uniq_cats:
-            idx_c = cat_idx[c]
-            vals_c = per_ba[:, idx_c]
-            fin_c = np.isfinite(vals_c)
-            w_c = cat_draws[c] * fin_c.astype(float)
-            den_c = w_c.sum(axis=1)
-            num_c = (w_c * np.where(fin_c, vals_c, 0.0)).sum(axis=1)
-            with np.errstate(invalid='ignore', divide='ignore'):
-                cat_means.append(np.where(den_c > 0, num_c / den_c, np.nan))
-        return np.nanmean(np.stack(cat_means, axis=0), axis=0)
-
-    reps_msr = macro_reps(M_msr)
-    pt_msr = macro_point(M_msr)
-
-    for mname in ('ESMtherm', 'ProSST published'):
-        if mname not in pg_dict:
-            continue
-        arr = pg_dict[mname].to_numpy(float)
-        reps_c = macro_reps(arr)
-        rows.append({
-            'section': 'ood_s5a',
-            'benchmark': 'ProteinGym_heldout_176_assays',
-            'dataset_key': 'proteingym',
-            'subset': 'category_weighted_mean_spearman_rho',
-            'resampling_unit': 'category_stratified_assay_x_seed',
-            'model': mname,
-            'value_msr': pt_msr,
-            'pearson_r_msr': np.nan,
-            'rmse_msr': np.nan,
-            'value': macro_point(arr),
-            'pearson_r': np.nan,
-            'rmse': np.nan,
-            'p_one_sided': one_sided_p(reps_msr - reps_c),
-            'p_one_sided_prot': np.nan,
-            'n_units': int(np.isfinite(np.nanmean(arr, axis=1)).sum()),
-            'n_variants': 2367688,
-            'B': B_FAST,
-        })
 
     # ProteinGym Dual-View (incl. singles): load combined_pred from final_pgym_comb/FINAL_p0/s{1,2,3}
     assays_pg = list(msr_df.index)
@@ -717,24 +651,69 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
                 pv_a = da['combined_pred'].to_numpy(float)
                 M_cb_rho[a_i, s_idx] = safe_spearman(pv_a, yv_a)
                 M_cb_r[a_i, s_idx] = safe_pearson(pv_a, yv_a)
-    if np.isfinite(M_cb_rho).all():
-        reps_cb = macro_reps(M_cb_rho)
+
+    boot_models: dict[str, pd.DataFrame] = {'ESM-MSR': msr_df}
+    for mname in ('ESMtherm', 'ProSST published'):
+        if mname in pg_dict:
+            boot_models[mname] = pg_dict[mname]
+    has_cb = bool(np.isfinite(M_cb_rho).all())
+    if has_cb:
+        boot_models['ESM-MSR Dual-View (incl. singles)'] = pd.DataFrame(
+            M_cb_rho, index=assays_pg, columns=['s1', 's2', 's3']
+        )
+
+    from msr_analysis.proteingym import boot_pgym_categories, pgym_category_means
+    sum_pg, reps_pg = boot_pgym_categories(
+        boot_models, cats_ser, B=B_FAST, seed=123, columns=('PG avg',), uniprots=ups_ser
+    )
+    sum_idx = sum_pg.set_index('model')
+    pt_msr = float(sum_idx.loc['ESM-MSR', 'value'])
+    reps_msr = reps_pg['ESM-MSR']['PG avg']
+
+    for mname in ('ESMtherm', 'ProSST published'):
+        if mname not in boot_models:
+            continue
+        reps_c = reps_pg[mname]['PG avg']
         rows.append({
             'section': 'ood_s5a',
             'benchmark': 'ProteinGym_heldout_176_assays',
             'dataset_key': 'proteingym',
             'subset': 'category_weighted_mean_spearman_rho',
-            'resampling_unit': 'category_stratified_assay_x_seed',
-            'model': 'ESM-MSR Dual-View (incl. singles)',
+            'resampling_unit': 'category_stratified_uniprot_x_seed',
+            'model': mname,
             'value_msr': pt_msr,
             'pearson_r_msr': np.nan,
             'rmse_msr': np.nan,
-            'value': macro_point(M_cb_rho),
-            'pearson_r': macro_point(M_cb_r),
+            'value': float(sum_idx.loc[mname, 'value']),
+            'pearson_r': np.nan,
+            'rmse': np.nan,
+            'p_one_sided': one_sided_p(reps_msr - reps_c),
+            'p_one_sided_prot': np.nan,
+            'n_units': int(sum_idx.loc[mname, 'n_dms']),
+            'n_variants': 2367688,
+            'B': B_FAST,
+        })
+
+    if has_cb:
+        cb_name = 'ESM-MSR Dual-View (incl. singles)'
+        reps_cb = reps_pg[cb_name]['PG avg']
+        cb_r_ser = pd.Series(np.nanmean(M_cb_r, axis=1), index=assays_pg)
+        rows.append({
+            'section': 'ood_s5a',
+            'benchmark': 'ProteinGym_heldout_176_assays',
+            'dataset_key': 'proteingym',
+            'subset': 'category_weighted_mean_spearman_rho',
+            'resampling_unit': 'category_stratified_uniprot_x_seed',
+            'model': cb_name,
+            'value_msr': pt_msr,
+            'pearson_r_msr': np.nan,
+            'rmse_msr': np.nan,
+            'value': float(sum_idx.loc[cb_name, 'value']),
+            'pearson_r': float(pgym_category_means(cb_r_ser, cats_ser, ups_ser)['PG avg']),
             'rmse': np.nan,
             'p_one_sided': one_sided_p(reps_msr - reps_cb),
             'p_one_sided_prot': np.nan,
-            'n_units': len(cats),
+            'n_units': int(sum_idx.loc[cb_name, 'n_dms']),
             'n_variants': 2367688,
             'B': B_FAST,
         })
@@ -769,7 +748,8 @@ def compute_mgnify_rocklin_extras() -> list[dict]:
                 xr_dict[mn] = [p04._FastPooledRank(p) for p in P_pool]
                 raw_p[mn] = P_pool
         pt_mg, rep_mg = p04._eval_pooled_fast(
-            xr_dict, p04._FastPooledRank(y_mg, need_inv=True), len(y_mg), code, scaf_counts, seed_w, workers=8,
+            xr_dict, p04._FastPooledRank(y_mg, need_inv=True), len(y_mg), code, None, seed_w,
+            workers=8, unit='mutation', mut_seed=seed, B_mut=B_MGNIFY,
         )
         msr_reps = rep_mg['ESM-MSR']
         msr_pt = float(pt_mg['ESM-MSR'][0])
@@ -782,7 +762,7 @@ def compute_mgnify_rocklin_extras() -> list[dict]:
                 'benchmark': bm_key,
                 'dataset_key': cfg['src'],
                 'subset': 'pooled_spearman_rho',
-                'resampling_unit': 'scaffold_cluster_x_seed',
+                'resampling_unit': 'mutation_x_seed',
                 'model': mn,
                 'value_msr': msr_pt,
                 'pearson_r_msr': np.nan,
@@ -792,7 +772,7 @@ def compute_mgnify_rocklin_extras() -> list[dict]:
                 'rmse': float(np.mean([safe_rmse(p, y_mg) for p in P_c])),
                 'p_one_sided': one_sided_p(msr_reps - rep_mg[mn]),
                 'p_one_sided_prot': np.nan,
-                'n_units': n_uniq,
+                'n_units': len(y_mg),
                 'n_variants': len(y_mg),
                 'B': B_MGNIFY,
             })

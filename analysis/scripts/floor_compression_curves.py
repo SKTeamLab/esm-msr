@@ -388,9 +388,14 @@ def load_rocklin_data():
     gw, gc = dg['pred_additive'].to_numpy(float)[m2], dg['pred'].to_numpy(float)[m2]
     data['GeoDDG-3D'] = ([dg2 + gw], [gc - gw], scaf2)
 
-    dr = pd.read_csv(MSR_ROOT / 'rosetta_rocklin_results' / 'rosetta_rocklin.csv', usecols=['uid', 'pred', 'pred_additive']).drop_duplicates('uid').set_index('uid').reindex(ids)
-    rw, rc = dr['pred_additive'].to_numpy(float)[m2] * ROSETTA_SCALE, dr['pred'].to_numpy(float)[m2] * ROSETTA_SCALE
-    data['Rosetta'] = ([dg2 + rw], [rc - rw], scaf2)
+    dr = pd.read_csv(MSR_ROOT / 'rosetta_rocklin_results' / 'rosetta_rocklin.csv').drop_duplicates('uid').set_index('uid').reindex(ids)
+    if all(f'pred_{k}' in dr.columns and f'pred_additive_{k}' in dr.columns for k in (1, 2, 3)):
+        r_xs = [dg2 + dr[f'pred_additive_{k}'].to_numpy(float)[m2] * ROSETTA_SCALE for k in (1, 2, 3)]
+        r_ys = [(dr[f'pred_{k}'].to_numpy(float)[m2] - dr[f'pred_additive_{k}'].to_numpy(float)[m2]) * ROSETTA_SCALE for k in (1, 2, 3)]
+        data['Rosetta'] = (r_xs, r_ys, scaf2)
+    else:
+        rw, rc = dr['pred_additive'].to_numpy(float)[m2] * ROSETTA_SCALE, dr['pred'].to_numpy(float)[m2] * ROSETTA_SCALE
+        data['Rosetta'] = ([dg2 + rw], [rc - rw], scaf2)
     return data
 
 

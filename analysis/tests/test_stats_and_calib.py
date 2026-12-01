@@ -11,6 +11,16 @@ from msr_analysis import calib, stats, tobit  # noqa: E402
 from msr_analysis.data import Frame  # noqa: E402
 
 
+def test_bonferroni_and_nan_preservation():
+    raw = np.array([0.04, np.nan, 0.01, 0.30, 0.005])
+    adj = stats.bonferroni(raw)
+    assert np.isnan(adj[1])
+    assert adj[4] == pytest.approx(0.02)
+    assert adj[2] == pytest.approx(0.04)
+    assert adj[0] == pytest.approx(0.16)
+    assert adj[3] == pytest.approx(1.0)
+
+
 def test_holm_step_down_and_nan_preservation():
     raw = np.array([0.04, np.nan, 0.01, 0.20, 0.005])
     adj = stats.holm(raw)

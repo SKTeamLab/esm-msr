@@ -11,9 +11,9 @@ gain,ProSST,Δ volume > 1,6.4204,4.6975,8.3385,5.2515,33
 gain,ProteinMPNN,Δ volume ≤ −1,4.2295,3.1334,5.5514,3.3240,33
 gain,ProteinMPNN,−1 < Δ volume ≤ 1,5.4647,4.2645,6.8206,5.1570,33
 gain,ProteinMPNN,Δ volume > 1,6.9100,4.8317,9.1111,4.7063,33
-gain,ESM3-small-open,Δ volume ≤ −1,4.2207,3.2454,5.2157,3.7388,33
-gain,ESM3-small-open,−1 < Δ volume ≤ 1,5.3489,4.3202,6.5809,4.9931,33
-gain,ESM3-small-open,Δ volume > 1,5.7011,3.9144,7.6332,3.9282,33
+gain,ESM3-small-open,Δ volume ≤ −1,4.1921,3.2441,5.1841,3.5760,33
+gain,ESM3-small-open,−1 < Δ volume ≤ 1,5.4129,4.3716,6.6597,5.0644,33
+gain,ESM3-small-open,Δ volume > 1,5.6512,3.8518,7.5816,3.9095,33
 gain,ESM-MSR,Δ volume ≤ −1,4.3730,3.4100,5.7123,3.9548,33
 gain,ESM-MSR,−1 < Δ volume ≤ 1,9.1403,7.3007,11.1403,7.8181,33
 gain,ESM-MSR,Δ volume > 1,14.4175,10.9276,18.1812,12.0868,33
@@ -29,9 +29,9 @@ gain,SPURS,Δ volume > 1,13.6557,10.1563,17.5429,10.8892,33
 gain,GeoDDG-3D,Δ volume ≤ −1,1.9417,1.2351,2.8094,0.9831,33
 gain,GeoDDG-3D,−1 < Δ volume ≤ 1,5.0488,3.8773,6.3986,4.5554,33
 gain,GeoDDG-3D,Δ volume > 1,10.5123,7.8536,13.3819,7.8153,33
-gain,Rosetta,Δ volume ≤ −1,1.5701,1.0077,2.2886,0.9348,33
-gain,Rosetta,−1 < Δ volume ≤ 1,4.9793,3.8532,6.1978,4.2694,33
-gain,Rosetta,Δ volume > 1,11.9348,8.9313,15.1516,10.3491,33
+gain,Rosetta,Δ volume ≤ −1,1.4742,0.9261,2.1613,0.8721,33
+gain,Rosetta,−1 < Δ volume ≤ 1,5.0349,3.8696,6.3097,3.7123,33
+gain,Rosetta,Δ volume > 1,11.8680,8.8408,15.0944,10.6625,33
 picks,Total,Δ volume ≤ −1,370.0606,318.0758,431.7288,338.0000,33
 picks,Total,−1 < Δ volume ≤ 1,284.1212,238.3030,341.8909,232.0000,33
 picks,Total,Δ volume > 1,419.1818,338.4538,512.7720,327.0000,33
@@ -44,9 +44,9 @@ picks,ProSST,Δ volume > 1,29.0000,26.6364,30.9697,30.0000,33
 picks,ProteinMPNN,Δ volume ≤ −1,38.4242,36.0303,40.7886,37.0000,33
 picks,ProteinMPNN,−1 < Δ volume ≤ 1,30.0606,28.0606,32.1523,30.0000,33
 picks,ProteinMPNN,Δ volume > 1,27.5152,25.0295,30.0909,29.0000,33
-picks,ESM3-small-open,Δ volume ≤ −1,38.0909,36.2424,40.0909,38.0000,33
-picks,ESM3-small-open,−1 < Δ volume ≤ 1,34.0606,32.7568,35.4848,34.0000,33
-picks,ESM3-small-open,Δ volume > 1,23.8485,22.0606,25.5758,24.0000,33
+picks,ESM3-small-open,Δ volume ≤ −1,38.1818,36.2727,40.0606,38.0000,33
+picks,ESM3-small-open,−1 < Δ volume ≤ 1,34.1818,32.7879,35.6667,34.0000,33
+picks,ESM3-small-open,Δ volume > 1,23.6364,21.9386,25.2727,24.0000,33
 picks,ESM-MSR,Δ volume ≤ −1,19.0202,17.1000,21.2942,17.3333,33
 picks,ESM-MSR,−1 < Δ volume ≤ 1,33.6465,31.1611,36.2245,33.3333,33
 picks,ESM-MSR,Δ volume > 1,43.3333,39.6253,46.9394,42.6667,33
@@ -62,6 +62,6 @@ picks,SPURS,Δ volume > 1,45.4141,42.0604,49.1621,45.3333,33
 picks,GeoDDG-3D,Δ volume ≤ −1,12.9091,10.7871,15.0621,12.0000,33
 picks,GeoDDG-3D,−1 < Δ volume ≤ 1,24.4848,22.7265,26.2424,25.0000,33
 picks,GeoDDG-3D,Δ volume > 1,58.6061,55.7576,61.7886,61.0000,33
-picks,Rosetta,Δ volume ≤ −1,9.2424,7.3939,11.2136,7.0000,33
-picks,Rosetta,−1 < Δ volume ≤ 1,27.2424,24.6652,29.7886,28.0000,33
-picks,Rosetta,Δ volume > 1,59.5152,55.6045,63.5765,61.0000,33
+picks,Rosetta,Δ volume ≤ −1,9.3939,7.6258,11.2631,8.6667,33
+picks,Rosetta,−1 < Δ volume ≤ 1,27.2020,24.5149,29.7177,28.3333,33
+picks,Rosetta,Δ volume > 1,59.4040,55.4947,63.3949,60.0000,33

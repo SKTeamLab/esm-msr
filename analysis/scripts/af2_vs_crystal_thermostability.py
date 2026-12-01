@@ -48,7 +48,7 @@ from msr_analysis.boot import _Ranks, ci, global_cluster_index  # noqa: E402
 from msr_analysis.data import load_frame  # noqa: E402
 from msr_analysis.paths import MSR, atomic_to_csv, atomic_write_text, results_dir  # noqa: E402
 from msr_analysis.registry import EXT12, LABEL  # noqa: E402
-from msr_analysis.stats import boot_pvalue, holm  # noqa: E402
+from msr_analysis.stats import bonferroni, boot_pvalue  # noqa: E402
 from msr_analysis.tables import format_stat_table_md  # noqa: E402
 
 FINAL_P0_DIR = MSR / 'af2_vs_crystal_final_p0'
@@ -624,10 +624,12 @@ def build_summary_tables(data: dict[str, dict], reps: dict, n_seeds: int) -> tup
                 notes_tex=f"{DATASET_NOTES[ds][0]}; {DATASET_NOTES[ds][1]}",
             ))
 
-        adj_prot = holm(raw_p_prot)
-        adj_mut = holm(raw_p_mut)
+        adj_prot = bonferroni(raw_p_prot)
+        adj_mut = bonferroni(raw_p_mut)
         for row, ap, am in zip(rows, adj_prot, adj_mut):
+            row['p_prot_bonf'] = float(ap)
             row['p_prot_holm'] = float(ap)
+            row['p_mut_bonf'] = float(am)
             row['p_mut_holm'] = float(am)
 
         by_ds = {r['dataset']: r for r in rows}
@@ -783,27 +785,26 @@ def write_comparative_tables(
     atomic_to_csv(df_dual, out_dir / 'af2_vs_crystal_dualview_summary.csv', index=False, float_format='%.5f')
     atomic_to_csv(df_ssym, out_dir / 'ssym_direct_reverse_antisymmetry.csv', index=False, float_format='%.5f')
 
-    seed_desc = 'seeds 1–3 averaged; joint [cluster × seed] and [mutation × seed] bootstraps' if n_seeds > 1 else '1 seed; paired cluster and mutation bootstraps'
+    seed_desc = 'seeds 1–3 averaged; joint [mutation × seed] multinomial bootstrap' if n_seeds > 1 else '1 seed; paired mutation bootstrap'
 
-    # 1. Markdown comparative table (deployed readout)
+    # 1. Markdown comparative table (deployed readout; mutation-level matching pooled metric)
     md_rows = []
     for r in df_dep.itertuples():
-        ci_p = f'[{_fmt_signed(r.delta_prot_lo)}, {_fmt_signed(r.delta_prot_hi)}]'
-        p_h = _fmt_p_clean(r.p_prot_holm, B) if not r.is_summary else '—'
-        p_pr = _fmt_p_clean(r.p_prot, B)
+        ci_m = f'[{_fmt_signed(r.delta_mut_lo)}, {_fmt_signed(r.delta_mut_hi)}]'
+        p_b = _fmt_p_clean(r.p_mut_holm, B) if not r.is_summary else '—'
         p_mu = _fmt_p_clean(r.p_mut, B)
         rmse_unit = '°C' if r.dataset == 's571' else ''
-        cry_str = f'{r.crystal_rho:.3f}±{r.crystal_rho_sd:.3f}' if (n_seeds > 1 and np.isfinite(r.crystal_rho_sd)) else f'{r.crystal_rho:.3f}'
-        af2_str = f'{r.af2_rho:.3f}±{r.af2_rho_sd:.3f}' if (n_seeds > 1 and np.isfinite(r.af2_rho_sd)) else f'{r.af2_rho:.3f}'
+        cry_str = f'{r.crystal_rho:.3f} [{r.crystal_mut_lo:.3f}, {r.crystal_mut_hi:.3f}]'
+        af2_str = f'{r.af2_rho:.3f} [{r.af2_mut_lo:.3f}, {r.af2_mut_hi:.3f}]'
         md_rows.append({
             'Dataset': f'**{r.label}**' if r.is_summary else r.label,
-            'n (clust.)': f'{r.n:,} ({r.n_clusters})',
+            'n': f'{r.n:,}',
             'Head': r.head,
-            'Crystal ρ': cry_str,
-            'AF2 ρ': af2_str,
-            'Δρ (AF2 − Cryst.) [95% prot. CI]': f'{_fmt_signed(r.delta_rho)} {ci_p}',
-            'p_prot (Holm)': f'{p_pr} ({p_h})' if not r.is_summary else p_pr,
-            'p_mut': p_mu,
+            'Crystal ρ [95% CI]': cry_str,
+            'AF2 ρ [95% CI]': af2_str,
+            'Δρ (AF2 − Cryst.) [95% CI]': f'{_fmt_signed(r.delta_rho)} {ci_m}',
+            'p': p_mu,
+            'p_Bonf': p_b,
             'Crystal / AF2 r': f'{r.crystal_r:.3f} / {r.af2_r:.3f}',
             'Crystal / AF2 RMSE': f'{r.crystal_rmse:.3f} / {r.af2_rmse:.3f}{rmse_unit}',
             'ρ(AF2, Cryst.)': f'{r.pred_rho:.3f}',
@@ -813,16 +814,16 @@ def write_comparative_tables(
         f'# AlphaFold2 vs. Crystal Structures on External Thermostability Benchmarks ({model_label})\n\n'
         f'Matched evaluation of ColabFold AF2 structures (762 unique WT sequences, 5 models, 3 recycles, Amber relax) '
         f'against experimental crystal structures across all 12 external thermostability sets (25,632 rows; '
-        f'canonical deployed head: WT-view on single-mutant sets, Dual-view on PTMUL / PTMUL-D; {seed_desc}, $B = {B:,}$, two-sided $p$-values).\n\n'
+        f'canonical deployed head: WT-view on single-mutant sets, Dual-view on PTMUL / PTMUL-D; {seed_desc}, $B = {B:,}$, two-sided $p$-values with Bonferroni adjustment across 12 sets).\n\n'
         + format_stat_table_md(pd.DataFrame(md_rows))
     )
     atomic_write_text(out_dir / 'af2_vs_crystal_summary.md', md_text)
 
-    # 2. LaTeX booktabs SI table (matching `table_S4_thermostability_all.tex` conventions)
+    # 2. LaTeX booktabs SI table (matching `table_S4_thermostability_all.tex` conventions; purely mutation-level)
     seed_tex = (
-        r'3-seed mean $\pm$ SD ($ddof=1$) across the deployed \texttt{FINAL\_p0} triplicate checkpoints, with joint $[\text{protein-cluster} \times \text{seed}]$ and $[\text{mutation} \times \text{seed}]$ paired bootstraps'
+        r'3-seed mean across the deployed \texttt{FINAL\_p0} triplicate checkpoints, with joint $[\text{mutation} \times \text{seed}]$ multinomial bootstraps'
         if n_seeds > 1 else
-        r'single-seed March reference checkpoint, with paired protein-cluster and mutation bootstraps'
+        r'single-seed March reference checkpoint, with paired mutation bootstraps'
     )
     tex_lines = [
         r'\begin{table}[htbp]',
@@ -834,14 +835,14 @@ def write_comparative_tables(
         r'against matched experimental crystal structures on all 12 external thermostability benchmarks in alphabetical order '
         r'(subset/superset pairs annotated: K2369 $\subset$ K3822, PTMUL-D $\subset$ PTMUL, S461 $\subset$ S669, S2648 $\subset$ S8754, and Ssym-dir $\subset$ S8754). '
         r'Predictions use the canonical deployed head per dataset composition (WT-view on single-mutant sets; Dual-view on multi-mutant PTMUL and PTMUL-D) and ' + seed_tex + r' ($B=' + f'{B:,}' + r'$). '
-        r'Columns report variant count $n$ (unique protein clusters), pooled Spearman $\rho$ for crystal and AF2 structures, '
-        r'paired difference $\Delta\rho = \rho_{\mathrm{AF2}} - \rho_{\mathrm{crystal}}$ with 95\% protein-cluster bootstrap CI, '
-        r'two-sided paired bootstrap $p$-values under protein-cluster ($p_{\mathrm{prot}}$, with Holm-adjusted $p_{\mathrm{Holm}}$ across the 12 sets) '
-        r'and mutation ($p_{\mathrm{mut}}$) resampling, Pearson $r$, raw RMSE (kcal/mol; $^\circ$C for S571, excluded from RMSE macro-means), '
+        r'Columns report variant count $n$, pooled Spearman $\rho$ with 95\% joint mutation $\times$ seed bootstrap CI for crystal and AF2 structures, '
+        r'paired difference $\Delta\rho = \rho_{\mathrm{AF2}} - \rho_{\mathrm{crystal}}$ with 95\% bootstrap CI, '
+        r'two-sided paired bootstrap $p$-values (raw $p$ and Bonferroni-adjusted $p_{\mathrm{Bonf}}$ across the 12 sets), '
+        r'Pearson $r$, raw RMSE (kcal/mol; $^\circ$C for S571, excluded from RMSE macro-means), '
         r'and prediction concordance $\rho(\hat{y}_{\mathrm{AF2}}, \hat{y}_{\mathrm{cryst}})$.}\label{tab:si_af2_vs_crystal}',
-        r'\begin{tabular}{lrcccccccccc}',
+        r'\begin{tabular}{lrccccccccc}',
         r'\toprule',
-        r'Dataset & $n$ (cl.) & Head & Cryst.\ $\rho$ & AF2 $\rho$ & $\Delta\rho$ [95\% prot.\ CI] & $p_{\mathrm{prot}}$ & $p_{\mathrm{Holm}}$ & $p_{\mathrm{mut}}$ & $r$ (Cr/AF2) & RMSE (Cr/AF2) & $\rho_{\mathrm{pred}}$ \\',
+        r'Dataset & $n$ & Head & Cryst.\ $\rho$ [95\% CI] & AF2 $\rho$ [95\% CI] & $\Delta\rho$ [95\% CI] & $p$ & $p_{\mathrm{Bonf}}$ & $r$ (Cr/AF2) & RMSE (Cr/AF2) & $\rho_{\mathrm{pred}}$ \\',
         r'\midrule',
     ]
     for idx_r, r in enumerate(df_dep.itertuples()):
@@ -851,18 +852,18 @@ def write_comparative_tables(
         if r.is_summary:
             ds_lbl = rf'\textbf{{{ds_lbl}}}'
         d_s = f'{r.delta_rho:+.3f}'.replace('-', '$-$')
-        lo_s = f'{r.delta_prot_lo:+.3f}'.replace('-', '$-$')
-        hi_s = f'{r.delta_prot_hi:+.3f}'.replace('-', '$-$')
+        lo_s = f'{r.delta_mut_lo:+.3f}'.replace('-', '$-$')
+        hi_s = f'{r.delta_mut_hi:+.3f}'.replace('-', '$-$')
         ci_tex = f'{d_s} [{lo_s}, {hi_s}]'
-        if not r.is_summary and np.isfinite(r.p_prot) and r.p_prot < 0.05:
+        if not r.is_summary and np.isfinite(r.p_mut_holm) and r.p_mut_holm < 0.05:
             ci_tex = rf'\textbf{{{ci_tex}}}'
         rmse_tag = r'$^\circ$C' if r.dataset == 's571' else ''
-        cry_tex = f'{r.crystal_rho:.3f}$\\pm${r.crystal_rho_sd:.3f}' if (n_seeds > 1 and np.isfinite(r.crystal_rho_sd)) else f'{r.crystal_rho:.3f}'
-        af2_tex = f'{r.af2_rho:.3f}$\\pm${r.af2_rho_sd:.3f}' if (n_seeds > 1 and np.isfinite(r.af2_rho_sd)) else f'{r.af2_rho:.3f}'
+        cry_tex = f'{r.crystal_rho:.3f} [{r.crystal_mut_lo:.3f}, {r.crystal_mut_hi:.3f}]'
+        af2_tex = f'{r.af2_rho:.3f} [{r.af2_mut_lo:.3f}, {r.af2_mut_hi:.3f}]'
         tex_lines.append(
-            f'{ds_lbl} & {r.n:,} ({r.n_clusters}) & {r.head} & '
+            f'{ds_lbl} & {r.n:,} & {r.head} & '
             f'{cry_tex} & {af2_tex} & {ci_tex} & '
-            f'{_fmt_p_tex(r.p_prot, B)} & {_fmt_p_tex(r.p_prot_holm, B)} & {_fmt_p_tex(r.p_mut, B)} & '
+            f'{_fmt_p_tex(r.p_mut, B)} & {_fmt_p_tex(r.p_mut_holm, B)} & '
             f'{r.crystal_r:.3f}/{r.af2_r:.3f} & {r.crystal_rmse:.2f}/{r.af2_rmse:.2f}{rmse_tag} & {r.pred_rho:.3f} \\\\'
         )
     tex_lines += [
@@ -1019,16 +1020,14 @@ def plot_main_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_label: s
     max_hi_b = float(ordered[['delta_prot_hi', 'delta_mut_hi']].max().max())
     for xi, r in zip(xs, ordered.itertuples()):
         is_hollow = not bool(r.is_multi)
-        sig_prot = (not r.is_summary) and (r.p_prot < 0.05)
-        sig_holm = (not r.is_summary) and np.isfinite(r.p_prot_holm) and (r.p_prot_holm < 0.05)
-        col = COLOR_DELTA_NEG if (sig_prot and r.delta_rho < 0) else (COLOR_DELTA_POS if (sig_prot and r.delta_rho > 0) else COLOR_DELTA_NEUT)
+        sig_mut = (not r.is_summary) and (r.p_mut < 0.05)
+        sig_bonf = (not r.is_summary) and np.isfinite(r.p_mut_holm) and (r.p_mut_holm < 0.05)
+        col = COLOR_DELTA_NEG if (sig_bonf and r.delta_rho < 0) else (COLOR_DELTA_POS if (sig_bonf and r.delta_rho > 0) else COLOR_DELTA_NEUT)
 
-        ax2.plot([xi, xi], [r.delta_prot_lo, r.delta_prot_hi],
-                 color=col, lw=3.8, alpha=0.35, solid_capstyle='butt', zorder=2.5)
         ax2.errorbar(
             xi, r.delta_rho,
             yerr=[[max(0.0, r.delta_rho - r.delta_mut_lo)], [max(0.0, r.delta_mut_hi - r.delta_rho)]],
-            fmt='none', ecolor=col, elinewidth=1.1, capsize=2.4, capthick=1.0, alpha=0.95, zorder=3.5,
+            fmt='none', ecolor=col, elinewidth=1.4, capsize=2.8, capthick=1.1, alpha=0.95, zorder=3.5,
         )
         ax2.plot(
             xi, r.delta_rho,
@@ -1039,24 +1038,24 @@ def plot_main_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_label: s
             mew=2.0 if is_hollow else 1.2,
             ls='none', zorder=5,
         )
-        if sig_prot:
+        if sig_bonf:
             ax2.plot(xi, r.delta_rho, marker='o', ms=11.5, mfc='none', mec=style.RING, mew=1.1, ls='none', zorder=6)
 
         txt = _fmt_signed(r.delta_rho, 3)
-        if sig_holm:
+        if sig_bonf:
             txt += '**'
-        elif sig_prot:
+        elif sig_mut:
             txt += '*'
         if r.delta_rho >= 0:
-            y_pos = max(r.delta_prot_hi, r.delta_mut_hi, r.delta_rho) + 0.007
+            y_pos = max(r.delta_mut_hi, r.delta_rho) + 0.007
             va = 'bottom'
         else:
-            y_pos = min(r.delta_prot_lo, r.delta_mut_lo, r.delta_rho) - 0.007
+            y_pos = min(r.delta_mut_lo, r.delta_rho) - 0.007
             va = 'top'
         ax2.text(
             xi, y_pos, txt, ha='center', va=va, fontsize=7.6,
-            fontweight='bold' if (r.is_summary or sig_prot) else 'normal',
-            color=col if sig_prot else '#222222', zorder=8,
+            fontweight='bold' if (r.is_summary or sig_bonf) else 'normal',
+            color=col if sig_bonf else '#222222', zorder=8,
             bbox=dict(fc='white', ec='none', alpha=0.78, pad=0.5),
         )
 
@@ -1069,14 +1068,12 @@ def plot_main_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_label: s
             tick.set_fontweight('bold')
     ax2.text(-0.048, 1.03, 'b', transform=ax2.transAxes, fontsize=12.5, fontweight='bold', va='bottom', ha='left')
 
-    boot_tag = '95% [protein × seed] CI' if n_seeds > 1 else '95% protein-cluster CI'
     mut_tag = '95% [mutation × seed] CI' if n_seeds > 1 else '95% mutation-level CI'
     handles = [
         Line2D([0], [0], marker='D', ms=7.2, color=COLOR_CRYSTAL, mec=COLOR_CRYSTAL, mfc=COLOR_CRYSTAL, ls='none', label=f'Crystal structure ({model_label})'),
         Line2D([0], [0], marker='o', ms=7.0, color=COLOR_AF2, mec=COLOR_AF2, mfc=COLOR_AF2, ls='none', label='AlphaFold2 structure (ColabFold)'),
-        Line2D([0], [0], color='#555555', lw=3.6, alpha=0.38, label=f'thick bar: {boot_tag}'),
-        Line2D([0], [0], color='#555555', lw=1.1, label=f'thin whisker: {mut_tag}'),
-        Line2D([0], [0], marker='o', ms=8.5, mfc='none', mec=style.RING, mew=1.1, ls='none', label=r'$p_{\mathrm{prot}} < 0.05$ (* unadj., ** Holm)'),
+        Line2D([0], [0], color='#555555', lw=1.4, label=f'whisker: {mut_tag}'),
+        Line2D([0], [0], marker='o', ms=8.5, mfc='none', mec=style.RING, mew=1.1, ls='none', label=r'$p < 0.05$ (* unadj., ** Bonferroni)'),
         *style.version_handles(size=6.5),
     ]
     fig.legend(
@@ -1090,19 +1087,19 @@ def plot_main_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_label: s
 
     r_s10 = df_dep[df_dep['dataset'] == 'mean_10_singles'].iloc[0]
     r_m2 = df_dep[df_dep['dataset'] == 'mean_2_multi'].iloc[0]
-    min_holm = float(df_dep.loc[~df_dep['is_summary'], 'p_prot_holm'].min())
-    n_holm_sig = int((df_dep.loc[~df_dep['is_summary'], 'p_prot_holm'] < 0.05).sum())
-    holm_str = (
-        f'no single dataset survives Holm adjustment across all 12 sets (min p_Holm = {_fmt_p_clean(min_holm, B)})'
-        if n_holm_sig == 0
-        else f'{n_holm_sig}/12 datasets survive Holm adjustment (min p_Holm = {_fmt_p_clean(min_holm, B)})'
+    min_bonf = float(df_dep.loc[~df_dep['is_summary'], 'p_mut_holm'].min())
+    n_bonf_sig = int((df_dep.loc[~df_dep['is_summary'], 'p_mut_holm'] < 0.05).sum())
+    bonf_str = (
+        f'no single dataset survives Bonferroni adjustment across all 12 sets (min p_Bonf = {_fmt_p_clean(min_bonf, B)})'
+        if n_bonf_sig == 0
+        else f'{n_bonf_sig}/12 datasets survive Bonferroni adjustment (min p_Bonf = {_fmt_p_clean(min_bonf, B)})'
     )
-    seed_note = 'Seeds 1–3 averaged; bootstrap resamples canonical protein clusters and replicate seeds jointly across overlapping datasets' if n_seeds > 1 else 'Protein-cluster bootstrap resamples canonical protein clusters jointly across overlapping datasets'
+    seed_note = 'Seeds 1–3 averaged; paired bootstrap resamples mutations and replicate seeds jointly' if n_seeds > 1 else 'Paired bootstrap resamples mutations jointly'
     note = (
         '762 unique WT sequences folded with ColabFold AF2 (5 models, 3 recycles, Amber relax) vs. matched experimental crystal structures across 12 external benchmarks (25,632 variants; 0 indexing mismatches).\n'
-        f'Canonical deployed head per dataset: WT-view (hollow) on single-mutant sets, Dual-view (filled) on PTMUL / PTMUL-D. {seed_note}\n'
-        f'(S461 ⊂ S669, K2369 ⊂ K3822, S2648 ⊂ S8754, PTMUL-D ⊂ PTMUL; 15 WT families in Ssym). Macro-means: 10 singles Δρ = {_fmt_signed(r_s10.delta_rho)} [{_fmt_signed(r_s10.delta_prot_lo)}, {_fmt_signed(r_s10.delta_prot_hi)}], '
-        f'2 multi Δρ = {_fmt_signed(r_m2.delta_rho)} [{_fmt_signed(r_m2.delta_prot_lo)}, {_fmt_signed(r_m2.delta_prot_hi)}]; {holm_str}.'
+        f'Canonical deployed head per dataset: WT-view (hollow) on single-mutant sets, Dual-view (filled) on PTMUL / PTMUL-D. {seed_note}.\n'
+        f'Macro-means: 10 singles Δρ = {_fmt_signed(r_s10.delta_rho)} [{_fmt_signed(r_s10.delta_mut_lo)}, {_fmt_signed(r_s10.delta_mut_hi)}], '
+        f'2 multi Δρ = {_fmt_signed(r_m2.delta_rho)} [{_fmt_signed(r_m2.delta_mut_lo)}, {_fmt_signed(r_m2.delta_mut_hi)}]; {bonf_str}.'
     )
     fig.text(0.015, 0.008, note, fontsize=7.5, va='bottom', ha='left', color=style.INK_NOTE)
     fig.subplots_adjust(left=0.068, right=0.985, top=0.835, bottom=0.115)
@@ -1303,9 +1300,9 @@ def plot_combined_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_labe
     xs = np.arange(len(ordered), dtype=float)
     xlabels = [r.label for r in ordered.itertuples()]
 
-    # Holm-adjusted p-values across the 8 displayed sets
-    p_holm_8 = holm(ordered['p_prot'].to_numpy(dtype=float))
-    min_holm_8 = float(np.nanmin(p_holm_8))
+    # Bonferroni-adjusted p-values across the 8 displayed sets (mutation-level matching pooled metric)
+    p_bonf_8 = bonferroni(ordered['p_mut'].to_numpy(dtype=float))
+    min_holm_8 = float(np.nanmin(p_bonf_8))
 
     fig, (ax1, ax2) = plt.subplots(
         2, 1, figsize=(10.4, 7.0), sharex=True,
@@ -1349,10 +1346,11 @@ def plot_combined_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_labe
             mew=2.0 if is_hollow else 1.1, ls='none', zorder=5,
         )
 
-        # Paired protein-cluster bootstrap significance indicator (Panel a ONLY)
-        if np.isfinite(r.p_prot) and r.p_prot < 0.05:
-            stars = '***' if r.p_prot < 0.001 else ('**' if r.p_prot < 0.01 else '*')
-            yb = max(r.crystal_prot_hi, r.af2_prot_hi, r.crystal_mut_hi, r.af2_mut_hi) + 0.015
+        # Paired mutation-level bootstrap significance indicator (Panel a ONLY; Bonferroni-adjusted across 8 sets)
+        p_b8 = float(p_bonf_8[int(xi)])
+        if np.isfinite(p_b8) and p_b8 < 0.05:
+            stars = '***' if p_b8 < 0.001 else ('**' if p_b8 < 0.01 else '*')
+            yb = max(r.crystal_mut_hi, r.af2_mut_hi) + 0.015
             bh = 0.012
             ax1.plot([xc, xc, xa, xa], [yb, yb + bh, yb + bh, yb], color='#333333', lw=0.95, zorder=6)
             ax1.text(xi, yb + bh + 0.002, stars, ha='center', va='bottom', fontsize=10.5, fontweight='bold', color='#111111', zorder=7)
@@ -1427,16 +1425,16 @@ def plot_combined_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_labe
     )
 
     sig_items = [
-        f'{r.label} p = {r.p_prot:.3f}'
-        for r in ordered.itertuples()
-        if np.isfinite(r.p_prot) and r.p_prot < 0.05
+        f'{r.label} p_Bonf = {_fmt_p_clean(float(p_bonf_8[i]), B)}'
+        for i, r in enumerate(ordered.itertuples())
+        if np.isfinite(p_bonf_8[i]) and p_bonf_8[i] < 0.05
     ]
     sig_detail = ', '.join(sig_items) if sig_items else 'none'
-    seed_clause = 'Seeds 1–3 averaged; paired bootstrap resamples canonical protein clusters and seeds jointly.' if n_seeds > 1 else 'Paired bootstrap resamples canonical protein clusters jointly.'
+    seed_clause = 'Seeds 1–3 averaged; paired bootstrap resamples mutations and seeds jointly.' if n_seeds > 1 else 'Paired bootstrap resamples mutations jointly.'
     note = (
         'ColabFold AF2 structures (5 models, 3 recycles, Amber relax) vs. matched experimental crystal structures across the 8 main-text external thermostability sets (ordered by Crystal ESM-MSR ρ).\n'
         f'Canonical deployed head: WT-view (hollow) on the 7 single-mutant sets, Dual-view (filled) on PTMUL. {seed_clause}\n'
-        f'Panel a significance: * p_prot < 0.05 unadjusted ({sig_detail}; none survive Holm adjustment across the 8 sets, min p_Holm = {_fmt_p_clean(min_holm_8, B)}).'
+        f'Panel a significance: Bonferroni-adjusted over 8 sets ({sig_detail}; min p_Bonf = {_fmt_p_clean(min_holm_8, B)}).'
     )
     fig.text(0.015, 0.008, note, fontsize=7.4, va='bottom', ha='left', color=style.INK_NOTE)
     fig.subplots_adjust(left=0.085, right=0.985, top=0.825, bottom=0.115)

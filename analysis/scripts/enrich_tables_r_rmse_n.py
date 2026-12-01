@@ -685,11 +685,20 @@ def _pgym_all_models_pearson_and_n() -> tuple[dict[str, float], int]:
     esm3dg_dir = PUBLIC / 'esm3dg' / 'proteingym'
     geo_dir = PUBLIC / 'geoddg' / 'faspr' / 'proteingym'
     pm_dirs = {k: PUBLIC / 'proteinmpnn' / 'proteingym' / {1: 'fast', 2: 'fast_seed1', 3: 'fast_seed2'}[k] for k in seeds}
-    ros_csv = PUBLIC / 'rosetta' / 'raw_narval' / 'proteingym_cartesian_preds_09_11.csv'
-    ros_df = pd.read_csv(ros_csv).rename(columns={'Unnamed: 0': 'key', 'cartesian_ddg_dir': 'cart'})
+    ros_csv_3 = PUBLIC / 'rosetta' / 'raw_narval' / 'proteingym_cartesian_preds_3iter.csv'
+    ros_csv = ros_csv_3 if ros_csv_3.exists() else (PUBLIC / 'rosetta' / 'raw_narval' / 'proteingym_cartesian_preds_09_11.csv')
+    ros_df = pd.read_csv(ros_csv)
+    if 'Unnamed: 0' in ros_df.columns:
+        ros_df = ros_df.rename(columns={'Unnamed: 0': 'key'})
+    elif 'protein' in ros_df.columns:
+        ros_df = ros_df.rename(columns={'protein': 'key'})
     ros_df['i'] = ros_df['key'].str.extract(r'^P(\d+)_')[0].astype(int)
     ros_df['pm'] = ros_df['key'].str.split('_', n=1).str[1]
-    ros_map = {i: g.drop_duplicates('pm').set_index('pm')['cart'] for i, g in ros_df.groupby('i')}
+    ros_has_3 = all(f'cartesian_ddg_{k}' in ros_df.columns for k in seeds)
+    if ros_has_3:
+        ros_maps = {k: {i: g.drop_duplicates('pm').set_index('pm')[f'cartesian_ddg_{k}'] for i, g in ros_df.groupby('i')} for k in seeds}
+    else:
+        ros_map = {i: g.drop_duplicates('pm').set_index('pm')['cartesian_ddg_dir'] for i, g in ros_df.groupby('i')}
     full_ref = pd.read_csv(pg_mod.PGYM_REF_CSV)
     row_of = {d: i for i, d in enumerate(full_ref['DMS_id'])}
 
@@ -806,26 +815,29 @@ def _pgym_all_models_pearson_and_n() -> tuple[dict[str, float], int]:
             else:
                 per_m[m_nm].append(np.nan)
 
-        # Rosetta (singles only)
-        if not has_mm and row_of.get(dms) in ros_map:
+        # Rosetta (singles only; mean across 3 iterations when available)
+        if not has_mm and ros_has_3 and row_of.get(dms) in ros_maps[1]:
+            rs_ros = [safe_pearson(dt['mutant'].str[1:].map(ros_maps[k][row_of[dms]]).to_numpy(float), y_full) for k in seeds]
+            per_m['Rosetta'].append(float(np.nanmean(rs_ros)) if rs_ros else np.nan)
+        elif not has_mm and (not ros_has_3) and row_of.get(dms) in ros_map:
             s_ros = ros_map[row_of[dms]]
             v_ros = dt['mutant'].str[1:].map(s_ros).to_numpy(float)
             per_m['Rosetta'].append(safe_pearson(v_ros, y_full))
         else:
             per_m['Rosetta'].append(np.nan)
 
-    # Category-weighted macro average (matching PG avg in Figure 3b!)
+    # Official ProteinGym (UniProt_ID, Selection Type) -> category macro-average (matching PG avg in Figure 3b!)
     df_r = pd.DataFrame(per_m, index=assays)
+    cats_ser = pd.Series(cats, index=assays)
     cat_avg: dict[str, float] = {}
     for m in p05.MODEL_ORDER:
-        cat_means = [float(np.nanmean(df_r.loc[cats == c, m])) for c in pg_mod.PG_CATEGORIES if np.isfinite(df_r.loc[cats == c, m]).any()]
-        cat_avg[m] = float(np.mean(cat_means)) if cat_means else np.nan
+        cat_avg[m] = float(pg_mod.pgym_category_means(df_r[m], cats_ser)['PG avg'])
     return cat_avg, total_variants
 
 
 def enrich_figure3bc() -> None:
     print('[4/6] Enriching Figure 3b & 3c (ProteinGym, Domainome, MGnify, Rocklin)...')
-    # (a) ProteinGym 173 held-out assays: Pearson r + n_variants (RMSE is NaN: non-kcal/mol DMS scales)
+    # (a) ProteinGym 176 held-out assays: Pearson r + n_variants (RMSE is NaN: non-kcal/mol DMS scales)
     pg_r_map, pg_n_var = _pgym_all_models_pearson_and_n()
 
     # (b) Domainome 436 held-out domains
@@ -960,10 +972,11 @@ def enrich_figure3bc() -> None:
     cat_3c = {}
     for cat in pg_mod.PG_CATEGORIES:
         g = held_3c[held_3c['category'] == cat]
+        gu = g.groupby('uniprot')[['pearson_r_dep_0.0', 'pearson_r_dep_0.5', 'pearson_r_dep_1.0']].mean()
         cat_3c[cat] = dict(
-            r0=float(np.nanmean(g['pearson_r_dep_0.0'])),
-            r05=float(np.nanmean(g['pearson_r_dep_0.5'])),
-            r1=float(np.nanmean(g['pearson_r_dep_1.0'])),
+            r0=float(np.nanmean(gu['pearson_r_dep_0.0'])),
+            r05=float(np.nanmean(gu['pearson_r_dep_0.5'])),
+            r1=float(np.nanmean(gu['pearson_r_dep_1.0'])),
             n_var=int(g['n'].sum()),
         )
 

@@ -8,6 +8,19 @@ from sklearn.metrics import ndcg_score
 from .boot import ci
 
 
+def bonferroni(pvals) -> np.ndarray:
+    """Standard Bonferroni adjusted p-values: ``min(1, m * p)`` over the ``m`` finite entries."""
+    arr = np.asarray(pvals, dtype=float)
+    out = np.full(arr.shape, np.nan, dtype=float)
+    flat = arr.ravel()
+    ok = np.flatnonzero(np.isfinite(flat))
+    if len(ok) == 0:
+        return out
+    m = len(ok)
+    out.ravel()[ok] = np.minimum(1.0, flat[ok] * m)
+    return out
+
+
 def holm(pvals) -> np.ndarray:
     """Holm-Bonferroni step-down adjusted p-values (NaN entries preserved in place)."""
     arr = np.asarray(pvals, dtype=float)

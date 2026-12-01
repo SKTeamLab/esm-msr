@@ -1,133 +1,133 @@
 kind,regime,subset,head,form,value,sd_seeds,lo,hi,n,n_scaffolds
-pooled,in_range,all,wt head,latent,0.2767,0.0061,0.2472,0.3064,109581,623
+pooled,in_range,all,wt head,latent,0.2767,0.0061,0.2698,0.2845,109581,623
 within-scaffold,in_range,all,wt head,latent,0.2639,0.0039,0.2419,0.2821,618,623
-pooled,in_range,all,mt head,latent,0.2890,0.0022,0.2630,0.3175,109581,623
+pooled,in_range,all,mt head,latent,0.2890,0.0022,0.2842,0.2952,109581,623
 within-scaffold,in_range,all,mt head,latent,0.2648,0.0065,0.2421,0.2851,618,623
-pooled,in_range,all,combined,latent,0.2925,0.0046,0.2657,0.3200,109581,623
+pooled,in_range,all,combined,latent,0.2925,0.0046,0.2863,0.2989,109581,623
 within-scaffold,in_range,all,combined,latent,0.2732,0.0068,0.2509,0.2926,618,623
-pooled,in_range,all,wt head,linked,0.4510,0.0024,0.4183,0.4820,109581,623
+pooled,in_range,all,wt head,linked,0.4510,0.0024,0.4456,0.4558,109581,623
 within-scaffold,in_range,all,wt head,linked,0.2639,0.0039,0.2419,0.2821,618,623
-pooled,in_range,all,mt head,linked,0.4361,0.0086,0.4065,0.4658,109581,623
+pooled,in_range,all,mt head,linked,0.4361,0.0086,0.4279,0.4438,109581,623
 within-scaffold,in_range,all,mt head,linked,0.2648,0.0065,0.2421,0.2851,618,623
-pooled,in_range,all,combined,linked,0.4539,0.0046,0.4236,0.4848,109581,623
+pooled,in_range,all,combined,linked,0.4539,0.0046,0.4486,0.4596,109581,623
 within-scaffold,in_range,all,combined,linked,0.2732,0.0068,0.2509,0.2926,618,623
-pooled,in_range,n=1,wt head,latent,0.2356,0.0048,0.2099,0.2667,5926,621
+pooled,in_range,n=1,wt head,latent,0.2356,0.0048,0.2064,0.2651,5926,621
 within-scaffold,in_range,n=1,wt head,latent,0.2566,0.0036,0.2220,0.2915,400,621
-pooled,in_range,n=1,mt head,latent,0.2295,0.0042,0.2051,0.2583,5926,621
+pooled,in_range,n=1,mt head,latent,0.2295,0.0042,0.2022,0.2560,5926,621
 within-scaffold,in_range,n=1,mt head,latent,0.2567,0.0079,0.2232,0.2903,400,621
-pooled,in_range,n=1,combined,latent,0.2383,0.0053,0.2128,0.2697,5926,621
+pooled,in_range,n=1,combined,latent,0.2383,0.0053,0.2111,0.2682,5926,621
 within-scaffold,in_range,n=1,combined,latent,0.2649,0.0052,0.2302,0.2981,400,621
-pooled,in_range,n=1,wt head,linked,0.3771,0.0027,0.3397,0.4128,5926,621
+pooled,in_range,n=1,wt head,linked,0.3771,0.0027,0.3531,0.4042,5926,621
 within-scaffold,in_range,n=1,wt head,linked,0.2566,0.0036,0.2220,0.2915,400,621
-pooled,in_range,n=1,mt head,linked,0.3607,0.0069,0.3271,0.3946,5926,621
+pooled,in_range,n=1,mt head,linked,0.3607,0.0069,0.3374,0.3887,5926,621
 within-scaffold,in_range,n=1,mt head,linked,0.2567,0.0079,0.2232,0.2903,400,621
-pooled,in_range,n=1,combined,linked,0.3756,0.0049,0.3373,0.4116,5926,621
+pooled,in_range,n=1,combined,linked,0.3756,0.0049,0.3515,0.4026,5926,621
 within-scaffold,in_range,n=1,combined,linked,0.2649,0.0052,0.2302,0.2981,400,621
-pooled,in_range,n=2,wt head,latent,0.2685,0.0052,0.2346,0.3057,24645,620
+pooled,in_range,n=2,wt head,latent,0.2685,0.0052,0.2575,0.2802,24645,620
 within-scaffold,in_range,n=2,wt head,latent,0.2486,0.0038,0.2255,0.2699,598,620
-pooled,in_range,n=2,mt head,latent,0.2729,0.0032,0.2421,0.3068,24645,620
+pooled,in_range,n=2,mt head,latent,0.2729,0.0032,0.2620,0.2838,24645,620
 within-scaffold,in_range,n=2,mt head,latent,0.2495,0.0052,0.2247,0.2727,598,620
-pooled,in_range,n=2,combined,latent,0.2795,0.0049,0.2463,0.3156,24645,620
+pooled,in_range,n=2,combined,latent,0.2795,0.0049,0.2681,0.2910,24645,620
 within-scaffold,in_range,n=2,combined,latent,0.2576,0.0052,0.2330,0.2806,598,620
-pooled,in_range,n=2,wt head,linked,0.4298,0.0020,0.3896,0.4721,24645,620
+pooled,in_range,n=2,wt head,linked,0.4298,0.0020,0.4193,0.4393,24645,620
 within-scaffold,in_range,n=2,wt head,linked,0.2486,0.0038,0.2255,0.2699,598,620
-pooled,in_range,n=2,mt head,linked,0.4146,0.0087,0.3791,0.4569,24645,620
+pooled,in_range,n=2,mt head,linked,0.4146,0.0087,0.4013,0.4301,24645,620
 within-scaffold,in_range,n=2,mt head,linked,0.2495,0.0052,0.2247,0.2727,598,620
-pooled,in_range,n=2,combined,linked,0.4315,0.0048,0.3927,0.4735,24645,620
+pooled,in_range,n=2,combined,linked,0.4315,0.0048,0.4195,0.4432,24645,620
 within-scaffold,in_range,n=2,combined,linked,0.2576,0.0052,0.2330,0.2806,598,620
-pooled,in_range,n=2,additive composition (WT singles),latent,0.2685,0.0052,0.2346,0.3057,24645,620
+pooled,in_range,n=2,additive composition (WT singles),latent,0.2685,0.0052,0.2575,0.2802,24645,620
 within-scaffold,in_range,n=2,additive composition (WT singles),latent,0.2486,0.0038,0.2254,0.2699,598,620
-pooled,in_range,n>=3,wt head,latent,0.2820,0.0062,0.2574,0.3170,79010,619
+pooled,in_range,n>=3,wt head,latent,0.2820,0.0062,0.2745,0.2902,79010,619
 within-scaffold,in_range,n>=3,wt head,latent,0.2581,0.0037,0.2382,0.2780,615,619
-pooled,in_range,n>=3,mt head,latent,0.2950,0.0019,0.2710,0.3289,79010,619
+pooled,in_range,n>=3,mt head,latent,0.2950,0.0019,0.2887,0.3020,79010,619
 within-scaffold,in_range,n>=3,mt head,latent,0.2598,0.0066,0.2394,0.2815,615,619
-pooled,in_range,n>=3,combined,latent,0.2983,0.0046,0.2714,0.3312,79010,619
+pooled,in_range,n>=3,combined,latent,0.2983,0.0046,0.2905,0.3062,79010,619
 within-scaffold,in_range,n>=3,combined,latent,0.2678,0.0070,0.2461,0.2898,615,619
-pooled,in_range,n>=3,wt head,linked,0.4617,0.0024,0.4256,0.4935,79010,619
+pooled,in_range,n>=3,wt head,linked,0.4617,0.0024,0.4563,0.4675,79010,619
 within-scaffold,in_range,n>=3,wt head,linked,0.2581,0.0037,0.2381,0.2780,615,619
-pooled,in_range,n>=3,mt head,linked,0.4456,0.0087,0.4151,0.4787,79010,619
+pooled,in_range,n>=3,mt head,linked,0.4456,0.0087,0.4369,0.4557,79010,619
 within-scaffold,in_range,n>=3,mt head,linked,0.2598,0.0066,0.2394,0.2815,615,619
-pooled,in_range,n>=3,combined,linked,0.4645,0.0046,0.4305,0.4965,79010,619
+pooled,in_range,n>=3,combined,linked,0.4645,0.0046,0.4583,0.4713,79010,619
 within-scaffold,in_range,n>=3,combined,linked,0.2678,0.0070,0.2461,0.2898,615,619
-pooled,in_range,n>=3,additive composition (WT singles),latent,0.2820,0.0062,0.2574,0.3170,79010,619
+pooled,in_range,n>=3,additive composition (WT singles),latent,0.2820,0.0062,0.2745,0.2902,79010,619
 within-scaffold,in_range,n>=3,additive composition (WT singles),latent,0.2581,0.0037,0.2382,0.2780,615,619
-pooled,in_range,multi(n>=2),wt head,latent,0.2790,0.0060,0.2467,0.3133,103655,620
+pooled,in_range,multi(n>=2),wt head,latent,0.2790,0.0060,0.2712,0.2857,103655,620
 within-scaffold,in_range,multi(n>=2),wt head,latent,0.2591,0.0038,0.2395,0.2800,616,620
-pooled,in_range,multi(n>=2),mt head,latent,0.2908,0.0021,0.2624,0.3242,103655,620
+pooled,in_range,multi(n>=2),mt head,latent,0.2908,0.0021,0.2855,0.2959,103655,620
 within-scaffold,in_range,multi(n>=2),mt head,latent,0.2598,0.0066,0.2388,0.2816,616,620
-pooled,in_range,multi(n>=2),combined,latent,0.2946,0.0046,0.2671,0.3298,103655,620
+pooled,in_range,multi(n>=2),combined,latent,0.2946,0.0046,0.2880,0.3006,103655,620
 within-scaffold,in_range,multi(n>=2),combined,latent,0.2683,0.0068,0.2478,0.2912,616,620
-pooled,in_range,multi(n>=2),wt head,linked,0.4545,0.0023,0.4177,0.4928,103655,620
+pooled,in_range,multi(n>=2),wt head,linked,0.4545,0.0023,0.4488,0.4588,103655,620
 within-scaffold,in_range,multi(n>=2),wt head,linked,0.2591,0.0038,0.2395,0.2800,616,620
-pooled,in_range,multi(n>=2),mt head,linked,0.4389,0.0087,0.4017,0.4803,103655,620
+pooled,in_range,multi(n>=2),mt head,linked,0.4389,0.0087,0.4303,0.4490,103655,620
 within-scaffold,in_range,multi(n>=2),mt head,linked,0.2598,0.0066,0.2388,0.2816,616,620
-pooled,in_range,multi(n>=2),combined,linked,0.4572,0.0047,0.4179,0.4954,103655,620
+pooled,in_range,multi(n>=2),combined,linked,0.4572,0.0047,0.4510,0.4636,103655,620
 within-scaffold,in_range,multi(n>=2),combined,linked,0.2683,0.0068,0.2478,0.2912,616,620
-pooled,in_range,multi(n>=2),additive composition (WT singles),latent,0.2790,0.0060,0.2467,0.3133,103655,620
+pooled,in_range,multi(n>=2),additive composition (WT singles),latent,0.2790,0.0060,0.2712,0.2857,103655,620
 within-scaffold,in_range,multi(n>=2),additive composition (WT singles),latent,0.2591,0.0038,0.2395,0.2800,616,620
-pooled,all_rows,all,wt head,latent,0.2364,0.0062,0.2045,0.2645,157176,742
+pooled,all_rows,all,wt head,latent,0.2364,0.0062,0.2285,0.2433,157176,742
 within-scaffold,all_rows,all,wt head,latent,0.2842,0.0047,0.2652,0.3031,742,742
-pooled,all_rows,all,mt head,latent,0.2372,0.0060,0.2098,0.2678,157176,742
+pooled,all_rows,all,mt head,latent,0.2372,0.0060,0.2301,0.2444,157176,742
 within-scaffold,all_rows,all,mt head,latent,0.2802,0.0110,0.2570,0.3002,742,742
-pooled,all_rows,all,combined,latent,0.2448,0.0065,0.2137,0.2737,157176,742
+pooled,all_rows,all,combined,latent,0.2448,0.0065,0.2371,0.2524,157176,742
 within-scaffold,all_rows,all,combined,latent,0.2909,0.0101,0.2685,0.3109,742,742
-pooled,all_rows,all,wt head,linked,0.3274,0.0039,0.2903,0.3583,157176,742
+pooled,all_rows,all,wt head,linked,0.3274,0.0039,0.3222,0.3339,157176,742
 within-scaffold,all_rows,all,wt head,linked,0.2838,0.0047,0.2648,0.3026,742,742
-pooled,all_rows,all,mt head,linked,0.3413,0.0046,0.3101,0.3708,157176,742
+pooled,all_rows,all,mt head,linked,0.3413,0.0046,0.3357,0.3482,157176,742
 within-scaffold,all_rows,all,mt head,linked,0.2801,0.0111,0.2573,0.3001,742,742
-pooled,all_rows,all,combined,linked,0.3380,0.0041,0.3039,0.3685,157176,742
+pooled,all_rows,all,combined,linked,0.3380,0.0041,0.3329,0.3445,157176,742
 within-scaffold,all_rows,all,combined,linked,0.2906,0.0103,0.2685,0.3108,742,742
-pooled,all_rows,n=1,wt head,latent,0.2077,0.0045,0.1785,0.2297,8062,742
+pooled,all_rows,n=1,wt head,latent,0.2077,0.0045,0.1850,0.2312,8062,742
 within-scaffold,all_rows,n=1,wt head,latent,0.2404,0.0040,0.2157,0.2673,742,742
-pooled,all_rows,n=1,mt head,latent,0.2031,0.0071,0.1745,0.2278,8062,742
+pooled,all_rows,n=1,mt head,latent,0.2031,0.0071,0.1790,0.2290,8062,742
 within-scaffold,all_rows,n=1,mt head,latent,0.2382,0.0083,0.2124,0.2651,742,742
-pooled,all_rows,n=1,combined,latent,0.2106,0.0061,0.1811,0.2348,8062,742
+pooled,all_rows,n=1,combined,latent,0.2106,0.0061,0.1864,0.2349,8062,742
 within-scaffold,all_rows,n=1,combined,latent,0.2462,0.0074,0.2202,0.2735,742,742
-pooled,all_rows,n=1,wt head,linked,0.2917,0.0028,0.2526,0.3296,8062,742
+pooled,all_rows,n=1,wt head,linked,0.2917,0.0028,0.2665,0.3172,8062,742
 within-scaffold,all_rows,n=1,wt head,linked,0.2407,0.0039,0.2161,0.2681,742,742
-pooled,all_rows,n=1,mt head,linked,0.2941,0.0046,0.2572,0.3304,8062,742
+pooled,all_rows,n=1,mt head,linked,0.2941,0.0046,0.2705,0.3179,8062,742
 within-scaffold,all_rows,n=1,mt head,linked,0.2382,0.0082,0.2125,0.2651,742,742
-pooled,all_rows,n=1,combined,linked,0.2957,0.0038,0.2567,0.3329,8062,742
+pooled,all_rows,n=1,combined,linked,0.2957,0.0038,0.2723,0.3210,8062,742
 within-scaffold,all_rows,n=1,combined,linked,0.2464,0.0075,0.2204,0.2737,742,742
-pooled,all_rows,n=2,wt head,latent,0.2203,0.0052,0.1955,0.2475,34428,738
+pooled,all_rows,n=2,wt head,latent,0.2203,0.0052,0.2105,0.2317,34428,738
 within-scaffold,all_rows,n=2,wt head,latent,0.2604,0.0036,0.2404,0.2798,735,738
-pooled,all_rows,n=2,mt head,latent,0.2198,0.0055,0.1940,0.2462,34428,738
+pooled,all_rows,n=2,mt head,latent,0.2198,0.0055,0.2097,0.2323,34428,738
 within-scaffold,all_rows,n=2,mt head,latent,0.2584,0.0080,0.2355,0.2786,735,738
-pooled,all_rows,n=2,combined,latent,0.2272,0.0058,0.2006,0.2531,34428,738
+pooled,all_rows,n=2,combined,latent,0.2272,0.0058,0.2176,0.2403,34428,738
 within-scaffold,all_rows,n=2,combined,latent,0.2677,0.0072,0.2461,0.2878,735,738
-pooled,all_rows,n=2,wt head,linked,0.3099,0.0029,0.2675,0.3455,34428,738
+pooled,all_rows,n=2,wt head,linked,0.3099,0.0029,0.3000,0.3200,34428,738
 within-scaffold,all_rows,n=2,wt head,linked,0.2608,0.0037,0.2407,0.2804,735,738
-pooled,all_rows,n=2,mt head,linked,0.3194,0.0038,0.2794,0.3549,34428,738
+pooled,all_rows,n=2,mt head,linked,0.3194,0.0038,0.3094,0.3298,34428,738
 within-scaffold,all_rows,n=2,mt head,linked,0.2588,0.0078,0.2363,0.2789,735,738
-pooled,all_rows,n=2,combined,linked,0.3182,0.0031,0.2765,0.3535,34428,738
+pooled,all_rows,n=2,combined,linked,0.3182,0.0031,0.3087,0.3286,34428,738
 within-scaffold,all_rows,n=2,combined,linked,0.2683,0.0076,0.2468,0.2889,735,738
-pooled,all_rows,n=2,additive composition (WT singles),latent,0.2203,0.0052,0.1955,0.2475,34428,738
+pooled,all_rows,n=2,additive composition (WT singles),latent,0.2203,0.0052,0.2105,0.2317,34428,738
 within-scaffold,all_rows,n=2,additive composition (WT singles),latent,0.2604,0.0036,0.2404,0.2798,735,738
-pooled,all_rows,n>=3,wt head,latent,0.2374,0.0066,0.2107,0.2665,114686,738
+pooled,all_rows,n>=3,wt head,latent,0.2374,0.0066,0.2294,0.2448,114686,738
 within-scaffold,all_rows,n>=3,wt head,latent,0.2793,0.0046,0.2600,0.2977,738,738
-pooled,all_rows,n>=3,mt head,latent,0.2392,0.0056,0.2130,0.2678,114686,738
+pooled,all_rows,n>=3,mt head,latent,0.2392,0.0056,0.2325,0.2467,114686,738
 within-scaffold,all_rows,n>=3,mt head,latent,0.2761,0.0117,0.2533,0.2968,738,738
-pooled,all_rows,n>=3,combined,latent,0.2464,0.0067,0.2221,0.2756,114686,738
+pooled,all_rows,n>=3,combined,latent,0.2464,0.0067,0.2377,0.2537,114686,738
 within-scaffold,all_rows,n>=3,combined,latent,0.2865,0.0108,0.2641,0.3062,738,738
-pooled,all_rows,n>=3,wt head,linked,0.3309,0.0043,0.2928,0.3662,114686,738
+pooled,all_rows,n>=3,wt head,linked,0.3309,0.0043,0.3235,0.3369,114686,738
 within-scaffold,all_rows,n>=3,wt head,linked,0.2791,0.0046,0.2599,0.2976,738,738
-pooled,all_rows,n>=3,mt head,linked,0.3478,0.0048,0.3104,0.3846,114686,738
+pooled,all_rows,n>=3,mt head,linked,0.3478,0.0048,0.3404,0.3538,114686,738
 within-scaffold,all_rows,n>=3,mt head,linked,0.2761,0.0119,0.2533,0.2968,738,738
-pooled,all_rows,n>=3,combined,linked,0.3429,0.0044,0.3036,0.3785,114686,738
+pooled,all_rows,n>=3,combined,linked,0.3429,0.0044,0.3355,0.3492,114686,738
 within-scaffold,all_rows,n>=3,combined,linked,0.2864,0.0110,0.2638,0.3064,738,738
-pooled,all_rows,n>=3,additive composition (WT singles),latent,0.2374,0.0066,0.2107,0.2665,114686,738
+pooled,all_rows,n>=3,additive composition (WT singles),latent,0.2374,0.0066,0.2294,0.2448,114686,738
 within-scaffold,all_rows,n>=3,additive composition (WT singles),latent,0.2793,0.0046,0.2600,0.2977,738,738
-pooled,all_rows,multi(n>=2),wt head,latent,0.2360,0.0063,0.2092,0.2648,149114,738
+pooled,all_rows,multi(n>=2),wt head,latent,0.2360,0.0063,0.2286,0.2425,149114,738
 within-scaffold,all_rows,multi(n>=2),wt head,latent,0.2807,0.0046,0.2626,0.2985,738,738
-pooled,all_rows,multi(n>=2),mt head,latent,0.2369,0.0057,0.2114,0.2645,149114,738
+pooled,all_rows,multi(n>=2),mt head,latent,0.2369,0.0057,0.2310,0.2429,149114,738
 within-scaffold,all_rows,multi(n>=2),mt head,latent,0.2762,0.0110,0.2543,0.2957,738,738
-pooled,all_rows,multi(n>=2),combined,latent,0.2444,0.0065,0.2211,0.2727,149114,738
+pooled,all_rows,multi(n>=2),combined,latent,0.2444,0.0065,0.2375,0.2511,149114,738
 within-scaffold,all_rows,multi(n>=2),combined,latent,0.2871,0.0102,0.2660,0.3067,738,738
-pooled,all_rows,multi(n>=2),wt head,linked,0.3276,0.0039,0.2885,0.3617,149114,738
+pooled,all_rows,multi(n>=2),wt head,linked,0.3276,0.0039,0.3216,0.3338,149114,738
 within-scaffold,all_rows,multi(n>=2),wt head,linked,0.2806,0.0046,0.2627,0.2984,738,738
-pooled,all_rows,multi(n>=2),mt head,linked,0.3423,0.0046,0.3050,0.3791,149114,738
+pooled,all_rows,multi(n>=2),mt head,linked,0.3423,0.0046,0.3362,0.3481,149114,738
 within-scaffold,all_rows,multi(n>=2),mt head,linked,0.2762,0.0112,0.2542,0.2956,738,738
-pooled,all_rows,multi(n>=2),combined,linked,0.3386,0.0041,0.2995,0.3742,149114,738
+pooled,all_rows,multi(n>=2),combined,linked,0.3386,0.0041,0.3326,0.3446,149114,738
 within-scaffold,all_rows,multi(n>=2),combined,linked,0.2871,0.0104,0.2660,0.3065,738,738
-pooled,all_rows,multi(n>=2),additive composition (WT singles),latent,0.2360,0.0063,0.2092,0.2648,149114,738
+pooled,all_rows,multi(n>=2),additive composition (WT singles),latent,0.2360,0.0063,0.2286,0.2425,149114,738
 within-scaffold,all_rows,multi(n>=2),additive composition (WT singles),latent,0.2807,0.0046,0.2626,0.2985,738,738

@@ -162,11 +162,20 @@ def _pooled_shard_worker(b_indices: list[int]) -> dict[str, np.ndarray]:
     code_y = _POOLED_STATE['code_y']
     code = _POOLED_STATE['code']
     scaf_i32 = _POOLED_STATE['scaf_i32']
-    seed_w = _POOLED_STATE['seed_w']
+    n_rows = _POOLED_STATE['n_rows']
+    mut_seed = _POOLED_STATE['mut_seed']
+    seed_w_map = _POOLED_STATE['seed_w_map']
     out = {k: np.empty(len(b_indices), dtype=float) for k in xr_list_dict}
     for j, bi in enumerate(b_indices):
-        sc = scaf_i32[bi]
-        W = sc[code]
+        if scaf_i32 is None:
+            sc = np.bincount(
+                np.random.default_rng([mut_seed, bi]).integers(0, n_rows, size=n_rows),
+                minlength=n_rows,
+            ).astype(np.int32)
+            W = sc
+        else:
+            sc = scaf_i32[bi]
+            W = sc[code]
         sw = float(W.sum(dtype=np.int64))
         ry_s = ry_prep.ranks_sorted_1d(sc[code_y])
         ry = ry_s[ry_prep.inv]
@@ -176,21 +185,34 @@ def _pooled_shard_worker(b_indices: list[int]) -> dict[str, np.ndarray]:
             vy = float(np.dot(W_ry, ry)) / sw - my * my
         else:
             my = vy = np.nan
-        sw_b = seed_w[bi]
         for k, xrs in xr_list_dict.items():
             cxs = code_x_dict[k]
             rs = np.array([xr.corr_1d_with_y(sc, cx, W_ry, sw, my, vy) for xr, cx in zip(xrs, cxs)], dtype=float)
-            out[k][j] = float(np.dot(sw_b, rs)) if len(rs) == 3 else float(np.nanmean(rs))
+            ns = len(rs)
+            out[k][j] = float(np.dot(seed_w_map[ns][bi], rs)) if ns > 1 else float(rs[0])
     return out
 
 
-def _eval_pooled_fast(xr_list_dict: dict[str, list[_FastPooledRank]], ry_prep: _FastPooledRank, n_rows: int, code: np.ndarray, scaf_counts: np.ndarray, seed_w: np.ndarray, chunk: int = 25, workers: int = 1) -> tuple[dict[str, tuple[float, np.ndarray]], dict[str, np.ndarray]]:
-    """Evaluate point and ``B``-draw pooled Spearman replicates using L3-resident 1D AVX-512 gathers + BLAS ddot."""
-    code_i32 = np.asarray(code, dtype=np.int32)
-    code_y = code_i32[ry_prep.order]
-    code_x_dict = {k: [code_i32[xr.order] for xr in xrs] for k, xrs in xr_list_dict.items()}
+def _eval_pooled_fast(xr_list_dict: dict[str, list[_FastPooledRank]], ry_prep: _FastPooledRank, n_rows: int, code: np.ndarray, scaf_counts: np.ndarray | None, seed_w: np.ndarray | dict[int, np.ndarray], chunk: int = 25, workers: int = 1, unit: str = 'mutation', mut_seed: int = 7, B_mut: int | None = None) -> tuple[dict[str, tuple[float, np.ndarray]], dict[str, np.ndarray]]:
+    """Evaluate point and ``B``-draw pooled Spearman replicates using L3-resident 1D AVX-512 gathers + BLAS ddot.
 
-    sc1 = np.ones(int(code_i32.max()) + 1 if len(code_i32) else 1, dtype=np.int32)
+    Defaults to ``unit='mutation'`` (exact mutation-level ``Multinomial(n_rows, 1/n_rows)`` × seed bootstrap,
+    matching the pooled variant-level metric cleanly without allocating a giant ``(B, n_rows)`` matrix).
+    """
+    if unit == 'mutation':
+        code_y = ry_prep.order
+        code_x_dict = {k: [xr.order for xr in xrs] for k, xrs in xr_list_dict.items()}
+        code_i32 = None
+        scaf_i32 = None
+        B_tot = int(B_mut) if B_mut is not None else (len(scaf_counts) if scaf_counts is not None else len(next(iter(seed_w.values())) if isinstance(seed_w, dict) else seed_w))
+    else:
+        code_i32 = np.asarray(code, dtype=np.int32)
+        code_y = code_i32[ry_prep.order]
+        code_x_dict = {k: [code_i32[xr.order] for xr in xrs] for k, xrs in xr_list_dict.items()}
+        scaf_i32 = np.ascontiguousarray(scaf_counts, dtype=np.int32)
+        B_tot = len(scaf_i32)
+
+    sc1 = np.ones(n_rows if unit == 'mutation' else (int(code_i32.max()) + 1 if len(code_i32) else 1), dtype=np.int32)
     ry1 = ry_prep.ranks_sorted_1d(np.ones(n_rows, dtype=np.int32))[ry_prep.inv]
     sw1 = float(n_rows)
     my1 = float(ry1.mean())
@@ -200,17 +222,23 @@ def _eval_pooled_fast(xr_list_dict: dict[str, list[_FastPooledRank]], ry_prep: _
         ps = np.array([xr.corr_1d_with_y(sc1, cx, ry1, sw1, my1, vy1) for xr, cx in zip(xrs, code_x_dict[k])], dtype=float)
         point_out[k] = (float(np.mean(ps)), ps)
 
-    B_tot = len(scaf_counts)
     reps_out = {k: np.empty(B_tot, dtype=float) for k in xr_list_dict}
     if B_tot == 0:
         return point_out, reps_out
 
-    scaf_i32 = np.ascontiguousarray(scaf_counts, dtype=np.int32)
+    seed_w_map: dict[int, np.ndarray] = dict(seed_w) if isinstance(seed_w, dict) else {int(seed_w.shape[1]): np.asarray(seed_w, dtype=float)}
+    rng_sw = np.random.default_rng(701)
+    for xrs in xr_list_dict.values():
+        ns = len(xrs)
+        if ns > 1 and ns not in seed_w_map:
+            seed_w_map[ns] = rng_sw.multinomial(ns, np.full(ns, 1.0 / ns), size=B_tot).astype(float) / ns
+
     n_w = min(max(1, workers), B_tot)
     _POOLED_STATE.clear()
     _POOLED_STATE.update(
         xr_list_dict=xr_list_dict, code_x_dict=code_x_dict, ry_prep=ry_prep,
-        code_y=code_y, code=code_i32, scaf_i32=scaf_i32, seed_w=seed_w,
+        code_y=code_y, code=code_i32, scaf_i32=scaf_i32, n_rows=n_rows, mut_seed=int(mut_seed),
+        seed_w_map=seed_w_map,
     )
     try:
         if n_w > 1 and n_rows >= 20_000 and B_tot >= 16:
@@ -742,6 +770,16 @@ def _prepare_heldout_models(cfg: dict) -> tuple[pd.DataFrame, dict]:
     )
     for mn, (tpl, col, seeds, readout) in BASELINES_CFG.items():
         P = []
+        if mn == 'ProteinMPNN':
+            # Load seed 0 (`proteinmpnn`) plus optional stochastic decoding seeds 1 & 2 (`proteinmpnn_s1`, `proteinmpnn_s2`)
+            cand_dirs = ('proteinmpnn', 'proteinmpnn_s1', 'proteinmpnn_s2')
+            for d_tpl in cand_dirs:
+                c = _read_chunks(d_tpl, None, cfg['src'], col)
+                if c is not None:
+                    P.append(c.reindex(ids).to_numpy(float))
+            if P:
+                preds[mn] = (readout, P, P)
+            continue
         for s in seeds:
             c = _read_chunks(tpl, s, cfg['src'], col)
             P.append(None if c is None else c.reindex(ids).to_numpy(float))
@@ -810,11 +848,13 @@ def run_all_models_and_mutcount(B: int, workers: int = 8) -> None:
             if not ok.any():
                 continue
             V_use = np.where(ok[:, None], V, np.nan)
-            _, reps_s = boot_domain_seeds(V_use, B=B, counts=scaf_counts_big, seed_weights=seed_w_big if V.shape[1] == 3 else None)
+            _, reps_s = boot_domain_seeds(V_use, B=B, counts=scaf_counts_big, seed_weights={3: seed_w_big} if V.shape[1] > 1 else None)
             lo, hi = np.nanpercentile(reps_s, [2.5, 97.5])
+            per_seed_s = np.nanmean(V_use, axis=0)
             rows_s.append(dict(
                 dataset=name, model=mn, readout=readout,
-                rho=float(np.nanmean(V_use.mean(axis=1))), lo=float(lo), hi=float(hi),
+                rho=float(np.nanmean(per_seed_s)), sd_seeds=seed_sd(per_seed_s), n_seeds=int(V.shape[1]),
+                lo=float(lo), hi=float(hi),
                 n_scaffolds=int(ok.sum()), n_set=n_big, coverage=float(ok.mean()),
                 overlap=(mn in OVERLAP_MODELS),
             ))
@@ -822,9 +862,11 @@ def run_all_models_and_mutcount(B: int, workers: int = 8) -> None:
                 V_msr = np.where(ok[:, None], per_mat['ESM-MSR'], np.nan)
                 _, reps_m = boot_domain_seeds(V_msr, B=B, counts=scaf_counts_big, seed_weights=seed_w_big)
                 lo2, hi2 = np.nanpercentile(reps_m, [2.5, 97.5])
+                per_seed_m = np.nanmean(V_msr, axis=0)
                 rows_s.append(dict(
                     dataset=name, model=f'ESM-MSR, same scaffolds as {mn}', readout='combined (latent)',
-                    rho=float(np.nanmean(V_msr.mean(axis=1))), lo=float(lo2), hi=float(hi2),
+                    rho=float(np.nanmean(per_seed_m)), sd_seeds=seed_sd(per_seed_m), n_seeds=int(V_msr.shape[1]),
+                    lo=float(lo2), hi=float(hi2),
                     n_scaffolds=int(ok.sum()), n_set=n_big, coverage=float(ok.mean()),
                     overlap=False,
                 ))
@@ -853,23 +895,27 @@ def run_all_models_and_mutcount(B: int, workers: int = 8) -> None:
                 continue
             ok = ok_by_mn[mn]
             if mn in full_pt_p:
-                pt = full_pt_p[mn][0]
+                pt, ps_arr = full_pt_p[mn]
                 lo, hi = map(float, np.nanpercentile(full_reps_p[mn], [2.5, 97.5]))
                 msk = None
             else:
                 msk = ok
                 pt, lo, hi = _pooled_scaffold_boot(P_pool, y, code, n_uniq, scaf_counts_all, seed_w_pool, mask=msk, workers=workers)
+                ps_arr = np.array([_nan_spearman(p[ok], y[ok]) for p in P_pool], dtype=float)
             rows_p.append(dict(
                 dataset=name, model=mn,
                 readout=readout + (', Tobit-linked' if mn in KCAL_TOBIT_MODELS else ''),
-                rho=pt, lo=lo, hi=hi, n_variants=int(ok.sum()), n_set=len(y),
+                rho=pt, sd_seeds=seed_sd(ps_arr), n_seeds=int(len(P_pool)),
+                lo=lo, hi=hi, n_variants=int(ok.sum()), n_set=len(y),
                 coverage=float(ok.mean()), overlap=(mn in OVERLAP_MODELS),
             ))
             if not mn.startswith('ESM-MSR') and msk is not None:
                 pt2, lo2, hi2 = _pooled_scaffold_boot(preds['ESM-MSR'][2], y, code, n_uniq, scaf_counts_all, seed_w_pool, mask=ok, workers=workers)
+                ps2 = np.array([_nan_spearman(p[ok], y[ok]) for p in preds['ESM-MSR'][2]], dtype=float)
                 rows_p.append(dict(
                     dataset=name, model=f'ESM-MSR, same rows as {mn}', readout='combined (Tobit-linked)',
-                    rho=pt2, lo=lo2, hi=hi2, n_variants=int(ok.sum()), n_set=len(y),
+                    rho=pt2, sd_seeds=seed_sd(ps2), n_seeds=int(len(preds['ESM-MSR'][2])),
+                    lo=lo2, hi=hi2, n_variants=int(ok.sum()), n_set=len(y),
                     coverage=float(ok.mean()), overlap=False,
                 ))
 

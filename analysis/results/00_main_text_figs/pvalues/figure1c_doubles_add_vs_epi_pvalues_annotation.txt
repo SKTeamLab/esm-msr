@@ -22,7 +22,7 @@ Hypotheses & One-Sided P-Value Formula:
 Multiple-Testing Correction (Bonferroni):
   - Between-model epistatic: Bonferroni over m = 8 clean comparators (ProSST is additive-only and included in additive & epistatic panels).
   - Between-model additive: Bonferroni over m = 8 clean comparators.
-  - Within-model epistatic vs additive: Bonferroni over m = 8 non-additive models.
+  - Within-model epistatic vs additive: Bonferroni over m = 9 non-additive models.
 
 Key Assumptions & Limitations:
   - Only N = 13 independent test domains contain double mutants, so domain-level bootstrap CIs are naturally

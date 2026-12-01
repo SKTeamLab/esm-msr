@@ -1,28 +1,28 @@
-comparison,model_a,model_b,value_a,value_b,delta,lo,hi,p,n_libraries,bootstrap,statistic,p_holm
-stabilizing,ESM-MSR,ProSST,0.2929,0.04872,0.2442,0.2086,0.2787,0.004975,33,mutations,mean over domains,0.04478
-stabilizing,ESM-MSR,ProteinMPNN,0.2929,0.0617,0.2312,0.2031,0.2633,0.004975,33,mutations,mean over domains,0.04478
-stabilizing,ESM-MSR,ESM3-small-open,0.2929,0.01315,0.2798,0.2512,0.309,0.004975,33,mutations,mean over domains,0.04478
-stabilizing,ESM-MSR,MutateEverything,0.2929,0.1584,0.1345,0.09588,0.1738,0.004975,33,mutations,mean over domains,0.04478
-stabilizing,ESM-MSR,ThermoMPNN,0.2929,0.2189,0.07401,0.04203,0.09904,0.004975,33,mutations,mean over domains,0.04478
-stabilizing,ESM-MSR,SPURS,0.2929,0.2571,0.03583,0.008513,0.06503,0.01,33,mutations,mean over domains,0.04478
-stabilizing,ESM-MSR,GeoDDG-3D,0.2929,0.1893,0.1036,0.07016,0.1411,0.004975,33,mutations,mean over domains,0.04478
-stabilizing,ESM-MSR,Rosetta,0.2929,0.07926,0.2137,0.1764,0.2442,0.004975,33,mutations,mean over domains,0.04478
-stabilizing,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.2929,0.02069,0.2722,0.2419,0.3046,0.004975,33,mutations,mean over domains,0.04478
-destabilizing,ESM-MSR,ProSST,0.8109,0.593,0.2179,0.2109,0.2248,0.004975,33,mutations,mean over domains,0.04478
-destabilizing,ESM-MSR,ProteinMPNN,0.8109,0.5028,0.3081,0.3,0.3164,0.004975,33,mutations,mean over domains,0.04478
-destabilizing,ESM-MSR,ESM3-small-open,0.8109,0.5731,0.2378,0.231,0.2455,0.004975,33,mutations,mean over domains,0.04478
-destabilizing,ESM-MSR,MutateEverything,0.8109,0.7546,0.05632,0.05186,0.06171,0.004975,33,mutations,mean over domains,0.04478
-destabilizing,ESM-MSR,ThermoMPNN,0.8109,0.7602,0.05072,0.04669,0.05583,0.004975,33,mutations,mean over domains,0.04478
-destabilizing,ESM-MSR,SPURS,0.8109,0.779,0.0319,0.0213,0.04176,0.004975,33,mutations,mean over domains,0.04478
-destabilizing,ESM-MSR,GeoDDG-3D,0.8109,0.5661,0.2448,0.2363,0.2529,0.004975,33,mutations,mean over domains,0.04478
-destabilizing,ESM-MSR,Rosetta,0.8109,0.6498,0.1611,0.1538,0.1686,0.004975,33,mutations,mean over domains,0.04478
-destabilizing,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.8109,0.5931,0.2178,0.2104,0.2254,0.004975,33,mutations,mean over domains,0.04478
-overall,ESM-MSR,ProSST,0.8319,0.5965,0.2354,0.2288,0.243,0.004975,33,mutations,mean over domains,0.04478
-overall,ESM-MSR,ProteinMPNN,0.8319,0.5417,0.2902,0.2829,0.2964,0.004975,33,mutations,mean over domains,0.04478
-overall,ESM-MSR,ESM3-small-open,0.8319,0.5815,0.2504,0.2432,0.256,0.004975,33,mutations,mean over domains,0.04478
-overall,ESM-MSR,MutateEverything,0.8319,0.7699,0.06197,0.05691,0.06734,0.004975,33,mutations,mean over domains,0.04478
-overall,ESM-MSR,ThermoMPNN,0.8319,0.784,0.04783,0.04348,0.05175,0.004975,33,mutations,mean over domains,0.04478
-overall,ESM-MSR,SPURS,0.8319,0.8008,0.03104,0.02102,0.03874,0.004975,33,mutations,mean over domains,0.04478
-overall,ESM-MSR,GeoDDG-3D,0.8319,0.6086,0.2233,0.2165,0.2316,0.004975,33,mutations,mean over domains,0.04478
-overall,ESM-MSR,Rosetta,0.8319,0.6626,0.1693,0.1629,0.1761,0.004975,33,mutations,mean over domains,0.04478
-overall,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.8319,0.6009,0.2309,0.2245,0.2371,0.004975,33,mutations,mean over domains,0.04478
+comparison,model_a,model_b,value_a,value_b,delta,lo,hi,p,n_libraries,bootstrap,statistic,p_bonf,p_holm
+stabilizing,ESM-MSR,ProSST,0.2929,0.04872,0.2442,0.2086,0.2787,0.004975,33,mutations,mean over domains,0.04478,0.04478
+stabilizing,ESM-MSR,ProteinMPNN,0.2929,0.0617,0.2312,0.2031,0.2633,0.004975,33,mutations,mean over domains,0.04478,0.04478
+stabilizing,ESM-MSR,ESM3-small-open,0.2929,0.0128,0.2801,0.2514,0.3098,0.004975,33,mutations,mean over domains,0.04478,0.04478
+stabilizing,ESM-MSR,MutateEverything,0.2929,0.1584,0.1345,0.09588,0.1738,0.004975,33,mutations,mean over domains,0.04478,0.04478
+stabilizing,ESM-MSR,ThermoMPNN,0.2929,0.2189,0.07401,0.04203,0.09904,0.004975,33,mutations,mean over domains,0.04478,0.04478
+stabilizing,ESM-MSR,SPURS,0.2929,0.2571,0.03583,0.008513,0.06503,0.01,33,mutations,mean over domains,0.09,0.09
+stabilizing,ESM-MSR,GeoDDG-3D,0.2929,0.1893,0.1036,0.07016,0.1411,0.004975,33,mutations,mean over domains,0.04478,0.04478
+stabilizing,ESM-MSR,Rosetta,0.2929,0.08032,0.2126,0.175,0.2437,0.004975,33,mutations,mean over domains,0.04478,0.04478
+stabilizing,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.2929,0.02183,0.2711,0.2408,0.3038,0.004975,33,mutations,mean over domains,0.04478,0.04478
+destabilizing,ESM-MSR,ProSST,0.8109,0.593,0.2179,0.2109,0.2248,0.004975,33,mutations,mean over domains,0.04478,0.04478
+destabilizing,ESM-MSR,ProteinMPNN,0.8109,0.5028,0.3081,0.3,0.3164,0.004975,33,mutations,mean over domains,0.04478,0.04478
+destabilizing,ESM-MSR,ESM3-small-open,0.8109,0.5787,0.2322,0.2255,0.2392,0.004975,33,mutations,mean over domains,0.04478,0.04478
+destabilizing,ESM-MSR,MutateEverything,0.8109,0.7546,0.05632,0.05186,0.06171,0.004975,33,mutations,mean over domains,0.04478,0.04478
+destabilizing,ESM-MSR,ThermoMPNN,0.8109,0.7602,0.05072,0.04669,0.05583,0.004975,33,mutations,mean over domains,0.04478,0.04478
+destabilizing,ESM-MSR,SPURS,0.8109,0.779,0.0319,0.0213,0.04176,0.004975,33,mutations,mean over domains,0.04478,0.04478
+destabilizing,ESM-MSR,GeoDDG-3D,0.8109,0.5661,0.2448,0.2363,0.2529,0.004975,33,mutations,mean over domains,0.04478,0.04478
+destabilizing,ESM-MSR,Rosetta,0.8109,0.6458,0.1651,0.1587,0.1722,0.004975,33,mutations,mean over domains,0.04478,0.04478
+destabilizing,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.8109,0.5928,0.2181,0.2107,0.2258,0.004975,33,mutations,mean over domains,0.04478,0.04478
+overall,ESM-MSR,ProSST,0.8319,0.5965,0.2354,0.2288,0.243,0.004975,33,mutations,mean over domains,0.04478,0.04478
+overall,ESM-MSR,ProteinMPNN,0.8319,0.5417,0.2902,0.2829,0.2964,0.004975,33,mutations,mean over domains,0.04478,0.04478
+overall,ESM-MSR,ESM3-small-open,0.8319,0.5873,0.2445,0.2373,0.2502,0.004975,33,mutations,mean over domains,0.04478,0.04478
+overall,ESM-MSR,MutateEverything,0.8319,0.7699,0.06197,0.05691,0.06734,0.004975,33,mutations,mean over domains,0.04478,0.04478
+overall,ESM-MSR,ThermoMPNN,0.8319,0.784,0.04783,0.04348,0.05175,0.004975,33,mutations,mean over domains,0.04478,0.04478
+overall,ESM-MSR,SPURS,0.8319,0.8008,0.03104,0.02102,0.03874,0.004975,33,mutations,mean over domains,0.04478,0.04478
+overall,ESM-MSR,GeoDDG-3D,0.8319,0.6086,0.2233,0.2165,0.2316,0.004975,33,mutations,mean over domains,0.04478,0.04478
+overall,ESM-MSR,Rosetta,0.8319,0.6585,0.1734,0.1666,0.1798,0.004975,33,mutations,mean over domains,0.04478,0.04478
+overall,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.8319,0.6011,0.2307,0.2244,0.237,0.004975,33,mutations,mean over domains,0.04478,0.04478

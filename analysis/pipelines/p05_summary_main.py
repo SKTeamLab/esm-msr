@@ -39,7 +39,7 @@ from msr_analysis.proteingym import (
     sigma_delta_pvalues,
 )
 from msr_analysis.registry import DMS3, LABEL, MODELS
-from msr_analysis.stats import boot_pvalue, fmt_p, holm
+from msr_analysis.stats import bonferroni, boot_pvalue, fmt_p
 
 from . import base_parser, resolve_b
 
@@ -165,7 +165,7 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
         t_all, Rp = sigma_cache
     else:
         t_held, per_seed_held = load_sigma_pgym(heldout=True, drop_large=False, include_fallback_small=True)
-        b_sig = B
+        b_sig = max(B, 10000)
         Rp = sigma_delta_pvalues(t_held, per_seed_dep=per_seed_held, B=b_sig, seed=3)
         t_all, _ = load_sigma_pgym(heldout=False, drop_large=False, include_fallback_small=True)
 
@@ -174,14 +174,14 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
         f'the combined prediction on the {n_mm} ProteinGym assays with multi-mutants, the WT head on the others '
         '(Domainome has no multi-mutants, so its models with two versions are the hollow singles versions). '
         'Right panel: the same readout per ProteinGym assay (one dot per assay; grey thin x = assays homologous to the training set, '
-        'drawn but left out of the box, median, mean, header counts, and p-values; box = IQR, thick line = median with its value, thin line = mean; '
-        'p under the ticks: two-sided bootstrap over assays & seeds that mean Δρ = 0, Holm-adjusted over the 10 category × σ comparisons).'
+        'drawn but left out of the box, median, mean, header counts, and p-values; box = IQR, thick line = median with its value, thin line = UniProt-grouped mean; '
+        'p under the ticks: two-sided bootstrap over UniProt units & seeds that mean Δρ = 0, Bonferroni-adjusted over the 10 category × σ comparisons).'
     )
     note += '\n' + mm_note
     if extra:
         part = [f'{m} on {n.replace(chr(10), " ")} ({v[3]:,} of {k:,} {"variants" if pooled else "scaffolds"})' for n, k, vals in extra for m, v in vals.items() if v[4] < 0.999]
         how = (
-            'one Spearman rho over all measured variants of the set (seeds 1-3 averaged), whiskers resample scaffolds & seeds; '
+            'one Spearman rho over all measured variants of the set (seeds 1-3 averaged), whiskers resample mutations & seeds; '
             'all calibrated kcal/mol ddG models are read on the shared observed Tobit-linked scale h(dG_wt + ddG_hat) − dG_wt, '
             'uncalibrated zero-shot log-odds models raw'
             if pooled else
@@ -506,10 +506,10 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     out_sum = out_dir('summary')
     out_main = out_dir('main_text_figs')
 
-    t_held, per_seed_held = load_sigma_pgym(heldout=True, drop_large=True, include_fallback_small=False)
-    b_sig = B
+    t_held, per_seed_held = load_sigma_pgym(heldout=True, drop_large=False, include_fallback_small=True)
+    b_sig = max(B, 10000)
     Rp_shared = sigma_delta_pvalues(t_held, per_seed_dep=per_seed_held, B=b_sig, seed=3)
-    t_all_shared, _ = load_sigma_pgym(heldout=False, drop_large=True, include_fallback_small=False)
+    t_all_shared, _ = load_sigma_pgym(heldout=False, drop_large=False, include_fallback_small=True)
     sig_cache = (t_all_shared, Rp_shared)
 
     # pg_categories (pooled and per_scaffold)
@@ -642,7 +642,7 @@ def run_thermostability_pvalues(D_th: pd.DataFrame, B: int, workers: int = 4) ->
                     rho_msr=msr, rho_model=pts[ds][m][0], n_model=pts[ds][m][1],
                     delta=msr - pts[ds][m][0], lo=float(lo), hi=float(hi), p=ps[m], B=len(d),
                 ))
-            adj = dict(zip(clean, holm([ps[m] for m in clean])))
+            adj = dict(zip(clean, bonferroni([ps[m] for m in clean])))
             for r in rows:
                 if r['dataset'] == ds and r['unit'] == kind:
                     r['p_holm'] = adj.get(r['model'], np.nan)
@@ -662,7 +662,7 @@ def run_thermostability_pvalues(D_th: pd.DataFrame, B: int, workers: int = 4) ->
     Bt_df['p_vs_best_holm_sets'] = np.nan
     for kind in ('mutation', 'protein'):
         m_k = Bt_df['unit'] == kind
-        Bt_df.loc[m_k, 'p_vs_best_holm_sets'] = holm(Bt_df.loc[m_k, 'p_vs_best'].to_numpy())
+        Bt_df.loc[m_k, 'p_vs_best_holm_sets'] = bonferroni(Bt_df.loc[m_k, 'p_vs_best'].to_numpy())
     atomic_to_csv(P_df, out / 'thermostability_sets_pvalues.csv', index=False, float_format='%.6g')
     atomic_to_csv(Bt_df, out / 'thermostability_sets_best.csv', index=False, float_format='%.6g')
 

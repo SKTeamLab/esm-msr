@@ -3,12 +3,12 @@ ProSST,prosst,additive,0.4204,0.3111,0.5145,13,13319
 ProSST,prosst:comb,epistatic,0.4230,0.3191,0.5266,13,13319
 ProteinMPNN,pmpnn+,additive,0.3484,0.2699,0.4435,13,13319
 ProteinMPNN,pmpnn,epistatic,0.3301,0.2388,0.4316,13,13319
-ESM3 unmasked,msrrel@0:wt,additive,0.4170,0.3579,0.4745,13,13319
-ESM3 unmasked,msrrel@0:comb,epistatic,0.4160,0.3400,0.4844,13,13319
-ESM3 independent masking,esm3ind+,additive,0.4216,0.3447,0.4959,13,13319
-ESM3 independent masking,esm3avg,epistatic,0.4158,0.3344,0.4919,13,13319
-ESM3 masked marginal,esm3mm+,additive,0.4073,0.3389,0.4713,13,13319
-ESM3 masked marginal,esm3mm,epistatic,0.4054,0.3264,0.4819,13,13319
+ESM3 unmasked,msrrel@0:wt,additive,0.4169,0.3579,0.4748,13,13319
+ESM3 unmasked,msrrel@0:comb,epistatic,0.4077,0.3248,0.4833,13,13319
+ESM3 independent masking,esm3ind+,additive,0.4211,0.3440,0.4956,13,13319
+ESM3 independent masking,esm3avg,epistatic,0.4140,0.3272,0.4963,13,13319
+ESM3 masked marginal,esm3mm+,additive,0.4082,0.3403,0.4720,13,13319
+ESM3 masked marginal,esm3mm,epistatic,0.4063,0.3271,0.4835,13,13319
 ESM-MSR,msrp0:wt+,additive,0.7231,0.6427,0.7832,13,13319
 ESM-MSR,msrp0:comb,epistatic,0.7772,0.6956,0.8312,13,13319
 MutateEverything,me1,additive,0.6171,0.5476,0.6895,13,13319
@@ -19,5 +19,5 @@ SPURS,spurs,additive,0.6937,0.6122,0.7580,13,13319
 SPURS,spursm,epistatic,0.7031,0.6306,0.7701,13,13319
 best other ddG,geoddg+,additive,0.4562,0.3184,0.5806,13,13319
 best other ddG,geoddg,epistatic,0.4560,0.3211,0.5798,13,13319
-Rosetta,rosetta+,additive,0.4775,0.3824,0.5703,13,13319
-Rosetta,rosetta,epistatic,0.4990,0.4180,0.5791,13,13319
+Rosetta,rosetta+,additive,0.4730,0.3821,0.5657,13,13319
+Rosetta,rosetta,epistatic,0.4966,0.4181,0.5739,13,13319

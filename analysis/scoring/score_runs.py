@@ -184,22 +184,26 @@ def pg_summary(
     col: str,
     categories_csv: str | Path | None = None,
 ) -> dict[str, float | int]:
-    """Summarise per-DMS Spearman into PG avg, PG Stability, PG DMS mean, and category means excluding ``PG_DROP``."""
+    """Summarise per-DMS Spearman into official ProteinGym UniProt-grouped PG avg, category means, and flat DMS mean."""
+    from msr_analysis import proteingym as PG
+
     cat_path = Path(categories_csv) if categories_csv is not None else (PGYM_PER_DMS_DIR / 'pgym_all_models_per_dms.csv')
     s = pd.read_csv(summary_csv).set_index('DMS_id')[col]
-    cat = pd.read_csv(cat_path).set_index('DMS_id')['category']
-    keep = cat.index[~cat.index.isin(PG_DROP)]
+    cat_df = pd.read_csv(cat_path).set_index('DMS_id')
+    cat = cat_df['category']
+    keep = cat.index
     s = s.reindex(keep)
     if s.isna().any():
         raise SystemExit(f'{int(s.isna().sum())} of the {len(keep)} ProteinGym DMS have no {col} in {summary_csv}')
-    g = s.groupby(cat.reindex(keep)).mean()
+    uniprots = cat_df['uniprot'] if 'uniprot' in cat_df.columns else None
+    g = PG.pgym_category_means(s, cat.reindex(keep), uniprots=uniprots)
     out: dict[str, float | int] = {
-        'PG avg': float(g.mean()),
-        'PG Stability': float(g['Stability']) if 'Stability' in g.index else float('nan'),
+        'PG avg': float(g['PG avg']),
+        'PG Stability': float(g.get('Stability', float('nan'))),
         'PG DMS mean': float(s.mean()),
         'n_dms': int(len(keep)),
     }
-    out.update({f'PG category {c}': float(v) for c, v in g.items()})
+    out.update({f'PG category {c}': float(g[c]) for c in CATS if c in g})
     return out
 
 
@@ -351,8 +355,14 @@ def score_pgym_rosetta_singles(
     inp = Path(inputs_dir) if inputs_dir is not None else PGYM_INPUTS_DIR
     cat_path = Path(categories_csv) if categories_csv is not None else (PGYM_PER_DMS_DIR / 'pgym_all_models_per_dms.csv')
     raw = pd.read_csv(preds_csv)
+    if 'Unnamed: 0' in raw.columns and 'protein' not in raw.columns:
+        raw = raw.rename(columns={'Unnamed: 0': 'protein'})
     key_parts = raw['protein'].astype(str).str.extract(r'^P(?P<i>\d+)_(?P<pm>.+)$')
     raw = raw.assign(i=key_parts['i'].astype(int), pm=key_parts['pm'], cart=raw['cartesian_ddg_dir'].astype(float))
+    has_3 = all(f'cartesian_ddg_{k}' in raw.columns for k in (1, 2, 3))
+    if has_3:
+        for k in (1, 2, 3):
+            raw[f'cart_{k}'] = raw[f'cartesian_ddg_{k}'].astype(float)
     ref = pd.read_csv(rp)
     cat = pd.read_csv(cat_path).set_index('DMS_id')['category']
     rows = []
@@ -363,14 +373,19 @@ def score_pgym_rosetta_singles(
         mine = pd.read_csv(inp / f'{dms}.csv', usecols=['mutant', 'DMS_score'])
         mine = mine[~mine['mutant'].astype(str).str.contains(':', regex=False)].copy()
         mine['pm'] = mine['mutant'].astype(str).str[1:]
-        j = mine.merge(sub[['pm', 'cart']].drop_duplicates('pm'), on='pm', how='left')
-        rows.append(dict(
+        keep_cols = ['pm', 'cart'] + ([f'cart_{k}' for k in (1, 2, 3)] if has_3 else [])
+        j = mine.merge(sub[keep_cols].drop_duplicates('pm'), on='pm', how='left')
+        rec = dict(
             DMS_id=dms,
             category=cat[dms],
             n_singles=len(mine),
             n_scored=int(j['cart'].notna().sum()),
             rho=rho(j['cart'], j['DMS_score']) if int(j['cart'].notna().sum()) > 2 else float('nan'),
-        ))
+        )
+        if has_3:
+            for k in (1, 2, 3):
+                rec[f'rho_{k}'] = rho(j[f'cart_{k}'], j['DMS_score']) if int(j[f'cart_{k}'].notna().sum()) > 2 else float('nan')
+        rows.append(rec)
     out_df = pd.DataFrame(rows)
     stab = out_df[out_df['category'] == 'Stability']['rho'].mean()
     if not (np.isfinite(stab) and stab > 0.2):

@@ -1,0 +1,2 @@
+Shaded bands & whiskers denote 95% joint domain × seed bootstrap intervals (B = 1000).
+ESM-MSR achieves higher stabilizing hit rates across MegaScale and held-out Domainome while selecting fewer activity-disrupting mutations on 16 held-out enzymes.

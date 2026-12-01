@@ -3,9 +3,9 @@
 
 Replaces ``05_proteingym.py``, ``23_pg_ours_vs_published.py``, and ``proteingym/p0_sigma/{01..05}`` on top of
 ``msr_analysis.proteingym`` with:
-  - Canonical **173 held-out assays** (``Activity=38, Binding=13, Expression=18, OrganismalFitness=67, Stability=37``)
-    from the 213 scored assays (excluding the 4 ``PG_DROP`` ultra-large assays and 40 training-homologous assays under
-    the four-part split rule), eliminating the 173-vs-176 mismatch between Figure 3b and Figure 3c.
+  - Canonical **176 held-out assays** (``Activity=38, Binding=13, Expression=18, OrganismalFitness=70, Stability=37``)
+    from all 217 scored assays (excluding only the 41 training-homologous assays under the four-part split rule,
+    with zero length-based ``PG_DROP`` exclusions), matching Figure 3b, Figure 3c, and Figure 3d identically.
   - Joint ``[category-stratified assay × triplicate-seed]`` bootstrap across all multi-seed models (including our 3
     ``ProteinMPNN`` runs).
   - Dynamic held-out and unfiltered assay counts on every axis, legend, title, and footnote (zero stale ``187/213`` or
@@ -56,7 +56,7 @@ from msr_analysis.paths import (
 )
 
 STAGE = 'proteingym'
-DESCRIPTION = 'ProteinGym 5-category benchmarks, σ ∈ {0, 0.5, 1} property summaries, and ours-vs-published zero-shot validation (173 held-out assays).'
+DESCRIPTION = 'ProteinGym 5-category benchmarks, σ ∈ {0, 0.5, 1} property summaries, and ours-vs-published zero-shot validation (176 held-out assays).'
 
 MULTI_PROP_ANNOT = {
     'CP2C9_HUMAN_Amorosi_2021_abundance': ('CP2C9_HUMAN', 'ABUND', 'VAMP-seq abundance'),
@@ -208,10 +208,10 @@ def _draw_main_pgym_figures(
     style.finish_figure(
         fig,
         out / 'pg_table_heatmap',
-        title=f'ProteinGym held-out summary ({n_173} of {n_213} assays; seeds 1–3 averaged; colour = column percentile rank)',
+        title=f'ProteinGym held-out summary ({n_173} of {n_213} assays; official UniProt-grouped category avg; colour = column percentile rank)',
         note=(
-            f'* Four-part training-homology filter applied across all categories ({n_removed} homologous assays excluded; '
-            f'4 large BRCA1/BRCA2/POLG/SCN5A assays omitted for uniform baseline coverage). '
+            f'* Four-part training-homology filter applied across all categories ({n_removed} homologous assays excluded; zero length-based exclusions). '
+            'Category means and PG avg follow the official ProteinGym hierarchy (average assays per (UniProt_ID, category), then across units within each category, then equally across the 5 categories). '
             'Singles version on singles assays, Dual-view / Stage 2 / -D / -multi on multi-mutant assays. '
             'Models marked * (ESMtherm*) trained on unsplit MegaScale libraries.'
         ),
@@ -306,7 +306,7 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
     sig_dms_only = sig_with_dms[sig_with_dms['source'] != 'ProteinGym'].reset_index(drop=True)
     if len(sig_dms_only):
         atomic_to_csv(sig_dms_only, out_dms / 'per_assay_sigma_rho.csv', index=False, float_format='%.4f')
-    pvals_176 = PG.sigma_delta_pvalues(sig_176, per_seed_dep=seeds_176, B=B, seed=3)
+    pvals_176 = PG.sigma_delta_pvalues(sig_176, per_seed_dep=seeds_176, B=max(B, 10000), seed=3)
     atomic_to_csv(pvals_176, out / 'property_delta_pvalues.csv', index=False, float_format='%.4g')
 
     n_mm = int(sig_176['has_multi'].astype(bool).sum())

@@ -196,7 +196,7 @@ def _draw_panel_c_types(ax_top: plt.Axes, ax_bot: plt.Axes, split: str = 'capped
         for i in range(len(p07.EPI_TYPES))
     ]
     handles.append(Patch(fc='white', ec='#222222', hatch='////', lw=0.5,
-                         label=f'hatched: floor decides ({100.0 * floor_share_total:.0f}%)'))
+                         label=f'hatched: ΔG_add < 0 ({100.0 * floor_share_total:.0f}%)'))
     ax_top.legend(handles=handles, loc='lower left', fontsize=6.9, frameon=True,
                   facecolor='white', framealpha=0.90, edgecolor='#cccccc',
                   handlelength=1.4, labelspacing=0.22, borderpad=0.32)
@@ -301,7 +301,7 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
         f'===================================================================================================\n\n'
         f'a. Thermodynamic-cycle schematic of epistasis types (top: weak positive A, additive B, strong negative/clash C; bottom: strong positive/compensation D, additive E, weak negative F).\n'
         f'b. Homology-Restricted MegaScale test doubles with both singles measured (n = {n_epi:,}, {nd} domains): unfolded-state floor (y = -x) and assay cutoff (y = -x - 1) induce a strong negative trend (rho = -0.64).\n'
-        f'c. Share of measured epistasis types across label additive expectation bins dG_add = dG_wt + ddG_A + ddG_B (hatched: floor-dominated doubles, {100.0 * floor_share:.0f}%; bottom: log-scale counts split by sign of singles\' summed ddG).\n'
+        f'c. Share of measured epistasis types across label additive expectation bins dG_add = dG_wt + ddG_A + ddG_B (hatched: floor-influenced doubles with dG_add < 0, {100.0 * floor_share:.0f}%; bottom: log-scale counts split by sign of singles\' summed ddG).\n'
         f'd, e. Five-level pooled epistasis residual hierarchy under the deployed two-model / cross-view epistasis definition (B = {B_val:,} joint domain x seed bootstrap; black horizontal dashes: unsaturated subset dG_add > 0; red dotted line: -dG_add floor ceiling). '
         f'*ESM-MSR (Dual-WT adapters) is the context-only control scoring the mutated sequence with the WT-trained adapter (never trained on doubles). '
         f'All five levels are evaluated in pooled form (naive / raw rho, saturation-subtracted rho, pair rho across position-pair matrices >= 20 doubles, line rho across pair-centred row/column lines >= 3 cells, and cell rho pooled over all double-centred residual cells); '

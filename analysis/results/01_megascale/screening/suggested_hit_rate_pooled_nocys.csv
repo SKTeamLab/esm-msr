@@ -7,10 +7,10 @@ ProteinMPNN,pmpnn,precision_ddG_gt_0.5,0.1486,0.1062,0.1844,33,2039.0000,303.000
 ProteinMPNN,pmpnn,precision_ddG_gt_0,0.5738,0.5197,0.6211,33,2039.0000,303.0000
 ProteinMPNN,pmpnn,recall_ddG_gt_0.5,0.2701,0.2102,0.3193,33,2039.0000,303.0000
 ProteinMPNN,pmpnn,recall_ddG_gt_0,0.1781,0.1474,0.2053,33,2039.0000,303.0000
-ESM3-small-open,msrrel@0:wt,precision_ddG_gt_0.5,0.3015,0.2064,0.3904,31,262.0000,79.0000
-ESM3-small-open,msrrel@0:wt,precision_ddG_gt_0,0.7023,0.6249,0.7663,31,262.0000,79.0000
-ESM3-small-open,msrrel@0:wt,recall_ddG_gt_0.5,0.0704,0.0496,0.0910,33,262.0000,79.0000
-ESM3-small-open,msrrel@0:wt,recall_ddG_gt_0,0.0280,0.0217,0.0358,33,262.0000,79.0000
+ESM3-small-open,msrrel@0:wt,precision_ddG_gt_0.5,0.1832,0.1273,0.2334,33,868.0000,159.0000
+ESM3-small-open,msrrel@0:wt,precision_ddG_gt_0,0.6083,0.5366,0.6723,33,868.0000,159.0000
+ESM3-small-open,msrrel@0:wt,recall_ddG_gt_0.5,0.1417,0.1122,0.1731,33,868.0000,159.0000
+ESM3-small-open,msrrel@0:wt,recall_ddG_gt_0,0.0804,0.0655,0.0973,33,868.0000,159.0000
 ESM-MSR,msrp0:wt,precision_ddG_gt_0.5,0.4455,0.3718,0.5118,33,884.0000,392.0000
 ESM-MSR,msrp0:wt,precision_ddG_gt_0,0.8718,0.8337,0.9207,33,884.0000,392.0000
 ESM-MSR,msrp0:wt,recall_ddG_gt_0.5,0.3494,0.2602,0.4168,33,884.0000,392.0000
@@ -31,7 +31,7 @@ GeoDDG-3D,geoddg,precision_ddG_gt_0.5,0.1415,0.0961,0.1873,33,2608.0000,369.0000
 GeoDDG-3D,geoddg,precision_ddG_gt_0,0.4294,0.3422,0.5180,33,2608.0000,369.0000
 GeoDDG-3D,geoddg,recall_ddG_gt_0.5,0.3289,0.2735,0.3868,33,2608.0000,369.0000
 GeoDDG-3D,geoddg,recall_ddG_gt_0,0.1705,0.1454,0.1959,33,2608.0000,369.0000
-Rosetta,rosetta,precision_ddG_gt_0.5,0.1441,0.1092,0.1771,33,3061.0000,441.0000
-Rosetta,rosetta,precision_ddG_gt_0,0.5230,0.4751,0.5668,33,3061.0000,441.0000
-Rosetta,rosetta,recall_ddG_gt_0.5,0.3930,0.3210,0.4538,33,3061.0000,441.0000
-Rosetta,rosetta,recall_ddG_gt_0,0.2438,0.2047,0.2793,33,3061.0000,441.0000
+Rosetta,rosetta,precision_ddG_gt_0.5,0.1431,0.1078,0.1753,33,3135.3333,448.6667
+Rosetta,rosetta,precision_ddG_gt_0,0.5180,0.4667,0.5618,33,3135.3333,448.6667
+Rosetta,rosetta,recall_ddG_gt_0.5,0.3999,0.3275,0.4581,33,3135.3333,448.6667
+Rosetta,rosetta,recall_ddG_gt_0,0.2473,0.2094,0.2821,33,3135.3333,448.6667

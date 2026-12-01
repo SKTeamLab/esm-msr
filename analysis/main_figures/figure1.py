@@ -279,7 +279,9 @@ def _compute_epi_vs_add_pvalues(fr, cols_pair: list[dict], double_mask: np.ndarr
         ))
     res = pd.DataFrame(rows)
     if len(res):
-        res['p_one_holm'] = holm(res['p_one'].to_numpy(float))
+        from msr_analysis.stats import bonferroni as _bonf
+        res['p_one_bonf'] = _bonf(res['p_one'].to_numpy(float))
+        res['p_one_holm'] = res['p_one_bonf']
     return res
 
 

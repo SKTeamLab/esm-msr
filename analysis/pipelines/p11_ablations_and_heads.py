@@ -361,10 +361,10 @@ def pg_cells_from_matrices(cat: pd.Series, matrices: dict[tuple[str, str], pd.Da
         head_out = 'primary' if mode == 'deployed' else mode
         for s in df.columns:
             r = df[s]
-            means = {c: float(np.nanmean(r[cat == c])) for c in PG_CATS}
-            vals = {f'pg|{c}': v for c, v in means.items()}
-            vals['pg|avg'] = float(np.mean(list(means.values())))
-            vals['pg|Stability_lowid'] = means['Stability']
+            pg_m = PG.pgym_category_means(r, cat)
+            vals = {f'pg|{c}': pg_m[c] for c in PG_CATS}
+            vals['pg|avg'] = pg_m['PG avg']
+            vals['pg|Stability_lowid'] = pg_m['Stability']
             vals['pg|avg_lowid'] = vals['pg|avg']
             for col, v in vals.items():
                 rows.append(dict(
@@ -418,7 +418,7 @@ def pg_paired_boot(cat: pd.Series, matrices: dict[tuple[str, str], pd.DataFrame]
     if len(df_detail):
         df_detail['p_holm'] = np.nan
         for h, g in df_detail.groupby('head'):
-            df_detail.loc[g.index, 'p_holm'] = ST.holm(g['p_boot'])
+            df_detail.loc[g.index, 'p_holm'] = ST.bonferroni(g['p_boot'])
     return pd.DataFrame(rows_98), df_detail
 
 
@@ -1380,8 +1380,9 @@ def build_dual_view_study(
         atomic_pickle_dump(pg_df, cvw_cache)
     atomic_to_csv(pg_df, out_dv / 'pg_per_assay.csv', float_format='%.4f')
 
-    # Joint [assay × triplicate-seed] category p-values for comb - wt on held-out 173 assays
+    # Joint [(UniProt_ID, category) × triplicate-seed] category p-values for comb - wt on held-out 176 assays
     pg_held = pg_df[~pg_df['train_overlap']].copy()
+    pg_held['uniprot'] = PG.resolve_uniprots(pg_held.index)
     rng_pg = np.random.default_rng(7)
     pv_rows = []
     for fam, tag in (('FINAL_p0', 'p0'), ('FINAL_p1', 'p1')):
@@ -1391,23 +1392,29 @@ def build_dual_view_study(
                 continue
             w_mat = sub[[f'{tag}_s{sd}_all_wt' for sd in SEEDS]].to_numpy(float)
             c_mat = sub[[f'{tag}_s{sd}_all_comb' for sd in SEEDS]].to_numpy(float)
-            d_pt = np.nanmean(c_mat - w_mat, axis=1)
+            diff_a = c_mat - w_mat
+            u_keys = list(zip(sub['category'].astype(str), sub['uniprot'].astype(str)))
+            uniq_keys = sorted(set(u_keys))
+            u_groups = [np.array([i for i, k in enumerate(u_keys) if k == uk], dtype=int) for uk in uniq_keys]
+            diff_u = np.vstack([np.nanmean(diff_a[idx], axis=0) for idx in u_groups])
+            d_pt = np.nanmean(diff_u, axis=1)
             n_a = len(sub)
-            picks = rng_pg.integers(0, n_a, size=(max(B, 5000), n_a))
+            n_u = len(uniq_keys)
+            picks = rng_pg.integers(0, n_u, size=(max(B, 5000), n_u))
             sw = rng_pg.multinomial(3, [1 / 3] * 3, size=max(B, 5000)).astype(float) / 3.0
-            d_seed_draw = np.einsum('bs,is->bi', sw, c_mat - w_mat)
+            d_seed_draw = np.einsum('bs,us->bu', sw, diff_u)
             m_draws = np.nanmean(np.take_along_axis(d_seed_draw, picks, axis=1), axis=1)
             lo, hi = ci(m_draws)
             p_b = ST.boot_pvalue(m_draws, null=0.0, alternative='two-sided')
-            p_w = float(wilcoxon(d_pt).pvalue) if n_a >= 5 and np.any(d_pt != 0) else np.nan
+            p_w = float(wilcoxon(d_pt).pvalue) if n_u >= 5 and np.any(d_pt != 0) else np.nan
             pv_rows.append(dict(
-                family=fam, category=cat_nm, n_assays=n_a,
+                family=fam, category=cat_nm, n_assays=n_a, n_units=n_u,
                 mean_delta=float(np.nanmean(d_pt)), median_delta=float(np.nanmedian(d_pt)),
                 lo=lo, hi=hi, share_improved=float((d_pt > 0).mean()), p_boot=p_b, p_wilcoxon=p_w,
             ))
     pv_df = pd.DataFrame(pv_rows)
     for fam, g in pv_df[pv_df['category'] != 'All held-out'].groupby('family'):
-        pv_df.loc[g.index, 'p_holm'] = ST.holm(g['p_boot'])
+        pv_df.loc[g.index, 'p_holm'] = ST.bonferroni(g['p_boot'])
     atomic_to_csv(pv_df, out_dv / 'pg_delta_pvalues.csv', index=False, float_format='%.4g')
 
     # Unit-level `when_rule` across ProteinGym held-out assays + MegaScale (val+test) libraries + Domainome held-out domains

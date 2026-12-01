@@ -35,7 +35,7 @@ from .paths import (
 )
 from .registry import DMS3, EXT12, PER_PROTEIN, TSU_CAPPED, TSU_MEGA
 
-CACHE_SCHEMA_VERSION = 4
+CACHE_SCHEMA_VERSION = 5
 TSU_SETS = frozenset(TSU_CAPPED) | frozenset(TSU_MEGA)
 NO_ESM3DG = frozenset(TSU_CAPPED) | frozenset(TSU_MEGA)
 
@@ -395,10 +395,23 @@ def _load_public(frame: Frame, ds: str, out: dict, sources: list[Path]):
         if 'pred' not in d or 'row_id' not in d:
             continue
         scale = (1.0 / 2.94) if key == 'rosetta' else 1.0
-        out[key] = _align_rowid(sp['row_id'].to_numpy(), d['row_id'].to_numpy(), d['pred'].to_numpy(dtype=float) * scale)[None, :]
-        if 'pred_additive' in d:
-            out[f'{key}+'] = _align_rowid(sp['row_id'].to_numpy(), d['row_id'].to_numpy(), d['pred_additive'].to_numpy(dtype=float) * scale)[None, :]
-            out[f'{key}:epi'] = out[key] - out[f'{key}+']
+        rids = sp['row_id'].to_numpy()
+        drids = d['row_id'].to_numpy()
+        rep_cols = [f'pred_{s}' for s in SEEDS]
+        add_cols = [f'pred_additive_{s}' for s in SEEDS]
+        if key in ('rosetta', 'pmpnn') and all(c in d.columns for c in rep_cols):
+            out[key] = np.vstack([_align_rowid(rids, drids, d[c].to_numpy(dtype=float) * scale) for c in rep_cols])
+            if all(c in d.columns for c in add_cols):
+                out[f'{key}+'] = np.vstack([_align_rowid(rids, drids, d[c].to_numpy(dtype=float) * scale) for c in add_cols])
+                out[f'{key}:epi'] = out[key] - out[f'{key}+']
+            elif 'pred_additive' in d:
+                out[f'{key}+'] = _align_rowid(rids, drids, d['pred_additive'].to_numpy(dtype=float) * scale)[None, :]
+                out[f'{key}:epi'] = out[key] - out[f'{key}+']
+        else:
+            out[key] = _align_rowid(rids, drids, d['pred'].to_numpy(dtype=float) * scale)[None, :]
+            if 'pred_additive' in d:
+                out[f'{key}+'] = _align_rowid(rids, drids, d['pred_additive'].to_numpy(dtype=float) * scale)[None, :]
+                out[f'{key}:epi'] = out[key] - out[f'{key}+']
 
 
 _PROSST_MULTI_MAP = {

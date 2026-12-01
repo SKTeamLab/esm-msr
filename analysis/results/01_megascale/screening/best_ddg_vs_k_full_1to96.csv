@@ -1,196 +1,196 @@
 column,key,K,value,lo,hi,n_libraries
 Oracle (best in domain),oracle,1,1.4533,1.2190,1.7267,33
-Random picks,random,1,-0.7364,-0.8390,-0.6336,33
+Random picks,random,1,-0.7361,-0.8404,-0.6337,33
 Oracle (best in domain),oracle,2,1.4533,1.2190,1.7267,33
-Random picks,random,2,-0.2760,-0.3634,-0.1974,33
+Random picks,random,2,-0.2776,-0.3653,-0.2011,33
 Oracle (best in domain),oracle,3,1.4533,1.2190,1.7267,33
-Random picks,random,3,-0.0806,-0.1636,-0.0052,33
+Random picks,random,3,-0.0795,-0.1603,-0.0080,33
 Oracle (best in domain),oracle,4,1.4533,1.2190,1.7267,33
-Random picks,random,4,0.0327,-0.0471,0.1077,33
+Random picks,random,4,0.0331,-0.0460,0.1058,33
 Oracle (best in domain),oracle,5,1.4533,1.2190,1.7267,33
-Random picks,random,5,0.1100,0.0299,0.1836,33
+Random picks,random,5,0.1102,0.0314,0.1838,33
 Oracle (best in domain),oracle,6,1.4533,1.2190,1.7267,33
-Random picks,random,6,0.1680,0.0861,0.2416,33
+Random picks,random,6,0.1675,0.0877,0.2398,33
 Oracle (best in domain),oracle,7,1.4533,1.2190,1.7267,33
-Random picks,random,7,0.2142,0.1329,0.2895,33
+Random picks,random,7,0.2144,0.1342,0.2873,33
 Oracle (best in domain),oracle,8,1.4533,1.2190,1.7267,33
-Random picks,random,8,0.2526,0.1708,0.3283,33
+Random picks,random,8,0.2518,0.1711,0.3251,33
 Oracle (best in domain),oracle,9,1.4533,1.2190,1.7267,33
-Random picks,random,9,0.2855,0.2021,0.3623,33
+Random picks,random,9,0.2852,0.2028,0.3602,33
 Oracle (best in domain),oracle,10,1.4533,1.2190,1.7267,33
-Random picks,random,10,0.3143,0.2294,0.3923,33
+Random picks,random,10,0.3147,0.2307,0.3916,33
 Oracle (best in domain),oracle,11,1.4533,1.2190,1.7267,33
-Random picks,random,11,0.3399,0.2544,0.4188,33
+Random picks,random,11,0.3405,0.2560,0.4200,33
 Oracle (best in domain),oracle,12,1.4533,1.2190,1.7267,33
-Random picks,random,12,0.3629,0.2775,0.4427,33
+Random picks,random,12,0.3644,0.2793,0.4449,33
 Oracle (best in domain),oracle,13,1.4533,1.2190,1.7267,33
-Random picks,random,13,0.3839,0.2977,0.4642,33
+Random picks,random,13,0.3856,0.2995,0.4655,33
 Oracle (best in domain),oracle,14,1.4533,1.2190,1.7267,33
-Random picks,random,14,0.4032,0.3164,0.4837,33
+Random picks,random,14,0.4049,0.3175,0.4861,33
 Oracle (best in domain),oracle,15,1.4533,1.2190,1.7267,33
-Random picks,random,15,0.4210,0.3335,0.5033,33
+Random picks,random,15,0.4228,0.3348,0.5053,33
 Oracle (best in domain),oracle,16,1.4533,1.2190,1.7267,33
-Random picks,random,16,0.4375,0.3493,0.5207,33
+Random picks,random,16,0.4394,0.3508,0.5230,33
 Oracle (best in domain),oracle,17,1.4533,1.2190,1.7267,33
-Random picks,random,17,0.4530,0.3647,0.5367,33
+Random picks,random,17,0.4547,0.3657,0.5388,33
 Oracle (best in domain),oracle,18,1.4533,1.2190,1.7267,33
-Random picks,random,18,0.4675,0.3787,0.5516,33
+Random picks,random,18,0.4702,0.3812,0.5547,33
 Oracle (best in domain),oracle,19,1.4533,1.2190,1.7267,33
-Random picks,random,19,0.4812,0.3914,0.5664,33
+Random picks,random,19,0.4837,0.3942,0.5697,33
 Oracle (best in domain),oracle,20,1.4533,1.2190,1.7267,33
-Random picks,random,20,0.4941,0.4039,0.5803,33
+Random picks,random,20,0.4969,0.4073,0.5836,33
 Oracle (best in domain),oracle,21,1.4533,1.2190,1.7267,33
-Random picks,random,21,0.5064,0.4156,0.5938,33
+Random picks,random,21,0.5083,0.4176,0.5962,33
 Oracle (best in domain),oracle,22,1.4533,1.2190,1.7267,33
-Random picks,random,22,0.5181,0.4265,0.6066,33
+Random picks,random,22,0.5207,0.4294,0.6102,33
 Oracle (best in domain),oracle,23,1.4533,1.2190,1.7267,33
-Random picks,random,23,0.5292,0.4381,0.6195,33
+Random picks,random,23,0.5322,0.4404,0.6228,33
 Oracle (best in domain),oracle,24,1.4533,1.2190,1.7267,33
-Random picks,random,24,0.5399,0.4478,0.6310,33
+Random picks,random,24,0.5431,0.4503,0.6353,33
 Oracle (best in domain),oracle,25,1.4533,1.2190,1.7267,33
-Random picks,random,25,0.5501,0.4575,0.6422,33
+Random picks,random,25,0.5525,0.4594,0.6456,33
 Oracle (best in domain),oracle,26,1.4533,1.2190,1.7267,33
-Random picks,random,26,0.5599,0.4662,0.6529,33
+Random picks,random,26,0.5623,0.4685,0.6562,33
 Oracle (best in domain),oracle,27,1.4533,1.2190,1.7267,33
-Random picks,random,27,0.5693,0.4751,0.6633,33
+Random picks,random,27,0.5716,0.4768,0.6662,33
 Oracle (best in domain),oracle,28,1.4533,1.2190,1.7267,33
-Random picks,random,28,0.5783,0.4837,0.6732,33
+Random picks,random,28,0.5804,0.4850,0.6758,33
 Oracle (best in domain),oracle,29,1.4533,1.2190,1.7267,33
-Random picks,random,29,0.5870,0.4920,0.6826,33
+Random picks,random,29,0.5893,0.4928,0.6862,33
 Oracle (best in domain),oracle,30,1.4533,1.2190,1.7267,33
-Random picks,random,30,0.5955,0.5001,0.6916,33
+Random picks,random,30,0.5977,0.5007,0.6949,33
 Oracle (best in domain),oracle,31,1.4533,1.2190,1.7267,33
-Random picks,random,31,0.6036,0.5075,0.7004,33
+Random picks,random,31,0.6054,0.5080,0.7033,33
 Oracle (best in domain),oracle,32,1.4533,1.2190,1.7267,33
-Random picks,random,32,0.6115,0.5145,0.7085,33
+Random picks,random,32,0.6128,0.5145,0.7116,33
 Oracle (best in domain),oracle,33,1.4533,1.2190,1.7267,33
-Random picks,random,33,0.6191,0.5214,0.7169,33
+Random picks,random,33,0.6198,0.5206,0.7196,33
 Oracle (best in domain),oracle,34,1.4533,1.2190,1.7267,33
-Random picks,random,34,0.6265,0.5282,0.7251,33
+Random picks,random,34,0.6271,0.5277,0.7270,33
 Oracle (best in domain),oracle,35,1.4533,1.2190,1.7267,33
-Random picks,random,35,0.6337,0.5350,0.7334,33
+Random picks,random,35,0.6342,0.5339,0.7345,33
 Oracle (best in domain),oracle,36,1.4533,1.2190,1.7267,33
-Random picks,random,36,0.6407,0.5414,0.7411,33
+Random picks,random,36,0.6409,0.5401,0.7422,33
 Oracle (best in domain),oracle,37,1.4533,1.2190,1.7267,33
-Random picks,random,37,0.6475,0.5476,0.7481,33
+Random picks,random,37,0.6487,0.5473,0.7512,33
 Oracle (best in domain),oracle,38,1.4533,1.2190,1.7267,33
-Random picks,random,38,0.6541,0.5536,0.7558,33
+Random picks,random,38,0.6551,0.5542,0.7581,33
 Oracle (best in domain),oracle,39,1.4533,1.2190,1.7267,33
-Random picks,random,39,0.6605,0.5594,0.7636,33
+Random picks,random,39,0.6617,0.5600,0.7657,33
 Oracle (best in domain),oracle,40,1.4533,1.2190,1.7267,33
-Random picks,random,40,0.6668,0.5651,0.7708,33
+Random picks,random,40,0.6681,0.5656,0.7727,33
 Oracle (best in domain),oracle,41,1.4533,1.2190,1.7267,33
-Random picks,random,41,0.6729,0.5707,0.7779,33
+Random picks,random,41,0.6742,0.5719,0.7795,33
 Oracle (best in domain),oracle,42,1.4533,1.2190,1.7267,33
-Random picks,random,42,0.6789,0.5761,0.7850,33
+Random picks,random,42,0.6799,0.5774,0.7867,33
 Oracle (best in domain),oracle,43,1.4533,1.2190,1.7267,33
-Random picks,random,43,0.6847,0.5812,0.7919,33
+Random picks,random,43,0.6858,0.5819,0.7937,33
 Oracle (best in domain),oracle,44,1.4533,1.2190,1.7267,33
-Random picks,random,44,0.6904,0.5864,0.7987,33
+Random picks,random,44,0.6916,0.5873,0.8006,33
 Oracle (best in domain),oracle,45,1.4533,1.2190,1.7267,33
-Random picks,random,45,0.6960,0.5915,0.8053,33
+Random picks,random,45,0.6968,0.5922,0.8065,33
 Oracle (best in domain),oracle,46,1.4533,1.2190,1.7267,33
-Random picks,random,46,0.7014,0.5964,0.8117,33
+Random picks,random,46,0.7020,0.5971,0.8119,33
 Oracle (best in domain),oracle,47,1.4533,1.2190,1.7267,33
-Random picks,random,47,0.7067,0.6012,0.8181,33
+Random picks,random,47,0.7069,0.6015,0.8178,33
 Oracle (best in domain),oracle,48,1.4533,1.2190,1.7267,33
-Random picks,random,48,0.7120,0.6060,0.8242,33
+Random picks,random,48,0.7127,0.6062,0.8244,33
 Oracle (best in domain),oracle,49,1.4533,1.2190,1.7267,33
-Random picks,random,49,0.7171,0.6106,0.8302,33
+Random picks,random,49,0.7177,0.6111,0.8308,33
 Oracle (best in domain),oracle,50,1.4533,1.2190,1.7267,33
-Random picks,random,50,0.7221,0.6151,0.8360,33
+Random picks,random,50,0.7223,0.6152,0.8362,33
 Oracle (best in domain),oracle,51,1.4533,1.2190,1.7267,33
-Random picks,random,51,0.7270,0.6195,0.8418,33
+Random picks,random,51,0.7271,0.6197,0.8417,33
 Oracle (best in domain),oracle,52,1.4533,1.2190,1.7267,33
-Random picks,random,52,0.7318,0.6238,0.8475,33
+Random picks,random,52,0.7320,0.6240,0.8477,33
 Oracle (best in domain),oracle,53,1.4533,1.2190,1.7267,33
-Random picks,random,53,0.7365,0.6281,0.8529,33
+Random picks,random,53,0.7368,0.6284,0.8534,33
 Oracle (best in domain),oracle,54,1.4533,1.2190,1.7267,33
-Random picks,random,54,0.7412,0.6323,0.8582,33
+Random picks,random,54,0.7417,0.6325,0.8589,33
 Oracle (best in domain),oracle,55,1.4533,1.2190,1.7267,33
-Random picks,random,55,0.7457,0.6364,0.8636,33
+Random picks,random,55,0.7463,0.6367,0.8643,33
 Oracle (best in domain),oracle,56,1.4533,1.2190,1.7267,33
-Random picks,random,56,0.7502,0.6404,0.8687,33
+Random picks,random,56,0.7508,0.6407,0.8697,33
 Oracle (best in domain),oracle,57,1.4533,1.2190,1.7267,33
-Random picks,random,57,0.7546,0.6443,0.8739,33
+Random picks,random,57,0.7555,0.6447,0.8753,33
 Oracle (best in domain),oracle,58,1.4533,1.2190,1.7267,33
-Random picks,random,58,0.7590,0.6482,0.8791,33
+Random picks,random,58,0.7602,0.6489,0.8810,33
 Oracle (best in domain),oracle,59,1.4533,1.2190,1.7267,33
-Random picks,random,59,0.7632,0.6520,0.8842,33
+Random picks,random,59,0.7647,0.6526,0.8864,33
 Oracle (best in domain),oracle,60,1.4533,1.2190,1.7267,33
-Random picks,random,60,0.7674,0.6558,0.8892,33
+Random picks,random,60,0.7689,0.6560,0.8914,33
 Oracle (best in domain),oracle,61,1.4533,1.2190,1.7267,33
-Random picks,random,61,0.7715,0.6595,0.8941,33
+Random picks,random,61,0.7727,0.6596,0.8957,33
 Oracle (best in domain),oracle,62,1.4533,1.2190,1.7267,33
-Random picks,random,62,0.7756,0.6631,0.8990,33
+Random picks,random,62,0.7768,0.6636,0.9004,33
 Oracle (best in domain),oracle,63,1.4533,1.2190,1.7267,33
-Random picks,random,63,0.7796,0.6667,0.9038,33
+Random picks,random,63,0.7809,0.6675,0.9051,33
 Oracle (best in domain),oracle,64,1.4533,1.2190,1.7267,33
-Random picks,random,64,0.7835,0.6702,0.9085,33
+Random picks,random,64,0.7849,0.6708,0.9099,33
 Oracle (best in domain),oracle,65,1.4533,1.2190,1.7267,33
-Random picks,random,65,0.7873,0.6736,0.9131,33
+Random picks,random,65,0.7886,0.6745,0.9149,33
 Oracle (best in domain),oracle,66,1.4533,1.2190,1.7267,33
-Random picks,random,66,0.7912,0.6770,0.9177,33
+Random picks,random,66,0.7919,0.6776,0.9191,33
 Oracle (best in domain),oracle,67,1.4533,1.2190,1.7267,33
-Random picks,random,67,0.7949,0.6804,0.9222,33
+Random picks,random,67,0.7956,0.6810,0.9231,33
 Oracle (best in domain),oracle,68,1.4533,1.2190,1.7267,33
-Random picks,random,68,0.7986,0.6837,0.9266,33
+Random picks,random,68,0.7990,0.6840,0.9273,33
 Oracle (best in domain),oracle,69,1.4533,1.2190,1.7267,33
-Random picks,random,69,0.8023,0.6870,0.9310,33
+Random picks,random,69,0.8021,0.6870,0.9308,33
 Oracle (best in domain),oracle,70,1.4533,1.2190,1.7267,33
-Random picks,random,70,0.8059,0.6902,0.9353,33
+Random picks,random,70,0.8053,0.6901,0.9344,33
 Oracle (best in domain),oracle,71,1.4533,1.2190,1.7267,33
-Random picks,random,71,0.8094,0.6936,0.9395,33
+Random picks,random,71,0.8087,0.6934,0.9382,33
 Oracle (best in domain),oracle,72,1.4533,1.2190,1.7267,33
-Random picks,random,72,0.8129,0.6973,0.9437,33
+Random picks,random,72,0.8123,0.6965,0.9424,33
 Oracle (best in domain),oracle,73,1.4533,1.2190,1.7267,33
-Random picks,random,73,0.8164,0.7007,0.9478,33
+Random picks,random,73,0.8155,0.6992,0.9463,33
 Oracle (best in domain),oracle,74,1.4533,1.2190,1.7267,33
-Random picks,random,74,0.8198,0.7037,0.9517,33
+Random picks,random,74,0.8190,0.7023,0.9502,33
 Oracle (best in domain),oracle,75,1.4533,1.2190,1.7267,33
-Random picks,random,75,0.8231,0.7067,0.9556,33
+Random picks,random,75,0.8226,0.7060,0.9548,33
 Oracle (best in domain),oracle,76,1.4533,1.2190,1.7267,33
-Random picks,random,76,0.8265,0.7096,0.9593,33
+Random picks,random,76,0.8263,0.7102,0.9591,33
 Oracle (best in domain),oracle,77,1.4533,1.2190,1.7267,33
-Random picks,random,77,0.8297,0.7125,0.9630,33
+Random picks,random,77,0.8293,0.7128,0.9625,33
 Oracle (best in domain),oracle,78,1.4533,1.2190,1.7267,33
-Random picks,random,78,0.8330,0.7152,0.9667,33
+Random picks,random,78,0.8329,0.7159,0.9666,33
 Oracle (best in domain),oracle,79,1.4533,1.2190,1.7267,33
-Random picks,random,79,0.8362,0.7178,0.9703,33
+Random picks,random,79,0.8358,0.7186,0.9700,33
 Oracle (best in domain),oracle,80,1.4533,1.2190,1.7267,33
-Random picks,random,80,0.8393,0.7204,0.9739,33
+Random picks,random,80,0.8390,0.7217,0.9736,33
 Oracle (best in domain),oracle,81,1.4533,1.2190,1.7267,33
-Random picks,random,81,0.8425,0.7231,0.9774,33
+Random picks,random,81,0.8426,0.7246,0.9773,33
 Oracle (best in domain),oracle,82,1.4533,1.2190,1.7267,33
-Random picks,random,82,0.8455,0.7260,0.9809,33
+Random picks,random,82,0.8457,0.7271,0.9810,33
 Oracle (best in domain),oracle,83,1.4533,1.2190,1.7267,33
-Random picks,random,83,0.8486,0.7288,0.9844,33
+Random picks,random,83,0.8484,0.7294,0.9838,33
 Oracle (best in domain),oracle,84,1.4533,1.2190,1.7267,33
-Random picks,random,84,0.8516,0.7316,0.9878,33
+Random picks,random,84,0.8518,0.7323,0.9877,33
 Oracle (best in domain),oracle,85,1.4533,1.2190,1.7267,33
-Random picks,random,85,0.8546,0.7343,0.9912,33
+Random picks,random,85,0.8549,0.7349,0.9910,33
 Oracle (best in domain),oracle,86,1.4533,1.2190,1.7267,33
-Random picks,random,86,0.8575,0.7370,0.9948,33
+Random picks,random,86,0.8581,0.7372,0.9947,33
 Oracle (best in domain),oracle,87,1.4533,1.2190,1.7267,33
-Random picks,random,87,0.8604,0.7396,0.9984,33
+Random picks,random,87,0.8609,0.7396,0.9983,33
 Oracle (best in domain),oracle,88,1.4533,1.2190,1.7267,33
-Random picks,random,88,0.8633,0.7421,1.0017,33
+Random picks,random,88,0.8637,0.7422,1.0014,33
 Oracle (best in domain),oracle,89,1.4533,1.2190,1.7267,33
-Random picks,random,89,0.8662,0.7446,1.0048,33
+Random picks,random,89,0.8662,0.7446,1.0044,33
 Oracle (best in domain),oracle,90,1.4533,1.2190,1.7267,33
-Random picks,random,90,0.8690,0.7471,1.0079,33
+Random picks,random,90,0.8692,0.7471,1.0078,33
 Oracle (best in domain),oracle,91,1.4533,1.2190,1.7267,33
-Random picks,random,91,0.8718,0.7496,1.0110,33
+Random picks,random,91,0.8719,0.7497,1.0109,33
 Oracle (best in domain),oracle,92,1.4533,1.2190,1.7267,33
-Random picks,random,92,0.8745,0.7520,1.0143,33
+Random picks,random,92,0.8747,0.7519,1.0143,33
 Oracle (best in domain),oracle,93,1.4533,1.2190,1.7267,33
-Random picks,random,93,0.8773,0.7544,1.0176,33
+Random picks,random,93,0.8771,0.7538,1.0172,33
 Oracle (best in domain),oracle,94,1.4533,1.2190,1.7267,33
-Random picks,random,94,0.8800,0.7568,1.0209,33
+Random picks,random,94,0.8794,0.7560,1.0197,33
 Oracle (best in domain),oracle,95,1.4533,1.2190,1.7267,33
-Random picks,random,95,0.8827,0.7592,1.0241,33
+Random picks,random,95,0.8823,0.7586,1.0226,33
 Oracle (best in domain),oracle,96,1.4533,1.2190,1.7267,33
-Random picks,random,96,0.8853,0.7615,1.0273,33
+Random picks,random,96,0.8849,0.7608,1.0258,33
 ProSST,prosst,1,0.1187,-0.2516,0.4855,33
 ProSST,prosst,2,0.6530,0.3451,1.0043,33
 ProSST,prosst,3,0.7740,0.4838,1.0919,33
@@ -383,54 +383,54 @@ ProteinMPNN,pmpnn,93,1.2590,0.9767,1.5588,33
 ProteinMPNN,pmpnn,94,1.2590,0.9767,1.5588,33
 ProteinMPNN,pmpnn,95,1.2590,0.9767,1.5588,33
 ProteinMPNN,pmpnn,96,1.2590,0.9767,1.5588,33
-ESM3-small-open,msrrel@0:wt,1,0.5544,0.2534,0.8937,33
-ESM3-small-open,msrrel@0:wt,2,0.6694,0.3825,1.0038,33
-ESM3-small-open,msrrel@0:wt,3,0.7229,0.4400,1.0460,33
-ESM3-small-open,msrrel@0:wt,4,0.8170,0.5379,1.1391,33
-ESM3-small-open,msrrel@0:wt,5,0.8428,0.5745,1.1542,33
-ESM3-small-open,msrrel@0:wt,6,0.8607,0.5939,1.1707,33
-ESM3-small-open,msrrel@0:wt,7,0.8931,0.6287,1.2075,33
-ESM3-small-open,msrrel@0:wt,8,0.9044,0.6416,1.2090,33
+ESM3-small-open,msrrel@0:wt,1,0.5043,0.1848,0.8713,33
+ESM3-small-open,msrrel@0:wt,2,0.6712,0.3858,1.0038,33
+ESM3-small-open,msrrel@0:wt,3,0.7290,0.4453,1.0631,33
+ESM3-small-open,msrrel@0:wt,4,0.8174,0.5383,1.1395,33
+ESM3-small-open,msrrel@0:wt,5,0.8773,0.6059,1.1904,33
+ESM3-small-open,msrrel@0:wt,6,0.9222,0.6582,1.2433,33
+ESM3-small-open,msrrel@0:wt,7,0.9222,0.6582,1.2433,33
+ESM3-small-open,msrrel@0:wt,8,0.9335,0.6695,1.2441,33
 ESM3-small-open,msrrel@0:wt,9,0.9482,0.6799,1.2578,33
 ESM3-small-open,msrrel@0:wt,10,0.9489,0.6806,1.2586,33
-ESM3-small-open,msrrel@0:wt,11,0.9556,0.6973,1.2617,33
-ESM3-small-open,msrrel@0:wt,12,0.9594,0.6977,1.2669,33
-ESM3-small-open,msrrel@0:wt,13,0.9594,0.6977,1.2669,33
-ESM3-small-open,msrrel@0:wt,14,0.9655,0.7074,1.2692,33
+ESM3-small-open,msrrel@0:wt,11,0.9541,0.6958,1.2617,33
+ESM3-small-open,msrrel@0:wt,12,0.9657,0.6977,1.2778,33
+ESM3-small-open,msrrel@0:wt,13,0.9657,0.6977,1.2778,33
+ESM3-small-open,msrrel@0:wt,14,0.9697,0.7056,1.2806,33
 ESM3-small-open,msrrel@0:wt,15,0.9774,0.7131,1.2827,33
-ESM3-small-open,msrrel@0:wt,16,0.9794,0.7151,1.2844,33
-ESM3-small-open,msrrel@0:wt,17,0.9794,0.7151,1.2844,33
-ESM3-small-open,msrrel@0:wt,18,0.9810,0.7155,1.2861,33
-ESM3-small-open,msrrel@0:wt,19,0.9939,0.7401,1.2977,33
-ESM3-small-open,msrrel@0:wt,20,0.9979,0.7438,1.3015,33
-ESM3-small-open,msrrel@0:wt,21,1.0145,0.7540,1.3158,33
+ESM3-small-open,msrrel@0:wt,16,0.9774,0.7131,1.2827,33
+ESM3-small-open,msrrel@0:wt,17,0.9778,0.7135,1.2840,33
+ESM3-small-open,msrrel@0:wt,18,0.9778,0.7135,1.2840,33
+ESM3-small-open,msrrel@0:wt,19,0.9972,0.7349,1.3031,33
+ESM3-small-open,msrrel@0:wt,20,1.0116,0.7453,1.3140,33
+ESM3-small-open,msrrel@0:wt,21,1.0116,0.7453,1.3140,33
 ESM3-small-open,msrrel@0:wt,22,1.0145,0.7540,1.3158,33
-ESM3-small-open,msrrel@0:wt,23,1.0145,0.7540,1.3158,33
-ESM3-small-open,msrrel@0:wt,24,1.0145,0.7540,1.3158,33
-ESM3-small-open,msrrel@0:wt,25,1.0294,0.7669,1.3281,33
-ESM3-small-open,msrrel@0:wt,26,1.0374,0.7768,1.3361,33
-ESM3-small-open,msrrel@0:wt,27,1.0400,0.7794,1.3374,33
-ESM3-small-open,msrrel@0:wt,28,1.0407,0.7815,1.3381,33
-ESM3-small-open,msrrel@0:wt,29,1.0407,0.7815,1.3381,33
-ESM3-small-open,msrrel@0:wt,30,1.0407,0.7815,1.3381,33
-ESM3-small-open,msrrel@0:wt,31,1.0421,0.7857,1.3396,33
-ESM3-small-open,msrrel@0:wt,32,1.0604,0.8074,1.3560,33
-ESM3-small-open,msrrel@0:wt,33,1.0664,0.8133,1.3656,33
-ESM3-small-open,msrrel@0:wt,34,1.0700,0.8192,1.3692,33
-ESM3-small-open,msrrel@0:wt,35,1.0776,0.8285,1.3737,33
-ESM3-small-open,msrrel@0:wt,36,1.0776,0.8285,1.3737,33
-ESM3-small-open,msrrel@0:wt,37,1.0869,0.8410,1.3798,33
-ESM3-small-open,msrrel@0:wt,38,1.0951,0.8458,1.3887,33
+ESM3-small-open,msrrel@0:wt,23,1.0171,0.7565,1.3171,33
+ESM3-small-open,msrrel@0:wt,24,1.0171,0.7565,1.3171,33
+ESM3-small-open,msrrel@0:wt,25,1.0319,0.7708,1.3314,33
+ESM3-small-open,msrrel@0:wt,26,1.0400,0.7794,1.3374,33
+ESM3-small-open,msrrel@0:wt,27,1.0420,0.7855,1.3394,33
+ESM3-small-open,msrrel@0:wt,28,1.0420,0.7855,1.3394,33
+ESM3-small-open,msrrel@0:wt,29,1.0420,0.7855,1.3394,33
+ESM3-small-open,msrrel@0:wt,30,1.0420,0.7855,1.3394,33
+ESM3-small-open,msrrel@0:wt,31,1.0420,0.7855,1.3394,33
+ESM3-small-open,msrrel@0:wt,32,1.0603,0.8073,1.3558,33
+ESM3-small-open,msrrel@0:wt,33,1.0604,0.8074,1.3560,33
+ESM3-small-open,msrrel@0:wt,34,1.0716,0.8266,1.3678,33
+ESM3-small-open,msrrel@0:wt,35,1.0865,0.8406,1.3798,33
+ESM3-small-open,msrrel@0:wt,36,1.0948,0.8445,1.3887,33
+ESM3-small-open,msrrel@0:wt,37,1.0948,0.8445,1.3887,33
+ESM3-small-open,msrrel@0:wt,38,1.0948,0.8445,1.3887,33
 ESM3-small-open,msrrel@0:wt,39,1.0951,0.8458,1.3887,33
 ESM3-small-open,msrrel@0:wt,40,1.0951,0.8458,1.3887,33
 ESM3-small-open,msrrel@0:wt,41,1.0951,0.8458,1.3887,33
-ESM3-small-open,msrrel@0:wt,42,1.1231,0.8744,1.4086,33
+ESM3-small-open,msrrel@0:wt,42,1.0951,0.8458,1.3887,33
 ESM3-small-open,msrrel@0:wt,43,1.1231,0.8744,1.4086,33
 ESM3-small-open,msrrel@0:wt,44,1.1231,0.8744,1.4086,33
 ESM3-small-open,msrrel@0:wt,45,1.1231,0.8744,1.4086,33
-ESM3-small-open,msrrel@0:wt,46,1.1288,0.8860,1.4166,33
-ESM3-small-open,msrrel@0:wt,47,1.1288,0.8860,1.4166,33
-ESM3-small-open,msrrel@0:wt,48,1.1288,0.8860,1.4166,33
+ESM3-small-open,msrrel@0:wt,46,1.1300,0.8883,1.4177,33
+ESM3-small-open,msrrel@0:wt,47,1.1300,0.8883,1.4177,33
+ESM3-small-open,msrrel@0:wt,48,1.1300,0.8883,1.4177,33
 ESM3-small-open,msrrel@0:wt,49,1.1300,0.8883,1.4177,33
 ESM3-small-open,msrrel@0:wt,50,1.1300,0.8883,1.4177,33
 ESM3-small-open,msrrel@0:wt,51,1.1300,0.8883,1.4177,33
@@ -441,7 +441,7 @@ ESM3-small-open,msrrel@0:wt,55,1.1348,0.8883,1.4218,33
 ESM3-small-open,msrrel@0:wt,56,1.1348,0.8883,1.4218,33
 ESM3-small-open,msrrel@0:wt,57,1.1348,0.8883,1.4218,33
 ESM3-small-open,msrrel@0:wt,58,1.1348,0.8883,1.4218,33
-ESM3-small-open,msrrel@0:wt,59,1.1370,0.8901,1.4218,33
+ESM3-small-open,msrrel@0:wt,59,1.1348,0.8883,1.4218,33
 ESM3-small-open,msrrel@0:wt,60,1.1370,0.8901,1.4218,33
 ESM3-small-open,msrrel@0:wt,61,1.1370,0.8901,1.4218,33
 ESM3-small-open,msrrel@0:wt,62,1.1370,0.8901,1.4218,33
@@ -457,28 +457,28 @@ ESM3-small-open,msrrel@0:wt,71,1.1406,0.8961,1.4241,33
 ESM3-small-open,msrrel@0:wt,72,1.1406,0.8961,1.4241,33
 ESM3-small-open,msrrel@0:wt,73,1.1406,0.8961,1.4241,33
 ESM3-small-open,msrrel@0:wt,74,1.1406,0.8961,1.4241,33
-ESM3-small-open,msrrel@0:wt,75,1.1406,0.8961,1.4241,33
-ESM3-small-open,msrrel@0:wt,76,1.1406,0.8961,1.4241,33
-ESM3-small-open,msrrel@0:wt,77,1.1406,0.8961,1.4241,33
-ESM3-small-open,msrrel@0:wt,78,1.1406,0.8961,1.4241,33
-ESM3-small-open,msrrel@0:wt,79,1.1406,0.8961,1.4241,33
-ESM3-small-open,msrrel@0:wt,80,1.1406,0.8961,1.4241,33
-ESM3-small-open,msrrel@0:wt,81,1.1406,0.8961,1.4241,33
-ESM3-small-open,msrrel@0:wt,82,1.1406,0.8961,1.4241,33
-ESM3-small-open,msrrel@0:wt,83,1.1422,0.8961,1.4251,33
-ESM3-small-open,msrrel@0:wt,84,1.1422,0.8961,1.4251,33
-ESM3-small-open,msrrel@0:wt,85,1.1422,0.8961,1.4251,33
-ESM3-small-open,msrrel@0:wt,86,1.1422,0.8961,1.4251,33
-ESM3-small-open,msrrel@0:wt,87,1.1604,0.9113,1.4351,33
-ESM3-small-open,msrrel@0:wt,88,1.1604,0.9113,1.4351,33
-ESM3-small-open,msrrel@0:wt,89,1.1604,0.9113,1.4351,33
-ESM3-small-open,msrrel@0:wt,90,1.1604,0.9113,1.4351,33
-ESM3-small-open,msrrel@0:wt,91,1.1604,0.9113,1.4351,33
-ESM3-small-open,msrrel@0:wt,92,1.1604,0.9113,1.4351,33
-ESM3-small-open,msrrel@0:wt,93,1.1604,0.9113,1.4351,33
-ESM3-small-open,msrrel@0:wt,94,1.1666,0.9180,1.4475,33
-ESM3-small-open,msrrel@0:wt,95,1.1716,0.9194,1.4499,33
-ESM3-small-open,msrrel@0:wt,96,1.1716,0.9194,1.4499,33
+ESM3-small-open,msrrel@0:wt,75,1.1533,0.9049,1.4412,33
+ESM3-small-open,msrrel@0:wt,76,1.1533,0.9049,1.4412,33
+ESM3-small-open,msrrel@0:wt,77,1.1533,0.9049,1.4412,33
+ESM3-small-open,msrrel@0:wt,78,1.1533,0.9049,1.4412,33
+ESM3-small-open,msrrel@0:wt,79,1.1533,0.9049,1.4412,33
+ESM3-small-open,msrrel@0:wt,80,1.1533,0.9049,1.4412,33
+ESM3-small-open,msrrel@0:wt,81,1.1533,0.9049,1.4412,33
+ESM3-small-open,msrrel@0:wt,82,1.1533,0.9049,1.4412,33
+ESM3-small-open,msrrel@0:wt,83,1.1533,0.9049,1.4412,33
+ESM3-small-open,msrrel@0:wt,84,1.1533,0.9049,1.4412,33
+ESM3-small-open,msrrel@0:wt,85,1.1533,0.9049,1.4412,33
+ESM3-small-open,msrrel@0:wt,86,1.1536,0.9049,1.4412,33
+ESM3-small-open,msrrel@0:wt,87,1.1536,0.9049,1.4412,33
+ESM3-small-open,msrrel@0:wt,88,1.1715,0.9198,1.4439,33
+ESM3-small-open,msrrel@0:wt,89,1.1731,0.9215,1.4453,33
+ESM3-small-open,msrrel@0:wt,90,1.1731,0.9215,1.4453,33
+ESM3-small-open,msrrel@0:wt,91,1.1731,0.9215,1.4453,33
+ESM3-small-open,msrrel@0:wt,92,1.1731,0.9215,1.4453,33
+ESM3-small-open,msrrel@0:wt,93,1.1731,0.9215,1.4453,33
+ESM3-small-open,msrrel@0:wt,94,1.1731,0.9215,1.4453,33
+ESM3-small-open,msrrel@0:wt,95,1.1793,0.9275,1.4513,33
+ESM3-small-open,msrrel@0:wt,96,1.1793,0.9275,1.4513,33
 ESM-MSR,msrp0:wt,1,0.7757,0.5213,1.0502,33
 ESM-MSR,msrp0:wt,2,0.9747,0.7237,1.2386,33
 ESM-MSR,msrp0:wt,3,1.0343,0.7938,1.3077,33
@@ -959,99 +959,99 @@ GeoDDG-3D,geoddg,93,1.3452,1.1101,1.6253,33
 GeoDDG-3D,geoddg,94,1.3452,1.1101,1.6253,33
 GeoDDG-3D,geoddg,95,1.3452,1.1101,1.6253,33
 GeoDDG-3D,geoddg,96,1.3452,1.1101,1.6253,33
-Rosetta,rosetta,1,0.5110,0.1793,0.8729,33
-Rosetta,rosetta,2,0.6541,0.3332,0.9726,33
-Rosetta,rosetta,3,0.7271,0.4200,1.0375,33
-Rosetta,rosetta,4,0.8741,0.6086,1.1636,33
-Rosetta,rosetta,5,0.9524,0.6789,1.2380,33
-Rosetta,rosetta,6,0.9592,0.6847,1.2425,33
-Rosetta,rosetta,7,0.9691,0.6959,1.2495,33
-Rosetta,rosetta,8,0.9698,0.6960,1.2495,33
-Rosetta,rosetta,9,0.9824,0.7172,1.2662,33
-Rosetta,rosetta,10,1.0898,0.8042,1.4240,33
-Rosetta,rosetta,11,1.0996,0.8191,1.4384,33
-Rosetta,rosetta,12,1.1066,0.8323,1.4397,33
-Rosetta,rosetta,13,1.1066,0.8323,1.4397,33
-Rosetta,rosetta,14,1.1240,0.8490,1.4511,33
-Rosetta,rosetta,15,1.1248,0.8499,1.4511,33
-Rosetta,rosetta,16,1.1417,0.8675,1.4607,33
-Rosetta,rosetta,17,1.1417,0.8675,1.4607,33
-Rosetta,rosetta,18,1.1417,0.8675,1.4607,33
-Rosetta,rosetta,19,1.1417,0.8675,1.4607,33
-Rosetta,rosetta,20,1.1472,0.8752,1.4689,33
-Rosetta,rosetta,21,1.1472,0.8752,1.4689,33
-Rosetta,rosetta,22,1.1472,0.8752,1.4689,33
-Rosetta,rosetta,23,1.1501,0.8781,1.4689,33
-Rosetta,rosetta,24,1.1501,0.8781,1.4689,33
-Rosetta,rosetta,25,1.1586,0.8855,1.4807,33
-Rosetta,rosetta,26,1.1586,0.8855,1.4807,33
-Rosetta,rosetta,27,1.1594,0.8864,1.4815,33
-Rosetta,rosetta,28,1.1645,0.8890,1.4867,33
-Rosetta,rosetta,29,1.1930,0.9184,1.5073,33
-Rosetta,rosetta,30,1.1930,0.9184,1.5073,33
-Rosetta,rosetta,31,1.1985,0.9289,1.5151,33
-Rosetta,rosetta,32,1.1985,0.9289,1.5151,33
-Rosetta,rosetta,33,1.2001,0.9305,1.5151,33
-Rosetta,rosetta,34,1.2001,0.9305,1.5151,33
-Rosetta,rosetta,35,1.2001,0.9305,1.5151,33
-Rosetta,rosetta,36,1.2001,0.9305,1.5151,33
-Rosetta,rosetta,37,1.2001,0.9305,1.5151,33
-Rosetta,rosetta,38,1.2001,0.9305,1.5151,33
-Rosetta,rosetta,39,1.2070,0.9374,1.5218,33
-Rosetta,rosetta,40,1.2070,0.9374,1.5218,33
-Rosetta,rosetta,41,1.2070,0.9374,1.5218,33
-Rosetta,rosetta,42,1.2070,0.9374,1.5218,33
-Rosetta,rosetta,43,1.2070,0.9374,1.5218,33
-Rosetta,rosetta,44,1.2070,0.9374,1.5218,33
-Rosetta,rosetta,45,1.2070,0.9374,1.5218,33
-Rosetta,rosetta,46,1.2070,0.9374,1.5218,33
-Rosetta,rosetta,47,1.2140,0.9445,1.5235,33
-Rosetta,rosetta,48,1.2236,0.9625,1.5265,33
-Rosetta,rosetta,49,1.2236,0.9625,1.5265,33
-Rosetta,rosetta,50,1.2310,0.9773,1.5309,33
-Rosetta,rosetta,51,1.2310,0.9773,1.5309,33
-Rosetta,rosetta,52,1.2324,0.9773,1.5310,33
-Rosetta,rosetta,53,1.2324,0.9773,1.5310,33
-Rosetta,rosetta,54,1.2407,0.9882,1.5375,33
-Rosetta,rosetta,55,1.2407,0.9882,1.5375,33
-Rosetta,rosetta,56,1.2407,0.9882,1.5375,33
-Rosetta,rosetta,57,1.2407,0.9882,1.5375,33
-Rosetta,rosetta,58,1.2407,0.9882,1.5375,33
-Rosetta,rosetta,59,1.2407,0.9882,1.5375,33
-Rosetta,rosetta,60,1.2407,0.9882,1.5375,33
-Rosetta,rosetta,61,1.2407,0.9882,1.5375,33
-Rosetta,rosetta,62,1.2407,0.9882,1.5375,33
-Rosetta,rosetta,63,1.2419,0.9900,1.5386,33
-Rosetta,rosetta,64,1.2419,0.9900,1.5386,33
-Rosetta,rosetta,65,1.2485,0.9906,1.5395,33
-Rosetta,rosetta,66,1.2485,0.9906,1.5395,33
-Rosetta,rosetta,67,1.2485,0.9906,1.5395,33
-Rosetta,rosetta,68,1.2485,0.9906,1.5395,33
-Rosetta,rosetta,69,1.2485,0.9906,1.5395,33
-Rosetta,rosetta,70,1.2485,0.9906,1.5395,33
-Rosetta,rosetta,71,1.2485,0.9906,1.5395,33
-Rosetta,rosetta,72,1.2497,0.9915,1.5396,33
-Rosetta,rosetta,73,1.2497,0.9915,1.5396,33
-Rosetta,rosetta,74,1.2497,0.9915,1.5396,33
-Rosetta,rosetta,75,1.2507,0.9925,1.5415,33
-Rosetta,rosetta,76,1.2507,0.9925,1.5415,33
-Rosetta,rosetta,77,1.2507,0.9925,1.5415,33
-Rosetta,rosetta,78,1.2507,0.9925,1.5415,33
-Rosetta,rosetta,79,1.2507,0.9925,1.5415,33
-Rosetta,rosetta,80,1.2507,0.9925,1.5415,33
-Rosetta,rosetta,81,1.2507,0.9925,1.5415,33
-Rosetta,rosetta,82,1.2507,0.9925,1.5415,33
-Rosetta,rosetta,83,1.2507,0.9925,1.5415,33
-Rosetta,rosetta,84,1.2521,0.9951,1.5443,33
-Rosetta,rosetta,85,1.2521,0.9951,1.5443,33
-Rosetta,rosetta,86,1.2521,0.9951,1.5443,33
-Rosetta,rosetta,87,1.2521,0.9951,1.5443,33
-Rosetta,rosetta,88,1.2521,0.9951,1.5443,33
-Rosetta,rosetta,89,1.2521,0.9951,1.5443,33
-Rosetta,rosetta,90,1.2521,0.9951,1.5443,33
-Rosetta,rosetta,91,1.2521,0.9951,1.5443,33
-Rosetta,rosetta,92,1.2856,1.0289,1.5751,33
-Rosetta,rosetta,93,1.2856,1.0289,1.5751,33
-Rosetta,rosetta,94,1.2856,1.0289,1.5751,33
-Rosetta,rosetta,95,1.2856,1.0289,1.5751,33
-Rosetta,rosetta,96,1.2857,1.0291,1.5752,33
+Rosetta,rosetta,1,0.4447,0.1272,0.7900,33
+Rosetta,rosetta,2,0.6242,0.3118,0.9529,33
+Rosetta,rosetta,3,0.7285,0.4114,1.0340,33
+Rosetta,rosetta,4,0.8611,0.5870,1.1534,33
+Rosetta,rosetta,5,0.9209,0.6494,1.2089,33
+Rosetta,rosetta,6,0.9430,0.6642,1.2328,33
+Rosetta,rosetta,7,0.9499,0.6747,1.2355,33
+Rosetta,rosetta,8,0.9674,0.6964,1.2483,33
+Rosetta,rosetta,9,1.0161,0.7570,1.3013,33
+Rosetta,rosetta,10,1.0612,0.8002,1.3673,33
+Rosetta,rosetta,11,1.0730,0.8144,1.3837,33
+Rosetta,rosetta,12,1.0783,0.8209,1.3915,33
+Rosetta,rosetta,13,1.0992,0.8368,1.4058,33
+Rosetta,rosetta,14,1.1025,0.8396,1.4096,33
+Rosetta,rosetta,15,1.1062,0.8449,1.4141,33
+Rosetta,rosetta,16,1.1175,0.8547,1.4235,33
+Rosetta,rosetta,17,1.1379,0.8621,1.4605,33
+Rosetta,rosetta,18,1.1416,0.8664,1.4623,33
+Rosetta,rosetta,19,1.1424,0.8668,1.4623,33
+Rosetta,rosetta,20,1.1438,0.8687,1.4631,33
+Rosetta,rosetta,21,1.1450,0.8692,1.4654,33
+Rosetta,rosetta,22,1.1481,0.8726,1.4691,33
+Rosetta,rosetta,23,1.1507,0.8757,1.4704,33
+Rosetta,rosetta,24,1.1529,0.8780,1.4708,33
+Rosetta,rosetta,25,1.1541,0.8810,1.4723,33
+Rosetta,rosetta,26,1.1591,0.8831,1.4796,33
+Rosetta,rosetta,27,1.1591,0.8831,1.4796,33
+Rosetta,rosetta,28,1.1734,0.9005,1.4877,33
+Rosetta,rosetta,29,1.1746,0.9009,1.4892,33
+Rosetta,rosetta,30,1.1859,0.9179,1.5015,33
+Rosetta,rosetta,31,1.1977,0.9283,1.5081,33
+Rosetta,rosetta,32,1.2000,0.9318,1.5104,33
+Rosetta,rosetta,33,1.2033,0.9352,1.5134,33
+Rosetta,rosetta,34,1.2054,0.9395,1.5152,33
+Rosetta,rosetta,35,1.2054,0.9395,1.5152,33
+Rosetta,rosetta,36,1.2054,0.9395,1.5152,33
+Rosetta,rosetta,37,1.2078,0.9414,1.5174,33
+Rosetta,rosetta,38,1.2096,0.9441,1.5175,33
+Rosetta,rosetta,39,1.2102,0.9450,1.5175,33
+Rosetta,rosetta,40,1.2102,0.9450,1.5175,33
+Rosetta,rosetta,41,1.2102,0.9450,1.5175,33
+Rosetta,rosetta,42,1.2102,0.9450,1.5175,33
+Rosetta,rosetta,43,1.2102,0.9450,1.5175,33
+Rosetta,rosetta,44,1.2107,0.9450,1.5175,33
+Rosetta,rosetta,45,1.2107,0.9450,1.5175,33
+Rosetta,rosetta,46,1.2135,0.9458,1.5213,33
+Rosetta,rosetta,47,1.2135,0.9458,1.5213,33
+Rosetta,rosetta,48,1.2183,0.9513,1.5240,33
+Rosetta,rosetta,49,1.2183,0.9513,1.5240,33
+Rosetta,rosetta,50,1.2183,0.9513,1.5240,33
+Rosetta,rosetta,51,1.2204,0.9513,1.5261,33
+Rosetta,rosetta,52,1.2204,0.9513,1.5261,33
+Rosetta,rosetta,53,1.2228,0.9523,1.5306,33
+Rosetta,rosetta,54,1.2251,0.9633,1.5306,33
+Rosetta,rosetta,55,1.2281,0.9676,1.5311,33
+Rosetta,rosetta,56,1.2281,0.9676,1.5311,33
+Rosetta,rosetta,57,1.2281,0.9676,1.5311,33
+Rosetta,rosetta,58,1.2305,0.9687,1.5311,33
+Rosetta,rosetta,59,1.2307,0.9691,1.5314,33
+Rosetta,rosetta,60,1.2315,0.9704,1.5314,33
+Rosetta,rosetta,61,1.2315,0.9704,1.5314,33
+Rosetta,rosetta,62,1.2315,0.9704,1.5314,33
+Rosetta,rosetta,63,1.2320,0.9705,1.5317,33
+Rosetta,rosetta,64,1.2324,0.9720,1.5326,33
+Rosetta,rosetta,65,1.2370,0.9776,1.5390,33
+Rosetta,rosetta,66,1.2384,0.9776,1.5399,33
+Rosetta,rosetta,67,1.2396,0.9788,1.5399,33
+Rosetta,rosetta,68,1.2400,0.9788,1.5399,33
+Rosetta,rosetta,69,1.2401,0.9790,1.5399,33
+Rosetta,rosetta,70,1.2401,0.9790,1.5399,33
+Rosetta,rosetta,71,1.2405,0.9791,1.5399,33
+Rosetta,rosetta,72,1.2433,0.9868,1.5399,33
+Rosetta,rosetta,73,1.2433,0.9868,1.5399,33
+Rosetta,rosetta,74,1.2447,0.9876,1.5443,33
+Rosetta,rosetta,75,1.2447,0.9876,1.5443,33
+Rosetta,rosetta,76,1.2451,0.9876,1.5460,33
+Rosetta,rosetta,77,1.2451,0.9877,1.5460,33
+Rosetta,rosetta,78,1.2451,0.9877,1.5460,33
+Rosetta,rosetta,79,1.2452,0.9877,1.5468,33
+Rosetta,rosetta,80,1.2453,0.9880,1.5468,33
+Rosetta,rosetta,81,1.2453,0.9880,1.5468,33
+Rosetta,rosetta,82,1.2456,0.9880,1.5468,33
+Rosetta,rosetta,83,1.2456,0.9880,1.5468,33
+Rosetta,rosetta,84,1.2464,0.9880,1.5480,33
+Rosetta,rosetta,85,1.2464,0.9880,1.5480,33
+Rosetta,rosetta,86,1.2472,0.9910,1.5480,33
+Rosetta,rosetta,87,1.2476,0.9910,1.5508,33
+Rosetta,rosetta,88,1.2476,0.9910,1.5508,33
+Rosetta,rosetta,89,1.2588,1.0062,1.5523,33
+Rosetta,rosetta,90,1.2592,1.0063,1.5537,33
+Rosetta,rosetta,91,1.2593,1.0064,1.5537,33
+Rosetta,rosetta,92,1.2593,1.0064,1.5537,33
+Rosetta,rosetta,93,1.2593,1.0064,1.5537,33
+Rosetta,rosetta,94,1.2593,1.0064,1.5537,33
+Rosetta,rosetta,95,1.2593,1.0064,1.5537,33
+Rosetta,rosetta,96,1.2600,1.0078,1.5537,33
