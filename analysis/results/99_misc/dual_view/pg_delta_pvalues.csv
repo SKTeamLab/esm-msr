@@ -1,4 +1,4 @@
-family,category,n_assays,n_units,mean_delta,median_delta,lo,hi,share_improved,p_boot,p_wilcoxon,p_holm
+family,category,n_assays,n_units,mean_delta,median_delta,lo,hi,share_improved,p_boot,p_wilcoxon,p_bonf
 FINAL_p0,Stability,37,37,0.0162,0.01047,0.005884,0.02707,0.8378,0.002,0.0006845,0.01
 FINAL_p0,Expression,18,18,-0.005202,-0.005937,-0.01344,0.002396,0.2778,0.1924,0.2288,0.962
 FINAL_p0,Activity,38,36,-0.01523,-0.01593,-0.02028,-0.0102,0.1389,0.0002,2.054e-06,0.0009998

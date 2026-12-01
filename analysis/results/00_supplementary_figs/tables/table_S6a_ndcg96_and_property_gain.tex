@@ -1,24 +1,24 @@
 \begin{table}[H]
 \centering
-\caption{\textbf{Main Model Comparison on MegaScale Test NDCG@96 (Shifted and Rectified Variants)}. Mean per-domain shifted and rectified NDCG@96 across the 33 Homology-Restricted MegaScale test domains (13 domains for doubles). One-sided $p$-values test $H_1\colon \text{NDCG@96}_{\text{ESM-MSR}} > \text{NDCG@96}_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{Main Model Comparison on MegaScale Test Rectified NDCG@96}. Mean per-domain rectified NDCG@96 (relevance $\max(\Delta\Delta G, 0)$) across the 33 Homology-Restricted MegaScale test domains (8 domains with $\ge 1$ stabilizing double for doubles). One-sided $p$-values test $H_1\colon \text{NDCG@96}_{\text{ESM-MSR}} > \text{NDCG@96}_{\text{model}}$ via paired domain-cluster $\times$ replicate bootstrap ($B=10{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_megascale_ndcg96}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lccccccccccccl}
+\begin{tabular}{lccccccl}
 \toprule
-{} & \multicolumn{2}{c}{Shifted Overall} & \multicolumn{2}{c}{Shifted Singles} & \multicolumn{2}{c}{Shifted Doubles} & \multicolumn{2}{c}{Rectified Overall} & \multicolumn{2}{c}{Rectified Singles} & \multicolumn{2}{c}{Rectified Doubles} & {} \\
-\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} \cmidrule(lr){12-13}
-ID & NDCG & $p$ & NDCG & $p$ & NDCG & $p$ & NDCG & $p$ & NDCG & $p$ & NDCG & $p$ & Homology / Overlap \\
+{} & \multicolumn{2}{c}{Overall} & \multicolumn{2}{c}{Singles} & \multicolumn{2}{c}{Doubles} & {} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+ID & NDCG & $p$ & NDCG & $p$ & NDCG & $p$ & Homology / Overlap \\
 \midrule
-ESM-MSR & 0.907 & --- & 0.921 & --- & \textbf{0.911} & --- & 0.562 & --- & 0.589 & --- & \textbf{0.714} & --- & h.16 \\
-ESM-MSR Dual-View (incl. singles) & \textbf{0.916} & 1.000 & \textbf{0.929} & 1.000 & \textbf{0.911} & --- & \textbf{0.600} & 1.000 & \textbf{0.625} & 1.000 & \textbf{0.714} & --- & h.16 \\
-SPURS & 0.903 & 0.303 & 0.908 & 0.002 & 0.862 & 0.022 & 0.525 & 0.045 & 0.540 & $<10^{-3}$ & 0.433 & 0.016 & h.16 \\
-Mutate Everything & 0.867 & 0.002 & 0.878 & $<10^{-3}$ & 0.882 & 0.118 & 0.395 & $<10^{-3}$ & 0.406 & $<10^{-3}$ & 0.506 & 0.049 & h.16 \\
-ThermoMPNN & 0.885 & $<10^{-3}$ & 0.900 & $<10^{-3}$ & 0.852 & 0.002 & 0.475 & $<10^{-3}$ & 0.504 & $<10^{-3}$ & 0.431 & $<10^{-3}$ & h.16 \\
-GeoDDG-3D & 0.806 & $<10^{-3}$ & 0.820 & $<10^{-3}$ & 0.782 & $<10^{-3}$ & 0.338 & $<10^{-3}$ & 0.355 & $<10^{-3}$ & 0.401 & $<10^{-3}$ & h.07 \\
-Rosetta & 0.837 & $<10^{-3}$ & 0.854 & $<10^{-3}$ & 0.782 & $<10^{-3}$ & 0.344 & $<10^{-3}$ & 0.367 & $<10^{-3}$ & 0.290 & $<10^{-3}$ & V.12 (Rocklin cal.) \\
-ESM3-small-open & 0.824 & $<10^{-3}$ & 0.844 & $<10^{-3}$ & 0.770 & $<10^{-3}$ & 0.314 & $<10^{-3}$ & 0.328 & $<10^{-3}$ & 0.416 & 0.002 & --- \\
-ProteinMPNN & 0.828 & $<10^{-3}$ & 0.834 & $<10^{-3}$ & 0.795 & $<10^{-3}$ & 0.329 & $<10^{-3}$ & 0.340 & $<10^{-3}$ & 0.504 & 0.010 & --- \\
-ProSST & 0.828 & $<10^{-3}$ & 0.830 & $<10^{-3}$ & 0.787 & $<10^{-3}$ & 0.333 & $<10^{-3}$ & 0.341 & $<10^{-3}$ & 0.407 & $<10^{-3}$ & --- \\
+ESM-MSR & 0.562 & --- & 0.589 & --- & \textbf{0.714} & --- & h.16 \\
+ESM-MSR Dual-View (incl. singles) & \textbf{0.600} & 1.000 & \textbf{0.625} & 1.000 & \textbf{0.714} & --- & h.16 \\
+SPURS & 0.525 & 0.045 & 0.540 & $<10^{-3}$ & 0.433 & 0.016 & h.16 \\
+Mutate Everything & 0.395 & $<10^{-3}$ & 0.406 & $<10^{-3}$ & 0.506 & 0.049 & h.16 \\
+ThermoMPNN & 0.475 & $<10^{-3}$ & 0.504 & $<10^{-3}$ & 0.431 & $<10^{-3}$ & h.16 \\
+GeoDDG-3D & 0.338 & $<10^{-3}$ & 0.355 & $<10^{-3}$ & 0.401 & $<10^{-3}$ & h.07 \\
+Rosetta & 0.344 & $<10^{-3}$ & 0.367 & $<10^{-3}$ & 0.290 & $<10^{-3}$ & V.12 (Rocklin cal.) \\
+ESM3-small-open & 0.314 & $<10^{-3}$ & 0.328 & $<10^{-3}$ & 0.416 & 0.002 & --- \\
+ProteinMPNN & 0.329 & $<10^{-3}$ & 0.340 & $<10^{-3}$ & 0.504 & 0.010 & --- \\
+ProSST & 0.333 & $<10^{-3}$ & 0.341 & $<10^{-3}$ & 0.407 & $<10^{-3}$ & --- \\
 \bottomrule
 \end{tabular}
 }
@@ -41,9 +41,9 @@ SPURS & 24.75 & 0.002 & 3.07 & 0.179 & 3.36 & 0.151 & 8.91 & 0.081 & 9.41 & 0.09
 Mutate Everything & 20.26 & $<10^{-4}$ & 2.08 & 0.0002 & 3.00 & 0.020 & 6.53 & $<10^{-4}$ & 8.65 & 0.002 & h.16 \\
 ThermoMPNN & 23.77 & $<10^{-4}$ & 2.80 & 0.015 & 2.82 & $<10^{-4}$ & 8.58 & 0.093 & 9.57 & 0.160 & h.16 \\
 GeoDDG-3D & 16.44 & $<10^{-4}$ & 2.60 & 0.011 & 1.66 & $<10^{-4}$ & 6.74 & $<10^{-4}$ & 5.45 & $<10^{-4}$ & h.07 \\
-Rosetta & 17.33 & $<10^{-4}$ & 2.07 & 0.001 & 2.25 & $<10^{-4}$ & 6.42 & $<10^{-4}$ & 6.60 & $<10^{-4}$ & V.12 (Rocklin cal.) \\
-ESM3-small-open & 13.46 & $<10^{-4}$ & 2.41 & $<10^{-4}$ & 3.52 & 0.310 & 3.33 & $<10^{-4}$ & 4.20 & $<10^{-4}$ & --- \\
-ProteinMPNN & 15.67 & $<10^{-4}$ & 3.08 & 0.131 & 4.55 & 0.998 & 4.15 & $<10^{-4}$ & 3.89 & $<10^{-4}$ & --- \\
+Rosetta & 17.22 & $<10^{-4}$ & 2.09 & 0.002 & 2.19 & $<10^{-4}$ & 6.38 & $<10^{-4}$ & 6.55 & $<10^{-4}$ & V.12 (Rocklin cal.) \\
+ESM3-small-open & 13.90 & $<10^{-4}$ & 2.26 & $<10^{-4}$ & 3.70 & 0.632 & 3.44 & $<10^{-4}$ & 4.50 & $<10^{-4}$ & --- \\
+ProteinMPNN & 15.59 & $<10^{-4}$ & 3.04 & 0.102 & 4.53 & 0.999 & 4.10 & $<10^{-4}$ & 3.92 & $<10^{-4}$ & --- \\
 ProSST & 15.04 & $<10^{-4}$ & 2.87 & 0.001 & 3.41 & 0.238 & 4.69 & $<10^{-4}$ & 4.07 & $<10^{-4}$ & --- \\
 Oracle (top 96 per domain) & \textbf{42.89} & 1.000 & \textbf{6.50} & 1.000 & \textbf{6.49} & 1.000 & \textbf{13.25} & 1.000 & \textbf{16.65} & 1.000 & --- \\
 \bottomrule

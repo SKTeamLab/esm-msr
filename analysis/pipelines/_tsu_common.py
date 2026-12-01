@@ -81,10 +81,6 @@ def ndcg96_rectified(p: np.ndarray, y: np.ndarray) -> float:
     return ndcg_at_k(p, y, k=K_NDCG, mode='rectified')
 
 
-def ndcg96_shifted(p: np.ndarray, y: np.ndarray) -> float:
-    return ndcg_at_k(p, y, k=K_NDCG, mode='shifted')
-
-
 def per_library(fr: D.Frame, key: str, mask: np.ndarray, fn, min_n: int, y: np.ndarray | None = None) -> pd.DataFrame:
     sp = fr.spine
     yy = sp['y'].to_numpy() if y is None else y
@@ -327,7 +323,7 @@ def row_of(sub: str, a: str, b: str, va: float, vb: float, d: float, reps: np.nd
     )
 
 
-def add_holm_by_group(df: pd.DataFrame, by=('comparison', 'model_a')) -> pd.DataFrame:
+def add_bonferroni_by_group(df: pd.DataFrame, by=('comparison', 'model_a')) -> pd.DataFrame:
     if df.empty:
         return df
     group_cols = [b for b in (*by, 'panel') if b in df.columns]
@@ -335,7 +331,6 @@ def add_holm_by_group(df: pd.DataFrame, by=('comparison', 'model_a')) -> pd.Data
     df['p_bonf'] = np.nan
     for _, idx in df.groupby(group_cols).groups.items():
         df.loc[idx, 'p_bonf'] = bonferroni(df.loc[idx, 'p'].to_numpy())
-    df['p_holm'] = df['p_bonf']
     return df
 
 

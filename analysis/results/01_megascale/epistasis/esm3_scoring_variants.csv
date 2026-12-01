@@ -1,8 +1,8 @@
 column,key,subset,value,lo,hi,n_libraries,n_variants
 ProSST,prosst,additive,0.4204,0.3111,0.5145,13,13319
 ProSST,prosst:comb,epistatic,0.4230,0.3191,0.5266,13,13319
-ProteinMPNN,pmpnn+,additive,0.3484,0.2699,0.4435,13,13319
-ProteinMPNN,pmpnn,epistatic,0.3301,0.2388,0.4316,13,13319
+ProteinMPNN,pmpnn+,additive,0.3468,0.2683,0.4411,13,13319
+ProteinMPNN,pmpnn,epistatic,0.3287,0.2379,0.4307,13,13319
 ESM3 unmasked,msrrel@0:wt,additive,0.4169,0.3579,0.4748,13,13319
 ESM3 unmasked,msrrel@0:comb,epistatic,0.4077,0.3248,0.4833,13,13319
 ESM3 independent masking,esm3ind+,additive,0.4211,0.3440,0.4956,13,13319

@@ -23,15 +23,15 @@
       .anova-pct-above-2 { font-size: 10.5px; font-weight: 700; fill: #1e3a8a; }
     </style>
 
-    <!-- Cell-level bar fill (total 10.1% of Var(dDDG) on test split):
-         Outside noise (true signal, 0..1.3% of total = 0..12.9% of cell bar): purple (#7c3aed)
-         Between combined-protease noise (5.7%) and mutant-replicate noise (8.8%) (1.3%..4.4% of total = 12.9%..43.6% of cell bar): gradient purple (#7c3aed) to black (#0f172a)
-         Noise by either definition (4.4%..10.1% of total = 43.6%..100% of cell bar): black (#0f172a)
+    <!-- Cell-level bar fill (exact 2-way OLS cell residual = 7.236% -> 7.2% of SS_tot on test split, n=12,455):
+         Outside noise under both bounds (true signal, 0..2.18% of total = 0..30.2% of cell bar): purple (#7c3aed)
+         Between trypsin-chymotrypsin split noise (3.35%) and projected sigma=0.20 replicate noise (5.05%) (30.2%..53.7% of cell bar): gradient purple (#7c3aed) to black (#0f172a)
+         Noise under both bounds (53.7%..100% of cell bar): black (#0f172a)
     -->
     <linearGradient id="cellNoiseGrad" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#7c3aed"/>
-      <stop offset="13%" stop-color="#7c3aed"/>
-      <stop offset="44%" stop-color="#0f172a"/>
+      <stop offset="30%" stop-color="#7c3aed"/>
+      <stop offset="54%" stop-color="#0f172a"/>
       <stop offset="100%" stop-color="#0f172a"/>
     </linearGradient>
   </defs>
@@ -128,9 +128,9 @@
       <text x="0" y="-8" class="anova-label">Variance explained by level:</text>
       <rect x="0" y="0" width="128.4" height="26" fill="#2563eb" stroke="#1d4ed8" stroke-width="1.2" rx="2"/>
       <text x="64.2" y="17" text-anchor="middle" class="anova-pct">53.5%</text>
-      <rect x="128.4" y="0" width="51.8" height="26" fill="#ea580c" stroke="#c2410c" stroke-width="1.2" rx="2"/>
-      <rect x="180.2" y="0" width="35.5" height="26" fill="#059669" stroke="#047857" stroke-width="1.2" rx="2"/>
-      <rect x="215.7" y="0" width="24.3" height="26" fill="url(#cellNoiseGrad)" stroke="#5b21b6" stroke-width="1.2" rx="2"/>
+      <rect x="128.4" y="0" width="52.5" height="26" fill="#ea580c" stroke="#c2410c" stroke-width="1.2" rx="2"/>
+      <rect x="180.9" y="0" width="41.8" height="26" fill="#059669" stroke="#047857" stroke-width="1.2" rx="2"/>
+      <rect x="222.7" y="0" width="17.3" height="26" fill="url(#cellNoiseGrad)" stroke="#5b21b6" stroke-width="1.2" rx="2"/>
     </g>
   </g>
 
@@ -253,9 +253,9 @@
     <g transform="translate(20, 554)">
       <text x="0" y="-8" class="anova-label">Variance explained by level:</text>
       <rect x="0" y="0" width="128.4" height="26" fill="#2563eb" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
-      <rect x="128.4" y="0" width="51.8" height="26" fill="#ea580c" stroke="#c2410c" stroke-width="1.2" rx="2"/>
-      <rect x="180.2" y="0" width="35.5" height="26" fill="#059669" stroke="#047857" stroke-width="1.2" rx="2"/>
-      <rect x="215.7" y="0" width="24.3" height="26" fill="url(#cellNoiseGrad)" stroke="#5b21b6" stroke-width="1.2" rx="2"/>
+      <rect x="128.4" y="0" width="52.5" height="26" fill="#ea580c" stroke="#c2410c" stroke-width="1.2" rx="2"/>
+      <rect x="180.9" y="0" width="41.8" height="26" fill="#059669" stroke="#047857" stroke-width="1.2" rx="2"/>
+      <rect x="222.7" y="0" width="17.3" height="26" fill="url(#cellNoiseGrad)" stroke="#5b21b6" stroke-width="1.2" rx="2"/>
       <text x="196.0" y="-8" text-anchor="middle" class="anova-pct-above-2">46.5%</text>
     </g>
   </g>
@@ -391,14 +391,14 @@
       <text x="120" y="40" text-anchor="middle" class="rho-bot">Spearman ρ (prediction versus label)</text>
     </g>
 
-    <!-- Bottom ANOVA Bar: Panel 3 highlights 21.6% in orange, others at ~35% opacity -->
+    <!-- Bottom ANOVA Bar: Panel 3 highlights 21.9% in orange, others at ~35% opacity -->
     <g transform="translate(20, 554)">
       <text x="0" y="-8" class="anova-label">Variance explained by level:</text>
       <rect x="0" y="0" width="128.4" height="26" fill="#2563eb" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
-      <rect x="128.4" y="0" width="51.8" height="26" fill="#ea580c" stroke="#c2410c" stroke-width="1.2" rx="2"/>
-      <text x="154.3" y="17" text-anchor="middle" class="anova-pct">21.6%</text>
-      <rect x="180.2" y="0" width="35.5" height="26" fill="#059669" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
-      <rect x="215.7" y="0" width="24.3" height="26" fill="url(#cellNoiseGrad)" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
+      <rect x="128.4" y="0" width="52.5" height="26" fill="#ea580c" stroke="#c2410c" stroke-width="1.2" rx="2"/>
+      <text x="154.6" y="17" text-anchor="middle" class="anova-pct">21.9%</text>
+      <rect x="180.9" y="0" width="41.8" height="26" fill="#059669" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
+      <rect x="222.7" y="0" width="17.3" height="26" fill="url(#cellNoiseGrad)" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
     </g>
   </g>
 
@@ -527,14 +527,14 @@
       <text x="120" y="40" text-anchor="middle" class="rho-bot">Spearman ρ (prediction versus label)</text>
     </g>
 
-    <!-- Bottom ANOVA Bar: Panel 4 highlights 14.8% in green, others at ~35% opacity -->
+    <!-- Bottom ANOVA Bar: Panel 4 highlights 17.4% in green, others at ~35% opacity -->
     <g transform="translate(20, 554)">
       <text x="0" y="-8" class="anova-label">Variance explained by level:</text>
       <rect x="0" y="0" width="128.4" height="26" fill="#2563eb" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
-      <rect x="128.4" y="0" width="51.8" height="26" fill="#ea580c" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
-      <rect x="180.2" y="0" width="35.5" height="26" fill="#059669" stroke="#047857" stroke-width="1.2" rx="2"/>
-      <text x="198.0" y="17" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">14.8%</text>
-      <rect x="215.7" y="0" width="24.3" height="26" fill="url(#cellNoiseGrad)" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
+      <rect x="128.4" y="0" width="52.5" height="26" fill="#ea580c" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
+      <rect x="180.9" y="0" width="41.8" height="26" fill="#059669" stroke="#047857" stroke-width="1.2" rx="2"/>
+      <text x="201.8" y="17" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">17.4%</text>
+      <rect x="222.7" y="0" width="17.3" height="26" fill="url(#cellNoiseGrad)" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
     </g>
   </g>
 
@@ -698,14 +698,14 @@
       <text x="120" y="40" text-anchor="middle" class="rho-bot">Spearman ρ (prediction versus label)</text>
     </g>
 
-    <!-- Bottom ANOVA Bar: Panel 5 highlights 10.1% with purple -> gradient -> black noise split, others at ~35% opacity -->
+    <!-- Bottom ANOVA Bar: Panel 5 highlights 7.2% with purple -> gradient -> black noise split, others at ~35% opacity -->
     <g transform="translate(25, 554)">
       <text x="0" y="-8" class="anova-label">Variance explained by level:</text>
       <rect x="0" y="0" width="128.4" height="26" fill="#2563eb" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
-      <rect x="128.4" y="0" width="51.8" height="26" fill="#ea580c" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
-      <rect x="180.2" y="0" width="35.5" height="26" fill="#059669" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
-      <rect x="215.7" y="0" width="24.3" height="26" fill="url(#cellNoiseGrad)" stroke="#5b21b6" stroke-width="1.2" rx="2"/>
-      <text x="227.8" y="-8" text-anchor="middle" class="anova-pct-above">10.1%</text>
+      <rect x="128.4" y="0" width="52.5" height="26" fill="#ea580c" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
+      <rect x="180.9" y="0" width="41.8" height="26" fill="#059669" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
+      <rect x="222.7" y="0" width="17.3" height="26" fill="url(#cellNoiseGrad)" stroke="#5b21b6" stroke-width="1.2" rx="2"/>
+      <text x="231.4" y="-8" text-anchor="middle" class="anova-pct-above">7.2%</text>
     </g>
   </g>
 

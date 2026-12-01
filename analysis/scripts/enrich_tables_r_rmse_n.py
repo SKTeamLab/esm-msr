@@ -24,6 +24,7 @@ for _p in (str(_REPO_ROOT / 'src'), str(_ANALYSIS_DIR), str(_REPO_ROOT)):
         sys.path.insert(0, _p)
 
 from esm_msr import epi_metrics as E
+from msr_analysis import epistasis as EPI_LIB
 from msr_analysis import models as M
 from msr_analysis import proteingym as pg_mod
 from msr_analysis.common import epi_rows
@@ -218,7 +219,7 @@ def enrich_megascale_tables() -> None:
         sub = str(row.subset_or_metric).replace('per_domain_mean_spearman_', '')
         rm_m, rms_m, _, _ = stats_1b.get((sub, 'ESM-MSR'), (np.nan,) * 4)
         comp = str(row.comparator)
-        if row.test_type in ('pairwise', 'next_best_clean'):
+        if row.test_type == 'pairwise':
             rm_c, rms_c, _, _ = stats_1b.get((sub, comp), (np.nan,) * 4)
             return rm_m, rm_c, rms_m, rms_c
         return rm_m, np.nan, rms_m, np.nan
@@ -274,7 +275,7 @@ def enrich_megascale_tables() -> None:
             return rm_e, rm_a, rms_e, rms_a
         mode = sm.replace('per_domain_mean_spearman_', '')
         rm_m, rms_m, _, _ = stats_1c.get((mode, 'ESM-MSR'), (np.nan,) * 4)
-        if row.test_type in ('pairwise', 'next_best_clean'):
+        if row.test_type == 'pairwise':
             rm_c, rms_c, _, _ = stats_1c.get((mode, str(row.comparator)), (np.nan,) * 4)
             return rm_m, rm_c, rms_m, rms_c
         return rm_m, np.nan, rms_m, np.nan
@@ -286,7 +287,7 @@ def enrich_megascale_tables() -> None:
         '  per-domain Pearson r and RMSE (kcal/mol) across the 13 doubles domains (n_variants = 13,319).',
     )
 
-    # --- Supp Fig 2 (Shifted NDCG@96 singles, doubles, overall) ---
+    # --- Supp Fig 2 (Rectified NDCG@96 singles, doubles, overall) ---
     sub_s2 = {'singles': (single, 'singles'), 'doubles': (double, 'doubles'), 'overall': (use, 'all')}
     stats_s2, dom_s2 = {}, {}
     for sub_name, (m_sub, which) in sub_s2.items():
@@ -318,9 +319,9 @@ def enrich_megascale_tables() -> None:
     atomic_to_csv(df_ds2, p_ds2, index=False, float_format='%.6g')
 
     def _lk_s2(row):
-        sub = str(row.subset_or_metric).replace('shifted_NDCG96_', '')
+        sub = str(row.subset_or_metric).replace('rectified_NDCG96_', '')
         rm_m, rms_m, _, _ = stats_s2.get((sub, 'ESM-MSR'), (np.nan,) * 4)
-        if row.test_type in ('pairwise', 'next_best_clean'):
+        if row.test_type == 'pairwise':
             rm_c, rms_c, _, _ = stats_s2.get((sub, str(row.comparator)), (np.nan,) * 4)
             return rm_m, rm_c, rms_m, rms_c
         return rm_m, np.nan, rms_m, np.nan
@@ -368,7 +369,7 @@ def enrich_megascale_tables() -> None:
             rd, rmd, _, _ = stats_s3.get((mb, 'doubles_trained'), (np.nan,) * 4)
             return rs, rd, rms, rmd
         rm_m, rms_m, _, _ = stats_s3.get(('ESM-MSR', 'doubles_trained'), (np.nan,) * 4)
-        if row.test_type in ('pairwise', 'next_best_clean'):
+        if row.test_type == 'pairwise':
             cb = str(row.comparator).replace(' (doubles-trained)', '')
             rm_c, rms_c, _, _ = stats_s3.get((cb, 'doubles_trained'), (np.nan,) * 4)
             return rm_m, rm_c, rms_m, rms_c
@@ -405,7 +406,7 @@ def enrich_megascale_tables() -> None:
 
     def _lk_s4(row):
         rm_m, rms_m, _, _ = stats_s4_by_lbl.get('ESM-MSR (Unmasked)', (np.nan,) * 4)
-        if row.test_type in ('pairwise', 'next_best_clean'):
+        if row.test_type == 'pairwise':
             rm_c, rms_c, _, _ = stats_s4_by_lbl.get(str(row.comparator), (np.nan,) * 4)
             return rm_m, rm_c, rms_m, rms_c
         return rm_m, np.nan, rms_m, np.nan
@@ -471,13 +472,13 @@ def _epistasis_level_r_rmse_n(tab: E.Table, head: str = 'epi') -> dict[str, tupl
                         lp = np.nanmean(M_p, axis=axis_i)[keep_l]
                     line_m.append(lm)
                     line_p.append(lp)
-            # Double-centered cells on complete block
-            blk = E._complete_block(M_m)
-            if blk is not None:
-                bm = E._dc(M_m[np.ix_(blk[0], blk[1])])
-                bp = E._dc(M_p[np.ix_(blk[0], blk[1])])
-                cell_m.append(bm.ravel())
-                cell_p.append(bp.ravel())
+            # Double-centered cells via NaN-aware double-centering (matching msr_analysis.epistasis._dc_nan)
+            cm = EPI_LIB._dc_nan(M_m)
+            cp = EPI_LIB._dc_nan(M_p)
+            fin_c = np.isfinite(cm) & np.isfinite(cp)
+            if fin_c.sum() >= 9:
+                cell_m.append(cm[fin_c])
+                cell_p.append(cp[fin_c])
 
         out['pair_rho' + sfx] = (safe_pearson(pair_p, pair_m), safe_rmse(pair_p, pair_m), len(pair_m))
         lm_all = np.concatenate(line_m) if line_m else np.array([])
@@ -598,7 +599,7 @@ def enrich_epistasis_hierarchy() -> None:
         def _lk_epi(row):
             met = str(row.subset_or_metric).split(' ')[0]
             rm_m, rms_m, _ = epi_stats.get((p06.P0_EPI_NAME, met), (np.nan,) * 3)
-            if row.test_type in ('pairwise', 'next_best_clean'):
+            if row.test_type == 'pairwise':
                 raw_c = disp_to_raw.get(str(row.comparator), str(row.comparator))
                 rm_c, rms_c, _ = epi_stats.get((raw_c, met), (np.nan,) * 3)
                 return rm_m, rm_c, rms_m, rms_c
@@ -649,7 +650,7 @@ def enrich_figure3a() -> None:
 
     def _lk_3a(row):
         rm_m, rms_m, _, _ = stats_3a.get((str(row.benchmark), 'ESM-MSR'), (np.nan,) * 4)
-        if row.test_type in ('pairwise', 'next_best_clean'):
+        if row.test_type == 'pairwise':
             rm_c, rms_c, _, _ = stats_3a.get((str(row.benchmark), str(row.comparator)), (np.nan,) * 4)
             return rm_m, rm_c, rms_m, rms_c
         return rm_m, np.nan, rms_m, np.nan
@@ -659,7 +660,7 @@ def enrich_figure3a() -> None:
         MAIN_PVAL / 'figure3a_thermostability_pvalues_annotation.txt',
         '  Columns `pearson_r_msr`, `pearson_r_comparator`, `rmse_msr`, and `rmse_comparator` report the\n'
         '  raw (unrecalibrated) pooled Pearson r and RMSE (kcal/mol, seed-averaged) on each benchmark set;\n'
-        '  `n_variants` = total variants, `n_units` = mutations (for mutation_x_seed) or protein clusters (for protein_cluster_x_seed).',
+        '  `n_variants` = total variants, `n_units` = mutations (for mutation_x_seed).',
     )
 
 
@@ -904,7 +905,7 @@ def enrich_figure3bc() -> None:
     def _lk_3b(row):
         bm = str(row.benchmark)
         comp = str(row.comparator)
-        is_pair = row.test_type in ('pairwise', 'next_best_clean')
+        is_pair = row.test_type == 'pairwise'
         if bm == 'ProteinGym_heldout_176_assays':
             return pg_r_map.get('ESM-MSR', np.nan), (pg_r_map.get(comp, np.nan) if is_pair else np.nan), np.nan, np.nan
         if bm == 'Domainome_heldout_436_domains':
@@ -1050,7 +1051,7 @@ def enrich_figure4_and_supp7() -> None:
 
     def _lk_4a(row):
         rm_m, rms_m, _ = mega_all_r_rm.get('ESM-MSR', (np.nan,) * 3)
-        if row.test_type in ('pairwise', 'next_best_clean'):
+        if row.test_type == 'pairwise':
             rm_c, rms_c, _ = mega_all_r_rm.get(str(row.comparator), (np.nan,) * 3)
             return rm_m, rm_c, rms_m, rms_c
         return rm_m, np.nan, rms_m, np.nan
@@ -1109,7 +1110,7 @@ def enrich_figure4_and_supp7() -> None:
     def _lk_4bcd(row):
         bm = str(row.benchmark)
         comp = str(row.comparator)
-        is_pair = row.test_type in ('pairwise', 'next_best_clean')
+        is_pair = row.test_type == 'pairwise'
         if bm == 'Figure4b_MegaScale_singles_nocys':
             rm_m, rms_m, _ = mega_nocys_r_rm.get('msr', (np.nan,) * 3)
             rm_c, rms_c, _ = mega_nocys_r_rm.get(comp, (np.nan,) * 3) if is_pair else (np.nan,) * 3
@@ -1140,7 +1141,7 @@ def enrich_figure4_and_supp7() -> None:
 
     def _lk_s7(row):
         rm_m, rms_m, _ = mega_nocys_r_rm.get('msr', (np.nan,) * 3)
-        if row.test_type in ('pairwise', 'next_best_clean'):
+        if row.test_type == 'pairwise':
             rm_c, rms_c, _ = mega_nocys_r_rm.get(str(row.comparator), (np.nan,) * 3)
             return rm_m, rm_c, rms_m, rms_c
         return rm_m, np.nan, rms_m, np.nan
@@ -1194,7 +1195,7 @@ def enrich_epi_rmse_and_seqlen() -> None:
     def _lk_rmse(row):
         sub = str(row.subset_or_metric)
         _, rm_m, rms_m, _ = epi_metrics.get((sub, 'ESM-MSR'), (np.nan,) * 4)
-        if row.test_type in ('pairwise', 'next_best_clean'):
+        if row.test_type == 'pairwise':
             _, rm_c, rms_c, _ = epi_metrics.get((sub, alias_to_main.get(str(row.comparator), str(row.comparator))), (np.nan,) * 4)
             return rm_m, rm_c, rms_m, rms_c
         return rm_m, np.nan, rms_m, np.nan

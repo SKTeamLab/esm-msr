@@ -36,7 +36,7 @@ from msr_analysis import models as M
 from msr_analysis import style
 from msr_analysis.boot import ci
 from msr_analysis.paths import REPO_ROOT, atomic_to_csv, atomic_write_text, results_dir
-from msr_analysis.stats import boot_domain_seeds, boot_pvalue, fmt_p, holm, make_domain_seed_draws
+from msr_analysis.stats import bonferroni, boot_domain_seeds, boot_pvalue, fmt_p, make_domain_seed_draws
 from pipelines._tsu_common import (
     BEST_LABEL,
     MIN_N,
@@ -279,9 +279,7 @@ def _compute_epi_vs_add_pvalues(fr, cols_pair: list[dict], double_mask: np.ndarr
         ))
     res = pd.DataFrame(rows)
     if len(res):
-        from msr_analysis.stats import bonferroni as _bonf
-        res['p_one_bonf'] = _bonf(res['p_one'].to_numpy(float))
-        res['p_one_holm'] = res['p_one_bonf']
+        res['p_one_bonf'] = bonferroni(res['p_one'].to_numpy(float))
     return res
 
 
@@ -429,13 +427,9 @@ def build_supp_mega_splits_figure1(*, B: int = 10_000, refresh: bool = True) -> 
             pt_map[m], rep_map[m] = boot_domain_seeds(arr, B=B, counts=d_cnt, seed_weights=s_w if arr.shape[1] > 1 else None)
         comps = [m for m in models_here if m != 'ESM-MSR']
         m_clean = len(comps)
-        p_by_m = {}
-        deltas = []
         for comp in comps:
             d_arr = rep_map['ESM-MSR'] - rep_map[comp]
             p_one, nf, b_eff = _one_sided_p(d_arr)
-            p_by_m[comp] = p_one
-            deltas.append(d_arr)
             lo_d, hi_d = ci(d_arr)
             p_rows_a.append(dict(
                 benchmark='MegaScale_mega_splits_test', subset_or_metric=f'per_domain_mean_spearman_{sub_name}',
@@ -449,36 +443,6 @@ def build_supp_mega_splits_figure1(*, B: int = 10_000, refresh: bool = True) -> 
                 p_one_sided_uncorrected=p_one, bonferroni_m=m_clean,
                 p_one_sided_bonferroni=min(1.0, m_clean * p_one),
             ))
-        best_c = max(comps, key=lambda x: pt_map[x])
-        d_nb = rep_map['ESM-MSR'] - rep_map[best_c]
-        p_nb, nf_nb, b_nb = _one_sided_p(d_nb)
-        lo_nb, hi_nb = ci(d_nb)
-        p_rows_a.append(dict(
-            benchmark='MegaScale_mega_splits_test', subset_or_metric=f'per_domain_mean_spearman_{sub_name}',
-            resampling_unit='domain_cluster_x_seed', test_type='next_best_clean',
-            msr_model='ESM-MSR', comparator=best_c, direction='ESM-MSR > comparator',
-            value_msr=pt_map['ESM-MSR'], value_comparator=pt_map[best_c],
-            pearson_r_msr=r_a[(sub_name, 'ESM-MSR')], pearson_r_comparator=r_a[(sub_name, best_c)],
-            rmse_msr=e_a[(sub_name, 'ESM-MSR')], rmse_comparator=e_a[(sub_name, best_c)],
-            delta_favoring_msr=pt_map['ESM-MSR'] - pt_map[best_c], ci95_lo=lo_nb, ci95_hi=hi_nb,
-            n_units=len(common_doms), n_variants=n_var_a[sub_name], B=b_nb, n_boot_fail=nf_nb,
-            p_one_sided_uncorrected=p_nb, bonferroni_m=m_clean,
-            p_one_sided_bonferroni=min(1.0, m_clean * p_nb),
-        ))
-        worst_c = max(comps, key=lambda x: p_by_m[x])
-        p_iut = p_by_m[worst_c]
-        lo_w, hi_w = ci(rep_map['ESM-MSR'] - rep_map[worst_c])
-        p_rows_a.append(dict(
-            benchmark='MegaScale_mega_splits_test', subset_or_metric=f'per_domain_mean_spearman_{sub_name}',
-            resampling_unit='domain_cluster_x_seed', test_type='all_clean_IUT',
-            msr_model='ESM-MSR', comparator=f'ALL_CLEAN_IUT (limiting: {worst_c})', direction='ESM-MSR > comparator',
-            value_msr=pt_map['ESM-MSR'], value_comparator=pt_map[worst_c],
-            pearson_r_msr=r_a[(sub_name, 'ESM-MSR')], pearson_r_comparator=r_a[(sub_name, worst_c)],
-            rmse_msr=e_a[(sub_name, 'ESM-MSR')], rmse_comparator=e_a[(sub_name, worst_c)],
-            delta_favoring_msr=pt_map['ESM-MSR'] - pt_map[worst_c], ci95_lo=lo_w, ci95_hi=hi_w,
-            n_units=len(common_doms), n_variants=n_var_a[sub_name], B=B, n_boot_fail=int(np.sum((rep_map['ESM-MSR'] - rep_map[worst_c]) <= 0)),
-            p_one_sided_uncorrected=p_iut, bonferroni_m=1, p_one_sided_bonferroni=p_iut,
-        ))
     atomic_to_csv(pd.DataFrame(p_rows_a), pval_dir / '_mega_splits_fig1a_stab_destab_pvalues.csv', index=False, float_format='%.6g')
     atomic_write_text(
         pval_dir / '_mega_splits_fig1a_stab_destab_pvalues_annotation.txt',
@@ -490,10 +454,9 @@ Metric Tested:
   Mean per-domain Spearman's rho across the {len(libs)} `mega_splits` test domains (with mean per-domain Pearson's r and RMSE in kcal/mol also reported).
 
 Statistical Test & Resampling Procedure:
-  Paired nonparametric domain-cluster x seed bootstrap (B = {B:,}, shared Multinomial domain weights across all models; 3-seed retrained transfer models resampled jointly over training seeds).
+  Paired nonparametric domain-cluster x replicate bootstrap (B = {B:,}, shared Multinomial domain weights across all models; multi-replicate models resampled jointly over replicates).
   One-sided Phipson & Smyth (2010) p-value: p = (1 + #{{b : delta^(b) <= 0}}) / (B + 1).
   Bonferroni correction adjusts within each subset over all m = {len(drawn_a) - 1} comparator models present.
-  `all_clean_IUT` gives Berger's (1982) Intersection-Union Test (p_IUT = max_j p_j) for beating all comparators simultaneously.
 """,
     )
 
@@ -538,11 +501,9 @@ Statistical Test & Resampling Procedure:
             pt_map[m], rep_map[m] = boot_domain_seeds(arr, B=B, counts=d_cnt, seed_weights=s_w if arr.shape[1] > 1 else None)
         comps = [m for m in models_here if m != 'ESM-MSR']
         m_clean = len(comps)
-        p_by_m = {}
         for comp in comps:
             d_arr = rep_map['ESM-MSR'] - rep_map[comp]
             p_one, nf, b_eff = _one_sided_p(d_arr)
-            p_by_m[comp] = p_one
             lo_d, hi_d = ci(d_arr)
             p_rows_b.append(dict(
                 benchmark='MegaScale_mega_splits_test_doubles', subset_or_metric=f'per_domain_mean_spearman_{sub_name}',
@@ -556,36 +517,6 @@ Statistical Test & Resampling Procedure:
                 p_one_sided_uncorrected=p_one, bonferroni_m=m_clean,
                 p_one_sided_bonferroni=min(1.0, m_clean * p_one),
             ))
-        best_c = max(comps, key=lambda x: pt_map[x])
-        d_nb = rep_map['ESM-MSR'] - rep_map[best_c]
-        p_nb, nf_nb, b_nb = _one_sided_p(d_nb)
-        lo_nb, hi_nb = ci(d_nb)
-        p_rows_b.append(dict(
-            benchmark='MegaScale_mega_splits_test_doubles', subset_or_metric=f'per_domain_mean_spearman_{sub_name}',
-            resampling_unit='domain_cluster_x_seed', test_type='next_best_clean',
-            msr_model='ESM-MSR', comparator=best_c, direction='ESM-MSR > comparator',
-            value_msr=pt_map['ESM-MSR'], value_comparator=pt_map[best_c],
-            pearson_r_msr=r_b[(sub_name, 'ESM-MSR')], pearson_r_comparator=r_b[(sub_name, best_c)],
-            rmse_msr=e_b[(sub_name, 'ESM-MSR')], rmse_comparator=e_b[(sub_name, best_c)],
-            delta_favoring_msr=pt_map['ESM-MSR'] - pt_map[best_c], ci95_lo=lo_nb, ci95_hi=hi_nb,
-            n_units=len(common_doms), n_variants=n_var_b, B=b_nb, n_boot_fail=nf_nb,
-            p_one_sided_uncorrected=p_nb, bonferroni_m=m_clean,
-            p_one_sided_bonferroni=min(1.0, m_clean * p_nb),
-        ))
-        worst_c = max(comps, key=lambda x: p_by_m[x])
-        p_iut = p_by_m[worst_c]
-        lo_w, hi_w = ci(rep_map['ESM-MSR'] - rep_map[worst_c])
-        p_rows_b.append(dict(
-            benchmark='MegaScale_mega_splits_test_doubles', subset_or_metric=f'per_domain_mean_spearman_{sub_name}',
-            resampling_unit='domain_cluster_x_seed', test_type='all_clean_IUT',
-            msr_model='ESM-MSR', comparator=f'ALL_CLEAN_IUT (limiting: {worst_c})', direction='ESM-MSR > comparator',
-            value_msr=pt_map['ESM-MSR'], value_comparator=pt_map[worst_c],
-            pearson_r_msr=r_b[(sub_name, 'ESM-MSR')], pearson_r_comparator=r_b[(sub_name, worst_c)],
-            rmse_msr=e_b[(sub_name, 'ESM-MSR')], rmse_comparator=e_b[(sub_name, worst_c)],
-            delta_favoring_msr=pt_map['ESM-MSR'] - pt_map[worst_c], ci95_lo=lo_w, ci95_hi=hi_w,
-            n_units=len(common_doms), n_variants=n_var_b, B=B, n_boot_fail=int(np.sum((rep_map['ESM-MSR'] - rep_map[worst_c]) <= 0)),
-            p_one_sided_uncorrected=p_iut, bonferroni_m=1, p_one_sided_bonferroni=p_iut,
-        ))
     atomic_to_csv(pd.DataFrame(p_rows_b), pval_dir / '_mega_splits_fig1b_doubles_pvalues.csv', index=False, float_format='%.6g')
     atomic_write_text(
         pval_dir / '_mega_splits_fig1b_doubles_pvalues_annotation.txt',
@@ -597,10 +528,9 @@ Metric Tested:
   Mean per-domain Spearman's rho across double-mutant test domains (>= {MIN_N} doubles), comparing ESM-MSR against every comparator under both epistatic (direct double) and additive (summed singles) scoring (with mean per-domain Pearson's r and RMSE in kcal/mol also reported).
 
 Statistical Test & Resampling Procedure:
-  Paired nonparametric domain-cluster x seed bootstrap (B = {B:,}, shared Multinomial domain weights across all models; 3-seed retrained transfer models resampled jointly over training seeds).
+  Paired nonparametric domain-cluster x replicate bootstrap (B = {B:,}, shared Multinomial domain weights across all models; multi-replicate models resampled jointly over replicates).
   One-sided Phipson & Smyth (2010) p-value: p = (1 + #{{b : delta^(b) <= 0}}) / (B + 1).
   Bonferroni correction adjusts within each subset over all m = {len(drawn_b) - 1} comparator models present.
-  `all_clean_IUT` gives Berger's (1982) Intersection-Union Test (p_IUT = max_j p_j) for beating all comparators simultaneously.
 """,
     )
     return out_path

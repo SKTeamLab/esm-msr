@@ -1,11 +1,11 @@
 column,doubles,overall,singles
-ESM-MSR,0.911,0.907,0.921
-ESM3-small-open,0.766,0.822,0.844
-ESM3-small-open (alt),0.781,0.829,0.845
-MutateEverything,0.882,0.867,0.878
-ProSST,0.787,0.828,0.83
-ProteinMPNN,0.795,0.828,0.834
-Rosetta,0.782,0.834,0.852
-SPURS,0.862,0.903,0.908
-ThermoMPNN,0.852,0.885,0.9
-best other ddG,0.782,0.806,0.82
+ESM-MSR,0.714,0.562,0.589
+ESM3-small-open,0.427,0.314,0.328
+ESM3-small-open (alt),0.434,0.326,0.337
+MutateEverything,0.506,0.395,0.406
+ProSST,0.407,0.333,0.341
+ProteinMPNN,0.502,0.33,0.341
+Rosetta,0.288,0.339,0.363
+SPURS,0.433,0.525,0.54
+ThermoMPNN,0.431,0.475,0.504
+best other ddG,0.401,0.338,0.355

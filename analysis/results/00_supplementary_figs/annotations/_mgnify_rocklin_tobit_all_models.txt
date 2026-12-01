@@ -5,10 +5,11 @@ Panels c, d: 4-part held-out Rocklin de novo designs (cens == 0; pooled Spearman
 Hatched bars: raw / unlinked model predictions. Solid bars: predictions passed through the fixed cDNA-proteolysis
 Tobit observation link h(dG_wt + ddG_hat) - dG_wt with (sigma_y=0.28, mu_f=-0.14, sigma_f=0.50) from msr_analysis/tobit.py.
 Dashed line: dG_wt-only floor baseline (constant ddG_hat = mean measured ddG passed through the Tobit link; zero mutation information).
-Whiskers: 95% joint scaffold x seed bootstrap CIs (B = 100 draft replicates).
+Whiskers: 95% joint mutation x seed bootstrap CIs (B = 1,000 replicates).
 Notes:
   * ProSST and ProteinMPNN output uncalibrated log-likelihood/log-odds rather than kcal/mol; they are included in Panels a, c
     for completeness (applying a kcal/mol floor link to uncalibrated log-odds is not unit-consistent) and omitted from RMSE Panels b, d.
+  Rosetta Cartesian ddG (3 iterations, scaled by 1/2.94 REU -> kcal/mol) is scored across all 109,581 held-out Rocklin variants (not MGnify).
   † ESM3dG has direct training overlap with MegaScale/cDNA proteolysis.
   Within any single scaffold, dG_wt is constant and h is strictly monotone, so mean per-scaffold Spearman rho is identically unchanged
   (Delta rho = 0.000) for every model.

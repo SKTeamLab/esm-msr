@@ -114,78 +114,101 @@ def resample_epi_table(table: E.Table, idx: np.ndarray, rep: np.ndarray) -> E.Ta
     return r
 
 
-def _dc_nan(M: np.ndarray, min_line: int = 3, n_iter: int = 8) -> np.ndarray:
-    X = M.copy()
+def _dc_nan_mask(ok: np.ndarray, min_line: int = 3) -> np.ndarray:
+    """Iteratively prune rows and columns with fewer than ``min_line`` valid cells."""
+    mask = np.asarray(ok, dtype=bool).copy()
     while True:
-        fin = np.isfinite(X)
-        bad_r = (fin.sum(1) > 0) & (fin.sum(1) < min_line)
-        bad_c = (fin.sum(0) > 0) & (fin.sum(0) < min_line)
+        ru, cu = mask.sum(1), mask.sum(0)
+        bad_r = (ru > 0) & (ru < min_line)
+        bad_c = (cu > 0) & (cu < min_line)
         if not bad_r.any() and not bad_c.any():
             break
-        X[bad_r, :] = np.nan
-        X[:, bad_c] = np.nan
+        mask[bad_r, :] = False
+        mask[:, bad_c] = False
+    return mask
+
+
+def _dc_nan(M: np.ndarray, min_line: int = 3, n_iter: int = 8) -> np.ndarray:
+    """NaN-aware iterative double-centering after pruning rows/columns with ``< min_line`` cells."""
+    mask = _dc_nan_mask(np.isfinite(M), min_line=min_line)
+    out = np.full(M.shape, np.nan, dtype=float)
+    r_nz = mask.sum(1) > 0
+    c_nz = mask.sum(0) > 0
+    if not r_nz.any() or not c_nz.any():
+        return out
+    sub_m = mask[np.ix_(r_nz, c_nz)]
+    X = np.where(sub_m, M[np.ix_(r_nz, c_nz)], np.nan).astype(float, copy=False)
     for _ in range(n_iter):
-        with np.errstate(invalid='ignore'):
-            X = X - np.nanmean(X, axis=1, keepdims=True)
-            X = X - np.nanmean(X, axis=0, keepdims=True)
-    return X
+        X = X - np.nanmean(X, axis=1, keepdims=True)
+        X = X - np.nanmean(X, axis=0, keepdims=True)
+    out[np.ix_(r_nz, c_nz)] = X
+    return out
 
 
-def _pooled_cell_mag(table: E.Table, head: str) -> float:
-    rm, rp = E.beyond_global(table, head)
-    blk_m, blk_p = [], []
+def _cell_mag_dc_nan(
+    table: E.Table,
+    head: str,
+    rm: np.ndarray | None = None,
+    rp: np.ndarray | None = None,
+    row_mask: np.ndarray | None = None,
+) -> tuple[float, float]:
+    """Compute ``(per_matrix_mean_rho, pooled_rho)`` via unified NaN-aware double-centering (``_dc_nan``)."""
+    if rm is None or rp is None:
+        rm, rp = E.beyond_global(table, head)
+    per_mat_rhos: list[float] = []
+    pooled_m: list[np.ndarray] = []
+    pooled_p: list[np.ndarray] = []
+    rmask_f = np.asarray(row_mask, dtype=float) if row_mask is not None else None
     for M in table.matrices():
         Rm, Rp = E._lay(M, rm), E._lay(M, rp)
         ok = np.isfinite(Rm) & np.isfinite(Rp)
         if ok.sum() < E.MIN_PAIR_CELLS:
             continue
+        if rmask_f is not None:
+            ok = ok & (E._lay(M, rmask_f) > 0.5)
         Rm_ok, Rp_ok = np.where(ok, Rm, np.nan), np.where(ok, Rp, np.nan)
-        blk = E._complete_block(Rm_ok)
-        if blk is not None:
-            ix = np.ix_(*blk)
-            blk_m.extend(E._dc(Rm_ok[ix]).ravel())
-            blk_p.extend(E._dc(Rp_ok[ix]).ravel())
-    return float(E._rho(blk_p, blk_m)) if len(blk_m) >= 9 else np.nan
+        Cm, Cp = _dc_nan(Rm_ok), _dc_nan(Rp_ok)
+        fin = np.isfinite(Cm) & np.isfinite(Cp)
+        if fin.sum() >= 9:
+            per_mat_rhos.append(E._rho(Cp[fin], Cm[fin]))
+            pooled_m.append(Cm[fin])
+            pooled_p.append(Cp[fin])
+    c_mean = float(E._mean(per_mat_rhos))
+    if pooled_m:
+        bm = np.concatenate(pooled_m)
+        bp = np.concatenate(pooled_p)
+        c_pool = float(E._rho(bp, bm)) if len(bm) >= 9 else np.nan
+    else:
+        c_pool = np.nan
+    return c_mean, c_pool
+
+
+def _pooled_cell_mag(table: E.Table, head: str) -> float:
+    return _cell_mag_dc_nan(table, head)[1]
 
 
 def compute_epi_metrics(table: E.Table, head: str = 'epi', extended: bool = True) -> dict[str, float]:
-    """Compute canonical epistasis-hierarchy metrics (plus ``x > 0`` / ``x > 1`` / pooled cell-mag when ``extended=True``)."""
-    r = E.compute(table, {m: (head,) for m in EPI_BASE_METRICS})
-    out = {m: float(r.get(f'epi_{m}_{head}', np.nan)) for m in EPI_BASE_METRICS}
+    """Compute canonical epistasis-hierarchy metrics using unified NaN-aware double-centering (``_dc_nan``)."""
+    base_from_E = tuple(m for m in EPI_BASE_METRICS if m != 'cell_mag')
+    r = E.compute(table, {m: (head,) for m in base_from_E})
+    out = {m: float(r.get(f'epi_{m}_{head}', np.nan)) for m in base_from_E}
+    rm, rp = E.beyond_global(table, head)
+    c_mag, c_mag_pooled = _cell_mag_dc_nan(table, head, rm=rm, rp=rp)
+    out['cell_mag'] = c_mag
     if not extended:
         return out
 
-    t_gt1 = subset_epi_table(table, table.x > 1.0)
-    r_gt1 = E.compute(t_gt1, {m: (head,) for m in EPI_BASE_METRICS})
-    t_sub0 = subset_epi_table(table, table.x > 0.0)
-    r_sub0 = E.compute(t_sub0, {m: (head,) for m in EPI_BASE_METRICS})
-    for m in EPI_BASE_METRICS:
-        out[f'{m}_gt1'] = float(r_gt1.get(f'epi_{m}_{head}', np.nan))
-        out[f'{m}_sub0'] = float(r_sub0.get(f'epi_{m}_{head}', np.nan))
-    out['cell_mag_pooled_gt1'] = _pooled_cell_mag(t_gt1, head)
-    out['cell_mag_pooled_sub0'] = _pooled_cell_mag(t_sub0, head)
+    out['cell_mag_pooled'] = c_mag_pooled
+    out['cell_mag_gt0'] = _cell_mag_dc_nan(table, head, rm=rm, rp=rp, row_mask=(table.x > 0.0))[0]
 
-    rm, rp = E.beyond_global(table, head)
-    blk_m, blk_p, gt0_rhos = [], [], []
-    for M in table.matrices():
-        Rm, Rp, X = E._lay(M, rm), E._lay(M, rp), E._lay(M, table.x)
-        ok = np.isfinite(Rm) & np.isfinite(Rp)
-        if ok.sum() < E.MIN_PAIR_CELLS:
-            continue
-        Rm_ok, Rp_ok = np.where(ok, Rm, np.nan), np.where(ok, Rp, np.nan)
-        blk = E._complete_block(Rm_ok)
-        if blk is not None:
-            ix = np.ix_(*blk)
-            blk_m.extend(E._dc(Rm_ok[ix]).ravel())
-            blk_p.extend(E._dc(Rp_ok[ix]).ravel())
-        ok_u = ok & (X > 0.0)
-        Rm_u, Rp_u = np.where(ok_u, Rm, np.nan), np.where(ok_u, Rp, np.nan)
-        Cm_u, Cp_u = _dc_nan(Rm_u), _dc_nan(Rp_u)
-        fin_u = np.isfinite(Cm_u) & np.isfinite(Cp_u)
-        if fin_u.sum() >= 9:
-            gt0_rhos.append(E._rho(Cp_u[fin_u], Cm_u[fin_u]))
-    out['cell_mag_pooled'] = float(E._rho(blk_p, blk_m)) if len(blk_m) >= 9 else np.nan
-    out['cell_mag_gt0'] = float(E._mean(gt0_rhos))
+    for sfx, thr in (('_gt1', 1.0), ('_sub0', 0.0)):
+        t_sub = subset_epi_table(table, table.x > thr)
+        r_sub = E.compute(t_sub, {m: (head,) for m in base_from_E})
+        for m in base_from_E:
+            out[f'{m}{sfx}'] = float(r_sub.get(f'epi_{m}_{head}', np.nan))
+        cm_s, cmp_s = _cell_mag_dc_nan(t_sub, head)
+        out[f'cell_mag{sfx}'] = cm_s
+        out[f'cell_mag_pooled{sfx}'] = cmp_s
     return out
 
 

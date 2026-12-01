@@ -15,7 +15,7 @@ Consolidates ``98_final_ablation_table.py``, ``ablation_vs_p0/{01..06}``, and ``
      arms, styled with canonical ``msr_analysis.models.ABLATION_STYLES`` (never ``#c0392b`` red, ``'D'`` reserved for ``FINAL_p0``).
   3. **Two Consolidated Extended Data Figures**:
      - ``results/09_ablation/ablation_architecture_suite.{png,pdf}``
-     - ``results/99_misc/dual_view/dual_view_summary.{png,pdf}`` (featuring the ``R² ≈ 0.81`` ``when_rule`` law)
+     - ``results/99_misc/dual_view/dual_view_summary.{png,pdf}``
 """
 from __future__ import annotations
 
@@ -416,9 +416,9 @@ def pg_paired_boot(cat: pd.Series, matrices: dict[tuple[str, str], pd.DataFrame]
                 ))
     df_detail = pd.DataFrame(rows_detail)
     if len(df_detail):
-        df_detail['p_holm'] = np.nan
+        df_detail['p_bonf'] = np.nan
         for h, g in df_detail.groupby('head'):
-            df_detail.loc[g.index, 'p_holm'] = ST.bonferroni(g['p_boot'])
+            df_detail.loc[g.index, 'p_bonf'] = ST.bonferroni(g['p_boot'])
     return pd.DataFrame(rows_98), df_detail
 
 
@@ -525,12 +525,21 @@ _P11_EPI_STATE: dict = {}
 _P11_BENCH_STATE: dict = {}
 
 
+def _dc_pruned_p11(X: np.ndarray, mask: np.ndarray, n_iter: int = 8) -> np.ndarray:
+    Y = np.where(mask, X, np.nan)
+    for _ in range(n_iter):
+        with np.errstate(invalid='ignore'):
+            Y = Y - np.nanmean(Y, axis=1, keepdims=True)
+            Y = Y - np.nanmean(Y, axis=0, keepdims=True)
+    return Y[mask]
+
+
 def _epi_worker_draw(task: tuple[np.ndarray, dict[int, np.ndarray]]) -> np.ndarray:
     cnt, sw_map = task
     st = _P11_EPI_STATE
     t0 = st['t0']
     by_lib = st['by_lib']
-    blocks = st['blocks']
+    dc_blocks = st['dc_blocks']
     blk_libs = st['blk_libs']
     naive_eng = st['naive_eng']
     prep = st['prep']
@@ -542,8 +551,8 @@ def _epi_worker_draw(task: tuple[np.ndarray, dict[int, np.ndarray]]) -> np.ndarr
     ry_naive = naive_eng.ry.ranks(w_row)
     rm_full = t0.dddG - _smooth_eval_at(t0.x[idx], t0.dddG[idx], t0.x)
     ry_beyond = _unit_ranks(rm_full[idx])
-    active_blks = [(sub, int(cnt[bl])) for sub, bl in blocks if cnt[bl] > 0]
-    rm_blk_units = [_unit_ranks(E._dc(rm_full[sub]).ravel()) for sub, _c in active_blks]
+    active_dc = [(sub_M, sub_mask, int(cnt[bl])) for sub_M, sub_mask, bl in dc_blocks if cnt[bl] > 0]
+    rm_dc_units = [_unit_ranks(_dc_pruned_p11(rm_full[sub_M], sub_mask)) for sub_M, sub_mask, _c in active_dc]
     w_blk = cnt[blk_libs].astype(float)
 
     out_row = np.full((len(m_spec), len(EPI_METRICS)), np.nan, dtype=float)
@@ -569,10 +578,10 @@ def _epi_worker_draw(task: tuple[np.ndarray, dict[int, np.ndarray]]) -> np.ndarr
                     rx = _unit_ranks(rp_sub)
                     b_rho = float(np.dot(rx, ry_beyond)) if rx is not None else 0.0
             cm_num, cm_den = 0.0, 0.0
-            for (sub, c_b), u_rm in zip(active_blks, rm_blk_units):
+            for (sub_M, sub_mask, c_b), u_rm in zip(active_dc, rm_dc_units):
                 if u_rm is None:
                     continue
-                dp = E._dc(rp_full[sub]).ravel()
+                dp = _dc_pruned_p11(rp_full[sub_M], sub_mask)
                 if np.std(dp) < E.FLAT:
                     rk_v = 0.0
                 else:
@@ -613,11 +622,22 @@ def _fast_boot_ablation_epistasis(
     by_lib = [np.flatnonzero(t0.lib == l) for l in libs]
 
     blocks = []
+    dc_blocks = []
     for M_mat in t0.matrices():
         blk = E._complete_block(np.where(M_mat >= 0, 0.0, np.nan))
         if blk is not None:
             sub = M_mat[np.ix_(*blk)]
             blocks.append((sub, int(t0.lib[sub[0, 0]])))
+        ok_m = M_mat >= 0
+        if int(ok_m.sum()) >= E.MIN_PAIR_CELLS:
+            mask_dc = EPI._dc_nan_mask(ok_m, min_line=3)
+            if int(mask_dc.sum()) >= 9:
+                r_nz = mask_dc.sum(1) > 0
+                c_nz = mask_dc.sum(0) > 0
+                sub_mask = mask_dc[np.ix_(r_nz, c_nz)]
+                sub_M = np.where(sub_mask, M_mat[np.ix_(r_nz, c_nz)], 0)
+                lib_id = int(t0.lib[M_mat[ok_m][0]])
+                dc_blocks.append((sub_M, sub_mask, lib_id))
     blk_libs = np.array([b[1] for b in blocks], dtype=int)
 
     y_blk_units = []
@@ -660,7 +680,7 @@ def _fast_boot_ablation_epistasis(
 
     _P11_EPI_STATE.clear()
     _P11_EPI_STATE.update(
-        t0=t0, by_lib=by_lib, blocks=blocks, blk_libs=blk_libs,
+        t0=t0, by_lib=by_lib, blocks=blocks, dc_blocks=dc_blocks, blk_libs=blk_libs,
         naive_eng=naive_eng, prep=prep, m_spec=m_spec, fam_seeds=fam_seeds,
     )
     try:
@@ -835,7 +855,8 @@ def _fast_bootstrap_g1_multi(
                     xrs = b._xr[k]
                     seed_entries = []
                     for si, xr in enumerate(xrs):
-                        if len(xr.tie_start) == len(xr.order):
+                        no_ties = (not xr.has_ties) if hasattr(xr, 'has_ties') else (len(xr.tie_start) == len(xr.order))
+                        if no_ties:
                             ord_i32 = xr.order.astype(np.int32)
                             s_ord = gidx_sub[ord_i32] if ncl else None
                             seed_entries.append((si, ord_i32, s_ord, None))
@@ -1286,15 +1307,15 @@ def write_informativeness(out_abl: Path, out_dms: Path, summ: pd.DataFrame) -> N
 
 
 # ----------------------------------------------------------------------------------------------
-# Dual-view vs WT-view study tables & mechanistic `when_rule` law
+# Dual-view vs WT-view study tables
 # ----------------------------------------------------------------------------------------------
 def build_dual_view_study(
     out_dv: Path,
     frames: dict,
     cvw_df: pd.DataFrame,
     B: int,
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Compute per-assay ProteinGym head scores, category p-values, unit-level ``when_rule``, and 11-family tables."""
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Compute per-assay ProteinGym head scores, category p-values, and 11-family tables."""
     atomic_to_csv(cvw_df, out_dv / 'benchmark_delta.csv', index=False, float_format='%.4f')
 
     # All-11-families comb minus wt table
@@ -1414,84 +1435,9 @@ def build_dual_view_study(
             ))
     pv_df = pd.DataFrame(pv_rows)
     for fam, g in pv_df[pv_df['category'] != 'All held-out'].groupby('family'):
-        pv_df.loc[g.index, 'p_holm'] = ST.bonferroni(g['p_boot'])
+        pv_df.loc[g.index, 'p_bonf'] = ST.bonferroni(g['p_boot'])
     atomic_to_csv(pv_df, out_dv / 'pg_delta_pvalues.csv', index=False, float_format='%.4g')
-
-    # Unit-level `when_rule` across ProteinGym held-out assays + MegaScale (val+test) libraries + Domainome held-out domains
-    def _rho_1d(a: np.ndarray, b: np.ndarray, ub: np.ndarray | None = None) -> float:
-        ok = np.isfinite(a) & np.isfinite(b)
-        if ok.sum() < 3:
-            return np.nan
-        if ok.all():
-            ua = _unit_ranks(a)
-            ub_eff = _unit_ranks(b) if ub is None else ub
-        else:
-            ua = _unit_ranks(a[ok])
-            ub_eff = _unit_ranks(b[ok])
-        if ua is None or ub_eff is None:
-            return np.nan
-        return float(np.dot(ua, ub_eff))
-
-    unit_rows = []
-    for fam, tag in (('FINAL_p0', 'p0'), ('FINAL_p1', 'p1')):
-        u_pg = pd.DataFrame({
-            'family': fam,
-            'kind': 'ProteinGym',
-            'category': pg_held['category'].values,
-            'd_comb': (pg_held[f'{tag}_all_comb'] - pg_held[f'{tag}_all_wt']).values,
-            'd_mt': (pg_held[f'{tag}_all_mt'] - pg_held[f'{tag}_all_wt']).values,
-            'r_wt_mt': pg_held[f'{tag}_r_wt_mt'].values,
-        })
-        unit_rows.append(u_pg)
-        for ds_u, kind_u in (('tsuboyama_capped_val', 'MegaScale'), ('tsuboyama_capped_test', 'MegaScale'), ('domainome', 'Domainome')):
-            fr_u = frames[ds_u]
-            if any(f'{fam}:{h}' not in fr_u.preds for h in ('wt', 'mt', 'comb')):
-                continue
-            sp_u = fr_u.spine
-            use_u = sp_u['use'].to_numpy()
-            grp_u = sp_u['group'].astype(str).to_numpy()
-            y_full = sp_u['y'].to_numpy(float)
-            w_p, m_p, c_p = fr_u.preds[f'{fam}:wt'], fr_u.preds[f'{fam}:mt'], fr_u.preds[f'{fam}:comb']
-            used_pos = np.flatnonzero(use_u)
-            grp_slices = pd.Series(used_pos).groupby(grp_u[used_pos]).groups
-            u_recs = []
-            for _g_id, idx_vals in grp_slices.items():
-                sel = np.asarray(idx_vals, dtype=int)
-                if len(sel) < 15:
-                    continue
-                yv = y_full[sel]
-                if np.ptp(yv) == 0:
-                    continue
-                uy = _unit_ranks(yv) if np.isfinite(yv).all() else None
-                rw = float(np.nanmean([_rho_1d(w_p[si, sel], yv, uy) for si in range(w_p.shape[0])]))
-                rm = float(np.nanmean([_rho_1d(m_p[si, sel], yv, uy) for si in range(m_p.shape[0])]))
-                rc = float(np.nanmean([_rho_1d(c_p[si, sel], yv, uy) for si in range(c_p.shape[0])]))
-                rwm = float(np.nanmean([_rho_1d(w_p[si, sel], m_p[si, sel]) for si in range(w_p.shape[0])]))
-                u_recs.append(dict(family=fam, kind=kind_u, category=kind_u, d_comb=rc - rw, d_mt=rm - rw, r_wt_mt=rwm))
-            if u_recs:
-                unit_rows.append(pd.DataFrame(u_recs))
-
-    units_df = pd.concat(unit_rows, ignore_index=True).dropna()
-    fit_rows = []
-    for fam in ('FINAL_p0', 'FINAL_p1'):
-        u = units_df[units_df['family'] == fam]
-        x1 = u['d_mt'].to_numpy(float)
-        x2 = (1.0 - u['r_wt_mt']).to_numpy(float)
-        y = u['d_comb'].to_numpy(float)
-        A1 = np.column_stack([np.ones(len(x1)), x1])
-        b1 = np.linalg.lstsq(A1, y, rcond=None)[0]
-        r2_1 = float(1.0 - ((y - A1 @ b1) ** 2).sum() / ((y - y.mean()) ** 2).sum())
-        A2 = np.column_stack([np.ones(len(x1)), x1, x2])
-        b2 = np.linalg.lstsq(A2, y, rcond=None)[0]
-        r2_2 = float(1.0 - ((y - A2 @ b2) ** 2).sum() / ((y - y.mean()) ** 2).sum())
-        fit_rows.append(dict(
-            family=fam, n_units=len(u), intercept=float(b1[0]), slope=float(b1[1]), r2=r2_1,
-            breakeven_d_mt=float(-b1[0] / b1[1]),
-            intercept2=float(b2[0]), slope_d_mt=float(b2[1]), slope_one_minus_r=float(b2[2]), r2_two_predictors=r2_2,
-        ))
-    when_df = pd.DataFrame(fit_rows)
-    atomic_to_csv(when_df, out_dv / 'when_rule.csv', index=False, float_format='%.4f')
-    return pg_held, pv_df, units_df, when_df
+    return pg_held, pv_df
 
 
 # ----------------------------------------------------------------------------------------------
@@ -1671,13 +1617,9 @@ def draw_dual_view_summary(
     cvw_df: pd.DataFrame,
     pg_held: pd.DataFrame,
     pv_df: pd.DataFrame,
-    units_df: pd.DataFrame,
-    when_df: pd.DataFrame,
     B: int,
 ) -> None:
-    fig, axes_2x2 = plt.subplots(2, 2, figsize=(16.2, 11.2))
-    axa, axb = axes_2x2[0, 0], axes_2x2[0, 1]
-    axc, axd = axes_2x2[1, 0], axes_2x2[1, 1]
+    fig, (axa, axb, axd) = plt.subplots(1, 3, figsize=(18.4, 5.6))
 
     # Panel a: Paired comb - wt forest across stability singles, doubles, and functional DMSs (FINAL_p0 vs FINAL_p1)
     bench_rows = [
@@ -1741,7 +1683,7 @@ def draw_dual_view_summary(
             mean=float(r_pv['mean_delta']), lo=float(r_pv['lo']), hi=float(r_pv['hi']),
             width=0.62, rng=rng_b, annotate=True, fs=7.8,
         )
-        p_txt = ST.fmt_p(float(r_pv['p_holm']), prefix='p=')
+        p_txt = ST.fmt_p(float(r_pv['p_bonf']), prefix='p=')
         xt_labels.append(f'{PG.PG_CATEGORY_SHORT[cat]}\n({len(sub)})\n{p_txt}')
     axb.set_xticks(range(len(PG.PG_CATEGORIES)))
     axb.set_xticklabels(xt_labels, fontsize=8.2)
@@ -1749,37 +1691,7 @@ def draw_dual_view_summary(
     axb.set_ylabel('Δρ = ρ(Dual-view) − ρ(WT-view)')
     axb.set_title(f'b   ProteinGym Dual-view gain by property ({len(pg_held)} held-out assays)', loc='left', fontsize=10.0, fontweight='bold')
 
-    # Panel c: Mechanistic `when_rule` law on FINAL_p0 (Δ_comb vs Δ_mt colored by 1 - r(WT, MT))
-    u0 = units_df[units_df['family'] == 'FINAL_p0'].copy()
-    w0 = when_df[when_df['family'] == 'FINAL_p0'].iloc[0]
-    div_val = np.clip(1.0 - u0['r_wt_mt'].to_numpy(float), 0.0, 0.28)
-    sc = axc.scatter(
-        u0['d_mt'], u0['d_comb'], c=div_val, cmap='viridis', s=18, alpha=0.80, edgecolors='none', zorder=3, rasterized=True,
-    )
-    xs_line = np.array([-0.38, 0.22])
-    axc.plot(xs_line, w0['intercept'] + w0['slope'] * xs_line, color='#111111', lw=1.6, zorder=4)
-    axc.axhline(0, color='#777777', lw=0.85, ls='--', zorder=1)
-    axc.axvline(0, color='#777777', lw=0.85, ls='--', zorder=1)
-    cb = fig.colorbar(sc, ax=axc, pad=0.02, fraction=0.046)
-    cb.set_label('1 − ρ(WT, MT)  (head diversity)', fontsize=8.3)
-    cb.ax.tick_params(labelsize=7.8)
-    stat_box = (
-        f"Univariate: Δ_comb = {w0['intercept']:+.3f} + {w0['slope']:.2f} Δ_mt  (R² = {w0['r2']:.2f})\n"
-        f"Break-even MT deficit: Δ_mt = {w0['breakeven_d_mt']:+.3f}\n"
-        f"With head diversity (1 − r): R² = {w0['r2_two_predictors']:.2f}  (n = {int(w0['n_units'])} units)"
-    )
-    axc.text(
-        0.03, 0.96, stat_box, transform=axc.transAxes, va='top', ha='left', fontsize=8.0,
-        bbox=dict(boxstyle='round,pad=0.3', fc='white', ec='#cccccc', alpha=0.92), zorder=5,
-    )
-    axc.set_xlim(-0.38, 0.22)
-    axc.set_ylim(-0.16, 0.20)
-    axc.grid(axis='both', color=style.GRID, lw=0.5, zorder=0)
-    axc.set_xlabel('Δ_mt = ρ(MT head) − ρ(WT head)')
-    axc.set_ylabel('Δ_comb = ρ(Dual-view) − ρ(WT head)')
-    axc.set_title('c   Mechanistic law: when averaging MT + WT improves ranking', loc='left', fontsize=10.0, fontweight='bold')
-
-    # Panel d: Dual-view minus WT-view across all 11 FINAL_* families
+    # Panel c: Dual-view minus WT-view across all 11 FINAL_* families
     d_cols = [
         ('tsuboyama_capped_test|multi', 'MegaScale doubles', '#1f5f8b'),
         ('ptmuld', 'PTMUL-D', '#1b8a4b'),
@@ -1804,21 +1716,15 @@ def draw_dual_view_summary(
             tl.set_fontweight('bold')
     axd.set_ylim(len(MAIN_11_FAMS) - 0.4, -0.6)
     axd.set_xlabel('Δρ = ρ(Dual-view) − ρ(WT-view)')
-    axd.set_title('d   Dual-view gain across all 11 FINAL_* training recipes', loc='left', fontsize=10.0, fontweight='bold')
+    axd.set_title('c   Dual-view gain across all 11 FINAL_* training recipes', loc='left', fontsize=10.0, fontweight='bold')
     axd.legend(loc='lower right', fontsize=7.8, frameon=True, facecolor='white', edgecolor='#dddddd')
 
-    n_u_pg = int((u0['kind'] == 'ProteinGym').sum())
-    n_u_mg = int((u0['kind'] == 'MegaScale').sum())
-    n_u_dom = int((u0['kind'] == 'Domainome').sum())
-    be_dmt = abs(float(w0['breakeven_d_mt']))
     style.finish_figure(
         fig,
         out_dv / 'dual_view_summary',
-        title=f'Dual-view ½(MT + WT) vs WT-view readout: empirical gains and mechanistic variance-reduction law (B = {B:,})',
+        title=f'Dual-view ½(MT + WT) vs WT-view readout: empirical gains across benchmarks and training recipes (B = {B:,})',
         note=(
-            f'Joint [protein/site/assay × triplicate-seed] paired bootstraps (B = {B:,}; Holm-adjusted across the 5 ProteinGym categories in panel b). '
-            f'Panel c pools held-out ProteinGym assays ({n_u_pg}), MegaScale val/test libraries ({n_u_mg}), and held-out Domainome domains ({n_u_dom}): '
-            f'averaging the mutant-context pass improves ρ on average even when the MT head is up to {be_dmt:.3f} ρ weaker than the WT head, driven by head decorrelation 1 − ρ(WT, MT).'
+            f'Joint [protein/site/(UniProt_ID, Selection Type) × triplicate-seed] paired bootstraps (B = {B:,}; Bonferroni-adjusted across the 5 ProteinGym categories in panel b).'
         ),
         note_fontsize=7.5,
     )
@@ -1941,8 +1847,8 @@ def main(argv: list[str] | None = None) -> int:
     draw_ablation_architecture_suite(out_abl, deltas_main, pg_detail, B=B)
 
     # Write 99_misc/dual_view/ tables & Extended Data Figure 2
-    pg_held, pv_df, units_df, when_df = build_dual_view_study(out_dv, frames, cvw_df, B=B)
-    draw_dual_view_summary(out_dv, cvw_df, pg_held, pv_df, units_df, when_df, B=B)
+    pg_held, pv_df = build_dual_view_study(out_dv, frames, cvw_df, B=B)
+    draw_dual_view_summary(out_dv, cvw_df, pg_held, pv_df, B=B)
 
     p0_pg_dep = summ.query("family == 'FINAL_p0' and head == 'primary' and column == 'pg|avg'")['mean'].iloc[0]
     p0_pg_wt = summ.query("family == 'FINAL_p0' and head == 'wt' and column == 'pg|avg'")['mean'].iloc[0]

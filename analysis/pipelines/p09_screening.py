@@ -29,7 +29,6 @@ import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
-from scipy.optimize import curve_fit
 from scipy.stats import gaussian_kde
 
 from msr_analysis import models as M
@@ -58,7 +57,7 @@ from msr_analysis.registry import LABEL, MODELS, tsu_datasets
 from pipelines import base_parser, resolve_b
 from pipelines._tsu_common import (
     BEST_LABEL,
-    add_holm_by_group,
+    add_bonferroni_by_group,
     best_other,
     boot_mean,
     compare_grouped,
@@ -71,9 +70,8 @@ from pipelines._tsu_common import (
 )
 
 STAGE = 'screening'
-DESCRIPTION = 'Pooled & per-protein virtual screening, property-category gain, Activity preservation, and g(K) = a - b ln K.'
+DESCRIPTION = 'Per-protein virtual screening, property-category gain, Activity preservation, and g(K) = a - b ln K.'
 
-POOLED_SETS = ['s783', 's2648', 's8754', 's669', 's461', 'ssym', 'q3421', 'k3822', 'k2369', 'ptmul', 'ptmuld']
 KS_CURVE = [1, 3, 5, 10, 20, 50, 100]
 KS_TICKS = [1, 2, 3, 6, 12, 24, 48, 96]
 TAU_DS = {'domainome': 0.0}
@@ -118,14 +116,6 @@ AA_COLOR = {'C': '#FFD700'}
 for _aas, _cmap in AA_GROUPS.values():
     for _aa, _c in zip(_aas, _cmap(np.linspace(0.35, 0.9, len(_aas)))):
         AA_COLOR[_aa] = _c
-
-SHAPES = {
-    'a - b ln K': (lambda k, a, b: a - b * np.log(k), [0.8, 0.1]),
-    'a K^-b': (lambda k, a, b: a * k ** -b, [0.8, 0.2]),
-    'a K^-b + c': (lambda k, a, b, c: a * k ** -b + c, [0.8, 0.5, 0.0]),
-    'a exp(-K/t) + c': (lambda k, a, t, c: a * np.exp(-k / t) + c, [0.5, 30, 0.2]),
-    'a - b ln(K + k0)': (lambda k, a, b, k0: a - b * np.log(k + k0), [0.8, 0.1, 0.5]),
-}
 
 
 # ----------------------------------------------------------------------------------------------
@@ -184,93 +174,8 @@ def fam_key(fam: str, fr: Frame, specs: dict, mode: str = 'default') -> str | No
 
 
 # ----------------------------------------------------------------------------------------------
-# Part 1: 08_screening (pooled external + per-protein MegaScale & Domainome)
+# Part 1: 08_screening (per-protein MegaScale & Domainome)
 # ----------------------------------------------------------------------------------------------
-def run_pooled_external(specs: dict, tau: float, B: int, frac: float, out_dir: Path) -> tuple[pd.DataFrame, dict]:
-    rows, reps_store = [], {}
-    for ds in POOLED_SETS:
-        fr = load_frame(ds)
-        fr = Frame(fr.name, fr.spine, dict(fr.preds), dict(fr.notes))
-        sp = fr.spine
-        for fam in specs['fam_transfer']:
-            k = fam_key(fam, fr, specs)
-            if k is None:
-                continue
-            ok = sp['use'].to_numpy() & np.isfinite(fr.preds[k]).all(axis=0)
-            y = sp['y'].to_numpy()[ok]
-            cl = sp['cluster'].to_numpy()[ok]
-            outs = [scr_core.pooled_screen(p[ok], y, cl, frac, tau, B, seed=5) for p in fr.preds[k]]
-            n_seeds = len(outs)
-            if n_seeds == 1:
-                reps = outs[0]['reps']
-            else:
-                sw = np.random.default_rng(17).multinomial(n_seeds, np.full(n_seeds, 1.0 / n_seeds), size=B).astype(float) / n_seeds
-                reps = np.einsum('sbm,bs->bm', np.stack([o['reps'] for o in outs], axis=0), sw)
-            base = np.mean([o['base'] for o in outs], axis=0)
-            reps_store[(ds, fam)] = reps
-            # Keep 'gain' as mean_y for compatibility while also recording rectified_gain & rectified_gain_mean
-            metric_cols = ('hit_rate', 'best', 'base_rate', 'gain', 'rectified_gain', 'rectified_gain_mean')
-            for j, m in enumerate(metric_cols[: reps.shape[1]]):
-                lo, hi = np.nanquantile(reps[:, j], [0.025, 0.975])
-                rows.append(dict(
-                    dataset=ds, family=fam, key=k, metric=m, value=float(base[j]),
-                    lo=float(lo), hi=float(hi), n=int(ok.sum()), oracle_best=float(y.max()),
-                ))
-    P = pd.DataFrame(rows)
-    atomic_to_csv(P, out_dir / 'screening_pooled_external.csv', index=False, float_format='%.4f')
-
-    # Paired differences ESM-MSR - baseline in hit rate
-    diff_rows = []
-    for ds in POOLED_SETS:
-        for f in specs['fam_transfer']:
-            if f == 'msr':
-                continue
-            if (ds, 'msr') in reps_store and (ds, f) in reps_store:
-                d = reps_store[(ds, 'msr')][:, 0] - reps_store[(ds, f)][:, 0]
-                diff_rows.append(dict(
-                    dataset=ds, baseline=f, d_hit_rate=float(np.nanmean(d)),
-                    lo=float(np.nanquantile(d, 0.025)), hi=float(np.nanquantile(d, 0.975)),
-                ))
-    atomic_to_csv(pd.DataFrame(diff_rows), out_dir / 'screening_pooled_paired_diff.csv', index=False, float_format='%.4f')
-
-    # Pooled external figure
-    fig, axes = plt.subplots(3, 1, figsize=(11, 10.4), sharex=True)
-    fam_name = specs['fam_name']
-    fam_transfer = specs['fam_transfer']
-    for ax, metric, yl in (
-        (axes[0], 'hit_rate', f'hit rate (ddG > {tau})'),
-        (axes[1], 'best', 'best ddG in selection (kcal/mol)'),
-        (axes[2], 'gain', 'mean ddG of selection (kcal/mol)'),
-    ):
-        d = P[P.metric == metric]
-        table = {(r.dataset, fam_name[r.family]): r.value for r in d.itertuples() if r.family in fam_name}
-        ci_map = {(r.dataset, fam_name[r.family]): (r.lo, r.hi) for r in d.itertuples() if r.family in fam_name}
-        style.dot_panel(ax, POOLED_SETS, [fam_name[f] for f in fam_transfer], table, ci_map, highlight=['ESM-MSR'], ylabel=yl, size=6.5)
-        if metric == 'hit_rate':
-            br = P[P.metric == 'base_rate'].groupby('dataset').value.first()
-            for i, ds in enumerate(POOLED_SETS):
-                if ds in br:
-                    ax.plot([i - 0.42, i + 0.42], [br[ds]] * 2, color='#c0392b', lw=1.2, ls='--', zorder=2)
-            ax.plot([], [], color='#c0392b', ls='--', label='hit rate of the whole set (random selection)')
-        elif metric == 'gain':
-            ax.axhline(0, color='#999999', lw=0.8, ls=':')
-        else:
-            orc = P.groupby('dataset').oracle_best.first()
-            for i, ds in enumerate(POOLED_SETS):
-                if ds in orc:
-                    ax.plot([i - 0.42, i + 0.42], [orc[ds]] * 2, color='#2c3e50', lw=1.2, ls=':', zorder=2)
-            ax.plot([], [], color='#2c3e50', ls=':', label='best variant in the set (oracle)')
-        if metric != 'gain':
-            ax.legend(loc='upper right', ncol=2, fontsize=8)
-    hs = [Line2D([0], [0], label=specs['fam_label'][f], **style.marker_kwargs(fam_name[f], 7, hollow=False)) for f in fam_transfer]
-    axes[0].legend(handles=hs + axes[0].get_legend_handles_labels()[0][-1:], loc='upper left', ncol=3, fontsize=8)
-    axes[0].set_title(f'Pooled screen: the top {int(frac * 100)}% of each set by predicted ddG; whiskers 95% protein-level bootstrap (B = {B})')
-    axes[2].set_xticklabels([LABEL[d] for d in POOLED_SETS], rotation=30, ha='right')
-    fig.tight_layout()
-    style.save(fig, out_dir / 'screening_pooled_external')
-    return P, reps_store
-
-
 def per_protein_curves(
     ds: str,
     ks: list[int],
@@ -369,9 +274,6 @@ def run_08_screening(split: str, tau: float, frac: float, B: int, only_domainome
                 atomic_to_csv(D, out_mega / f'{stem}{sfx}.csv', index=False, float_format='%.4f')
                 tables_out[f'{stem}{sfx}'] = D
         return tables_out, specs
-
-    if not only_domainome:
-        run_pooled_external(specs, tau, B, frac, results_dir('thermostability_screening'))
 
     out_dom = results_dir('domainome_screening')
     dom_exclude = excluded('domainome')
@@ -781,9 +683,9 @@ def run_15_single_screening(split: str, tau: float, B: int, top_n: int = 6, budg
         atomic_to_csv(T_pool, out / f'suggested_hit_rate_pooled{sfx}.csv', index=False, float_format='%.4f')
         p_subs = [f'precision_ddG_gt_{tau:g}', 'precision_ddG_gt_0', f'recall_ddG_gt_{tau:g}', 'recall_ddG_gt_0']
         p_dom = compare_grouped(fr, dom_vals, p_subs + ['n_suggested_per_domain'], counts, libs, B_mut=B)
-        atomic_to_csv(add_holm_by_group(pd.DataFrame(p_dom)), out / f'suggested_hit_rate{sfx}_pvalues.csv', index=False, float_format='%.4g')
+        atomic_to_csv(add_bonferroni_by_group(pd.DataFrame(p_dom)), out / f'suggested_hit_rate{sfx}_pvalues.csv', index=False, float_format='%.4g')
         p_pool = compare_pooled(T_pool, pool_reps, p_subs)
-        atomic_to_csv(add_holm_by_group(pd.DataFrame(p_pool)), out / f'suggested_hit_rate_pooled{sfx}_pvalues.csv', index=False, float_format='%.4g')
+        atomic_to_csv(add_bonferroni_by_group(pd.DataFrame(p_pool)), out / f'suggested_hit_rate_pooled{sfx}_pvalues.csv', index=False, float_format='%.4g')
 
         # Draw suggested figures
         p_hit, p_stab = f'precision_ddG_gt_{tau:g}', 'precision_ddG_gt_0'
@@ -865,9 +767,9 @@ def run_15_single_screening(split: str, tau: float, B: int, top_n: int = 6, budg
         f_prefix = f'top{top_n}_recovery_{b_tag}{sfx}'
         atomic_to_csv(T_frac, out / f'{f_prefix}.csv', index=False, float_format='%.4f')
         atomic_to_csv(T_any1, out / f'top{top_n}_recovery_atleast1_{b_tag}{sfx}.csv', index=False, float_format='%.4f')
-        atomic_to_csv(add_holm_by_group(pd.DataFrame(compare_grouped(fr, frac_vals, b_subs, counts, libs, B_mut=B))),
+        atomic_to_csv(add_bonferroni_by_group(pd.DataFrame(compare_grouped(fr, frac_vals, b_subs, counts, libs, B_mut=B))),
                       out / f'{f_prefix}_pvalues.csv', index=False, float_format='%.4g')
-        atomic_to_csv(add_holm_by_group(pd.DataFrame(compare_grouped(fr, any1_vals, b_subs, counts, libs, B_mut=B))),
+        atomic_to_csv(add_bonferroni_by_group(pd.DataFrame(compare_grouped(fr, any1_vals, b_subs, counts, libs, B_mut=B))),
                       out / f'top{top_n}_recovery_atleast1_{b_tag}{sfx}_pvalues.csv', index=False, float_format='%.4g')
 
         sub_labs = [f'budget K = {K}' for K in budgets]
@@ -906,7 +808,7 @@ def run_15_single_screening(split: str, tau: float, B: int, top_n: int = 6, budg
         D_mark = D_all[D_all.K.isin(KS_TICKS)].copy()
         atomic_to_csv(D_mark, out / f'best_ddg_vs_k{sfx}.csv', index=False, float_format='%.4f')
         atomic_to_csv(D_all, out / f'best_ddg_vs_k_full_1to96{sfx}.csv', index=False, float_format='%.4f')
-        atomic_to_csv(add_holm_by_group(pd.DataFrame(compare_grouped(fr, best_vals, [f'K = {K}' for K in KS_TICKS], counts, libs, B_mut=B))),
+        atomic_to_csv(add_bonferroni_by_group(pd.DataFrame(compare_grouped(fr, best_vals, [f'K = {K}' for K in KS_TICKS], counts, libs, B_mut=B))),
                       out / f'best_ddg_vs_k{sfx}_pvalues.csv', index=False, float_format='%.4g')
 
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 5.2), sharey=True)
@@ -1746,21 +1648,6 @@ def _boot_line_joint(G: np.ndarray, lk: np.ndarray, B: int, seed: int = 0) -> np
     return ab
 
 
-def _fit_shapes(ks: list[int], g: np.ndarray) -> dict:
-    out = {}
-    k_arr = np.asarray(ks, dtype=float)
-    for name, (fn, p0) in SHAPES.items():
-        try:
-            with warnings.catch_warnings():
-                warnings.simplefilter('ignore')
-                p, _ = curve_fit(fn, k_arr, g, p0=p0, maxfev=20000)
-            r = g - fn(k_arr, *p)
-            out[name] = (float(np.sqrt((r ** 2).mean())), float(np.abs(r).max()), p)
-        except Exception:
-            out[name] = (np.nan, np.nan, None)
-    return out
-
-
 def run_17_gain_fit(split: str, specs: dict, B: int) -> tuple[pd.DataFrame, dict]:
     out = results_dir('gain_fit', split)
     ds = tsu_datasets(split)[1]
@@ -1797,7 +1684,7 @@ def run_17_gain_fit(split: str, specs: dict, B: int) -> tuple[pd.DataFrame, dict
                 G[s_i, :, j] = (tab.set_index('group')['gain'] / K).reindex(prots).to_numpy()
         return G, per_seed_tabs
 
-    rows, srows, curves = [], [], {}
+    rows, curves = [], {}
     for ver, mode in (('single', 'singles'), ('multi', 'composite')):
         cur: dict = {}
         nmed_v = np.nan
@@ -1843,15 +1730,10 @@ def run_17_gain_fit(split: str, specs: dict, B: int) -> tuple[pd.DataFrame, dict
                 k0=float(np.exp((a - float(cur['random'].mean())) / b)) if b > 0 else np.nan,
                 n_variants_median=nmed_v,
             ))
-            for sh, (rm, mx, p) in _fit_shapes(KS_CURVE, g_vec).items():
-                srows.append(dict(version=ver, model=name, shape=sh, rmse=rm, max_err=mx,
-                                  params=' '.join(f'{v:.4g}' for v in p) if p is not None else ''))
         curves[ver] = cur
 
     P = pd.DataFrame(rows)
-    S = pd.DataFrame(srows)
     atomic_to_csv(P, out / 'gain_fit_params.csv', index=False, float_format='%.4f')
-    atomic_to_csv(S, out / 'gain_fit_shapes.csv', index=False, float_format='%.4f')
 
     lbl_map = {**{f: n for f, n in specs['fam_name'].items()}, 'oracle': 'oracle (K largest labels)', 'random': 'random picks'}
     col_map = {**{f: M.color(n) if n in M.BY_NAME else specs['fam_color_all'][f][0] for f, n in specs['fam_name'].items()},

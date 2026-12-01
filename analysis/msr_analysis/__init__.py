@@ -1,7 +1,6 @@
 """ESM-MSR analysis library: unified models, frames, holdout filters, bootstrap/stats, links, screening, and plotting."""
 from . import (
     boot,
-    calib,
     common,
     data,
     epistasis,
@@ -23,7 +22,6 @@ from . import (
 
 __all__ = [
     'boot',
-    'calib',
     'common',
     'data',
     'epistasis',

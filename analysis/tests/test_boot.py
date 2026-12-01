@@ -8,7 +8,7 @@ import pytest
 from scipy.stats import spearmanr
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from msr_analysis.boot import SpearmanEngine, bootstrap_rho, paired_diff  # noqa: E402
+from msr_analysis.boot import PooledRanks, SpearmanEngine, bootstrap_rho, paired_diff  # noqa: E402
 from msr_analysis.data import Frame  # noqa: E402
 
 
@@ -27,6 +27,39 @@ def test_pooled_matches_scipy_with_ties():
     got = eng.rho(eng.prepare(x), w)[0]
     xe, ye = _expand(x, y, w)
     assert abs(got - spearmanr(xe, ye)[0]) < 1e-10
+
+
+def test_spearman_engine_1d_fast_path_and_pooled_ranks():
+    rng = np.random.default_rng(17)
+    n = 400
+    # Heavy ties + zero-multiplicity rows + scaffold indirection
+    x = np.round(rng.normal(size=n), 1)
+    y = np.round(0.6 * x + rng.normal(size=n), 1)
+    scaf_code = rng.integers(0, 25, size=n, dtype=np.int32)
+    scaf_counts = rng.multinomial(25, np.full(25, 1.0 / 25)).astype(np.int32)
+    w = scaf_counts[scaf_code]
+
+    eng = SpearmanEngine(y)
+    assert eng.is_pooled
+    xr = eng.prepare(x)
+    assert isinstance(xr, PooledRanks)
+    y_stats = eng.prepare_y_stats(w)
+    r_1d = eng.rho_1d(xr, w, y_stats=y_stats)
+    r_arr = eng.rho(xr, w)[0]
+    r_ind = xr.corr_1d_with_y(scaf_counts, scaf_code[xr.order], *y_stats)
+    xe, ye = _expand(x, y, w)
+    ref = float(spearmanr(xe, ye)[0])
+    assert abs(r_1d - ref) < 1e-12
+    assert abs(r_arr - ref) < 1e-12
+    assert abs(r_ind - ref) < 1e-12
+    # 2D batch mid-ranks match 1D mid-ranks to machine precision (including ties & zero weights)
+    W2 = np.column_stack([w.astype(float), rng.multinomial(n, np.full(n, 1.0 / n)).astype(float)])
+    r2_sorted = xr.ranks_sorted_2d(W2[xr.order])
+    for col in range(W2.shape[1]):
+        assert np.allclose(r2_sorted[:, col], xr.ranks_sorted(W2[xr.order, col]), atol=1e-12)
+    # Constant prediction returns NaN cleanly
+    xr_const = eng.prepare(np.ones(n))
+    assert np.isnan(eng.rho_1d(xr_const, w, y_stats=y_stats))
 
 
 def test_grouped_matches_scipy():

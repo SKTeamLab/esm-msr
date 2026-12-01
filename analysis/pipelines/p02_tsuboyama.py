@@ -43,8 +43,8 @@ from ._tsu_common import (
     F_COMPOSITE,
     K_NDCG,
     MIN_N,
+    add_bonferroni_by_group,
     add_esm3_marginal_additive,
-    add_holm_by_group,
     best_other,
     boot_reps,
     col_spec,
@@ -58,7 +58,6 @@ from ._tsu_common import (
     main_columns,
     make_domain_counts,
     ndcg96_rectified,
-    ndcg96_shifted,
     per_library,
     rho_fn,
     split_title,
@@ -294,10 +293,10 @@ def run_publication_bars(B: int, split: str = 'capped') -> None:
         atomic_to_csv(T, out / f'{stem}.csv', index=False, float_format='%.4f')
 
     def _save_p(rows: list[dict], stem: str) -> None:
-        df_p = add_holm_by_group(pd.DataFrame(rows))
+        df_p = add_bonferroni_by_group(pd.DataFrame(rows))
         atomic_to_csv(df_p, out / f'{stem}_pvalues.csv', index=False, float_format='%.4g')
 
-    # Rectified NDCG@96, singles vs doubles
+    # Rectified NDCG@96, singles vs doubles (canonical Supplementary Figure 2)
     cells1 = {'singles': (single, 'singles'), 'doubles': (double, 'doubles')}
     v1: dict = {}
     T1 = table_grouped(fr, cols, cells1, ndcg96_rectified, 1, counts, libs, vals=v1)
@@ -307,9 +306,6 @@ def run_publication_bars(B: int, split: str = 'capped') -> None:
     d1 = (ov1.set_index('column')['value'] - T1[T1['subset'] == 'singles'].set_index('column')['value']).dropna()
     d1 = d1[[c['name'] for c in cols if c.get('draw', True) and c['name'] in d1.index]]
     draw_ov1 = int((d1.abs() <= 0.01).sum()) < 0.9 * len(d1)
-    note1 = [F_COMPOSITE]
-    if draw_ov1 and len(d1):
-        note1.insert(0, f'Overall = NDCG@96 of a library with its singles and doubles ranked together; differs from singles bar by {d1.min():+.2f} to {d1.max():+.2f}.')
     fig1, ax1 = plt.subplots(figsize=(12.5, 6.4))
     style.bar_panel(
         ax1, cols, T1, ('singles', 'doubles'),
@@ -322,9 +318,22 @@ def run_publication_bars(B: int, split: str = 'capped') -> None:
         if t.get_fontsize() < 8:
             t.set_fontsize(8)
     fig1.tight_layout(pad=0.5)
-    out_supp_rect = results_dir('supplementary_figs') if split == 'capped' else out
-    stem_rect = '_ndcg96_rectified_singles_doubles' if split == 'capped' else 'ndcg96_singles_doubles'
-    style.save(fig1, out_supp_rect / stem_rect)
+    if split == 'capped':
+        out_supp = results_dir('supplementary_figs')
+        fig1.savefig(out_supp / 'ndcg96_singles_doubles.png', dpi=300, bbox_inches=None)
+        fig1.savefig(out_supp / 'ndcg96_singles_doubles.pdf', bbox_inches=None)
+        fig1.savefig(out_supp / 'supp_figure2.png', dpi=300, bbox_inches=None)
+        fig1.savefig(out_supp / 'supp_figure2.pdf', bbox_inches=None)
+        plt.close(fig1)
+        vals_piv = pd.concat([T1, ov1]).pivot(index='column', columns='subset', values='value').round(3).reset_index()
+        atomic_to_csv(vals_piv, out_supp / 'ndcg96_singles_doubles_values.csv', index=False)
+        for stale in ('_ndcg96_rectified_singles_doubles', '_ndcg96_singles_doubles'):
+            for ext in ('.png', '.pdf'):
+                p_stale = out_supp / f'{stale}{ext}'
+                if p_stale.exists():
+                    p_stale.unlink()
+    else:
+        style.save(fig1, out / 'ndcg96_singles_doubles')
 
     # Stabilizing vs destabilizing (domain and mutation bootstrap; per-domain and pooled)
     for kind in ('domain', 'mutation'):
@@ -438,34 +447,6 @@ def run_publication_bars(B: int, split: str = 'capped') -> None:
         finish_bar_fig(fig_e, f'{s_title}, all variants: Spearman ρ of stabilizing vs destabilizing variants, ESM3-small-open scored three ways (B = {B:,})', [F_COMPOSITE])
         style.save(fig_e, out / 'esm3_scoring_variants')
 
-    # Shifted NDCG@96 supplement (11k): relevance = y - min(y) per domain & subset, defined for all 33 domains
-    out_supp = results_dir('supplementary_figs')
-    Ts = table_grouped(fr, cols, {'singles': (single, 'singles'), 'doubles': (double, 'doubles')}, ndcg96_shifted, MIN_N, counts, libs)
-    ovs = table_grouped(fr, cols, {'overall': (use, 'all')}, ndcg96_shifted, MIN_N, counts, libs)
-    ds_diff = (ovs.set_index('column')['value'] - Ts[Ts['subset'] == 'singles'].set_index('column')['value']).dropna()
-    drawn_names = [c['name'] for c in cols if c.get('draw', True) and c['name'] in ds_diff.index]
-    ds_diff = ds_diff[drawn_names]
-    draw_ovs = int((ds_diff.abs() <= 0.01).sum()) < 0.9 * len(ds_diff)
-    fig_s, ax_s = plt.subplots(figsize=(12.5, 6.4))
-    style.bar_panel(
-        ax_s, cols, Ts, ('singles', 'doubles'),
-        (count_text(Ts, 'singles', 'singles'), count_text(Ts, 'doubles', 'doubles')),
-        f'Shifted NDCG@{K_NDCG} (mean over test domains)', (0.0, 1.12),
-        overall_df=ovs if draw_ovs else None, overall_label=f'overall (n = {int(ovs.n_variants.max()):,})',
-        tick_fs=8.5,
-    )
-    for t in ax_s.texts:
-        if t.get_fontsize() < 8:
-            t.set_fontsize(8)
-    fig_s.tight_layout(pad=0.5)
-    fig_s.savefig(out_supp / 'ndcg96_singles_doubles.png', dpi=300, bbox_inches=None)
-    fig_s.savefig(out_supp / 'ndcg96_singles_doubles.pdf', bbox_inches=None)
-    fig_s.savefig(out_supp / 'supp_figure2.png', dpi=300, bbox_inches=None)
-    fig_s.savefig(out_supp / 'supp_figure2.pdf', bbox_inches=None)
-    plt.close(fig_s)
-    vals_piv = pd.concat([Ts, ovs]).pivot(index='column', columns='subset', values='value').round(3).reset_index()
-    atomic_to_csv(vals_piv, out_supp / 'ndcg96_singles_doubles_values.csv', index=False)
-
 
 # ----------------------------------------------------------------------------------------------
 # 3. Statistical hypothesis tables on MegaScale capped test (11i & 11j)
@@ -509,14 +490,14 @@ def run_doubles_vs_singles_on_singles(B: int) -> pd.DataFrame:
         ))
     res = pd.DataFrame(rows)
     tested = (res['headline'] & ~res['same_predictions']).to_numpy()
-    res['p_holm'] = np.nan
-    res.loc[tested, 'p_holm'] = bonferroni(res.loc[tested, 'p'].to_numpy())
+    res['p_bonf'] = np.nan
+    res.loc[tested, 'p_bonf'] = bonferroni(res.loc[tested, 'p'].to_numpy())
     res['B'] = b_dom
     atomic_to_csv(res, out / 'doubles_vs_singles_on_singles.csv', index=False, float_format='%.5g')
 
     headers = [
         'Model', 'Singles version →\ntrained with doubles', 'ρ\nsingles', 'ρ trained\nwith doubles',
-        'Δρ [95% CI]', 'Domains\nlower', 'p', 'p\n(Holm)', 'Doubles-trained\nversion',
+        'Δρ [95% CI]', 'Domains\nlower', 'p', 'p\n(Bonf)', 'Doubles-trained\nversion',
     ]
     t_rows = []
     for r in res.itertuples():
@@ -524,16 +505,16 @@ def run_doubles_vs_singles_on_singles(B: int) -> pd.DataFrame:
             t_rows.append([r.model, f'{r.singles_version} → {r.doubles_version}', f'{r.rho_singles:.3f}', f'{r.rho_doubles:.3f}', 'identical predictions', '–', '–', '–', 'same network on singles, not tested'])
             continue
         verdict = 'lower' if r.delta < 0 else 'higher'
-        sig = _stars(r.p_holm)
+        sig = _stars(r.p_bonf)
         t_rows.append([
             r.model, f'{r.singles_version} → {r.doubles_version}', f'{r.rho_singles:.3f}', f'{r.rho_doubles:.3f}',
             f'{r.delta:+.3f}  [{r.lo:+.3f}, {r.hi:+.3f}]', f'{r.domains_worse} / {r.n_domains}',
-            fmt_p(r.p, B=r.B, prefix=''), fmt_p(r.p_holm, B=r.B, prefix=''), f'{verdict}, {sig}',
+            fmt_p(r.p, B=r.B, prefix=''), fmt_p(r.p_bonf, B=r.B, prefix=''), f'{verdict}, {sig}',
         ])
     note = (
         f'Tsuboyama capped test set, single mutants. ρ: mean over test domains (≥ {MIN_N} singles) of the per-domain Spearman ρ, seeds averaged; '
         f'Δρ = trained with doubles − singles version.\np: two-sided, paired bootstrap over domains and seeds ({b_dom:,} draws shared by all models); '
-        'Holm over the tested models (ThermoMPNN-D scores singles with the ThermoMPNN network, so it is not tested).\n'
+        'Bonferroni over the tested models (ThermoMPNN-D scores singles with the ThermoMPNN network, so it is not tested).\n'
         'Red: significantly lower; green: significantly higher (p < 0.05).'
     )
     _write_md_table(t_rows, headers, note, out / 'doubles_vs_singles_on_singles.md')
@@ -542,7 +523,7 @@ def run_doubles_vs_singles_on_singles(B: int) -> pd.DataFrame:
         r = res.iloc[ri]
         if r.same_predictions:
             return
-        if cj == 8 and r.p_holm < 0.05:
+        if cj == 8 and r.p_bonf < 0.05:
             cell.set_facecolor('#f6d5d0' if r.delta < 0 else '#d6ecd9')
 
     _render_stat_table(
@@ -558,7 +539,7 @@ def build_supp_figure3(B: int = 1000, res: pd.DataFrame | None = None, fr=None) 
 
     Ranking performance of all doubles-trained models (Dual-view for ESM-MSR) on Homology-Restricted
     MegaScale test-set single mutants, paired against their singles-only counterparts:
-      a. Mean per-domain Spearman's rho (singles-only hatched vs doubles-trained solid, 95% CI, Holm p).
+      a. Mean per-domain Spearman's rho (singles-only hatched vs doubles-trained solid, 95% CI, Bonferroni p).
       b. Per-domain paired difference Delta-rho = rho(doubles-trained) - rho(singles-only) across all 33 domains.
     """
     from matplotlib.patches import Patch
@@ -608,7 +589,7 @@ def build_supp_figure3(B: int = 1000, res: pd.DataFrame | None = None, fr=None) 
             d_lo=float(r_row['lo']),
             d_hi=float(r_row['hi']),
             same=bool(r_row['same_predictions']),
-            p_holm=float(r_row['p_holm']) if np.isfinite(r_row['p_holm']) else np.nan,
+            p_bonf=float(r_row['p_bonf']) if np.isfinite(r_row['p_bonf']) else np.nan,
             n_dom=int(r_row['n_domains']),
             n_higher=int((d_dom > 0).sum()),
             n_lower=int((d_dom < 0).sum()),
@@ -653,7 +634,7 @@ def build_supp_figure3(B: int = 1000, res: pd.DataFrame | None = None, fr=None) 
         if st['same']:
             p_lbl = 'identical\nnetwork'
         else:
-            p_lbl = f'p_Bonf {fmt_p(st["p_holm"], B=st["B_p"], prefix="= ")}'.replace('= <', '<')
+            p_lbl = f'p_Bonf {fmt_p(st["p_bonf"], B=st["B_p"], prefix="= ")}'.replace('= <', '<')
         ax_a.text(xs[i], y_br + 0.008, p_lbl, ha='center', va='bottom', fontsize=7.8,
                   color='#1e6b34' if (not st['same'] and st['delta'] > 0) else ('#a61c1c' if not st['same'] else '#555555'),
                   fontweight='bold' if not st['same'] else 'normal', zorder=7)
@@ -719,7 +700,7 @@ def build_supp_figure3(B: int = 1000, res: pd.DataFrame | None = None, fr=None) 
     note_f = (
         f'Homology-Restricted MegaScale test set, single mutants only (n = {n_singles:,} across 33 domains; 3 seeds averaged per model).\n'
         f'a. Mean per-domain Spearman ρ comparing each family\'s singles-only model (hatched) against its doubles-trained version (solid; Dual-view for ESM-MSR); '
-        f'whiskers show 95% joint domain × seed bootstrap CIs (B = {b_dom:,}); brackets show Holm-adjusted two-sided paired p-values.\n'
+        f'whiskers show 95% joint domain × seed bootstrap CIs (B = {b_dom:,}); brackets show Bonferroni-adjusted two-sided paired p-values.\n'
         f'b. Per-domain paired difference Δρ = ρ(doubles-trained) − ρ(singles-only) (dots: individual domains; diamonds & whiskers: mean & 95% CI). '
         f'ESM-MSR Dual-view is the only doubles-trained model that significantly improves single-mutant ranking (+0.014, 30/33 domains higher), whereas MutateEverything Stage 2 (−0.015) and SPURS-multi (−0.043) degrade relative to their singles-only versions (ThermoMPNN-D reuses the ThermoMPNN network on singles).\n'
     )
@@ -779,8 +760,8 @@ def run_overall_vs_transfer(B: int) -> tuple[pd.DataFrame, pd.DataFrame]:
             p_one=one, p=two, B=b_dom,
         ))
     df_dom = pd.DataFrame(d_rows)
-    df_dom['p_one_holm'] = bonferroni(df_dom['p_one'].to_numpy())
-    df_dom['p_holm'] = bonferroni(df_dom['p'].to_numpy())
+    df_dom['p_one_bonf'] = bonferroni(df_dom['p_one'].to_numpy())
+    df_dom['p_bonf'] = bonferroni(df_dom['p'].to_numpy())
     atomic_to_csv(df_dom, out / 'overall_vs_transfer_domain_mean.csv', index=False, float_format='%.5g')
 
     # Part B: pooled Spearman rho using O(n) SpearmanEngine + joint triplicate seed resampling!
@@ -836,20 +817,20 @@ def run_overall_vs_transfer(B: int) -> tuple[pd.DataFrame, pd.DataFrame]:
     df_pool = pd.DataFrame(p_rows)
     for _a, sub in df_pool.groupby('esm'):
         for unit in ('mutation', 'domain'):
-            df_pool.loc[sub.index, f'p_one_holm_{unit}'] = bonferroni(sub[f'p_one_{unit}'].to_numpy())
-            df_pool.loc[sub.index, f'p_holm_{unit}'] = bonferroni(sub[f'p_{unit}'].to_numpy())
+            df_pool.loc[sub.index, f'p_one_bonf_{unit}'] = bonferroni(sub[f'p_one_{unit}'].to_numpy())
+            df_pool.loc[sub.index, f'p_bonf_{unit}'] = bonferroni(sub[f'p_{unit}'].to_numpy())
     atomic_to_csv(df_pool, out / 'overall_vs_transfer_pooled.csv', index=False, float_format='%.5g')
 
     head1 = [
         'ESM-MSR against', 'ρ\nESM-MSR', 'ρ\nother', 'Δρ [95% CI]', 'Domains where\nESM-MSR is higher',
-        'p\none-sided', 'p one-sided\n(Holm)', 'p\ntwo-sided', 'p two-sided\n(Holm)',
+        'p\none-sided', 'p one-sided\n(Bonf)', 'p\ntwo-sided', 'p two-sided\n(Bonf)',
     ]
     rows1 = [
         [
             r.model, f'{r.rho_msr:.3f}', f'{r.rho_other:.3f}', f'{r.delta:+.3f}  [{r.lo:+.3f}, {r.hi:+.3f}]',
             f'{r.domains_msr_better} / {r.n_domains}',
-            fmt_p(r.p_one, B=r.B, prefix=''), fmt_p(r.p_one_holm, B=r.B, prefix=''),
-            fmt_p(r.p, B=r.B, prefix=''), fmt_p(r.p_holm, B=r.B, prefix=''),
+            fmt_p(r.p_one, B=r.B, prefix=''), fmt_p(r.p_one_bonf, B=r.B, prefix=''),
+            fmt_p(r.p, B=r.B, prefix=''), fmt_p(r.p_bonf, B=r.B, prefix=''),
         ]
         for r in df_dom.itertuples()
     ]
@@ -857,7 +838,7 @@ def run_overall_vs_transfer(B: int) -> tuple[pd.DataFrame, pd.DataFrame]:
         'Tsuboyama capped test set, all variants (singles and doubles), each model read as deployed (singles version on singles, doubles-trained version on doubles). '
         'ρ: mean over test domains of the per-domain Spearman ρ, seeds averaged;\n'
         f'Δρ = ESM-MSR − other. Paired bootstrap over domains and seeds ({b_dom:,} draws shared by all models). '
-        'One-sided p = P(Δρ ≤ 0); two-sided p = twice the smaller tail. Holm over the three comparisons.'
+        'One-sided p = P(Δρ ≤ 0); two-sided p = twice the smaller tail. Bonferroni over the three comparisons.'
     )
     _render_stat_table(rows1, head1, [3.6, 0.95, 0.95, 2.6, 1.7, 1.0, 1.3, 1.0, 1.3], out / 'overall_vs_transfer_domain_mean', note1)
     _write_md_table(rows1, head1, note1, out / 'overall_vs_transfer_domain_mean.md')
@@ -865,16 +846,16 @@ def run_overall_vs_transfer(B: int) -> tuple[pd.DataFrame, pd.DataFrame]:
     L = df_pool[df_pool['esm'] == 'ESM-MSR (Tobit-linked)']
     head2 = [
         'ESM-MSR\n(Tobit-linked) against', 'ρ\nESM-MSR', 'ρ\nother',
-        'Δρ [95% CI]\nmutation resampling', 'p one-sided\n(Holm)', 'p two-sided\n(Holm)',
-        'Δρ [95% CI]\ndomain resampling', 'p one-sided\n(Holm)', 'p two-sided\n(Holm)',
+        'Δρ [95% CI]\nmutation resampling', 'p one-sided\n(Bonf)', 'p two-sided\n(Bonf)',
+        'Δρ [95% CI]\ndomain resampling', 'p one-sided\n(Bonf)', 'p two-sided\n(Bonf)',
     ]
     rows2 = [
         [
             r.model, f'{r.rho_msr:.3f}', f'{r.rho_other:.3f}',
             f'{r.delta:+.3f}  [{r.lo_mutation:+.3f}, {r.hi_mutation:+.3f}]',
-            fmt_p(r.p_one_holm_mutation, B=r.B, prefix=''), fmt_p(r.p_holm_mutation, B=r.B, prefix=''),
+            fmt_p(r.p_one_bonf_mutation, B=r.B, prefix=''), fmt_p(r.p_bonf_mutation, B=r.B, prefix=''),
             f'{r.delta:+.3f}  [{r.lo_domain:+.3f}, {r.hi_domain:+.3f}]',
-            fmt_p(r.p_one_holm_domain, B=r.B, prefix=''), fmt_p(r.p_holm_domain, B=r.B, prefix=''),
+            fmt_p(r.p_one_bonf_domain, B=r.B, prefix=''), fmt_p(r.p_bonf_domain, B=r.B, prefix=''),
         ]
         for r in L.itertuples()
     ]
@@ -882,7 +863,7 @@ def run_overall_vs_transfer(B: int) -> tuple[pd.DataFrame, pd.DataFrame]:
         'Tsuboyama capped test set, all variants, each model read as deployed. ρ: one Spearman ρ over all test variants, seeds averaged; '
         'ESM-MSR with the post hoc Tobit link h(dG_wt + latent) − dG_wt, the other models raw. Δρ = ESM-MSR − other.\n'
         f'Joint bootstrap of {B:,} draws shared by all models (resampling triplicate seeds jointly): mutation resampling resamples rows inside every domain '
-        '(domain composition fixed); domain resampling resamples whole domains. One-sided p = P(Δρ ≤ 0); Holm over the three comparisons.'
+        '(domain composition fixed); domain resampling resamples whole domains. One-sided p = P(Δρ ≤ 0); Bonferroni over the three comparisons.'
     )
     _render_stat_table(rows2, head2, [3.6, 0.95, 0.95, 2.6, 1.2, 1.2, 2.6, 1.2, 1.2], out / 'overall_vs_transfer_pooled', note2)
     _write_md_table(rows2, head2, note2, out / 'overall_vs_transfer_pooled.md')
@@ -1543,10 +1524,10 @@ Statistical Test & Resampling Procedure:
 
 
 def build_supp_ndcg96_combined(split: str = 'capped', B: int = 10_000) -> Path:
-    """Build combined 2-panel supplementary NDCG@96 figure on Homology-Restricted MegaScale test:
-      - Panel a: Rectified NDCG@96 (rel = max(ddG, 0); 33 singles domains, 8 doubles domains with >=1 ddG > 0)
-      - Panel b: Shifted NDCG@96 (rel = ddG - min(ddG); all 33 singles domains and all 13 doubles domains)
-    No overall figure title or footnote annotation; exports *_sourcedata.csv and *_pvalues.csv + annotation.
+    """Build Supplementary Figure 2 (`ndcg96_singles_doubles.{png,pdf}` & `supp_figure2.{png,pdf}`) using Rectified NDCG@96 only.
+
+    Rectified NDCG@96 uses relevance ``max(ddG, 0)`` (33 singles domains, 8 doubles domains with >=1 stabilizing double,
+    33 overall domains). Exports enriched source data and ``B``-draw paired one-sided bootstrap p-values.
     """
     from scipy.stats import pearsonr
     from msr_analysis.stats import boot_domain_seeds, make_domain_seed_draws
@@ -1575,62 +1556,45 @@ def build_supp_ndcg96_combined(split: str = 'capped', B: int = 10_000) -> Path:
         nf = int(np.sum(fin <= 0.0))
         return float((nf + 1) / (len(fin) + 1)), nf, int(len(fin))
 
-    # Panel a: Rectified NDCG@96
+    # Rectified NDCG@96
     cells = {'singles': (single, 'singles'), 'doubles': (double, 'doubles')}
     T_rect = table_grouped(fr, cols, cells, ndcg96_rectified, 1, counts, libs)
     ov_rect = table_grouped(fr, cols, {'overall': (use, 'all')}, ndcg96_rectified, 1, counts, libs)
     d_rect = (ov_rect.set_index('column')['value'] - T_rect[T_rect['subset'] == 'singles'].set_index('column')['value']).dropna()
     draw_ov_rect = int((d_rect.abs() <= 0.01).sum()) < 0.9 * len(d_rect)
 
-    # Panel b: Shifted NDCG@96
-    T_shft = table_grouped(fr, cols, cells, ndcg96_shifted, MIN_N, counts, libs)
-    ov_shft = table_grouped(fr, cols, {'overall': (use, 'all')}, ndcg96_shifted, MIN_N, counts, libs)
-    d_shft = (ov_shft.set_index('column')['value'] - T_shft[T_shft['subset'] == 'singles'].set_index('column')['value']).dropna()
-    draw_ov_shft = int((d_shft.abs() <= 0.01).sum()) < 0.9 * len(d_shft)
-
-    w_fig = max(12.5, fig_width(cols))
-    fig = plt.figure(figsize=(w_fig, 10.6), facecolor='white')
-    gs = fig.add_gridspec(2, 1, left=0.072, right=0.988, top=0.955, bottom=0.115, hspace=0.45)
-    ax_a = fig.add_subplot(gs[0, 0])
-    ax_b = fig.add_subplot(gs[1, 0])
-
+    fig, ax = plt.subplots(figsize=(12.5, 6.4), facecolor='white')
     style.bar_panel(
-        ax_a, cols, T_rect, ('singles', 'doubles'),
+        ax, cols, T_rect, ('singles', 'doubles'),
         (count_text(T_rect, 'singles', 'singles'), count_text(T_rect, 'doubles', 'doubles')),
         f'Rectified NDCG@{K_NDCG} (mean over test domains)', (0.0, 1.12),
         overall_df=ov_rect if draw_ov_rect else None,
         overall_label=f'overall (n = {int(ov_rect.n_variants.max()):,})',
         tick_fs=8.5,
     )
-    style.bar_panel(
-        ax_b, cols, T_shft, ('singles', 'doubles'),
-        (count_text(T_shft, 'singles', 'singles'), count_text(T_shft, 'doubles', 'doubles')),
-        f'Shifted NDCG@{K_NDCG} (mean over test domains)', (0.0, 1.12),
-        overall_df=ov_shft if draw_ov_shft else None,
-        overall_label=f'overall (n = {int(ov_shft.n_variants.max()):,})',
-        tick_fs=8.5,
-    )
-    for ax_s in (ax_a, ax_b):
-        for txt in ax_s.texts:
-            if txt.get_fontsize() < 8.0:
-                txt.set_fontsize(8.0)
-
-    fig.canvas.draw()
-    pa, pb = ax_a.get_position(), ax_b.get_position()
-    fig.text(0.012, pa.y1 + 0.030, 'a', ha='left', va='top', fontsize=16, fontweight='bold')
-    fig.text(0.012, pb.y1 + 0.030, 'b', ha='left', va='top', fontsize=16, fontweight='bold')
+    for txt in ax.texts:
+        if txt.get_fontsize() < 8.0:
+            txt.set_fontsize(8.0)
+    fig.tight_layout(pad=0.5)
 
     supp_dir = results_dir('supplementary_figs')
-    out_path = supp_dir / '_ndcg96_singles_doubles'
-    style.save(fig, out_path)
+    out_path = supp_dir / 'ndcg96_singles_doubles'
+    fig.savefig(supp_dir / 'ndcg96_singles_doubles.png', dpi=300, bbox_inches=None)
+    fig.savefig(supp_dir / 'ndcg96_singles_doubles.pdf', bbox_inches=None)
+    fig.savefig(supp_dir / 'supp_figure2.png', dpi=300, bbox_inches=None)
+    fig.savefig(supp_dir / 'supp_figure2.pdf', bbox_inches=None)
+    plt.close(fig)
+    vals_piv = pd.concat([T_rect, ov_rect]).pivot(index='column', columns='subset', values='value').round(3).reset_index()
+    atomic_to_csv(vals_piv, supp_dir / 'ndcg96_singles_doubles_values.csv', index=False)
 
-    # Remove standalone rectified duplicate if present
-    for ext in ('.png', '.pdf'):
-        dup = supp_dir / f'_ndcg96_rectified_singles_doubles{ext}'
-        if dup.exists():
-            dup.unlink()
+    # Remove legacy Shifted / combined duplicate figures if present
+    for stale in ('_ndcg96_rectified_singles_doubles', '_ndcg96_singles_doubles'):
+        for ext in ('.png', '.pdf'):
+            dup = supp_dir / f'{stale}{ext}'
+            if dup.exists():
+                dup.unlink()
 
-    # Export enriched source data + B=10,000 paired one-sided bootstrap p-values
+    # Export enriched source data + B=10,000 paired one-sided bootstrap p-values (Rectified only)
     src_dir = supp_dir / 'source_data'
     pval_dir = supp_dir / 'pvalues'
     src_dir.mkdir(parents=True, exist_ok=True)
@@ -1641,104 +1605,67 @@ def build_supp_ndcg96_combined(split: str = 'capped', B: int = 10_000) -> Path:
     sum_parts = []
     p_rows = []
 
-    for m_idx, (mode_name, metric_fn, mn, df_pair, df_ov) in enumerate((
-        ('rectified', ndcg96_rectified, 1, T_rect, ov_rect),
-        ('shifted', ndcg96_shifted, MIN_N, T_shft, ov_shft),
-    )):
-        df_m = pd.concat([df_pair, df_ov], ignore_index=True).copy()
-        df_m.insert(0, 'mode', mode_name)
-        df_m['model'] = df_m['column'].map(lambda x: name_map.get(x, x))
-        r_col, e_col = [], []
-        vals_sub: dict[tuple[str, str], pd.DataFrame] = {}
-        r_map, e_map = {}, {}
-        n_var_map = {}
+    mode_name, metric_fn, mn = 'rectified', ndcg96_rectified, 1
+    df_m = pd.concat([T_rect, ov_rect], ignore_index=True).copy()
+    df_m.insert(0, 'mode', mode_name)
+    df_m['model'] = df_m['column'].map(lambda x: name_map.get(x, x))
+    r_col, e_col = [], []
+    vals_sub: dict[tuple[str, str], pd.DataFrame] = {}
+    r_map, e_map = {}, {}
+    n_var_map = {}
 
-        for sub_name, (m_sub, which) in cells_full.items():
-            n_var_map[sub_name] = int((m_sub & np.isfinite(y)).sum())
-            for c in cols:
-                disp = name_map.get(c['name'], c['name'])
-                k = c.get('all', c['single']) if which == 'all' else (c['single'] if which == 'singles' else c['double'])
-                df_v = per_library(fr, k, m_sub, metric_fn, mn)
-                df_r = per_library(fr, k, m_sub, _pearson, mn)
-                df_e = per_library(fr, k, m_sub, _rmse, mn)
-                vals_sub[(sub_name, disp)] = df_v
-                r_map[(sub_name, disp)] = float(df_r.mean(axis=1).mean()) if len(df_r) else np.nan
-                e_map[(sub_name, disp)] = float(df_e.mean(axis=1).mean()) if len(df_e) else np.nan
-                for dom, row in df_v.iterrows():
-                    for si, v in enumerate(row.values):
-                        per_dom_rows.append(dict(
-                            mode=mode_name, subset=sub_name, model=disp, column=c['name'], key=k,
-                            domain=dom, seed=si + 1, ndcg96=float(v),
-                            pearson_r=float(df_r.loc[dom].iloc[si]) if dom in df_r.index else np.nan,
-                            rmse=float(df_e.loc[dom].iloc[si]) if dom in df_e.index else np.nan,
-                        ))
+    for sub_name, (m_sub, which) in cells_full.items():
+        n_var_map[sub_name] = int((m_sub & np.isfinite(y)).sum())
+        for c in cols:
+            disp = name_map.get(c['name'], c['name'])
+            k = c.get('all', c['single']) if which == 'all' else (c['single'] if which == 'singles' else c['double'])
+            df_v = per_library(fr, k, m_sub, metric_fn, mn)
+            df_r = per_library(fr, k, m_sub, _pearson, mn)
+            df_e = per_library(fr, k, m_sub, _rmse, mn)
+            vals_sub[(sub_name, disp)] = df_v
+            r_map[(sub_name, disp)] = float(df_r.mean(axis=1).mean()) if len(df_r) else np.nan
+            e_map[(sub_name, disp)] = float(df_e.mean(axis=1).mean()) if len(df_e) else np.nan
+            for dom, row in df_v.iterrows():
+                for si, v in enumerate(row.values):
+                    per_dom_rows.append(dict(
+                        mode=mode_name, subset=sub_name, model=disp, column=c['name'], key=k,
+                        domain=dom, seed=si + 1, ndcg96=float(v),
+                        pearson_r=float(df_r.loc[dom].iloc[si]) if dom in df_r.index else np.nan,
+                        rmse=float(df_e.loc[dom].iloc[si]) if dom in df_e.index else np.nan,
+                    ))
 
-        for row in df_m.itertuples(index=False):
-            r_col.append(r_map.get((row.subset, row.model), np.nan))
-            e_col.append(e_map.get((row.subset, row.model), np.nan))
-        df_m['pearson_r'] = r_col
-        df_m['rmse'] = e_col
-        sum_parts.append(df_m)
+    for row in df_m.itertuples(index=False):
+        r_col.append(r_map.get((row.subset, row.model), np.nan))
+        e_col.append(e_map.get((row.subset, row.model), np.nan))
+    df_m['pearson_r'] = r_col
+    df_m['rmse'] = e_col
+    sum_parts.append(df_m)
 
-        models_disp = [name_map.get(c['name'], c['name']) for c in cols]
-        comps = [m for m in models_disp if m != 'ESM-MSR']
-        m_clean = len(comps)
-        for s_idx, sub_name in enumerate(('singles', 'doubles', 'overall')):
-            common_doms = sorted(set.intersection(*(set(vals_sub[(sub_name, m)].index) for m in models_disp)))
-            d_cnt, s_w = make_domain_seed_draws(len(common_doms), B=B, seed=700 + 20 * m_idx + s_idx, seed_counts=(3,))
-            pt_map, rep_map = {}, {}
-            for m in models_disp:
-                arr = vals_sub[(sub_name, m)].reindex(common_doms).to_numpy(float)
-                pt_map[m], rep_map[m] = boot_domain_seeds(arr, B=B, counts=d_cnt, seed_weights=s_w if arr.shape[1] > 1 else None)
-            p_by_c, d_list = {}, []
-            for comp in comps:
-                d_arr = rep_map['ESM-MSR'] - rep_map[comp]
-                p_one, nf, b_eff = _one_sided_p(d_arr)
-                p_by_c[comp] = p_one
-                d_list.append(d_arr)
-                lo_d, hi_d = ci(d_arr)
-                p_rows.append(dict(
-                    benchmark='MegaScale_capped_test', subset_or_metric=f'ndcg96_{mode_name}_{sub_name}',
-                    resampling_unit='domain_cluster_x_seed', test_type='pairwise',
-                    msr_model='ESM-MSR', comparator=comp, direction='ESM-MSR > comparator',
-                    value_msr=pt_map['ESM-MSR'], value_comparator=pt_map[comp],
-                    pearson_r_msr=r_map[(sub_name, 'ESM-MSR')], pearson_r_comparator=r_map[(sub_name, comp)],
-                    rmse_msr=e_map[(sub_name, 'ESM-MSR')], rmse_comparator=e_map[(sub_name, comp)],
-                    delta_favoring_msr=pt_map['ESM-MSR'] - pt_map[comp], ci95_lo=lo_d, ci95_hi=hi_d,
-                    n_units=len(common_doms), n_variants=n_var_map[sub_name], B=b_eff, n_boot_fail=nf,
-                    p_one_sided_uncorrected=p_one, bonferroni_m=m_clean,
-                    p_one_sided_bonferroni=min(1.0, m_clean * p_one),
-                ))
-            best_c = max(comps, key=lambda x: pt_map[x])
-            d_nb = rep_map['ESM-MSR'] - rep_map[best_c]
-            p_nb, nf_nb, b_nb = _one_sided_p(d_nb)
-            lo_nb, hi_nb = ci(d_nb)
+    models_disp = [name_map.get(c['name'], c['name']) for c in cols]
+    comps = [m for m in models_disp if m != 'ESM-MSR']
+    m_clean = len(comps)
+    for s_idx, sub_name in enumerate(('singles', 'doubles', 'overall')):
+        common_doms = sorted(set.intersection(*(set(vals_sub[(sub_name, m)].index) for m in models_disp)))
+        d_cnt, s_w = make_domain_seed_draws(len(common_doms), B=B, seed=700 + s_idx, seed_counts=(3,))
+        pt_map, rep_map = {}, {}
+        for m in models_disp:
+            arr = vals_sub[(sub_name, m)].reindex(common_doms).to_numpy(float)
+            pt_map[m], rep_map[m] = boot_domain_seeds(arr, B=B, counts=d_cnt, seed_weights=s_w if arr.shape[1] > 1 else None)
+        for comp in comps:
+            d_arr = rep_map['ESM-MSR'] - rep_map[comp]
+            p_one, nf, b_eff = _one_sided_p(d_arr)
+            lo_d, hi_d = ci(d_arr)
             p_rows.append(dict(
                 benchmark='MegaScale_capped_test', subset_or_metric=f'ndcg96_{mode_name}_{sub_name}',
-                resampling_unit='domain_cluster_x_seed', test_type='next_best_clean',
-                msr_model='ESM-MSR', comparator=best_c, direction='ESM-MSR > comparator',
-                value_msr=pt_map['ESM-MSR'], value_comparator=pt_map[best_c],
-                pearson_r_msr=r_map[(sub_name, 'ESM-MSR')], pearson_r_comparator=r_map[(sub_name, best_c)],
-                rmse_msr=e_map[(sub_name, 'ESM-MSR')], rmse_comparator=e_map[(sub_name, best_c)],
-                delta_favoring_msr=pt_map['ESM-MSR'] - pt_map[best_c], ci95_lo=lo_nb, ci95_hi=hi_nb,
-                n_units=len(common_doms), n_variants=n_var_map[sub_name], B=b_nb, n_boot_fail=nf_nb,
-                p_one_sided_uncorrected=p_nb, bonferroni_m=m_clean,
-                p_one_sided_bonferroni=min(1.0, m_clean * p_nb),
-            ))
-            worst_c = max(comps, key=lambda x: (p_by_c[x], pt_map[x]))
-            d_w = rep_map['ESM-MSR'] - rep_map[worst_c]
-            p_iut, nf_w, b_w = _one_sided_p(d_w)
-            lo_w, hi_w = ci(d_w)
-            p_rows.append(dict(
-                benchmark='MegaScale_capped_test', subset_or_metric=f'ndcg96_{mode_name}_{sub_name}',
-                resampling_unit='domain_cluster_x_seed', test_type='all_clean_IUT',
-                msr_model='ESM-MSR', comparator=f'ALL_CLEAN_IUT (limiting: {worst_c})', direction='ESM-MSR > comparator',
-                value_msr=pt_map['ESM-MSR'], value_comparator=pt_map[worst_c],
-                pearson_r_msr=r_map[(sub_name, 'ESM-MSR')], pearson_r_comparator=r_map[(sub_name, worst_c)],
-                rmse_msr=e_map[(sub_name, 'ESM-MSR')], rmse_comparator=e_map[(sub_name, worst_c)],
-                delta_favoring_msr=pt_map['ESM-MSR'] - pt_map[worst_c], ci95_lo=lo_w, ci95_hi=hi_w,
-                n_units=len(common_doms), n_variants=n_var_map[sub_name], B=b_w, n_boot_fail=nf_w,
-                p_one_sided_uncorrected=p_iut, bonferroni_m=1, p_one_sided_bonferroni=p_iut,
+                resampling_unit='domain_cluster_x_seed', test_type='pairwise',
+                msr_model='ESM-MSR', comparator=comp, direction='ESM-MSR > comparator',
+                value_msr=pt_map['ESM-MSR'], value_comparator=pt_map[comp],
+                pearson_r_msr=r_map[(sub_name, 'ESM-MSR')], pearson_r_comparator=r_map[(sub_name, comp)],
+                rmse_msr=e_map[(sub_name, 'ESM-MSR')], rmse_comparator=e_map[(sub_name, comp)],
+                delta_favoring_msr=pt_map['ESM-MSR'] - pt_map[comp], ci95_lo=lo_d, ci95_hi=hi_d,
+                n_units=len(common_doms), n_variants=n_var_map[sub_name], B=b_eff, n_boot_fail=nf,
+                p_one_sided_uncorrected=p_one, bonferroni_m=m_clean,
+                p_one_sided_bonferroni=min(1.0, m_clean * p_one),
             ))
 
     atomic_to_csv(pd.concat(sum_parts, ignore_index=True), src_dir / '_ndcg96_singles_doubles_summary_sourcedata.csv', index=False, float_format='%.4f')
@@ -1748,15 +1675,13 @@ def build_supp_ndcg96_combined(split: str = 'capped', B: int = 10_000) -> Path:
         pval_dir / '_ndcg96_singles_doubles_pvalues_annotation.txt',
         f"""Statistical Annotation: _ndcg96_singles_doubles_pvalues.csv
 ===========================================================
-Figure / Panel: Supplementary Figure (_ndcg96_singles_doubles) on Homology-Restricted MegaScale test (`tsuboyama_capped_test`).
-  - Panel a: Rectified NDCG@96 (relevance = max(ddG, 0); 33 singles domains, 8 doubles domains containing >=1 stabilizing double, 33 overall domains).
-  - Panel b: Shifted NDCG@96 (relevance = ddG - min(ddG) per domain & subset; all 33 singles domains, all 13 doubles domains, all 33 overall domains).
+Figure / Panel: Supplementary Figure 2 (ndcg96_singles_doubles / supp_figure2) on Homology-Restricted MegaScale test (`tsuboyama_capped_test`).
+  - Rectified NDCG@96 (relevance = max(ddG, 0); 33 singles domains, 8 doubles domains containing >=1 stabilizing double, 33 overall domains).
 
 Statistical Test & Resampling Procedure:
   Paired nonparametric domain-cluster x seed bootstrap (B = {B:,}, deterministic seed) over the common test domain set for each subset, with 3-seed retrained models resampled jointly across training seeds.
   One-sided Phipson & Smyth (2010) p-value: p = (1 + #{{b : delta^(b) <= 0}}) / (B + 1).
-  Bonferroni correction adjusts within each (mode, subset) over all m = 8 clean comparator models.
-  `all_clean_IUT` gives Berger's (1982) Intersection-Union Test (p_IUT = max_j p_j).
+  Bonferroni correction adjusts within each subset over all m = 8 clean comparator models.
 """,
     )
     return out_path

@@ -1,7 +1,7 @@
 k,rule,model,mean_gain,lo,hi,picks_counted
 24,notebook,Top 24 per Domain,17.8606,15.1609,20.8863,24.0000
 24,notebook,ProSST,1.8488,1.0488,2.7936,24.0000
-24,notebook,ProteinMPNN,6.0389,4.5118,7.7128,24.0000
+24,notebook,ProteinMPNN,5.9769,4.4764,7.6413,24.0000
 24,notebook,ESM3-small-open,5.1390,3.9706,6.3801,24.0000
 24,notebook,ESM-MSR,10.3359,8.4622,12.5230,24.0000
 24,notebook,MutateEverything,6.9003,5.3917,8.5253,24.0000
@@ -11,7 +11,7 @@ k,rule,model,mean_gain,lo,hi,picks_counted
 24,notebook,Rosetta,6.1831,4.7309,7.8520,24.0000
 24,all picks,Top 24 per Domain,17.8606,15.1609,20.8863,24.0000
 24,all picks,ProSST,5.5327,4.2244,6.9935,24.0000
-24,all picks,ProteinMPNN,6.0389,4.5118,7.7128,24.0000
+24,all picks,ProteinMPNN,5.9769,4.4764,7.6413,24.0000
 24,all picks,ESM3-small-open,5.1914,4.0170,6.4173,24.0000
 24,all picks,ESM-MSR,10.3359,8.4622,12.5230,24.0000
 24,all picks,MutateEverything,6.9003,5.3917,8.5253,24.0000
@@ -21,7 +21,7 @@ k,rule,model,mean_gain,lo,hi,picks_counted
 24,all picks,Rosetta,6.1831,4.7309,7.8520,24.0000
 96,notebook,Top 96 per Domain,42.8878,34.7181,52.1862,96.0000
 96,notebook,ProSST,2.0699,1.0948,3.2923,96.0000
-96,notebook,ProteinMPNN,14.0308,10.5769,17.8963,96.0000
+96,notebook,ProteinMPNN,13.9103,10.5267,17.6400,96.0000
 96,notebook,ESM3-small-open,8.5891,6.3226,11.0442,96.0000
 96,notebook,ESM-MSR,26.5477,21.2578,32.4491,96.0000
 96,notebook,MutateEverything,19.3662,15.1678,23.8301,96.0000
@@ -31,7 +31,7 @@ k,rule,model,mean_gain,lo,hi,picks_counted
 96,notebook,Rosetta,17.0801,13.4005,21.1134,96.0000
 96,all picks,Top 96 per Domain,42.8878,34.7181,52.1862,96.0000
 96,all picks,ProSST,15.0378,11.9932,18.3480,96.0000
-96,all picks,ProteinMPNN,15.6678,12.4132,19.4041,96.0000
+96,all picks,ProteinMPNN,15.5866,12.3641,19.2075,96.0000
 96,all picks,ESM3-small-open,13.9034,11.3452,16.5299,96.0000
 96,all picks,ESM-MSR,26.5724,21.3056,32.4496,96.0000
 96,all picks,MutateEverything,20.2555,16.0484,24.8247,96.0000

@@ -1,6 +1,6 @@
 column,key,subset,value,lo,hi,n_variants,n_libraries
 ProSST,prosst,stabilizing,0.0169,-0.0428,0.0836,7417,33
-ProteinMPNN,pmpnn,stabilizing,0.0599,-0.0003,0.1102,7417,33
+ProteinMPNN,pmpnn,stabilizing,0.0609,0.0013,0.1100,7417,33
 ESM3-small-open,msrrel@0:wt|msrrel@0:comb,stabilizing,0.0137,-0.0465,0.0772,7417,33
 ESM-MSR,msrp0:wt|msrp0:comb,stabilizing,0.3191,0.2517,0.3812,7417,33
 MutateEverything,me1|me2,stabilizing,0.1930,0.1262,0.2584,7417,33
@@ -10,7 +10,7 @@ best other ddG,geoddg,stabilizing,0.1959,0.1424,0.2412,7417,33
 Rosetta,rosetta,stabilizing,0.1053,0.0564,0.1530,7417,33
 ESM3-small-open (alt),esm3avg,stabilizing,0.0186,-0.0437,0.0822,7417,33
 ProSST,prosst,destabilizing,0.6555,0.5869,0.6896,41323,33
-ProteinMPNN,pmpnn,destabilizing,0.5733,0.4849,0.6317,41323,33
+ProteinMPNN,pmpnn,destabilizing,0.5726,0.4797,0.6322,41323,33
 ESM3-small-open,msrrel@0:wt|msrrel@0:comb,destabilizing,0.5266,0.3369,0.6631,41323,33
 ESM-MSR,msrp0:wt|msrp0:comb,destabilizing,0.6819,0.4693,0.8213,41323,33
 MutateEverything,me1|me2,destabilizing,0.7267,0.6405,0.7848,41323,33
@@ -20,7 +20,7 @@ best other ddG,geoddg,destabilizing,0.5834,0.4744,0.6711,41323,33
 Rosetta,rosetta,destabilizing,0.6379,0.5762,0.6848,41323,33
 ESM3-small-open (alt),esm3avg,destabilizing,0.5636,0.3902,0.6896,41323,33
 ProSST,prosst,overall,0.6844,0.6236,0.7149,48740,33
-ProteinMPNN,pmpnn,overall,0.6265,0.5448,0.6768,48740,33
+ProteinMPNN,pmpnn,overall,0.6259,0.5452,0.6792,48740,33
 ESM3-small-open,msrrel@0:wt|msrrel@0:comb,overall,0.5680,0.4078,0.6790,48740,33
 ESM-MSR,msrp0:wt|msrp0:comb,overall,0.7478,0.5812,0.8532,48740,33
 MutateEverything,me1|me2,overall,0.7684,0.7113,0.8084,48740,33

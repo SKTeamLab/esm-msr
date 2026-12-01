@@ -87,6 +87,8 @@ def test_boot_pgym_categories_and_sigma_panel():
         'leaked': [False] * len(dms_ids),
     })
     pvals = proteingym.sigma_delta_pvalues(sig_df, B=200, seed=3)
+    assert 'p_bonf' in pvals.columns and 'p_wilcoxon_bonf' in pvals.columns
+    assert 'p_holm' not in pvals.columns and 'p_wilcoxon_holm' not in pvals.columns
     fig, ax = plt.subplots(figsize=(8, 3.5))
     proteingym.draw_property_sigma_panel(ax, sig_df, pvals, compact=True)
     plt.close(fig)
@@ -135,6 +137,17 @@ def test_epistasis_make_resample_and_boot_models():
     assert tab.n == 75
     m_base = epistasis.compute_epi_metrics(tab, head='epi', extended=False)
     assert m_base['naive_rho'] > 0.6
+    m_ext = epistasis.compute_epi_metrics(tab, head='epi', extended=True)
+    assert np.isfinite(m_ext['cell_mag']) and np.isfinite(m_ext['cell_mag_pooled'])
+
+    # Verify _dc_nan retains sparse matrices with >=3 valid cells per row/col and zeros out row/col means
+    M = np.arange(16, dtype=float).reshape(4, 4) ** 1.3
+    M[0, 0] = np.nan
+    M[3, 3] = np.nan
+    C = epistasis._dc_nan(M, min_line=3, n_iter=12)
+    assert np.isfinite(C).sum() == 14
+    assert np.allclose(np.nanmean(C, axis=1), 0.0, atol=1e-6)
+    assert np.allclose(np.nanmean(C, axis=0), 0.0, atol=1e-6)
 
     # Cloning domain 0 twice must produce 2 distinct pair matrices rather than colliding in one matrix
     dom0 = np.flatnonzero(tab.lib == 0)

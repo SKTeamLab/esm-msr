@@ -1,8 +1,8 @@
 column,key,subset,value,lo,hi,n_libraries,n_variants
 ProSST,prosst,stabilizing,0.0487,0.0156,0.0773,33,7417
 ProSST,prosst,destabilizing,0.5930,0.5848,0.6003,33,41323
-ProteinMPNN,pmpnn,stabilizing,0.0617,0.0253,0.0905,33,7417
-ProteinMPNN,pmpnn,destabilizing,0.5028,0.4927,0.5119,33,41323
+ProteinMPNN,pmpnn,stabilizing,0.0625,0.0267,0.0910,33,7417
+ProteinMPNN,pmpnn,destabilizing,0.5022,0.4921,0.5111,33,41323
 ESM3-small-open,msrrel@0:wt|msrrel@0:comb,stabilizing,0.0128,-0.0212,0.0423,33,7417
 ESM3-small-open,msrrel@0:wt|msrrel@0:comb,destabilizing,0.5787,0.5695,0.5867,33,41323
 ESM-MSR,msrp0:wt|msrp0:comb,stabilizing,0.2929,0.2600,0.3216,33,7417
@@ -20,7 +20,7 @@ Rosetta,rosetta,destabilizing,0.6458,0.6381,0.6518,33,41323
 ESM3-small-open (alt),esm3avg,stabilizing,0.0218,-0.0129,0.0523,33,7417
 ESM3-small-open (alt),esm3avg,destabilizing,0.5928,0.5833,0.5993,33,41323
 ProSST,prosst,overall,0.5965,0.5895,0.6030,33,48740
-ProteinMPNN,pmpnn,overall,0.5417,0.5333,0.5484,33,48740
+ProteinMPNN,pmpnn,overall,0.5416,0.5333,0.5487,33,48740
 ESM3-small-open,msrrel@0:wt|msrrel@0:comb,overall,0.5873,0.5790,0.5934,33,48740
 ESM-MSR,msrp0:wt|msrp0:comb,overall,0.8319,0.8259,0.8354,33,48740
 MutateEverything,me1|me2,overall,0.7699,0.7645,0.7742,33,48740

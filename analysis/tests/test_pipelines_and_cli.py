@@ -35,13 +35,9 @@ PIPELINE_MODULES = (
 )
 
 STUDY_MODULES = (
-    'analysis.studies.faure_epistasis',
-    'analysis.studies.faure_epistasis.run',
-    'analysis.studies.faure_epistasis.steps',
-    'analysis.studies.sigma_mechanisms',
-    'analysis.studies.sigma_mechanisms.run',
-    'analysis.studies.sigma_mechanisms.metrics',
-    'analysis.studies.sigma_mechanisms.figures',
+    'analysis.studies.pgym_pareto',
+    'analysis.studies.pgym_pareto.run',
+    'analysis.studies.pgym_pareto.plot_biophys_vs_func',
 )
 
 AUDIT_MODULES = (
@@ -68,18 +64,17 @@ def test_cli_list_and_selection_parsing(capsys):
         assert spec.code in out
         assert spec.stage in out
         assert spec.module in out
-    assert 'study:faure_epistasis' in out
-    assert 'study:sigma_mechanisms' in out
+    assert 'study:pgym_pareto' in out
 
     sel = cli_run._select_stages(['p01,tsuboyama', '12'], skip_arg=['p02'])
     assert [s.code for s in sel] == ['p01', 'p12']
 
-    st_sel = cli_run._select_studies(['study:sigma_mechanisms'], skip_arg=None, studies_flag=False)
-    assert [s[0] for s in st_sel] == ['sigma_mechanisms']
-    assert cli_run._select_stages(['study:sigma_mechanisms'], skip_arg=None) == []
+    st_sel = cli_run._select_studies(['study:pgym_pareto'], skip_arg=None, studies_flag=False)
+    assert [s[0] for s in st_sel] == ['pgym_pareto']
+    assert cli_run._select_stages(['study:pgym_pareto'], skip_arg=None) == []
 
-    st_all = cli_run._select_studies(None, skip_arg=['faure_epistasis'], studies_flag=True)
-    assert [s[0] for s in st_all] == ['sigma_mechanisms']
+    st_all = cli_run._select_studies(None, skip_arg=['pgym_pareto'], studies_flag=True)
+    assert st_all == []
 
     with pytest.raises(SystemExit):
         cli_run._select_stages(['nonexistent_stage'], skip_arg=None)
@@ -99,7 +94,7 @@ def test_run_all_sh_list_wrapper():
     )
     assert 'p01  benchmarks_external' in proc.stdout
     assert 'p12  manifest' in proc.stdout
-    assert 'study:sigma_mechanisms' in proc.stdout
+    assert 'study:pgym_pareto' in proc.stdout
 
 
 @pytest.mark.parametrize('mod_stem', PIPELINE_MODULES)
@@ -221,6 +216,7 @@ def test_results_directory_reorganization_invariants():
         if (
             rel.parts[0] == '99_misc'
             or str(rel).startswith('00_for_reviewers/reference/')
+            or str(rel).startswith('00_supplementary_figs/esm3_small_open_comparison/')
             or str(rel) in ('manifest_outputs.csv', 'table_figure_map.csv')
         ):
             continue

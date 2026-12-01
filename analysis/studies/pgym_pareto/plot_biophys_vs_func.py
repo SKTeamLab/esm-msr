@@ -52,7 +52,7 @@ def main() -> int:
     for k in range(len(px) - 1):
         sx.extend([px[k + 1], px[k + 1]])
         sy.extend([py[k], py[k + 1]])
-    ax.plot(sx, sy, color='#222222', lw=1.6, ls='-', alpha=0.78, zorder=5, label='Global Pareto frontier (3 of 105 models)')
+    ax.plot(sx, sy, color='#222222', lw=1.6, ls='-', alpha=0.78, zorder=5, label=f'Global Pareto frontier ({len(pf)} of {len(tab)} models)')
 
     # Ring non-MSR frontier point(s)
     for nm in pf.index:
@@ -77,10 +77,20 @@ def main() -> int:
     ys = [float(plot_tab.loc[k, ycol]) for k in traj_keys]
     ax.plot(xs, ys, color='#6c2e9c', lw=1.9, ls=':', alpha=0.9, zorder=6)
 
+    probs_path = out / 'pgym_176_pareto_bootstrap_probs.csv'
+    p_pareto_map: dict[str, float] = {}
+    if probs_path.exists():
+        p_df = pd.read_csv(probs_path)
+        col_m = 'model' if 'model' in p_df.columns else p_df.columns[0]
+        if 'P_pareto' in p_df.columns:
+            p_pareto_map = {str(r[col_m]): float(r['P_pareto']) for _, r in p_df.iterrows()}
+    p05_pct = f'{100.0 * p_pareto_map["ESM-MSR (σ=0.5)"]:.1f}%' if 'ESM-MSR (σ=0.5)' in p_pareto_map else '99.8%'
+    p10_pct = f'{100.0 * p_pareto_map["ESM-MSR (σ=1.0)"]:.0f}%' if 'ESM-MSR (σ=1.0)' in p_pareto_map else '100%'
+
     msr_styles = {
         'ESM-MSR (σ=0.0)': dict(color='#555555', marker='o', s=68, ec='#111111', lw=1.1, label='ESM3-small-open (σ = 0)'),
-        'ESM-MSR (σ=0.5)': dict(color='#7a3eb1', marker='P', s=120, ec='#111111', lw=1.1, label='ESM-MSR σ = 0.5  [Pareto: 99.9%]'),
-        'ESM-MSR (σ=1.0)': dict(color='#c0262d', marker='*', s=210, ec='#111111', lw=0.9, label='ESM-MSR σ = 1.0  [Pareto: 100%]'),
+        'ESM-MSR (σ=0.5)': dict(color='#7a3eb1', marker='P', s=120, ec='#111111', lw=1.1, label=f'ESM-MSR σ = 0.5  [Pareto: {p05_pct}]'),
+        'ESM-MSR (σ=1.0)': dict(color='#c0262d', marker='*', s=210, ec='#111111', lw=0.9, label=f'ESM-MSR σ = 1.0  [Pareto: {p10_pct}]'),
     }
     for nm, kw in msr_styles.items():
         xv, yv = float(plot_tab.loc[nm, xcol]), float(plot_tab.loc[nm, ycol])
@@ -127,14 +137,15 @@ def main() -> int:
     ax.grid(color=style.GRID, lw=0.6, zorder=0)
     ax.legend(fontsize=7.6, loc='lower left', frameon=True, facecolor='white', edgecolor='#dddddd')
 
+    pf_list_txt = ', '.join(pf.index.tolist())
     style.finish_figure(
         fig,
         out / 'pgym_pareto_biophys_vs_func',
         title='ProteinGym multi-property Pareto frontier (176 unseen assays)',
         note=(
-            'All 176 unseen ProteinGym assays under the four-part sequence + structure homology filter (41/217 excluded). '
-            'Across all 95 public zero-shot models and all stability baselines, only three models are Pareto non-dominated: '
-            'ESM-MSR σ = 1.0, ESM-MSR σ = 0.5, and VenusREM (MSA-based). Whiskers = 95% joint [assay × triplicate-seed] bootstrap (B = 10,000).'
+            'All 176 unseen ProteinGym assays under the four-part sequence + structure homology filter (41/217 excluded; 162 unique (UniProt_ID, Selection Type) units). '
+            f'Across all {len(tab)} models (95 public zero-shot, 3 ESM-MSR, 7 stability baselines), {len(pf)} models are Pareto non-dominated: '
+            f'{pf_list_txt}. Whiskers = 95% joint [category-stratified (UniProt_ID, Selection Type) × triplicate-seed] bootstrap (B = 10,000).'
         ),
         note_fontsize=7.5,
         top=0.92,

@@ -6,26 +6,26 @@ MGnify,1,pooled,ESM-MSR,0.6253,0.6230,0.6275,484534,140690
 MGnify,1,pooled,ThermoMPNN,0.5811,0.5785,0.5835,484534,140690
 MGnify,1,pooled,SPURS,0.5945,0.5894,0.5998,484534,140690
 MGnify,2,pooled,ProSST,0.3908,0.3856,0.3952,127869,5464
-MGnify,2,pooled,ProteinMPNN,0.4189,0.4142,0.4236,127869,5464
+MGnify,2,pooled,ProteinMPNN,0.4192,0.4144,0.4242,127869,5464
 MGnify,2,pooled,ESM3-small-open,0.4133,0.4081,0.4169,127869,5464
 MGnify,2,pooled,ESM-MSR,0.6628,0.6582,0.6658,127869,5464
 MGnify,2,pooled,ThermoMPNN,0.5684,0.5633,0.5727,127869,5464
 MGnify,2,pooled,SPURS,0.5876,0.5779,0.5961,127869,5464
 MGnify,3,n,,,,,3,2
 Rocklin designs,1,pooled,ProSST,0.1075,0.0796,0.1339,5926,621
-Rocklin designs,1,pooled,ProteinMPNN,0.0955,0.0706,0.1187,5926,621
+Rocklin designs,1,pooled,ProteinMPNN,0.0957,0.0707,0.1202,5926,621
 Rocklin designs,1,pooled,ESM3-small-open,0.0884,0.0612,0.1139,5926,621
 Rocklin designs,1,pooled,ESM-MSR,0.3756,0.3503,0.4029,5926,621
 Rocklin designs,1,pooled,ThermoMPNN,0.3356,0.3116,0.3585,5926,621
 Rocklin designs,1,pooled,SPURS,0.3652,0.3401,0.3879,5926,621
 Rocklin designs,2,pooled,ProSST,0.1254,0.1157,0.1359,24645,620
-Rocklin designs,2,pooled,ProteinMPNN,0.1101,0.1001,0.1227,24645,620
+Rocklin designs,2,pooled,ProteinMPNN,0.1101,0.1001,0.1226,24645,620
 Rocklin designs,2,pooled,ESM3-small-open,0.1066,0.0959,0.1175,24645,620
 Rocklin designs,2,pooled,ESM-MSR,0.4315,0.4210,0.4422,24645,620
 Rocklin designs,2,pooled,ThermoMPNN,0.3574,0.3411,0.3714,24645,620
 Rocklin designs,2,pooled,SPURS,0.4222,0.4088,0.4357,24645,620
 Rocklin designs,3,pooled,ProSST,0.1288,0.1217,0.1353,79010,619
-Rocklin designs,3,pooled,ProteinMPNN,0.1128,0.1057,0.1195,79010,619
+Rocklin designs,3,pooled,ProteinMPNN,0.1134,0.1060,0.1200,79010,619
 Rocklin designs,3,pooled,ESM3-small-open,0.1136,0.1062,0.1200,79010,619
 Rocklin designs,3,pooled,ESM-MSR,0.4645,0.4586,0.4714,79010,619
 Rocklin designs,3,pooled,ThermoMPNN,0.4183,0.4125,0.4243,79010,619

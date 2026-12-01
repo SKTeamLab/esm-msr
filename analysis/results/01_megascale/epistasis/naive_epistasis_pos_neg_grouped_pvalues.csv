@@ -1,30 +1,30 @@
-comparison,model_a,model_b,value_a,value_b,delta,lo,hi,p,n_libraries,bootstrap,statistic,p_holm
+comparison,model_a,model_b,value_a,value_b,delta,lo,hi,p,n_libraries,bootstrap,statistic,p_bonf
 positive,ESM-MSR,ProSST,0.5079,0.3234,0.1845,0.08068,0.2889,0.000999,13,domains,mean over domains,0.00999
-positive,ESM-MSR,ProteinMPNN,0.5079,0.2442,0.2637,0.07168,0.4699,0.002,13,domains,mean over domains,0.00999
-positive,ESM-MSR,ESM3-small-open,0.5079,0.4159,0.09208,0.02975,0.1624,0.002,13,domains,mean over domains,0.00999
+positive,ESM-MSR,ProteinMPNN,0.5079,0.2402,0.2677,0.08083,0.4694,0.002,13,domains,mean over domains,0.02
+positive,ESM-MSR,ESM3-small-open,0.5079,0.4159,0.09208,0.02975,0.1624,0.002,13,domains,mean over domains,0.02
 positive,ESM-MSR,MutateEverything,0.5079,0.368,0.14,0.05599,0.2345,0.000999,13,domains,mean over domains,0.00999
 positive,ESM-MSR,ThermoMPNN,0.5079,0.1765,0.3314,0.2348,0.442,0.000999,13,domains,mean over domains,0.00999
-positive,ESM-MSR,SPURS,0.5079,0.4024,0.1055,0.02891,0.1919,0.01,13,domains,mean over domains,0.01
+positive,ESM-MSR,SPURS,0.5079,0.4024,0.1055,0.02891,0.1919,0.01,13,domains,mean over domains,0.1
 positive,ESM-MSR,GeoDDG-3D,0.5079,0.02348,0.4844,0.3634,0.6125,0.000999,13,domains,mean over domains,0.00999
 positive,ESM-MSR,Rosetta,0.5079,0.2401,0.2678,0.154,0.3747,0.000999,13,domains,mean over domains,0.00999
 positive,ESM-MSR,ESM3-small-open (independent masking),0.5079,0.3396,0.1683,0.08777,0.2477,0.000999,13,domains,mean over domains,0.00999
 positive,ESM-MSR,ESM3-small-open (masked marginal),0.5079,0.2322,0.2757,0.153,0.3951,0.000999,13,domains,mean over domains,0.00999
 negative,ESM-MSR,ProSST,0.102,0.1646,-0.06254,-0.1705,0.04753,0.268,12,domains,mean over domains,1
-negative,ESM-MSR,ProteinMPNN,0.102,0.09438,0.007644,-0.1195,0.1539,0.95,12,domains,mean over domains,1
-negative,ESM-MSR,ESM3-small-open,0.102,0.02324,0.07878,-0.01185,0.2031,0.118,12,domains,mean over domains,0.944
+negative,ESM-MSR,ProteinMPNN,0.102,0.1013,0.0007642,-0.1274,0.1512,0.952,12,domains,mean over domains,1
+negative,ESM-MSR,ESM3-small-open,0.102,0.02324,0.07878,-0.01185,0.2031,0.118,12,domains,mean over domains,1
 negative,ESM-MSR,MutateEverything,0.102,-0.06768,0.1697,0.01224,0.3404,0.042,12,domains,mean over domains,0.42
 negative,ESM-MSR,ThermoMPNN,0.102,0.007338,0.09468,-0.06141,0.2646,0.26,12,domains,mean over domains,1
-negative,ESM-MSR,SPURS,0.102,-0.07672,0.1787,0.00241,0.3707,0.048,12,domains,mean over domains,0.432
-negative,ESM-MSR,GeoDDG-3D,0.102,0.01185,0.09016,-0.02984,0.2187,0.13,12,domains,mean over domains,0.944
+negative,ESM-MSR,SPURS,0.102,-0.07672,0.1787,0.00241,0.3707,0.048,12,domains,mean over domains,0.48
+negative,ESM-MSR,GeoDDG-3D,0.102,0.01185,0.09016,-0.02984,0.2187,0.13,12,domains,mean over domains,1
 negative,ESM-MSR,Rosetta,0.102,0.05982,0.0422,-0.09517,0.18,0.506,12,domains,mean over domains,1
 negative,ESM-MSR,ESM3-small-open (independent masking),0.102,0.08306,0.01896,-0.1127,0.1856,0.832,12,domains,mean over domains,1
 negative,ESM-MSR,ESM3-small-open (masked marginal),0.102,0.03449,0.06753,-0.03654,0.1649,0.18,12,domains,mean over domains,1
 overall,ESM-MSR,ProSST,0.5556,0.378,0.1776,0.0875,0.2743,0.000999,13,domains,mean over domains,0.00999
-overall,ESM-MSR,ProteinMPNN,0.5556,0.3177,0.2379,0.06127,0.4429,0.006,13,domains,mean over domains,0.012
+overall,ESM-MSR,ProteinMPNN,0.5556,0.315,0.2406,0.06599,0.4474,0.006,13,domains,mean over domains,0.06
 overall,ESM-MSR,ESM3-small-open,0.5556,0.428,0.1276,0.05786,0.1987,0.000999,13,domains,mean over domains,0.00999
 overall,ESM-MSR,MutateEverything,0.5556,0.3479,0.2077,0.1082,0.3391,0.000999,13,domains,mean over domains,0.00999
 overall,ESM-MSR,ThermoMPNN,0.5556,0.1837,0.3719,0.2613,0.482,0.000999,13,domains,mean over domains,0.00999
-overall,ESM-MSR,SPURS,0.5556,0.3921,0.1635,0.05739,0.2914,0.008,13,domains,mean over domains,0.012
+overall,ESM-MSR,SPURS,0.5556,0.3921,0.1635,0.05739,0.2914,0.008,13,domains,mean over domains,0.08
 overall,ESM-MSR,GeoDDG-3D,0.5556,0.05195,0.5036,0.3845,0.6263,0.000999,13,domains,mean over domains,0.00999
 overall,ESM-MSR,Rosetta,0.5556,0.2661,0.2895,0.1663,0.4022,0.000999,13,domains,mean over domains,0.00999
 overall,ESM-MSR,ESM3-small-open (independent masking),0.5556,0.4006,0.155,0.08899,0.2184,0.000999,13,domains,mean over domains,0.00999

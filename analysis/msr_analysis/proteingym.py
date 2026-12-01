@@ -907,7 +907,7 @@ def sigma_delta_pvalues(
     B: int = 20000,
     seed: int = 3,
 ) -> pd.DataFrame:
-    """Compute category × sigma (0.5, 1.0) paired ``Delta rho`` vs ``sigma = 0`` with Holm adjustment.
+    """Compute category × sigma (0.5, 1.0) paired ``Delta rho`` vs ``sigma = 0`` with Bonferroni adjustment.
 
     Follows the official ProteinGym hierarchy by collapsing assays sharing ``(UniProt_ID, category)``
     first and resampling unique ``(UniProt_ID, category)`` units jointly with replicate seeds.
@@ -966,9 +966,7 @@ def sigma_delta_pvalues(
     R = pd.DataFrame(rows)
     if len(R):
         R['p_bonf'] = bonferroni(R['p_boot'])
-        R['p_holm'] = R['p_bonf']
         R['p_wilcoxon_bonf'] = bonferroni(R['p_wilcoxon'])
-        R['p_wilcoxon_holm'] = R['p_wilcoxon_bonf']
     return R
 
 
@@ -1061,7 +1059,7 @@ def draw_property_sigma_panel(
     for cat in PG_CATEGORIES:
         r_cat = pval_df[pval_df['category'] == cat].set_index('sigma') if len(pval_df) else pd.DataFrame()
         xticks.extend([pos[(cat, 0)], pos[(cat, 1)], pos[(cat, 2)]])
-        p_col = 'p_bonf' if 'p_bonf' in r_cat.columns else 'p_holm'
+        p_col = 'p_bonf'
         p05 = fmt_p(r_cat.loc[0.5, p_col], prefix='p=') if 0.5 in r_cat.index else ''
         p10 = fmt_p(r_cat.loc[1.0, p_col], prefix='p=') if 1.0 in r_cat.index else ''
         xlabels.extend(['0', f'0.5\n{p05}'.rstrip(), f'1\n{p10}'.rstrip()])

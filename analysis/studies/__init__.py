@@ -1,1 +1,1 @@
-"""Self-contained mechanistic studies built on ``msr_analysis`` (`faure_epistasis`, `sigma_mechanisms`)."""
+"""Self-contained analysis studies built on ``msr_analysis`` (`pgym_pareto`)."""

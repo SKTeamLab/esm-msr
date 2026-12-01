@@ -21,24 +21,6 @@ def bonferroni(pvals) -> np.ndarray:
     return out
 
 
-def holm(pvals) -> np.ndarray:
-    """Holm-Bonferroni step-down adjusted p-values (NaN entries preserved in place)."""
-    arr = np.asarray(pvals, dtype=float)
-    out = np.full(arr.shape, np.nan, dtype=float)
-    flat = arr.ravel()
-    ok = np.flatnonzero(np.isfinite(flat))
-    if len(ok) == 0:
-        return out
-    p = flat[ok]
-    m = len(p)
-    order = np.argsort(p, kind='stable')
-    adj = np.minimum(1.0, (m - np.arange(m)) * p[order])
-    step = np.empty(m, dtype=float)
-    step[order] = np.maximum.accumulate(adj)
-    out.ravel()[ok] = step
-    return out
-
-
 def boot_pvalue(draws, null: float = 0.0, alternative: str = 'two-sided') -> float:
     """Empirical bootstrap p-value against ``null`` with ``1 / (B + 1)`` floor.
 
@@ -203,23 +185,17 @@ def boot_domain_seeds(
 
 
 def ndcg_at_k(pred, y, k: int | None = 96, mode: str = 'rectified') -> float:
-    """Compute NDCG@k with ``'rectified'`` (``max(y, 0)``) or ``'shifted'`` (``y - min(y)``) relevance."""
+    """Compute Rectified NDCG@k with relevance ``max(y, 0)``."""
+    if mode != 'rectified':
+        raise ValueError(f"Only mode='rectified' is supported, got {mode!r}")
     p = np.asarray(pred, dtype=float)
     t = np.asarray(y, dtype=float)
     ok = np.isfinite(p) & np.isfinite(t)
     p, t = p[ok], t[ok]
     if len(t) < 2:
         return np.nan
-    if mode == 'rectified':
-        rel = np.where(t > 0.0, t, 0.0)
-        if not (rel > 0.0).any():
-            return np.nan
-    elif mode == 'shifted':
-        ymin = float(t.min())
-        rel = t - ymin
-        if not (rel > 0.0).any():
-            return np.nan
-    else:
-        raise ValueError(f"mode must be 'rectified' or 'shifted', got {mode!r}")
+    rel = np.where(t > 0.0, t, 0.0)
+    if not (rel > 0.0).any():
+        return np.nan
     kk = min(int(k), len(rel)) if k is not None else None
     return float(ndcg_score(rel[None, :], p[None, :], k=kk, ignore_ties=True))

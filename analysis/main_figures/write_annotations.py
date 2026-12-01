@@ -18,7 +18,38 @@ for _p in (str(_REPO_ROOT / 'src'), str(_ANALYSIS_DIR), str(_REPO_ROOT)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+import pandas as pd
+
 from msr_analysis.paths import atomic_write_text, results_dir
+
+
+def _pareto_frontier_clause() -> str:
+    """Compute exact 2D (Biophys2_macro, Func3_macro) Pareto frontier clause dynamically from pgym_176_all105_summary.csv."""
+    csv_path = results_dir('misc', create=False) / 'pgym_pareto' / 'pgym_176_all105_summary.csv'
+    if not csv_path.exists():
+        return (
+            "Across all 105 evaluated models, Pareto non-dominated models (black staircase) are computed "
+            "dynamically from pgym_176_all105_summary.csv."
+        )
+    df = pd.read_csv(csv_path)
+    xs = df['Biophys2_macro'].to_numpy(float)
+    ys = df['Func3_macro'].to_numpy(float)
+    frontier: list[tuple[float, str]] = []
+    for i in range(len(df)):
+        dominated = bool(((xs >= xs[i]) & (ys >= ys[i]) & ((xs > xs[i]) | (ys > ys[i]))).any())
+        if not dominated:
+            name = str(df.iloc[i]['model']).replace('σ', 'sigma')
+            frontier.append((float(xs[i]), name))
+    frontier.sort(key=lambda t: -t[0])
+    names = [nm for _, nm in frontier]
+    if len(names) > 1:
+        names_str = ', '.join(names[:-1]) + f', and {names[-1]}'
+    else:
+        names_str = names[0] if names else 'none'
+    return (
+        f"Across all {len(df)} models, {len(names)} are Pareto non-dominated "
+        f"(black staircase): {names_str}."
+    )
 
 
 ANNOTATIONS: dict[str, str] = {
@@ -92,27 +123,31 @@ ANNOTATIONS: dict[str, str] = {
         "(singles' sum ddG < 0 vs > 0).\n"
     ),
     'figure2_panel_d.txt': (
-        "Figure 2, Panel d — Five-level epistasis ANOVA and residual decomposition schematic\n"
-        "===================================================================================\n\n"
-        "Schematic of the five-level epistasis residual decomposition aligned column-for-column above Panel e: "
-        "(1) naive / raw dddG, (2) saturation-subtracted dddG removing the global dG_add floor trend, (3) pair-level "
-        "mean epistasis across position-pair matrices, (4) line-level pair-centred row/column marginals, and "
-        "(5) cell-level double-centred site-specific interaction residuals.\n"
+        "Figure 2, Panel d — Five-level epistasis 2-way OLS variance and residual decomposition schematic\n"
+        "===============================================================================================\n\n"
+        "Schematic of the five-level epistasis residual decomposition and nested 2-way OLS variance partition on "
+        "Homology-Restricted MegaScale test doubles (n = 12,455 across 13 domains), aligned column-for-column "
+        "above Panel e: (1) naive / raw dddG, (2) saturation-subtracted dddG removing the global dG_add floor "
+        "trend, (3) pair-level mean epistasis across position-pair matrices, (4) line-level pair-centred "
+        "row/column main effects via exact 2-way OLS, and (5) cell-level NaN-aware double-centred site-specific "
+        "interaction residuals.\n"
     ),
     'figure2_panel_e.txt': (
         "Figure 2, Panel e — Five-level pooled epistasis residual hierarchy benchmarks\n"
         "=============================================================================\n\n"
         "Pooled Spearman's rho across all five epistasis residual hierarchy levels on the Homology-Restricted "
-        "MegaScale test set (n = 12,455 doubles across 13 domains; B = 1,000 joint domain x seed bootstrap; 3 training "
-        "seeds averaged for retrained models) under the deployed two-model / cross-view epistasis definition: "
+        "MegaScale test set (n = 12,455 doubles across 13 domains; B = 1,000 joint domain x replicate bootstrap; "
+        "3 replicates averaged for retrained models, 3-iter Rosetta, and 3-run ProteinMPNN) under the deployed "
+        "two-model / cross-view epistasis definition: "
         "Dual_AB - WT_add for ProSST, ProteinMPNN, ESM3-small-open, and ESM-MSR; 2_AB - 1_add for MutateEverything; "
         "-D_AB - 1_add for ThermoMPNN; -multi_AB - 1_add for SPURS; and AB - add for GeoDDG-3D and Rosetta. "
         "*ESM-MSR (Dual-WT adapters) is the context-only control scoring the mutated sequence with the WT-trained "
         "adapter (never trained on doubles). Levels are evaluated in pooled form: naive / raw rho, saturation-subtracted "
         "rho, pair rho across position-pair matrices with >= 20 doubles, line rho across pair-centred row/column lines "
-        "with >= 3 cells, and cell rho pooled over all double-centred residual cells. Black horizontal dashes evaluate "
-        "the unsaturated subset (dG_add > 0); the red dotted line marks the -dG_add floor ceiling. See Supplementary "
-        "Fig. 5a for within-model epistasis (Dual_AB - Dual_add and SPURS -multi epistasis head).\n"
+        "with >= 3 cells, and cell rho pooled over all NaN-aware double-centred residual cells (>= 3 cells per row/column). "
+        "Black horizontal dashes evaluate the unsaturated subset (dG_add > 0); the red dotted line marks the -dG_add "
+        "floor ceiling. See Supplementary Fig. 5a for within-model epistasis (Dual_AB - Dual_add and SPURS -multi "
+        "epistasis head).\n"
     ),
 
     # -------------------------------------------------------------------------
@@ -136,27 +171,29 @@ ANNOTATIONS: dict[str, str] = {
     'figure3_panel_b.txt': (
         "Figure 3, Panel b — Cross-benchmark generalization (ProteinGym, Domainome, MGnify, Rocklin Designs)\n"
         "====================================================================================================\n\n"
-        "Spearman's rho across held-out ProteinGym average (176 held-out assays), held-out Domainome average "
+        "Spearman's rho across held-out ProteinGym average (176 held-out assays across 162 unique (UniProt_ID, "
+        "Selection Type) units using the official ProteinGym 3-level hierarchy), held-out Domainome average "
         "(436 held-out domains), and pooled inferred-ddG benchmarks (MGnify and Rocklin Designs). Held-out excludes "
         "every target homologous to the Homology-Restricted MegaScale training libraries under the four-part "
         "sequence + structure homology filter (any of: MMseqs2 E-value <= 1e-3, BLOSUM62 identity > 0.40 over the "
         "shorter sequence, Foldseek E-value <= 1e-3, or Foldseek TM-score > 0.70; excluding 41 homologous ProteinGym "
         "assays, 86 Domainome domains, and homologous MGnify/Rocklin scaffolds; zero length-based assay exclusions). "
         "Models unable to score all 176 ProteinGym assays are averaged over their scored assays (MutateEverything 174/176, "
-        "GeoDDG-3D 174/176, Rosetta 174/176, ESM3dG 173/176). Seeds 1-3 are averaged for retrained "
-        "models. Singles versions score singles assays and Domainome (hollow markers on Domainome for two-version "
-        "models); doubles/multi-mutant versions score ProteinGym multi-mutant assays and MGnify/Rocklin sets "
-        "(ESM-MSR Dual-view combined head, SPURS-multi, ThermoMPNN-D, MutateEverything Stage 2, ProSST Dual-view "
-        "on ProteinGym multi-mutant assays and Rocklin Designs; ProteinMPNN direct; Rosetta covers ProteinGym singles only, not Domainome). ESM-MSR sigma = 1, sigma = 0.5, "
-        "and ESM3-small-open (sigma = 0, per_res_plddt = 1.0, unmasked, adapters off) use deployed readouts (combined on multi-mutant assays, WT "
-        "head on singles). On MGnify and Rocklin Designs, one pooled Spearman rho is computed across all measured "
-        "variants (whiskers resample scaffolds x seeds), applying the shared Tobit observation link "
-        "h(dG_wt + ddG_hat) - dG_wt to all calibrated kcal/mol ddG models (ESM-MSR, ESM-MSR sigma = 0.5, "
-        "MutateEverything, ThermoMPNN, SPURS, GeoDDG-3D, ESM3dG) while leaving uncalibrated zero-shot log-odds "
-        "models (ProSST, ProteinMPNN, ESM3-small-open) unlinked (see supplementary figure "
-        "_mgnify_rocklin_tobit_all_models for raw vs Tobit-linked comparisons across all models and the "
-        "dG_wt-only floor null). Red open rings indicate training overlap (ESM3dG was fine-tuned on MGnify "
-        "stability data; 'train src').\n"
+        "GeoDDG-3D 174/176, Rosetta 174/176, ESM3dG 173/176). Replicates are averaged for 3-seed retrained transfer "
+        "models, 3-iteration Rosetta Cartesian ddG, and 3-run stochastic-decoding ProteinMPNN. Singles versions score "
+        "singles assays and Domainome (hollow markers on Domainome for two-version models); doubles/multi-mutant "
+        "versions score ProteinGym multi-mutant assays and MGnify/Rocklin sets (ESM-MSR Dual-view combined head, "
+        "SPURS-multi, ThermoMPNN-D, MutateEverything Stage 2, ProSST Dual-view on ProteinGym multi-mutant assays and "
+        "Rocklin Designs; ProteinMPNN direct; Rosetta covers ProteinGym and Rocklin Designs, not Domainome or MGnify). "
+        "ESM-MSR sigma = 1, sigma = 0.5, and ESM3-small-open (sigma = 0, per_res_plddt = 1.0, unmasked, adapters off) "
+        "use deployed readouts (combined on multi-mutant assays, WT head on singles). On MGnify and Rocklin Designs, "
+        "one pooled Spearman rho is computed across all measured variants (whiskers resample mutations x replicates), "
+        "applying the shared Tobit observation link h(dG_wt + ddG_hat) - dG_wt to all calibrated kcal/mol ddG models "
+        "(ESM-MSR, ESM-MSR sigma = 0.5, MutateEverything, ThermoMPNN, SPURS, GeoDDG-3D, ESM3dG, and Rosetta on "
+        "Rocklin) while leaving uncalibrated zero-shot log-odds models (ProSST, ProteinMPNN, ESM3-small-open) "
+        "unlinked (see supplementary figure _mgnify_rocklin_tobit_all_models for raw vs Tobit-linked comparisons "
+        "across all models and the dG_wt-only floor null). Red open rings indicate training overlap (ESM3dG was "
+        "fine-tuned on MGnify stability data; 'train src').\n"
     ),
     'figure3_panel_c.txt': (
         "Figure 3, Panel c — ProteinGym per-assay delta-rho by functional property across sigma = 0.5 and 1.0\n"
@@ -168,26 +205,27 @@ ANNOTATIONS: dict[str, str] = {
         "dot represents one assay; thin grey 'x' markers show assays homologous to the training set (plotted for "
         "completeness but excluded from boxes, medians, means, header counts, and p-values). Boxes show the "
         "interquartile range (IQR), thick horizontal lines show medians (with numerical values), and thin horizontal "
-        "lines show means. P-values below the x-ticks are two-sided joint assay x seed bootstrap tests of "
-        "H0: mean delta-rho = 0, Holm-adjusted across the 10 category x sigma comparisons.\n"
+        "lines show means. P-values below the x-ticks are two-sided joint (UniProt_ID, Selection Type) x replicate "
+        "bootstrap tests of H0: mean delta-rho = 0, Bonferroni-adjusted across the 10 category x sigma comparisons.\n"
     ),
     'figure3_panel_d.txt': (
         "Figure 3, Panel d — ProteinGym multi-property Pareto frontier (Biophysical vs Functional, 176 unseen assays)\n"
         "============================================================================================================\n\n"
-        "Biophysical macro-average Spearman's rho (Stability [n = 37] and Expression [n = 18]) versus functional "
-        "macro-average Spearman's rho (Activity [n = 38], Binding [n = 13], and Organismal fitness [n = 70]) across "
-        "all 105 evaluated models on the 176 unseen ProteinGym assays (41 of 217 assays excluded under the four-part "
-        "sequence + structure homology filter; no large-protein drop). Public ProteinGym zero-shot models (n = 95) "
-        "are colored by inference-time modality: Sequence-only (46; top method annotated: VespaG), Structure + "
-        "Sequence without MSA (26; top method annotated: ProSST-2048), and MSA / Retrieval (23; VenusREM and S3F_MSA "
-        "annotated). All 7 stability baselines with full ProteinGym coverage are explicitly labeled directly on the "
-        "plot using their canonical manuscript colors and markers (and omitted from the legend): SPURS (176/176), "
-        "MutateEverything (174/176), ThermoMPNN (176/176), GeoDDG-3D (174/176), Rosetta (174/176), ESM3dG (173/176), "
-        "and ESMtherm* (173/176); red open rings denote documented training overlap (ESM3dG, ESMtherm*). ESM-MSR "
-        "variants are plotted in canonical manuscript greyscale connected by the dotted sigma trajectory "
-        "(ESM3-small-open [sigma = 0, per_res_plddt = 1.0, unmasked] -> ESM-MSR sigma = 0.5 -> ESM-MSR sigma = 1.0), with 95% joint assay x "
-        "triplicate-seed bootstrap whiskers (B = 1,000). Across all 105 models, only three are Pareto non-dominated "
-        "(black staircase): ESM-MSR sigma = 1.0, ESM-MSR sigma = 0.5, and VenusREM (MSA-based).\n"
+        "Biophysical macro-average Spearman's rho (Stability [37/37 units/assays] and Expression [18/18]) versus "
+        "functional macro-average Spearman's rho (Activity [36/38], Binding [12/13], and Organismal fitness [59/70]) "
+        "using the official ProteinGym (UniProt_ID, Selection Type) -> category -> macro-average hierarchy across "
+        "all 105 evaluated models on the 176 unseen ProteinGym assays (162 unique units; 41 of 217 assays excluded "
+        "under the four-part sequence + structure homology filter; no large-protein drop). Public ProteinGym "
+        "zero-shot models (n = 95) are colored by inference-time modality: Sequence-only (46; top method annotated: "
+        "VespaG), Structure + Sequence without MSA (26; top method annotated: ProSST-2048), and MSA / Retrieval "
+        "(23; VenusREM and S3F_MSA annotated). All 7 stability baselines with full ProteinGym coverage are explicitly "
+        "labeled directly on the plot using their canonical manuscript colors and markers (and omitted from the "
+        "legend): SPURS (176/176), MutateEverything (174/176), ThermoMPNN (176/176), GeoDDG-3D (174/176), Rosetta "
+        "(174/176), ESM3dG (173/176), and ESMtherm* (173/176); red open rings denote documented training overlap "
+        "(ESM3dG, ESMtherm*). ESM-MSR variants are plotted in canonical manuscript greyscale connected by the dotted "
+        "sigma trajectory (ESM3-small-open [sigma = 0, per_res_plddt = 1.0, unmasked] -> ESM-MSR sigma = 0.5 -> "
+        "ESM-MSR sigma = 1.0), with 95% joint category-stratified (UniProt_ID, Selection Type) x replicate bootstrap "
+        "whiskers (B = 1,000). {PARETO_CLAUSE}\n"
     ),
 
     # -------------------------------------------------------------------------
@@ -240,7 +278,10 @@ ANNOTATIONS: dict[str, str] = {
 def write_all_annotations() -> Path:
     ann_dir = results_dir('main_text_figs') / 'annotations'
     ann_dir.mkdir(parents=True, exist_ok=True)
+    pareto_clause = _pareto_frontier_clause()
     for fname, text in ANNOTATIONS.items():
+        if '{PARETO_CLAUSE}' in text:
+            text = text.replace('{PARETO_CLAUSE}', pareto_clause)
         atomic_write_text(ann_dir / fname, text)
     return ann_dir
 

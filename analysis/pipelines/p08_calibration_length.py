@@ -1,19 +1,12 @@
 #!/usr/bin/env python3
-"""Pipeline p08: Affine RMSE calibration transfer and sequence-length performance analysis.
+"""Pipeline p08: Sequence-length performance analysis, Ssym antisymmetry, and raw thermostability RMSE.
 
 Consolidates:
-  - 07_rmse_calibration.py -> results/02_thermostability/rmse/{calibration_candidates{,_ssym}.csv, rmse_by_dataset{,_ssym}.csv,
-                              calibration_transfer{,_ssym}.csv, rmse_recalibrated{,_ssym}.{png,pdf}}
   - 09_sequence_length.py  -> results/08_sequence_length/{length_summary.csv, sequence_length_distribution,
                               per_protein_metrics.csv, length_vs_performance, length_vs_performance_stats.csv,
                               length_correlation_summary}
                            + results/99_misc/dms3/{length_summary.csv, length_per_protein_metrics.csv}
-
-Key methodological fixes vs legacy scripts:
-  - Uses msr_analysis.calib.{calibration_key, fit_frame_scale_bias, calibrated_preds} so PTMUL and PTMUL-D fit and evaluate
-    their deployed multi-mutant head (msrp0:comb) rather than hardcoding s461's single-mutant head (msrp0:wt) in calibration_transfer.
-  - Resamples triplicate seeds jointly with protein clusters in the RMSE bootstrap.
-  - Zero in-place mutation of registry.MODELS (uses style_overrides).
+  - Supplementary Figure 6 (`supp_figure6`), `_ssym_antisymmetry_bias`, and `_thermostability_rmse`.
 """
 from __future__ import annotations
 
@@ -25,20 +18,18 @@ import pandas as pd
 from matplotlib.lines import Line2D
 from scipy.stats import spearmanr
 
-from msr_analysis import calib, style
-from msr_analysis.boot import ci, global_cluster_index
+from msr_analysis import style
+from msr_analysis.boot import ci
+from msr_analysis.common import primary_key
 from msr_analysis.data import Frame, load_frame
+from msr_analysis.external import model_key_for_dataset
 from msr_analysis.paths import atomic_to_csv, atomic_write_text, results_dir
 from msr_analysis.registry import DMS3, EXT12, LABEL, MAIN_BENCHMARK_DATASETS, MODELS, TSU_CAPPED
 
 from . import base_parser, resolve_b
 
 STAGE = 'calibration_length'
-DESCRIPTION = 'Affine RMSE calibration transfer and sequence-length performance analysis'
-
-RMSE_FAMILIES = ['msr', 'me1', 'me2', 'tmpnn', 'tmpnnd', 'spurs', 'spursm']
-RMSE_SETS = [d for d in EXT12 if d != 's571']
-MSR_STYLE_OV = {'msr': {'label': 'ESM-MSR', 'color': '#000000', 'marker': 'D', 'fill': True, 'group': 'msr', 'model': 'ESM-MSR', 'lw': 2.6}}
+DESCRIPTION = 'Sequence-length performance analysis, Ssym antisymmetry, and raw thermostability RMSE'
 
 LEN_MODELS = ['msr', 'me1', 'tmpnn', 'spursm']
 LEN_SETS = [d for d in EXT12 if d not in ('ptmul', 'ptmuld')]
@@ -50,206 +41,15 @@ def _valid(fr: Frame, k: str) -> np.ndarray:
     return fr.spine['use'].to_numpy() & np.isfinite(fr.spine['y'].to_numpy()) & np.isfinite(fr.preds[k]).all(axis=0)
 
 
-def _boot_sd(v: np.ndarray, cluster: np.ndarray, B: int = 1000, seed: int = 0) -> tuple[float, float]:
-    """Joint ``[protein-cluster × multinomial seed]`` bootstrap 95% CI for standard deviation.
-
-    Accepts 1-D ``(n,)`` (measured targets or single-seed predictions) or 2-D ``(n_seeds, n)``
-    replicate predictions (computing SD per seed and resampling seeds jointly with protein clusters).
-    """
-    arr = np.asarray(v, dtype=float)
-    cl = np.asarray(cluster)
-    u, inv = np.unique(cl, return_inverse=True)
-    n = np.bincount(inv).astype(float)
-    rng = np.random.default_rng(seed)
-    c = rng.multinomial(len(u), np.full(len(u), 1.0 / len(u)), size=B).astype(float)
-    N = c @ n
-    if arr.ndim == 1:
-        s1 = np.bincount(inv, arr)
-        s2 = np.bincount(inv, arr * arr)
-        sd = np.sqrt(np.maximum((c @ s2) / N - ((c @ s1) / N) ** 2, 0.0))
-        return tuple(float(x) for x in np.percentile(sd, [2.5, 97.5]))
-    ns = arr.shape[0]
-    sd_s = np.empty((B, ns), dtype=float)
-    for s in range(ns):
-        vs = arr[s]
-        s1 = np.bincount(inv, vs)
-        s2 = np.bincount(inv, vs * vs)
-        sd_s[:, s] = np.sqrt(np.maximum((c @ s2) / N - ((c @ s1) / N) ** 2, 0.0))
-    if ns == 1:
-        sd = sd_s[:, 0]
-    else:
-        sw = rng.multinomial(ns, np.full(ns, 1.0 / ns), size=B).astype(float) / ns
-        sd = np.sum(sd_s * sw, axis=1)
-    return tuple(float(x) for x in np.percentile(sd, [2.5, 97.5]))
-
-
-def run_rmse_calibration_for_donor(donor: str, star_sets: set[str], B: int) -> None:
-    out = results_dir('rmse')
-    sfx = '' if donor == 's461' else f'_{donor}'
-    all_frames = {d: load_frame(d) for d in EXT12}
-
-    # 1. Calibration candidates table (per-seed affine fit & Spearman, averaged across seeds)
-    cand = []
-    for d, fr in all_frames.items():
-        k = calib.calibration_key('msr', fr)
-        m = _valid(fr, k)
-        y = fr.spine['y'].to_numpy()[m]
-        p_s = np.atleast_2d(fr.preds[k])[:, m]
-        abs_s = [calib.fit_scale_bias(ps, y) for ps in p_s]
-        rhos_s = [float(spearmanr(ps, y)[0]) for ps in p_s]
-        cand.append(dict(
-            dataset=d, n=len(y), sd_y=float(y.std()),
-            p05=float(np.percentile(y, 5)), p95=float(np.percentile(y, 95)),
-            range_5_95=float(np.ptp(np.percentile(y, [5, 95]))),
-            fit_scale=float(np.mean([a for a, _ in abs_s])),
-            fit_bias=float(np.mean([b for _, b in abs_s])),
-            rho_in_set=float(np.mean(rhos_s)),
-        ))
-    atomic_to_csv(pd.DataFrame(cand), out / f'calibration_candidates{sfx}.csv', index=False, float_format='%.3f')
-
-    frames = {d: all_frames[d] for d in RMSE_SETS}
-    names = {d: fr.spine['cluster'].to_numpy() for d, fr in frames.items()}
-    gidx, ncl = global_cluster_index(names)
-    rng = np.random.default_rng(3)
-    counts = rng.multinomial(ncl, np.full(ncl, 1.0 / ncl), size=B).astype(float)
-    seed_w_map: dict[int, np.ndarray] = {3: rng.multinomial(3, np.full(3, 1.0 / 3.0), size=B).astype(float) / 3.0}
-
-    rows = []
-    donor_fr = all_frames[donor]
-    for fam in RMSE_FAMILIES:
-        ab = calib.fit_frame_scale_bias(donor_fr, fam)
-        if ab is None:
-            continue
-        for d, fr in frames.items():
-            k = calib.calibration_key(fam, fr)
-            if k is None or k not in fr.preds:
-                continue
-            m = _valid(fr, k)
-            if m.sum() < 20:
-                continue
-            y = fr.spine['y'].to_numpy()[m]
-            p_cal = calib.calibrated_preds(fr, fam, ab)[:, m]
-            p_raw = np.atleast_2d(fr.preds[k])[:, m]
-            e2_cal = (p_cal - y[None, :]) ** 2
-            e2_raw = (p_raw - y[None, :]) ** 2
-            g = gidx[d][m]
-            res = {}
-            ns = p_raw.shape[0]
-            if ns > 1 and ns not in seed_w_map:
-                seed_w_map[ns] = rng.multinomial(ns, np.full(ns, 1.0 / ns), size=B).astype(float) / ns
-            sw_ns = seed_w_map[ns] if ns > 1 else None
-            for tag, e2 in (('cal', e2_cal), ('raw', e2_raw)):
-                point = float(np.mean(np.sqrt(e2.mean(1))))
-                reps = np.empty(B, dtype=float)
-                for b_i in range(B):
-                    w = counts[b_i][g]
-                    per_seed_rm = np.sqrt((e2 * w).sum(1) / w.sum())
-                    reps[b_i] = float(np.dot(sw_ns[b_i], per_seed_rm)) if sw_ns is not None else float(per_seed_rm[0])
-                res[tag] = (point, *ci(reps))
-            rows.append(dict(
-                model=fam, key=k, dataset=d,
-                rmse=res['cal'][0], lo=res['cal'][1], hi=res['cal'][2],
-                rmse_raw=res['raw'][0], lo_raw=res['raw'][1], hi_raw=res['raw'][2],
-                n=int(m.sum()), sacrificial=(d == donor), contains_sacrificial=(d in star_sets),
-            ))
-    R = pd.DataFrame(rows)
-    atomic_to_csv(R, out / f'rmse_by_dataset{sfx}.csv', index=False, float_format='%.4f')
-
-    # Transfer matrix for ESM-MSR: fits dataset-appropriate head on donor row dfit, evaluates on target col dev!
-    T = np.full((len(RMSE_SETS), len(RMSE_SETS)), np.nan)
-    for i, dfit in enumerate(RMSE_SETS):
-        ab_i = calib.fit_frame_scale_bias(frames[dfit], 'msr')
-        for j, dev in enumerate(RMSE_SETS):
-            fr_j = frames[dev]
-            k_j = calib.calibration_key('msr', fr_j)
-            m_j = _valid(fr_j, k_j)
-            y_j = fr_j.spine['y'].to_numpy()[m_j]
-            p_cal_j = calib.calibrated_preds(fr_j, 'msr', ab_i)[:, m_j]
-            T[i, j] = float(np.mean([calib.rmse(p_s, y_j) for p_s in p_cal_j]))
-    T_df = pd.DataFrame(T, index=[LABEL[d] for d in RMSE_SETS], columns=[LABEL[d] for d in RMSE_SETS])
-    atomic_to_csv(T_df, out / f'calibration_transfer{sfx}.csv', float_format='%.3f')
-
-    # Composite 4-panel calibration figure
-    fig = plt.figure(figsize=(14, 8.2))
-    gs = fig.add_gridspec(2, 3, width_ratios=[1, 1, 1.15], height_ratios=[1, 1.05], hspace=0.5, wspace=0.28)
-    k_don = calib.calibration_key('msr', donor_fr)
-    m_don = _valid(donor_fr, k_don)
-    p_don = donor_fr.preds[k_don].mean(0)[m_don]
-    y_don = donor_fr.spine['y'].to_numpy()[m_don]
-    ab_don = calib.fit_scale_bias(p_don, y_don)
-
-    axA = fig.add_subplot(gs[0, 0])
-    style.density_scatter(axA, p_don, y_don, s=9, cmap='viridis', line=False)
-    xs = np.array(axA.get_xlim())
-    axA.plot(xs, xs, color='#999', lw=0.9, ls=':', label='y = x (as trained)')
-    axA.plot(xs, ab_don[0] * xs + ab_don[1], color='#c0392b', lw=1.4, label=f'recalibrated: {ab_don[0]:.2f}·pred {ab_don[1]:+.2f}')
-    axA.set_xlabel('ESM-MSR prediction, protease scale')
-    axA.set_ylabel(f'measured ddG, {LABEL[donor]} (kcal/mol)')
-    axA.legend(loc='lower right', fontsize=7.5)
-    axA.set_title(f'A  Calibration set: {LABEL[donor]}*')
-
-    axB = fig.add_subplot(gs[0, 1])
-    sd_pred, sd_y, ci_pred, ci_y = [], [], [], []
-    for d in RMSE_SETS:
-        fd = frames[d]
-        kd = calib.calibration_key('msr', fd)
-        md = _valid(fd, kd)
-        vp_s = np.atleast_2d(fd.preds[kd])[:, md]
-        vy = fd.spine['y'].to_numpy()[md]
-        cl = fd.spine['cluster'].to_numpy()[md]
-        sd_pred.append(float(np.mean(vp_s.std(axis=1))))
-        sd_y.append(float(vy.std()))
-        ci_pred.append(_boot_sd(vp_s, cl, B=B))
-        ci_y.append(_boot_sd(vy, cl, B=B))
-    x = np.arange(len(RMSE_SETS))
-    err_fn = lambda sds, cis: [[max(v - c[0], 0) for v, c in zip(sds, cis)], [max(c[1] - v, 0) for v, c in zip(sds, cis)]]
-    axB.bar(x - 0.2, sd_y, 0.4, color='#999999', label='measured ddG', yerr=err_fn(sd_y, ci_y), error_kw=dict(ecolor=style.RING, elinewidth=1.1, capsize=2))
-    axB.bar(x + 0.2, sd_pred, 0.4, color=MODELS['msrp0:wt']['color'], label='ESM-MSR (raw)', yerr=err_fn(sd_pred, ci_pred), error_kw=dict(ecolor=style.RING, elinewidth=1.1, capsize=2))
-    axB.set_xticks(x)
-    axB.set_xticklabels([LABEL[d] for d in RMSE_SETS], rotation=40, ha='right')
-    axB.set_ylabel('standard deviation (kcal/mol)\n(whiskers: 95% bootstrap over proteins)')
-    axB.legend()
-    axB.set_title('B  Spread of raw vs measured ddG')
-
-    axC = fig.add_subplot(gs[0, 2])
-    im = axC.imshow(T, cmap='viridis_r', aspect='auto')
-    for i in range(T.shape[0]):
-        for j in range(T.shape[1]):
-            axC.text(j, i, f'{T[i, j]:.1f}', ha='center', va='center', fontsize=6.5, color='white' if T[i, j] > np.nanmedian(T) else 'black')
-    axC.set_xticks(range(len(RMSE_SETS)))
-    axC.set_xticklabels([LABEL[d] for d in RMSE_SETS], rotation=60, ha='right', fontsize=7.5)
-    axC.set_yticks(range(len(RMSE_SETS)))
-    axC.set_yticklabels([LABEL[d] + ('*' if d == donor else '') for d in RMSE_SETS], fontsize=7.5)
-    axC.set_xlabel('scored on')
-    axC.set_ylabel('calibrated on')
-    axC.set_title('C  RMSE hardly depends on the calibration set')
-    fig.colorbar(im, ax=axC, fraction=0.04)
-
-    axD = fig.add_subplot(gs[1, :])
-    models = [f for f in RMSE_FAMILIES if f in set(R['model'])]
-    plot_models = ['ESM-MSR' if f == 'msr' else f for f in models]
-    style.dot_panel(
-        axD, RMSE_SETS, plot_models,
-        {(r.dataset, 'ESM-MSR' if r.model == 'msr' else r.model): r.rmse for r in R.itertuples()},
-        {(r.dataset, 'ESM-MSR' if r.model == 'msr' else r.model): (r.lo, r.hi) for r in R.itertuples()},
-        highlight=['ESM-MSR'], ylabel='RMSE (kcal/mol), recalibrated',
-        xlabels=[LABEL[d] + ('*' if d in star_sets else '') for d in RMSE_SETS],
-        ylim=(0.6, None),
-    )
-    for i, d in enumerate(RMSE_SETS):
-        r = R[(R['dataset'] == d) & (R['model'] == 'msr')]
-        if len(r):
-            axD.plot(i - 0.36, r['rmse_raw'].iloc[0], marker='x', color='#d62728', ms=9, mew=2.2, ls='none', zorder=12)
-    hs = [Line2D([0], [0], label='ESM-MSR', **style.marker_kwargs('ESM-MSR', 7))]
-    hs += [Line2D([0], [0], label=MODELS[f]['label'], **style.marker_kwargs(f, 7)) for f in models if f != 'msr']
-    hs += [Line2D([0], [0], marker='x', color='#d62728', ms=8, mew=2, ls='none', label='ESM-MSR before recalibration')]
-    axD.legend(handles=hs, ncol=4, loc='upper left', fontsize=8)
-    axD.set_title(f'D  * calibrated on {LABEL[donor]} (and sets containing it, starred): not out-of-sample.  Whiskers: 95% protein-level bootstrap (B = {B:,})')
-    style.save(fig, out / f'rmse_recalibrated{sfx}')
+def _rmse(pred: np.ndarray, y: np.ndarray) -> float:
+    p = np.asarray(pred, dtype=float)
+    t = np.asarray(y, dtype=float)
+    ok = np.isfinite(p) & np.isfinite(t)
+    return float(np.sqrt(np.mean((p[ok] - t[ok]) ** 2))) if ok.any() else np.nan
 
 
 # ----------------------------------------------------------------------------------------------
-# 2. Sequence-length distributions & length vs performance (09_sequence_length.py)
+# 1. Sequence-length distributions & length vs performance (09_sequence_length.py)
 # ----------------------------------------------------------------------------------------------
 def _boot_len_corr(
     df: pd.DataFrame,
@@ -337,12 +137,7 @@ def run_sequence_length(B: int) -> None:
     fig_d.text(0.01, -0.02, 'Blue: external thermostability sets; grey: small-domain benchmarks (Domainome, MegaScale test).', fontsize=8, color='#444444')
     style.save(fig_d, out / 'sequence_length_distribution')
 
-    # Per-protein Spearman & recalibrated RMSE vs sequence length (per-seed S461 affine fit + per-seed metrics)
-    s461_fr = load_frame('s461')
-    ab_map = {}
-    for m_fam in LEN_MODELS:
-        ab_map[m_fam] = calib.fit_frame_scale_bias(s461_fr, m_fam)
-
+    # Per-protein Spearman & raw RMSE vs sequence length (per-seed metrics)
     allrows = []
     per_seed_rho: list[list[float]] = []
     per_seed_rmse: list[list[float]] = []
@@ -356,10 +151,6 @@ def run_sequence_length(B: int) -> None:
             ok = _valid(fr, k)
             y = sp['y'].to_numpy()
             p_raw_all = np.atleast_2d(fr.preds[k])
-            ab_f = ab_map[fam]
-            p_cal_all = np.vstack([
-                calib.apply(p_raw_all[s], ab_f[min(s, len(ab_f) - 1)]) for s in range(p_raw_all.shape[0])
-            ])
             idx = np.flatnonzero(ok)
             cl = sp['cluster'].to_numpy()[idx]
             for c_nm in pd.unique(cl):
@@ -367,13 +158,12 @@ def run_sequence_length(B: int) -> None:
                 if len(m_idx) < MIN_PROT_N:
                     continue
                 rhos = [float(spearmanr(p[m_idx], y[m_idx])[0]) for p in p_raw_all]
-                rrs = [float(calib.rmse(p[m_idx], y[m_idx])) for p in p_raw_all]
-                rms = [float(calib.rmse(p[m_idx], y[m_idx])) for p in p_cal_all]
+                rrs = [_rmse(p[m_idx], y[m_idx]) for p in p_raw_all]
                 per_seed_rho.append(rhos)
-                per_seed_rmse.append(rms)
+                per_seed_rmse.append(rrs)
                 allrows.append(dict(
                     dataset=ds, cluster=c_nm, length=float(sp['seq_len'].to_numpy()[m_idx].mean()),
-                    n=len(m_idx), rho=float(np.mean(rhos)), rmse_raw=float(np.mean(rrs)), rmse=float(np.mean(rms)),
+                    n=len(m_idx), rho=float(np.mean(rhos)), rmse_raw=float(np.mean(rrs)), rmse=float(np.mean(rrs)),
                     model=fam,
                 ))
     D = pd.DataFrame(allrows)
@@ -385,7 +175,7 @@ def run_sequence_length(B: int) -> None:
     for fam_tag, roster_name in dms_models:
         for ds in DMS3:
             fr = load_frame(ds)
-            k = calib.calibration_key(roster_name, fr)
+            k = primary_key(fr, 'msrp0') if roster_name == 'ESM-MSR' else model_key_for_dataset(roster_name, fr)
             if k is None or k not in fr.preds:
                 continue
             sp = fr.spine
@@ -413,7 +203,7 @@ def run_sequence_length(B: int) -> None:
         col = MODELS['msrp0:wt']['color'] if fam == 'msr' else MODELS[fam]['color']
         for c_i, (metric, yl, seed_src) in enumerate((
             ('rho', 'per-protein Spearman ρ', per_seed_rho),
-            ('rmse', 'per-protein RMSE (kcal/mol), recalibrated', per_seed_rmse),
+            ('rmse', 'per-protein RMSE (kcal/mol)', per_seed_rmse),
         )):
             ax = axes_p[r_i, c_i]
             sub_mask = m_fam_mask if metric == 'rho' else (m_fam_mask & ~D['dataset'].isin(['s461', 's669', 's571']).to_numpy())
@@ -1498,8 +1288,6 @@ def main(argv: list[str] | None = None) -> int:
         print(f'[p08:calibration_length] Saved {out}.{{png,pdf}}')
         return 0
 
-    run_rmse_calibration_for_donor('s461', {'s461', 's669'}, B=B)
-    run_rmse_calibration_for_donor('ssym', {'ssym'}, B=B)
     run_sequence_length(B=B)
     return 0
 

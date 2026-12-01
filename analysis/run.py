@@ -65,7 +65,7 @@ STAGES: tuple[StageSpec, ...] = (
     ),
     StageSpec(
         'p08', 'p08_calibration_length', 'calibration_length',
-        'Affine RMSE calibration transfer and sequence-length performance analysis',
+        'Sequence-length performance analysis, Ssym antisymmetry, and raw thermostability RMSE',
     ),
     StageSpec(
         'p09', 'p09_screening', 'screening',
@@ -88,14 +88,9 @@ STAGES: tuple[StageSpec, ...] = (
 
 STUDIES: tuple[tuple[str, tuple[str, ...], str], ...] = (
     (
-        'faure_epistasis',
-        ('analysis.studies.faure_epistasis.run', 'studies.faure_epistasis.run'),
-        'GRB2-SH3 & PSD95-PDZ3 binding-vs-folding biophysical epistasis study',
-    ),
-    (
-        'sigma_mechanisms',
-        ('analysis.studies.sigma_mechanisms.run', 'studies.sigma_mechanisms.run'),
-        'LoRA gating scale sigma=0 -> 1 mechanistic decomposition study',
+        'pgym_pareto',
+        ('analysis.studies.pgym_pareto.run', 'studies.pgym_pareto.run'),
+        'ProteinGym 105-model Biophysical-vs.-Functional Pareto frontier study (176 unseen assays)',
     ),
 )
 
@@ -200,7 +195,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument('--list', action='store_true', help='List all registered pipeline stages and exit')
     ap.add_argument('--only', nargs='+', default=None, help='Comma- or space-separated stage names/codes to run (e.g. p01,tsuboyama)')
     ap.add_argument('--skip', nargs='+', default=None, help='Comma- or space-separated stage names/codes to skip')
-    ap.add_argument('--studies', action='store_true', help='Also run standalone mechanistic studies (faure_epistasis, sigma_mechanisms)')
+    ap.add_argument('--studies', action='store_true', help='Also run standalone studies (pgym_pareto)')
     ap.add_argument('--split', choices=('capped', 'mega'), default='capped', help="Tsuboyama split for split-aware stages (default: 'capped')")
     ap.add_argument('--B', type=int, default=1000, help='Bootstrap replicates forwarded to every stage (default: 1000)')
     ap.add_argument('--fast', action='store_true', help='Fast smoke-test mode (sets B=100 across all stages)')

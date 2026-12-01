@@ -51,7 +51,7 @@ from pipelines._tsu_common import (
     main_columns,
     make_domain_counts,
     mean_val,
-    ndcg96_shifted,
+    ndcg96_rectified,
     pair_columns,
     per_library,
     rho_fn,
@@ -105,7 +105,7 @@ def build_comparison_rows(
     n_variants: int | None = None,
     bonferroni_family: str,
 ) -> list[dict]:
-    """Build standardized pairwise + next_best_clean + all_clean_IUT + all_clean_joint_max rows.
+    """Build standardized pairwise + Bonferroni rows for ESM-MSR vs comparators.
 
     Each entry in `comparators` has:
       name: str
@@ -126,9 +126,6 @@ def build_comparison_rows(
     m_clean = len(clean_entries)
 
     rows = []
-    clean_ps: dict[str, float] = {}
-    clean_deltas_draws: list[np.ndarray] = []
-
     for c in comparators:
         d_draws = sign * (np.asarray(msr_reps, float) - np.asarray(c['reps'], float))
         fin = d_draws[np.isfinite(d_draws)]
@@ -138,10 +135,6 @@ def build_comparison_rows(
         delta_pt = float(sign * (msr_point - c['point']))
         is_clean = (not c.get('excluded_overlap', False)) and (not c.get('internal_variant', False))
         p_bonf = float(min(1.0, m_clean * p_one)) if (is_clean and m_clean > 0 and np.isfinite(p_one)) else np.nan
-
-        if is_clean and np.isfinite(p_one):
-            clean_ps[c['name']] = p_one
-            clean_deltas_draws.append(d_draws)
 
         rows.append(dict(
             benchmark=benchmark,
@@ -168,110 +161,6 @@ def build_comparison_rows(
             p_one_sided_bonferroni=p_bonf,
             bonferroni_family=bonferroni_family if is_clean else 'excluded_from_clean_family',
             notes=c.get('notes', ''),
-        ))
-
-    if clean_entries:
-        # 1. Next-best clean comparator (by point estimate)
-        best_c = max(clean_entries, key=lambda c: c['point'] if higher_is_better else -c['point'])
-        d_nb = sign * (np.asarray(msr_reps, float) - np.asarray(best_c['reps'], float))
-        fin_nb = d_nb[np.isfinite(d_nb)]
-        p_nb, nf_nb, B_nb = one_sided_boot_p(fin_nb)
-        lo_nb, hi_nb = float(np.quantile(fin_nb, 0.025)), float(np.quantile(fin_nb, 0.975))
-        se_nb = float(np.std(fin_nb, ddof=1)) if B_nb > 1 else np.nan
-        rows.append(dict(
-            benchmark=benchmark,
-            subset_or_metric=subset_or_metric,
-            resampling_unit=resampling_unit,
-            test_type='next_best_clean',
-            msr_model=msr_label,
-            comparator=best_c['name'],
-            excluded_training_overlap=False,
-            internal_control_or_variant=False,
-            direction=direction,
-            value_msr=float(msr_point),
-            value_comparator=float(best_c['point']),
-            delta_favoring_msr=float(sign * (msr_point - best_c['point'])),
-            ci95_lo=lo_nb,
-            ci95_hi=hi_nb,
-            se_boot=se_nb,
-            n_units=int(n_units),
-            n_variants=int(n_variants) if n_variants is not None else np.nan,
-            B=B_nb,
-            n_boot_fail=nf_nb,
-            p_one_sided_uncorrected=p_nb,
-            bonferroni_m=int(m_clean),
-            p_one_sided_bonferroni=float(min(1.0, m_clean * p_nb)),
-            bonferroni_family=bonferroni_family,
-            notes=f'Next-best clean comparator by point estimate ({best_c["name"]}); uncorrected p treats comparator as fixed; Bonferroni adjusts over all m={m_clean} clean comparators.',
-        ))
-
-        # 2. Intersection-Union Test (Berger 1982): H1 = ESM-MSR beats ALL clean comparators simultaneously -> p_IUT = max_j p_j
-        worst_name = max(clean_ps, key=lambda k: clean_ps[k])
-        worst_c = next(c for c in clean_entries if c['name'] == worst_name)
-        d_w = sign * (np.asarray(msr_reps, float) - np.asarray(worst_c['reps'], float))
-        fin_w = d_w[np.isfinite(d_w)]
-        p_iut, nf_w, B_w = one_sided_boot_p(fin_w)
-        lo_w, hi_w = float(np.quantile(fin_w, 0.025)), float(np.quantile(fin_w, 0.975))
-        se_w = float(np.std(fin_w, ddof=1)) if B_w > 1 else np.nan
-        rows.append(dict(
-            benchmark=benchmark,
-            subset_or_metric=subset_or_metric,
-            resampling_unit=resampling_unit,
-            test_type='all_clean_IUT',
-            msr_model=msr_label,
-            comparator=f'ALL_CLEAN_IUT (limiting: {worst_name})',
-            excluded_training_overlap=False,
-            internal_control_or_variant=False,
-            direction=direction,
-            value_msr=float(msr_point),
-            value_comparator=float(worst_c['point']),
-            delta_favoring_msr=float(sign * (msr_point - worst_c['point'])),
-            ci95_lo=lo_w,
-            ci95_hi=hi_w,
-            se_boot=se_w,
-            n_units=int(n_units),
-            n_variants=int(n_variants) if n_variants is not None else np.nan,
-            B=B_w,
-            n_boot_fail=nf_w,
-            p_one_sided_uncorrected=p_iut,
-            bonferroni_m=1,
-            p_one_sided_bonferroni=p_iut,
-            bonferroni_family='IUT_no_multiplicity_penalty',
-            notes=f'Berger (1982) Intersection-Union Test for H1: ESM-MSR beats ALL m={m_clean} clean models simultaneously; exact level-alpha without Bonferroni (p_IUT = max_j p_j, attained by {worst_name}).',
-        ))
-
-        # 3. Joint simultaneous bootstrap: min_j (delta_j^(b)) across all clean comparators in each resample
-        mat = np.vstack(clean_deltas_draws)  # (m_clean, B)
-        d_min = np.nanmin(mat, axis=0)
-        fin_min = d_min[np.isfinite(d_min)]
-        p_joint, nf_min, B_min = one_sided_boot_p(fin_min)
-        lo_min, hi_min = float(np.quantile(fin_min, 0.025)), float(np.quantile(fin_min, 0.975))
-        se_min = float(np.std(fin_min, ddof=1)) if B_min > 1 else np.nan
-        rows.append(dict(
-            benchmark=benchmark,
-            subset_or_metric=subset_or_metric,
-            resampling_unit=resampling_unit,
-            test_type='all_clean_joint_max',
-            msr_model=msr_label,
-            comparator=f'ALL_CLEAN_JOINT_MAX (max of {m_clean} clean models per draw)',
-            excluded_training_overlap=False,
-            internal_control_or_variant=False,
-            direction=direction,
-            value_msr=float(msr_point),
-            value_comparator=float(best_c['point']),
-            delta_favoring_msr=float(sign * (msr_point - best_c['point'])),
-            ci95_lo=lo_min,
-            ci95_hi=hi_min,
-            se_boot=se_min,
-            n_units=int(n_units),
-            n_variants=int(n_variants) if n_variants is not None else np.nan,
-            B=B_min,
-            n_boot_fail=nf_min,
-            p_one_sided_uncorrected=p_joint,
-            bonferroni_m=1,
-            p_one_sided_bonferroni=p_joint,
-            bonferroni_family='joint_simultaneous_draw',
-            notes=f'Simultaneous paired bootstrap margin min_j(delta_j^(b)) over all m={m_clean} clean models in the same resample; P_boot(any clean model >= ESM-MSR) satisfies max_j p_j <= p_joint <= min(1, sum_j p_j).',
         ))
 
     return rows
@@ -398,12 +287,7 @@ Multiple-Testing Correction (Bonferroni):
   ThermoMPNN, SPURS, GeoDDG-3D, Rosetta; none have MegaScale capped-test homology overlap).
 
 Summary Test Types Included:
-  - pairwise: Individual one-sided test of ESM-MSR vs each model X.
-  - next_best_clean: ESM-MSR vs the single highest-rho comparator j* (by point estimate).
-  - all_clean_IUT: Berger (1982) Intersection-Union Test for H1: ESM-MSR beats ALL m=8 comparators
-    simultaneously; p_IUT = max_j p_j controls Type I error at level alpha without Bonferroni penalty.
-  - all_clean_joint_max: Simultaneous paired bootstrap margin min_j(rho_ESM-MSR^(b) - rho_j^(b)),
-    measuring the bootstrap probability that ANY comparator ties or exceeds ESM-MSR in the same draw.
+  - pairwise: Individual one-sided test of ESM-MSR vs each model X (with both uncorrected and Bonferroni-adjusted p-values).
 
 Key Assumptions & Limitations:
   - Test domains (33 homology-restricted clusters) are treated as independent, exchangeable biological units.
@@ -677,7 +561,7 @@ def _f3a_worker(job):
 
 
 def export_figure3a() -> None:
-    print('[3/10] Exporting Figure 3a (thermostability, B=10,000 mutation & protein bootstrap)...')
+    print('[3/10] Exporting Figure 3a (thermostability, B=10,000 mutation x replicate bootstrap)...')
     out_sum = results_dir('summary', create=False)
     th = p05._thermo_data()
     ov_labels = p05._overlap_short_labels()
@@ -697,8 +581,8 @@ def export_figure3a() -> None:
 
     chunk = 2500
     jobs = [
-        (ds, kind, min(chunk, B_FAST - i * chunk), 31000 + 1000 * int(kind == 'protein') + 50 * sets.index(ds) + i)
-        for ds in sets for kind in ('mutation', 'protein') for i in range(int(np.ceil(B_FAST / chunk)))
+        (ds, 'mutation', min(chunk, B_FAST - i * chunk), 31000 + 50 * sets.index(ds) + i)
+        for ds in sets for i in range(int(np.ceil(B_FAST / chunk)))
     ]
     with mp.get_context('fork').Pool(WORKERS) as pool:
         res = pool.map(_f3a_worker, jobs, chunksize=1)
@@ -714,33 +598,32 @@ def export_figure3a() -> None:
     p_rows_3a = []
     for ds in sets:
         others = [m for m in EXT_ORDER if m != 'ESM-MSR' and m in pts_a[ds]]
-        msr_pt, msr_n, msr_ng = pts_a[ds]['ESM-MSR']
-        for kind in ('mutation', 'protein'):
-            msr_rp = reps_a[(ds, kind, 'ESM-MSR')]
-            comps = []
-            for m in others:
-                ov = leak.get((ds, m), False)
-                ov_lbl = ov_labels.get((ds, m), '')
-                comps.append(dict(
-                    name=m,
-                    point=pts_a[ds][m][0],
-                    reps=reps_a[(ds, kind, m)],
-                    excluded_overlap=ov,
-                    notes=(f'Documented training overlap ({ov_lbl}); excluded from clean Bonferroni family.' if ov else ''),
-                ))
-            p_rows_3a += build_comparison_rows(
-                benchmark=LABEL.get(ds, ds),
-                subset_or_metric='pooled_spearman_rho',
-                resampling_unit=('mutation_x_seed' if kind == 'mutation' else 'protein_cluster_x_seed'),
-                msr_label='ESM-MSR',
-                msr_point=msr_pt,
-                msr_reps=msr_rp,
-                comparators=comps,
-                higher_is_better=True,
-                n_units=(msr_n if kind == 'mutation' else msr_ng),
-                n_variants=msr_n,
-                bonferroni_family=f'Figure3a_{LABEL.get(ds, ds)}_{kind}_clean_models',
-            )
+        msr_pt, msr_n, _msr_ng = pts_a[ds]['ESM-MSR']
+        msr_rp = reps_a[(ds, 'mutation', 'ESM-MSR')]
+        comps = []
+        for m in others:
+            ov = leak.get((ds, m), False)
+            ov_lbl = ov_labels.get((ds, m), '')
+            comps.append(dict(
+                name=m,
+                point=pts_a[ds][m][0],
+                reps=reps_a[(ds, 'mutation', m)],
+                excluded_overlap=ov,
+                notes=(f'Documented training overlap ({ov_lbl}); excluded from clean Bonferroni family.' if ov else ''),
+            ))
+        p_rows_3a += build_comparison_rows(
+            benchmark=LABEL.get(ds, ds),
+            subset_or_metric='pooled_spearman_rho',
+            resampling_unit='mutation_x_seed',
+            msr_label='ESM-MSR',
+            msr_point=msr_pt,
+            msr_reps=msr_rp,
+            comparators=comps,
+            higher_is_better=True,
+            n_units=msr_n,
+            n_variants=msr_n,
+            bonferroni_family=f'Figure3a_{LABEL.get(ds, ds)}_mutation_clean_models',
+        )
 
     save_table_and_annotation(
         pd.DataFrame(p_rows_3a),
@@ -753,18 +636,12 @@ Metric Tested:
   Pooled Spearman's rank correlation (rho) over all measured variants in each benchmark dataset
   (singles-only heads on single-mutant benchmarks; multi-mutant/doubles heads on PTMUL; 3-seed mean for retrained models).
 
-Statistical Tests & Resampling Units (BOTH reported):
-  Paired nonparametric bootstrap with joint data-unit x training-seed resampling (B = {B_FAST:,}):
-  1. `mutation_x_seed` (PRIMARY — matches Figure 3a's plotted 95% error bars and standard ddG benchmark literature):
-     Resamples individual mutations with replacement identically across all models, jointly resampling
-     the 3 training seeds via Multinomial(3, 1/3) for multi-seed transfer models. Tests generalization
-     to new mutations drawn from this panel of proteins (especially informative on small-protein-count sets
-     like Ssym with only 15 proteins).
-  2. `protein_cluster_x_seed` (CONSERVATIVE SENSITIVITY CHECK):
-     Resamples whole protein homology clusters with replacement identically across models (jointly with seeds).
-     Fully accounts for within-protein correlation of mutations and tests generalization to unseen proteins.
-     On PTMUL (90 protein clusters, 914 mutations), protein-cluster resampling has substantially wider CIs
-     than mutation resampling because mutations on the same protein share structural/experimental context.
+Statistical Test & Resampling Unit:
+  Paired nonparametric bootstrap with joint mutation x replicate resampling (`mutation_x_seed`, B = {B_FAST:,}),
+  matching Figure 3a's plotted 95% error bars and pooled variant-level metric granularity:
+  individual mutations are resampled with replacement identically across all models, jointly resampling
+  replicates via Multinomial(n_s, 1/n_s) for multi-replicate models (3-seed transfer models, 3-iter Rosetta,
+  and 3-run ProteinMPNN).
 
 Hypotheses & One-Sided P-Value Formula:
   H0: rho_ESM-MSR <= rho_X  vs  H1: rho_ESM-MSR > rho_X.
@@ -776,26 +653,8 @@ Training Overlap & Multiple-Testing Correction (Bonferroni):
   Models with documented training overlap from `leak_audit_matrix.csv` (GeoDDG-3D on all 8 sets; ESM3dG on
   K2369, S2648, S8754, PTMUL) are flagged `excluded_training_overlap = True` and excluded from the clean
   comparator family (their uncorrected p-values are still reported for transparency).
-  Bonferroni correction is applied within each (dataset, resampling_unit) across the m_clean clean external
-  comparators (m_clean = 7 on K2369, S2648, S8754, PTMUL; m_clean = 8 on Ssym, S461, S783, Q3421).
-
-CRITICAL DISTINCTION — Next-Best Clean Model vs Exceeding Every Clean Model:
-  For every (dataset, unit), three distinct summary rows are included:
-  1. `next_best_clean`: One-sided test of ESM-MSR vs the single runner-up j* = argmax_{{j in clean}} rho_hat_j
-     (e.g., Rosetta on PTMUL). Reports both uncorrected p_j* and Bonferroni-adjusted min(1, m_clean * p_j*).
-  2. `all_clean_IUT`: Berger's (1982) Intersection-Union Test for the composite claim
-     H1: (forall j in clean, rho_ESM-MSR > rho_j) against H0: (exists j in clean, rho_ESM-MSR <= rho_j).
-     By the IUT theorem, rejecting iff all m_clean one-sided tests reject at level alpha strictly controls
-     Type I error <= alpha WITHOUT Bonferroni correction; its p-value is p_IUT = max_{{j in clean}} p_j.
-     Note: p_IUT equals p(next_best_clean) ONLY when the point-estimate runner-up also has the largest
-     pairwise p-value; if another comparator has higher paired SE, p_IUT can strictly exceed p(next_best_clean).
-  3. `all_clean_joint_max`: Simultaneous paired bootstrap margin Delta_min^(b) = rho_ESM-MSR^(b) - max_{{j in clean}} rho_j^(b).
-     Its p-value P_boot(exists j in clean: rho_j^(b) >= rho_ESM-MSR^(b)) = P_boot(Union_j E_j) directly accounts
-     for multiple runners-up beating ESM-MSR on DIFFERENT bootstrap draws (e.g., Rosetta on some draws and
-     MutateEverything on other draws in PTMUL). By probability union bounds:
-       max_j p_j (IUT) <= p_joint <= min(1, sum_j p_j) <= min(1, m_clean * max_j p_j) (Bonferroni).
-     Thus `next_best_clean`, `all_clean_IUT`, and `all_clean_joint_max` answer related but mathematically distinct
-     questions and are NOT identical in general.
+  Bonferroni correction is applied within each dataset across the m_clean clean external comparators
+  (m_clean = 7 on K2369, S2648, S8754, PTMUL; m_clean = 8 on Ssym, S461, S783, Q3421).
 """,
     )
 
@@ -963,12 +822,15 @@ Metrics & Resampling Units (matching Figure 3b exactly):
      (MutateEverything 174/176, GeoDDG-3D 174/176, Rosetta 174/176, ESM3dG 173/176).
      ESM3dG is excluded from the clean family (H 2% training overlap); ESM-MSR sigma=0.5 is marked internal variant.
   2. Domainome avg. (436 held-out domains): Mean per-domain Spearman's rho.
-     Resampling unit: paired domain-cluster x training-seed bootstrap (B = {B_FAST:,}).
+     Resampling unit: paired domain-cluster x replicate bootstrap (B = {B_FAST:,}).
      (Rosetta is not scored on Domainome; ESM-MSR sigma=0.5 is marked internal variant.)
-  3. MGnify Pooled (612,406 variants across 152,680 held-out scaffolds) and Rocklin Designs Pooled
-     (109,581 variants across 742 held-out scaffolds): One pooled Spearman's rho over all variants.
-     Resampling unit: paired mutation x training-seed bootstrap (B = {B_MGNIFY_POOLED:,}) using shared
-     mutation multinomial weights and seed weights across all models (matching the pooled metric).
+  3. MGnify Pooled (612,406 variants across 140,694 held-out scaffolds) and Rocklin Designs Pooled
+     (109,581 variants across 623 held-out scaffolds): One pooled Spearman's rho over all variants,
+     applying the shared Clark Tobit observation link to all calibrated kcal/mol ddG models (including
+     3-iteration Rosetta Cartesian ddG on Rocklin; Rosetta is not scored on MGnify) while leaving
+     uncalibrated zero-shot log-odds models unlinked.
+     Resampling unit: paired mutation x replicate bootstrap (B = {B_MGNIFY_POOLED:,}) using shared
+     mutation multinomial weights and replicate weights across all models (matching the pooled metric).
      ESM3dG is excluded from the clean family (fine-tuned directly on MGnify stability data).
 
 Hypotheses & One-Sided P-Value Formula:
@@ -977,8 +839,9 @@ Hypotheses & One-Sided P-Value Formula:
   Bonferroni correction is applied within each benchmark over the m_clean clean external comparators.
 
 Key Assumptions & Limitations:
-  - Assays (ProteinGym), domains (Domainome), and wild-type scaffolds (MGnify, Rocklin) are treated as
-    independent biological units; all mutations within a scaffold/domain/assay are resampled together as a block.
+  - Resampling units match each benchmark's metric aggregation level directly: category-stratified
+    (UniProt_ID, Selection Type) units on ProteinGym, domains on Domainome, and individual mutations on
+    pooled MGnify and Rocklin.
   - All benchmarks strictly apply the 4-part homology holdout filter against Homology-Restricted MegaScale train.
 """,
     )
@@ -1065,13 +928,13 @@ Statistical Test & Resampling Procedure:
 Hypotheses & One-Sided P-Value Formula:
   H0: E[rho(sigma_high) - rho(sigma_low)] <= 0  vs  H1: E[rho(sigma_high) - rho(sigma_low)] > 0.
   Exact Monte Carlo one-sided p-value: p = (1 + #{{b: delta^(b) <= 0}}) / (B + 1).
-  Note: Figure 3c itself annotates two-sided Holm-adjusted p-values across the 10 (category x sigma) tests;
+  Note: Figure 3c itself annotates two-sided Bonferroni-adjusted p-values across the 10 (category x sigma) tests;
   this table reports the directional one-sided uncorrected and Bonferroni-corrected p-values (m = 10 for vs sigma=0;
   m = 5 for sigma=1.0 vs sigma=0.5).
 
 Key Assumptions & Limitations:
-  - Held-out assays within a functional category are treated as independent experimental units.
-  - The 40 ProteinGym assays homologous to MegaScale train are excluded from all statistics (matching Figure 3c).
+  - Held-out (UniProt_ID, Selection Type) units within a functional category are treated as independent experimental units.
+  - The 41 ProteinGym assays homologous to MegaScale train are excluded from all statistics (matching Figure 3c).
 """,
     )
 
@@ -1406,7 +1269,7 @@ def export_supplementary() -> None:
     if (sc_dir / 'mega_clean_vs_homologous_test.csv').exists():
         _copy_as_sourcedata(sc_dir / 'mega_clean_vs_homologous_test.csv', SUPP_SRC / 'supp_figure1_split_overlap_sourcedata.csv')
 
-    # Supp Fig 2 (Shifted NDCG@96 singles & doubles): source data + paired domain x seed p-values
+    # Supp Fig 2 (Rectified NDCG@96 singles & doubles): source data + paired domain x seed p-values
     fr, _ = load_tsu_test_frame('capped')
     sp = fr.spine
     best, _ = best_other(fr)
@@ -1426,11 +1289,11 @@ def export_supplementary() -> None:
             if k is None or k not in fr.preds:
                 continue
             disp = name_map.get(c['name'], c['name'])
-            df_v = per_library(fr, k, m_sub, ndcg96_shifted, MIN_N)
+            df_v = per_library(fr, k, m_sub, ndcg96_rectified, MIN_N)
             vmap[disp] = df_v
             for dom, row in df_v.iterrows():
                 for si, val in enumerate(row.values):
-                    s2_dom_rows.append(dict(subset=sub_name, model=disp, key=k, domain=dom, seed=si + 1, shifted_ndcg96=float(val)))
+                    s2_dom_rows.append(dict(subset=sub_name, model=disp, key=k, domain=dom, seed=si + 1, rectified_ndcg96=float(val)))
         models_here = [name_map.get(c['name'], c['name']) for c in cols_s2 if name_map.get(c['name'], c['name']) in vmap]
         common_d = sorted(set.intersection(*(set(vmap[m].index) for m in models_here)))
         d_cnt, s_w = make_domain_seed_draws(len(common_d), B=B_FAST, seed=502 + len(p_rows_s2), seed_counts=(3,))
@@ -1441,7 +1304,7 @@ def export_supplementary() -> None:
         comps = [dict(name=m, point=pts[m], reps=rps[m]) for m in models_here if m != 'ESM-MSR']
         p_rows_s2 += build_comparison_rows(
             benchmark='MegaScale_capped_test',
-            subset_or_metric=f'shifted_NDCG96_{sub_name}',
+            subset_or_metric=f'rectified_NDCG96_{sub_name}',
             resampling_unit='domain_cluster_x_seed',
             msr_label='ESM-MSR',
             msr_point=pts['ESM-MSR'],
@@ -1458,15 +1321,15 @@ def export_supplementary() -> None:
         SUPP_PVAL / 'supp_figure2_ndcg96_pvalues.csv',
         f"""Statistical Annotation: supp_figure2_ndcg96_pvalues.csv
 =======================================================
-Figure: Supplementary Figure 2 (Shifted NDCG@96 on Homology-Restricted MegaScale test singles, doubles, and overall).
+Figure: Supplementary Figure 2 (Rectified NDCG@96 on Homology-Restricted MegaScale test singles, doubles, and overall).
 
 Metric Tested:
-  Mean per-domain shifted NDCG@96 (relevance = ddG - min(ddG) per domain and subset) across all 33 domains
-  (singles and overall) and 13 doubles domains.
+  Mean per-domain rectified NDCG@96 (relevance = max(ddG, 0) per domain and subset) across all 33 domains
+  (singles and overall) and 8 doubles domains possessing >= 1 stabilizing double.
 
 Statistical Test & Resampling Procedure:
-  Paired nonparametric domain-cluster x training-seed bootstrap (B = {B_FAST:,}), resampling domains and 3-seed
-  training replicates jointly with shared multinomial weights.
+  Paired nonparametric domain-cluster x replicate bootstrap (B = {B_FAST:,}), resampling domains and multi-replicate
+  runs jointly with shared multinomial weights.
 
 Hypotheses & Multiple-Testing Correction:
   H0: NDCG_ESM-MSR <= NDCG_X vs H1: NDCG_ESM-MSR > NDCG_X; p = (1 + #{{b: delta^(b) <= 0}}) / (B + 1).

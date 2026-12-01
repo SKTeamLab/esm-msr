@@ -1,5 +1,26 @@
 #!/usr/bin/env python3
-"""Generate the 5-panel epistasis hierarchy schematic with test-split ANOVA variance decomposition.
+"""Generate the 5-panel epistasis hierarchy schematic with exact test-split 2-way OLS variance decomposition.
+
+Exact nested variance decomposition on Homology-Restricted MegaScale test doubles
+(`tsuboyama_capped_test`, n = 12,455 doubles across 13 domains and 45 position pairs;
+SS_tot = sum_i (y_i - y_bar)^2 = 8683.482 kcal^2/mol^2, Var(y) = 0.6972):
+  1. Global smoother g_hat = smooth_on(dG_add, dddG, nbins=25):
+       SS_global = SS_tot - sum_i (y_i - g_hat_i)^2 = 4644.551  (53.487% -> 53.5%)
+       Beyond-global residual r_i = y_i - g_hat_i:   SS_beyond = 4038.931 (46.513% -> 46.5%)
+  2. Position-pair mean mu_p = mean_{i in p} r_i (45 pairs, df = 45):
+       SS_pair   = SS_beyond - sum_i (r_i - mu_{p(i)})^2 = 1898.521  (21.864% -> 21.9%)
+  3. Line effects (exact 2-way OLS r_hat_2way = mu_p + alpha_{p,a} + beta_{p,b} per pair, df = 1,440):
+       SS_line   = sum_i (r_i - mu_{p(i)})^2 - sum_i (r_i - r_hat_2way_i)^2 = 1512.061  (17.413% -> 17.4%)
+  4. Residue-specific cell residual e_i = r_i - r_hat_2way_i (df = 10,970):
+       SS_cell   = sum_i e_i^2 = 628.348  (7.236% -> 7.2%, MSE_cell = 0.05728, SD = 0.2393 kcal/mol)
+
+Experimental noise band inside the 7.2% cell slice:
+  - Lower bound (direct trypsin vs chymotrypsin 2-way OLS cell-residual split-half across all
+    n = 11,752 non-sentinel test doubles, df = 10,285; r_tc = 0.3672, Spearman-Brown reliability = 0.537):
+    noise = 46.3% of cell variance (3.35% of total SS), leaving 53.7% true cell signal (3.89% of total).
+  - Upper bound (Tsuboyama et al. combined-protease replicate SD sigma = 0.20 kcal/mol projected onto
+    df_cell / N = 10,970 / 12,455): noise = 69.8% of cell variance (5.05% of total SS), leaving 30.2%
+    true cell signal (2.18% of total).
 
 Writes:
   _assets/epistasis_levels_5panel_anova.svg
@@ -34,15 +55,15 @@ def make_epistasis_levels_5panel_anova() -> str:
       .anova-pct-above-2 { font-size: 10.5px; font-weight: 700; fill: #1e3a8a; }
     </style>
 
-    <!-- Cell-level bar fill (total 10.1% of Var(dDDG) on test split):
-         Outside noise (true signal, 0..1.3% of total = 0..12.9% of cell bar): purple (#7c3aed)
-         Between combined-protease noise (5.7%) and mutant-replicate noise (8.8%) (1.3%..4.4% of total = 12.9%..43.6% of cell bar): gradient purple (#7c3aed) to black (#0f172a)
-         Noise by either definition (4.4%..10.1% of total = 43.6%..100% of cell bar): black (#0f172a)
+    <!-- Cell-level bar fill (exact 2-way OLS cell residual = 7.236% -> 7.2% of SS_tot on test split, n=12,455):
+         Outside noise under both bounds (true signal, 0..2.18% of total = 0..30.2% of cell bar): purple (#7c3aed)
+         Between trypsin-chymotrypsin split noise (3.35%) and projected sigma=0.20 replicate noise (5.05%) (30.2%..53.7% of cell bar): gradient purple (#7c3aed) to black (#0f172a)
+         Noise under both bounds (53.7%..100% of cell bar): black (#0f172a)
     -->
     <linearGradient id="cellNoiseGrad" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#7c3aed"/>
-      <stop offset="13%" stop-color="#7c3aed"/>
-      <stop offset="44%" stop-color="#0f172a"/>
+      <stop offset="30%" stop-color="#7c3aed"/>
+      <stop offset="54%" stop-color="#0f172a"/>
       <stop offset="100%" stop-color="#0f172a"/>
     </linearGradient>
   </defs>
@@ -139,9 +160,9 @@ def make_epistasis_levels_5panel_anova() -> str:
       <text x="0" y="-8" class="anova-label">Variance explained by level:</text>
       <rect x="0" y="0" width="128.4" height="26" fill="#2563eb" stroke="#1d4ed8" stroke-width="1.2" rx="2"/>
       <text x="64.2" y="17" text-anchor="middle" class="anova-pct">53.5%</text>
-      <rect x="128.4" y="0" width="51.8" height="26" fill="#ea580c" stroke="#c2410c" stroke-width="1.2" rx="2"/>
-      <rect x="180.2" y="0" width="35.5" height="26" fill="#059669" stroke="#047857" stroke-width="1.2" rx="2"/>
-      <rect x="215.7" y="0" width="24.3" height="26" fill="url(#cellNoiseGrad)" stroke="#5b21b6" stroke-width="1.2" rx="2"/>
+      <rect x="128.4" y="0" width="52.5" height="26" fill="#ea580c" stroke="#c2410c" stroke-width="1.2" rx="2"/>
+      <rect x="180.9" y="0" width="41.8" height="26" fill="#059669" stroke="#047857" stroke-width="1.2" rx="2"/>
+      <rect x="222.7" y="0" width="17.3" height="26" fill="url(#cellNoiseGrad)" stroke="#5b21b6" stroke-width="1.2" rx="2"/>
     </g>
   </g>
 
@@ -264,9 +285,9 @@ def make_epistasis_levels_5panel_anova() -> str:
     <g transform="translate(20, 554)">
       <text x="0" y="-8" class="anova-label">Variance explained by level:</text>
       <rect x="0" y="0" width="128.4" height="26" fill="#2563eb" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
-      <rect x="128.4" y="0" width="51.8" height="26" fill="#ea580c" stroke="#c2410c" stroke-width="1.2" rx="2"/>
-      <rect x="180.2" y="0" width="35.5" height="26" fill="#059669" stroke="#047857" stroke-width="1.2" rx="2"/>
-      <rect x="215.7" y="0" width="24.3" height="26" fill="url(#cellNoiseGrad)" stroke="#5b21b6" stroke-width="1.2" rx="2"/>
+      <rect x="128.4" y="0" width="52.5" height="26" fill="#ea580c" stroke="#c2410c" stroke-width="1.2" rx="2"/>
+      <rect x="180.9" y="0" width="41.8" height="26" fill="#059669" stroke="#047857" stroke-width="1.2" rx="2"/>
+      <rect x="222.7" y="0" width="17.3" height="26" fill="url(#cellNoiseGrad)" stroke="#5b21b6" stroke-width="1.2" rx="2"/>
       <text x="196.0" y="-8" text-anchor="middle" class="anova-pct-above-2">46.5%</text>
     </g>
   </g>
@@ -402,14 +423,14 @@ def make_epistasis_levels_5panel_anova() -> str:
       <text x="120" y="40" text-anchor="middle" class="rho-bot">Spearman ρ (prediction versus label)</text>
     </g>
 
-    <!-- Bottom ANOVA Bar: Panel 3 highlights 21.6% in orange, others at ~35% opacity -->
+    <!-- Bottom ANOVA Bar: Panel 3 highlights 21.9% in orange, others at ~35% opacity -->
     <g transform="translate(20, 554)">
       <text x="0" y="-8" class="anova-label">Variance explained by level:</text>
       <rect x="0" y="0" width="128.4" height="26" fill="#2563eb" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
-      <rect x="128.4" y="0" width="51.8" height="26" fill="#ea580c" stroke="#c2410c" stroke-width="1.2" rx="2"/>
-      <text x="154.3" y="17" text-anchor="middle" class="anova-pct">21.6%</text>
-      <rect x="180.2" y="0" width="35.5" height="26" fill="#059669" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
-      <rect x="215.7" y="0" width="24.3" height="26" fill="url(#cellNoiseGrad)" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
+      <rect x="128.4" y="0" width="52.5" height="26" fill="#ea580c" stroke="#c2410c" stroke-width="1.2" rx="2"/>
+      <text x="154.6" y="17" text-anchor="middle" class="anova-pct">21.9%</text>
+      <rect x="180.9" y="0" width="41.8" height="26" fill="#059669" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
+      <rect x="222.7" y="0" width="17.3" height="26" fill="url(#cellNoiseGrad)" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
     </g>
   </g>
 
@@ -538,14 +559,14 @@ def make_epistasis_levels_5panel_anova() -> str:
       <text x="120" y="40" text-anchor="middle" class="rho-bot">Spearman ρ (prediction versus label)</text>
     </g>
 
-    <!-- Bottom ANOVA Bar: Panel 4 highlights 14.8% in green, others at ~35% opacity -->
+    <!-- Bottom ANOVA Bar: Panel 4 highlights 17.4% in green, others at ~35% opacity -->
     <g transform="translate(20, 554)">
       <text x="0" y="-8" class="anova-label">Variance explained by level:</text>
       <rect x="0" y="0" width="128.4" height="26" fill="#2563eb" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
-      <rect x="128.4" y="0" width="51.8" height="26" fill="#ea580c" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
-      <rect x="180.2" y="0" width="35.5" height="26" fill="#059669" stroke="#047857" stroke-width="1.2" rx="2"/>
-      <text x="198.0" y="17" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">14.8%</text>
-      <rect x="215.7" y="0" width="24.3" height="26" fill="url(#cellNoiseGrad)" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
+      <rect x="128.4" y="0" width="52.5" height="26" fill="#ea580c" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
+      <rect x="180.9" y="0" width="41.8" height="26" fill="#059669" stroke="#047857" stroke-width="1.2" rx="2"/>
+      <text x="201.8" y="17" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">17.4%</text>
+      <rect x="222.7" y="0" width="17.3" height="26" fill="url(#cellNoiseGrad)" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
     </g>
   </g>
 
@@ -709,14 +730,14 @@ def make_epistasis_levels_5panel_anova() -> str:
       <text x="120" y="40" text-anchor="middle" class="rho-bot">Spearman ρ (prediction versus label)</text>
     </g>
 
-    <!-- Bottom ANOVA Bar: Panel 5 highlights 10.1% with purple -> gradient -> black noise split, others at ~35% opacity -->
+    <!-- Bottom ANOVA Bar: Panel 5 highlights 7.2% with purple -> gradient -> black noise split, others at ~35% opacity -->
     <g transform="translate(25, 554)">
       <text x="0" y="-8" class="anova-label">Variance explained by level:</text>
       <rect x="0" y="0" width="128.4" height="26" fill="#2563eb" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
-      <rect x="128.4" y="0" width="51.8" height="26" fill="#ea580c" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
-      <rect x="180.2" y="0" width="35.5" height="26" fill="#059669" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
-      <rect x="215.7" y="0" width="24.3" height="26" fill="url(#cellNoiseGrad)" stroke="#5b21b6" stroke-width="1.2" rx="2"/>
-      <text x="227.8" y="-8" text-anchor="middle" class="anova-pct-above">10.1%</text>
+      <rect x="128.4" y="0" width="52.5" height="26" fill="#ea580c" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
+      <rect x="180.9" y="0" width="41.8" height="26" fill="#059669" opacity="0.35" stroke="#cbd5e1" stroke-width="0.8" rx="2"/>
+      <rect x="222.7" y="0" width="17.3" height="26" fill="url(#cellNoiseGrad)" stroke="#5b21b6" stroke-width="1.2" rx="2"/>
+      <text x="231.4" y="-8" text-anchor="middle" class="anova-pct-above">7.2%</text>
     </g>
   </g>
 

@@ -54,6 +54,7 @@ INFERRED_MODEL = {
     'SPURS': 'SPURS', 'ThermoMPNN': 'ThermoMPNN',
     'ProteinMPNN': 'ProteinMPNN', 'ProSST': 'ProSST', 'ESM3-small-open': 'ESM3-small-open',
     'GeoDDG-3D': 'GeoDDG-3D', 'ESM3dG': 'ESM3ΔG', 'MutateEverything': 'MutateEverything',
+    'Rosetta': 'Rosetta',
 }
 MIN_COVERAGE = 0.8
 EXCLUDE_THERMO = {'s571', 'ptmuld'}
@@ -120,7 +121,7 @@ def _read_pg_summary_df(B: int) -> tuple[pd.DataFrame, int, int, str]:
 def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd.DataFrame] | None = None) -> dict:
     R, k05, n_mm, tsu_note = _read_pg_summary_df(B=B)
     label_overrides = {
-        'Rosetta': 'Rosetta (singles)',
+        'Rosetta': 'Rosetta',
         'ESM-MSR': 'ESM-MSR σ = 1',
         'ESM-MSR σ=0.5': 'ESM-MSR σ = 0.5' + ('' if k05 == n_mm else f' (combined on {k05} of {n_mm})'),
         'ESM3-small-open': 'ESM3-small-open (σ = 0)',
@@ -137,7 +138,7 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
         + f' ({n_pg} ProteinGym assays and {n_dom} domains remain); MGnify {n_fl["mgnify"][0]:,} of {n_fl["mgnify"][1]:,} scaffolds '
         f'and Rocklin designs {n_fl["rocklin_denovo"][0]} of {n_fl["rocklin_denovo"][1]:,}.\n'
         'Seeds 1-3 averaged for the retrained models. Singles versions on singles assays / Domainome; doubles versions on PGym multi-mutants '
-        '(MutateEverything Stage 1 / Stage 2; ThermoMPNN additive / -D on doubles; SPURS single / SPURS-multi). Rosetta: PGym singles only (no Domainome).'
+        '(MutateEverything Stage 1 / Stage 2; ThermoMPNN additive / -D on doubles; SPURS single / SPURS-multi). Rosetta: 3-iteration Cartesian ddG on PGym singles and Rocklin designs (no Domainome or MGnify).'
     )
 
     table = {(r.column, r.model): r.value for r in R.itertuples()}
@@ -645,7 +646,7 @@ def run_thermostability_pvalues(D_th: pd.DataFrame, B: int, workers: int = 4) ->
             adj = dict(zip(clean, bonferroni([ps[m] for m in clean])))
             for r in rows:
                 if r['dataset'] == ds and r['unit'] == kind:
-                    r['p_holm'] = adj.get(r['model'], np.nan)
+                    r['p_bonf'] = adj.get(r['model'], np.nan)
             mx = np.max(np.vstack([reps[(ds, kind, m)] for m in clean]), axis=0)
             d_best = e - mx
             top = max(clean, key=lambda m: pts[ds][m][0])
@@ -659,17 +660,17 @@ def run_thermostability_pvalues(D_th: pd.DataFrame, B: int, workers: int = 4) ->
             ))
 
     P_df, Bt_df = pd.DataFrame(rows), pd.DataFrame(best)
-    Bt_df['p_vs_best_holm_sets'] = np.nan
+    Bt_df['p_vs_best_bonf_sets'] = np.nan
     for kind in ('mutation', 'protein'):
         m_k = Bt_df['unit'] == kind
-        Bt_df.loc[m_k, 'p_vs_best_holm_sets'] = bonferroni(Bt_df.loc[m_k, 'p_vs_best'].to_numpy())
+        Bt_df.loc[m_k, 'p_vs_best_bonf_sets'] = bonferroni(Bt_df.loc[m_k, 'p_vs_best'].to_numpy())
     atomic_to_csv(P_df, out / 'thermostability_sets_pvalues.csv', index=False, float_format='%.6g')
     atomic_to_csv(Bt_df, out / 'thermostability_sets_best.csv', index=False, float_format='%.6g')
 
     lines = [
         f'**ESM-MSR against the best other model without training overlap** (paired bootstrap, seeds 1-3 averaged, B = {B:,})',
         '',
-        '| set | ESM-MSR ρ | best other (ρ) | Δρ | p, mutation resampling | p, protein resampling | p vs best, Holm over sets (mutation / protein) |',
+        '| set | ESM-MSR ρ | best other (ρ) | Δρ | p, mutation resampling | p, protein resampling | p vs best, Bonferroni over sets (mutation / protein) |',
         '|---|---|---|---|---|---|---|',
     ]
     for ds in sets:
@@ -678,13 +679,13 @@ def run_thermostability_pvalues(D_th: pd.DataFrame, B: int, workers: int = 4) ->
         lines.append(
             f'| {LABEL.get(ds, ds)} | {m_r.rho_msr:.3f} | {m_r.best_model} ({m_r.rho_best:.3f}) | {m_r.delta_point:+.3f} | '
             f'{fmt_p(m_r.p_vs_best, B=B, prefix="")} | {fmt_p(p_r.p_vs_best, B=B, prefix="")} | '
-            f'{fmt_p(m_r.p_vs_best_holm_sets, B=B, prefix="")} / {fmt_p(p_r.p_vs_best_holm_sets, B=B, prefix="")} |'
+            f'{fmt_p(m_r.p_vs_best_bonf_sets, B=B, prefix="")} / {fmt_p(p_r.p_vs_best_bonf_sets, B=B, prefix="")} |'
         )
     lines += [
         '',
-        '**Pairwise: ESM-MSR against every model** (Δρ = ESM-MSR − model; p two-sided; Holm over models without overlap of the set)',
+        '**Pairwise: ESM-MSR against every model** (Δρ = ESM-MSR − model; p two-sided; Bonferroni over models without overlap of the set)',
         '',
-        '| set | model | ρ model | Δρ | 95% interval (mutation) | p (mutation) | Holm | p (protein) | Holm |',
+        '| set | model | ρ model | Δρ | 95% interval (mutation) | p (mutation) | Bonferroni | p (protein) | Bonferroni |',
         '|---|---|---|---|---|---|---|---|---|',
     ]
     for ds in sets:
@@ -697,8 +698,8 @@ def run_thermostability_pvalues(D_th: pd.DataFrame, B: int, workers: int = 4) ->
             lines.append(
                 f'| {LABEL.get(ds, ds)} | {m}{" *" if a_row.excluded_training_overlap else ""} | {a_row.rho_model:.3f} | '
                 f'{a_row.delta:+.3f} | [{a_row.lo:+.3f}, {a_row.hi:+.3f}] | {fmt_p(a_row.p, B=B, prefix="")} | '
-                f'{"–" if a_row.excluded_training_overlap else fmt_p(a_row.p_holm, B=B, prefix="")} | {fmt_p(b_row.p, B=B, prefix="")} | '
-                f'{"–" if a_row.excluded_training_overlap else fmt_p(b_row.p_holm, B=B, prefix="")} |'
+                f'{"–" if a_row.excluded_training_overlap else fmt_p(a_row.p_bonf, B=B, prefix="")} | {fmt_p(b_row.p, B=B, prefix="")} | '
+                f'{"–" if a_row.excluded_training_overlap else fmt_p(b_row.p_bonf, B=B, prefix="")} |'
             )
     atomic_write_text(out / 'thermostability_sets_pvalues.md', '\n'.join(lines) + '\n')
 

@@ -16,13 +16,13 @@ Statistical Test & Resampling Procedure:
 Hypotheses & One-Sided P-Value Formula:
   H0: E[rho(sigma_high) - rho(sigma_low)] <= 0  vs  H1: E[rho(sigma_high) - rho(sigma_low)] > 0.
   Exact Monte Carlo one-sided p-value: p = (1 + #{b: delta^(b) <= 0}) / (B + 1).
-  Note: Figure 3c itself annotates two-sided Holm-adjusted p-values across the 10 (category x sigma) tests;
+  Note: Figure 3c itself annotates two-sided Bonferroni-adjusted p-values across the 10 (category x sigma) tests;
   this table reports the directional one-sided uncorrected and Bonferroni-corrected p-values (m = 10 for vs sigma=0;
   m = 5 for sigma=1.0 vs sigma=0.5).
 
 Key Assumptions & Limitations:
-  - Held-out assays within a functional category are treated as independent experimental units.
-  - The 40 ProteinGym assays homologous to MegaScale train are excluded from all statistics (matching Figure 3c).
+  - Held-out (UniProt_ID, Selection Type) units within a functional category are treated as independent experimental units.
+  - The 41 ProteinGym assays homologous to MegaScale train are excluded from all statistics (matching Figure 3c).
 
 Companion Point Metrics (No Additional Significance Testing):
 Columns `pearson_r_msr`, `pearson_r_comparator`, and `n_variants` report category-mean per-assay Pearson r

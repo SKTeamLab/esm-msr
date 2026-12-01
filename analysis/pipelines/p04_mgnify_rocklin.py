@@ -41,7 +41,7 @@ from esm_msr.val_stats import tobit_link
 
 from msr_analysis import models as M
 from msr_analysis import style
-from msr_analysis.boot import SpearmanEngine, bootstrap_rho, ci, paired_diff
+from msr_analysis.boot import PooledRanks, SpearmanEngine, bootstrap_rho, ci, paired_diff
 from msr_analysis.data import Frame
 from msr_analysis.final_runs import load_final_frame
 from msr_analysis.heldout import excluded
@@ -91,68 +91,7 @@ _WORK_FR: dict = {}
 # 1. ESM-MSR head/form/homology-strata evaluation (18_mgnify.py)
 # ----------------------------------------------------------------------------------------------
 _POOLED_STATE: dict = {}
-
-
-class _FastPooledRank:
-    """L3 V-Cache resident 1D O(n) weighted mid-rank evaluator with sparse multi-row tie-run fixup."""
-
-    __slots__ = ('order', 'has_ties', 's_m', 'e_m', 'tied_pos', 'tied_gid', 'inv')
-
-    def __init__(self, v: np.ndarray, need_inv: bool = False):
-        order = np.argsort(v, kind='mergesort').astype(np.int32)
-        vs = v[order]
-        n = len(v)
-        same = np.zeros(n, dtype=bool)
-        if n > 1:
-            same[1:] = vs[1:] == vs[:-1]
-        self.order = order
-        self.has_ties = bool(same.any())
-        if self.has_ties:
-            is_start = np.zeros(n, dtype=bool)
-            is_start[:-1] = (~same[:-1]) & same[1:]
-            is_end = np.zeros(n, dtype=bool)
-            is_end[:-1] = same[:-1] & (~same[1:])
-            is_end[-1] = same[-1]
-            self.s_m = np.flatnonzero(is_start).astype(np.int32)
-            self.e_m = np.flatnonzero(is_end).astype(np.int32)
-            in_tie = same | is_start
-            self.tied_pos = np.flatnonzero(in_tie).astype(np.int32)
-            self.tied_gid = (np.cumsum(is_start)[in_tie] - 1).astype(np.int32)
-        else:
-            self.s_m = self.e_m = self.tied_pos = self.tied_gid = None
-        if need_inv:
-            inv = np.empty(n, dtype=np.int32)
-            inv[order] = np.arange(n, dtype=np.int32)
-            self.inv = inv
-        else:
-            self.inv = None
-
-    def ranks_sorted_1d(self, Wo: np.ndarray) -> np.ndarray:
-        cs = np.cumsum(Wo, dtype=np.int64)
-        r = cs.astype(np.float64) - 0.5 * Wo + 0.5
-        if self.has_ties:
-            s_m = self.s_m
-            before_m = cs[s_m] - Wo[s_m]
-            tie_t_m = cs[self.e_m] - before_m
-            mid_m = before_m + (tie_t_m + 1.0) * 0.5
-            r[self.tied_pos] = mid_m[self.tied_gid]
-        return r
-
-    def ranks_input_1d(self, W: np.ndarray) -> np.ndarray:
-        return self.ranks_sorted_1d(W[self.order])[self.inv]
-
-    def corr_1d_with_y(self, sc: np.ndarray, code_x: np.ndarray, W_ry: np.ndarray, sw: float, my: float, vy: float) -> float:
-        if sw < 3.0 or vy <= 0.0 or not np.isfinite(vy):
-            return np.nan
-        Wo = sc[code_x]
-        rx_s = self.ranks_sorted_1d(Wo)
-        wrx = Wo * rx_s
-        mx = float(wrx.sum()) / sw
-        vx = float(np.dot(wrx, rx_s)) / sw - mx * mx
-        if vx <= 0.0 or not np.isfinite(vx):
-            return np.nan
-        cxy = float(np.dot(rx_s, W_ry[self.order])) / sw - mx * my
-        return float(cxy / np.sqrt(vx * vy))
+_FastPooledRank = PooledRanks
 
 
 def _pooled_shard_worker(b_indices: list[int]) -> dict[str, np.ndarray]:

@@ -160,12 +160,12 @@ def _ext_dataset_worker(args: tuple[str, bool, list[tuple[str, str]]]) -> list[d
             partial_models.append((mname, comp_arr))
 
     rows = []
-    # 1. Batch all full-coverage models in a single fast call for mutation and protein resampling
+    # 1. Batch all full-coverage models in a single fast call for mutation resampling
     if full_models:
         yv = y[y_fin]
         n_ok = int(y_fin.sum())
         mc_ok = np.arange(n_ok, dtype=np.int64)
-        pc_ok, pc_u = pd.factorize(sp['cluster'].astype(str).to_numpy()[y_fin])
+        _, pc_u = pd.factorize(sp['cluster'].astype(str).to_numpy()[y_fin])
         n_pc = len(pc_u)
         m2_ok = msr_arr[:, y_fin]
 
@@ -179,11 +179,6 @@ def _ext_dataset_worker(args: tuple[str, bool, list[tuple[str, str]]]) -> list[d
         g_mut = rng_m.multinomial(n_ok, np.full(n_ok, 1.0 / n_ok), size=B_FAST).astype(float)
         sw_m = rng_m.multinomial(3, np.full(3, 1.0 / 3.0), size=B_FAST).astype(float) / 3.0
         pt_m, rep_m = p04._eval_pooled_fast(xr_dict, yr, n_ok, mc_ok, g_mut, sw_m, workers=1)
-
-        rng_p = np.random.default_rng(2001)
-        g_prot = rng_p.multinomial(n_pc, np.full(n_pc, 1.0 / n_pc), size=B_FAST).astype(float)
-        sw_p = rng_p.multinomial(3, np.full(3, 1.0 / 3.0), size=B_FAST).astype(float) / 3.0
-        _, rep_p = p04._eval_pooled_fast(xr_dict, yr, n_ok, pc_ok.astype(np.int64), g_prot, sw_p, workers=1)
 
         for mname, c_arr in full_models:
             c_ok = c_arr[:, y_fin]
@@ -201,7 +196,6 @@ def _ext_dataset_worker(args: tuple[str, bool, list[tuple[str, str]]]) -> list[d
                 'pearson_r': float(np.mean([safe_pearson(c_ok[s], yv) for s in range(c_ok.shape[0])])),
                 'rmse': float(np.mean([safe_rmse(c_ok[s], yv) for s in range(c_ok.shape[0])])),
                 'p_one_sided': one_sided_p(rep_m['__MSR__'] - rep_m[mname]),
-                'p_one_sided_prot': one_sided_p(rep_p['__MSR__'] - rep_p[mname]),
                 'n_units': n_pc,
                 'n_variants': n_ok,
                 'B': B_FAST,
@@ -211,9 +205,6 @@ def _ext_dataset_worker(args: tuple[str, bool, list[tuple[str, str]]]) -> list[d
     for idx_m, (mname, comp_arr) in enumerate(partial_models):
         _, rho_c, r_c, rm_c, p_mut, _, _, n_ok = _pooled_boot_pair(
             msr_arr, comp_arr, y, mut_codes, n_total, B=B_FAST, seed=3000 + idx_m
-        )
-        _, _, _, _, p_prot, _, _, _ = _pooled_boot_pair(
-            msr_arr, comp_arr, y, prot_codes, n_prot, B=B_FAST, seed=4000 + idx_m
         )
         rows.append({
             'section': 'thermostability',
@@ -229,7 +220,6 @@ def _ext_dataset_worker(args: tuple[str, bool, list[tuple[str, str]]]) -> list[d
             'pearson_r': r_c,
             'rmse': rm_c,
             'p_one_sided': p_mut,
-            'p_one_sided_prot': p_prot,
             'n_units': n_prot,
             'n_variants': n_ok,
             'B': B_FAST,
@@ -367,7 +357,6 @@ def _domain_mean_boot(
             'pearson_r': float(np.nanmean([c_r[grp] for grp in common])),
             'rmse': float(np.nanmean([c_rm[grp] for grp in common])),
             'p_one_sided': one_sided_p(reps_m_c - reps_c),
-            'p_one_sided_prot': np.nan,
             'n_units': len(common),
             'n_variants': n_var,
             'B': B,
@@ -516,8 +505,8 @@ def compute_epistasis_extras() -> list[dict]:
         for s in range(n_s):
             items = dict(base_items, wt=wt_2d[s], mt=cb_2d[s], comb=cb_2d[s])
             tbl = E.Table(items, None, heads=('comb', 'add'))
-            res = E.compute(tbl)
-            for mk in ('epi_naive_rho_comb', 'epi_beyond_rho_comb', 'epi_pair_rho_comb', 'epi_line_rho_comb', 'epi_cell_mag_comb'):
+            res = EPI_LIB.compute_epi_metrics(tbl, head='comb', extended=True)
+            for mk in ('naive_rho', 'beyond_rho', 'pair_rho', 'line_rho', 'cell_mag_pooled', 'cell_mag_gt0'):
                 metrics_acc.setdefault(mk, []).append(float(res.get(mk, np.nan)))
             d_pred = tbl.P['comb'] - (tbl.PA['add'] + tbl.PB['add'])
             d_true = tbl.dddG
@@ -527,10 +516,6 @@ def compute_epistasis_extras() -> list[dict]:
             gt0 = dg_add > 0
             r_gt0.append(safe_pearson(d_pred[gt0], d_true[gt0]))
             rm_gt0.append(safe_rmse(d_pred[gt0], d_true[gt0]))
-            items_gt0 = dict(base_items_gt0, wt=wt_2d[s][keep_gt0], mt=cb_2d[s][keep_gt0], comb=cb_2d[s][keep_gt0])
-            tbl_gt0 = E.Table(items_gt0, None, heads=('comb', 'add'))
-            res_gt0 = E.compute(tbl_gt0)
-            metrics_acc.setdefault('cell_mag_gt0', []).append(float(res_gt0.get('epi_cell_mag_comb', np.nan)))
         out = {k: float(np.nanmean(v)) for k, v in metrics_acc.items()}
         out['pearson_all'] = float(np.nanmean(r_all))
         out['rmse_all'] = float(np.nanmean(rm_all))
@@ -551,11 +536,11 @@ def compute_epistasis_extras() -> list[dict]:
             continue
         vals = eval_epi_model(wk, ck)
         for src_k, met_name in [
-            ('epi_naive_rho_comb', 'naive_rho (all_doubles)'),
-            ('epi_beyond_rho_comb', 'beyond_rho (all_doubles)'),
-            ('epi_pair_rho_comb', 'pair_rho (all_doubles)'),
-            ('epi_line_rho_comb', 'line_rho (all_doubles)'),
-            ('epi_cell_mag_comb', 'cell_mag_pooled (all_doubles)'),
+            ('naive_rho', 'naive_rho (all_doubles)'),
+            ('beyond_rho', 'beyond_rho (all_doubles)'),
+            ('pair_rho', 'pair_rho (all_doubles)'),
+            ('line_rho', 'line_rho (all_doubles)'),
+            ('cell_mag_pooled', 'cell_mag_pooled (all_doubles)'),
             ('cell_mag_gt0', 'cell_mag_gt0 (dG_add_gt0)'),
         ]:
             rows.append({
@@ -572,7 +557,6 @@ def compute_epistasis_extras() -> list[dict]:
                 'pearson_r': vals['pearson_all'],
                 'rmse': vals['rmse_all'],
                 'p_one_sided': np.nan,
-                'p_one_sided_prot': np.nan,
                 'n_units': 13,
                 'n_variants': 12455,
                 'B': B_FAST,
@@ -596,7 +580,6 @@ def compute_epistasis_extras() -> list[dict]:
                 'pearson_r': vals[r_k],
                 'rmse': vals[rm_k],
                 'p_one_sided': np.nan,
-                'p_one_sided_prot': np.nan,
                 'n_units': 13,
                 'n_variants': n_v,
                 'B': B_FAST,
@@ -688,7 +671,6 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
             'pearson_r': np.nan,
             'rmse': np.nan,
             'p_one_sided': one_sided_p(reps_msr - reps_c),
-            'p_one_sided_prot': np.nan,
             'n_units': int(sum_idx.loc[mname, 'n_dms']),
             'n_variants': 2367688,
             'B': B_FAST,
@@ -712,7 +694,6 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
             'pearson_r': float(pgym_category_means(cb_r_ser, cats_ser, ups_ser)['PG avg']),
             'rmse': np.nan,
             'p_one_sided': one_sided_p(reps_msr - reps_cb),
-            'p_one_sided_prot': np.nan,
             'n_units': int(sum_idx.loc[cb_name, 'n_dms']),
             'n_variants': 2367688,
             'B': B_FAST,
@@ -734,7 +715,6 @@ def compute_mgnify_rocklin_extras() -> list[dict]:
         y_mg = d_df['y'].to_numpy(float)
 
         rng_p = np.random.default_rng(seed)
-        scaf_counts = rng_p.multinomial(n_uniq, np.full(n_uniq, 1.0 / n_uniq), size=B_MGNIFY).astype(float)
         seed_w = rng_p.multinomial(3, np.full(3, 1.0 / 3.0), size=B_MGNIFY).astype(float) / 3.0
 
         target_models = ['ESM-MSR', 'ESMtherm', 'IFUM']
@@ -771,7 +751,6 @@ def compute_mgnify_rocklin_extras() -> list[dict]:
                 'pearson_r': float(np.mean([safe_pearson(p, y_mg) for p in P_c])),
                 'rmse': float(np.mean([safe_rmse(p, y_mg) for p in P_c])),
                 'p_one_sided': one_sided_p(msr_reps - rep_mg[mn]),
-                'p_one_sided_prot': np.nan,
                 'n_units': len(y_mg),
                 'n_variants': len(y_mg),
                 'B': B_MGNIFY,
@@ -829,7 +808,6 @@ def compute_thermo_rmse_dualview_extras() -> list[dict]:
             'pearson_r': np.nan,
             'rmse': rm_cb,
             'p_one_sided': p_val,
-            'p_one_sided_prot': np.nan,
             'n_units': n_ok,
             'n_variants': n_ok,
             'B': B_FAST,
@@ -838,10 +816,10 @@ def compute_thermo_rmse_dualview_extras() -> list[dict]:
 
 
 def compute_s6_dualview_extras() -> list[dict]:
-    print('[7/7] Computing Dual-View (incl. singles) for Tables S6a (NDCG@96, Property Gain) & S6b (Screening)...')
+    print('[7/7] Computing Dual-View (incl. singles) for Tables S6a (Rectified NDCG@96, Property Gain) & S6b (Screening)...')
     from msr_analysis import screening as scr_core
     from pipelines import p09_screening as p09
-    from pipelines._tsu_common import ndcg96_rectified, ndcg96_shifted, per_library
+    from pipelines._tsu_common import ndcg96_rectified, per_library
 
     rows: list[dict] = []
     DV_NAME = 'ESM-MSR Dual-View (incl. singles)'
@@ -856,7 +834,7 @@ def compute_s6_dualview_extras() -> list[dict]:
         diff = (rm - rd) if higher_is_better else (rd - rm)
         return float(np.mean(arr_msr)), float(np.mean(arr_dv)), one_sided_p(diff)
 
-    # --- 1. Table S6a top: MegaScale NDCG@96 (Shifted & Rectified; Overall / Singles / Doubles) ---
+    # --- 1. Table S6a top: MegaScale Rectified NDCG@96 (Overall / Singles / Doubles) ---
     fr, _ = load_tsu_test_frame('capped')
     sp = fr.spine
     use = sp['use'].to_numpy(bool)
@@ -864,39 +842,37 @@ def compute_s6_dualview_extras() -> list[dict]:
     n2 = (sp['n_mut'].to_numpy(int) == 2)
     fr.preds['msrp0:dep'] = np.where(n1[None, :], fr.preds['msrp0:wt'], fr.preds['msrp0:comb'])
 
-    for mode_tag, fn in (('shifted', ndcg96_shifted), ('rectified', ndcg96_rectified)):
-        for idx_s, (sub_tag, mask_s, msr_k) in enumerate([
-            ('overall', use, 'msrp0:dep'),
-            ('singles', use & n1, 'msrp0:wt'),
-            ('doubles', use & n2, 'msrp0:comb'),
-        ]):
-            df_m = per_library(fr, msr_k, mask_s, fn, MIN_N)
-            df_d = per_library(fr, 'msrp0:comb', mask_s, fn, MIN_N)
-            common = sorted(set(df_m.index) & set(df_d.index))
-            am = df_m.reindex(common).to_numpy(float)
-            ad = df_d.reindex(common).to_numpy(float)
-            pt_m, pt_d, p_v = _boot_dom_pair(am, ad, True, seed=7100 + idx_s + (10 if mode_tag == 'rectified' else 0))
-            if sub_tag == 'doubles':
-                p_v = np.nan
-            rows.append({
-                'section': 'ndcg96_s6a',
-                'benchmark': 'MegaScale_capped_test',
-                'dataset_key': 'tsu_capped_test',
-                'subset': f'ndcg96_{mode_tag}_{sub_tag}',
-                'resampling_unit': 'domain_cluster_x_seed',
-                'model': DV_NAME,
-                'value_msr': pt_m,
-                'pearson_r_msr': np.nan,
-                'rmse_msr': np.nan,
-                'value': pt_d,
-                'pearson_r': np.nan,
-                'rmse': np.nan,
-                'p_one_sided': p_v,
-                'p_one_sided_prot': np.nan,
-                'n_units': len(common),
-                'n_variants': int((mask_s & np.isfinite(sp['y'].to_numpy(float))).sum()),
-                'B': B_FAST,
-            })
+    for idx_s, (sub_tag, mask_s, msr_k) in enumerate([
+        ('overall', use, 'msrp0:dep'),
+        ('singles', use & n1, 'msrp0:wt'),
+        ('doubles', use & n2, 'msrp0:comb'),
+    ]):
+        df_m = per_library(fr, msr_k, mask_s, ndcg96_rectified, MIN_N)
+        df_d = per_library(fr, 'msrp0:comb', mask_s, ndcg96_rectified, MIN_N)
+        common = sorted(set(df_m.index) & set(df_d.index))
+        am = df_m.reindex(common).to_numpy(float)
+        ad = df_d.reindex(common).to_numpy(float)
+        pt_m, pt_d, p_v = _boot_dom_pair(am, ad, True, seed=7110 + idx_s)
+        if sub_tag == 'doubles':
+            p_v = np.nan
+        rows.append({
+            'section': 'ndcg96_s6a',
+            'benchmark': 'MegaScale_capped_test',
+            'dataset_key': 'tsu_capped_test',
+            'subset': f'ndcg96_rectified_{sub_tag}',
+            'resampling_unit': 'domain_cluster_x_seed',
+            'model': DV_NAME,
+            'value_msr': pt_m,
+            'pearson_r_msr': np.nan,
+            'rmse_msr': np.nan,
+            'value': pt_d,
+            'pearson_r': np.nan,
+            'rmse': np.nan,
+            'p_one_sided': p_v,
+            'n_units': len(common),
+            'n_variants': int((mask_s & np.isfinite(sp['y'].to_numpy(float))).sum()),
+            'B': B_FAST,
+        })
 
     # --- 2. Table S6a bottom: Property Gain @ k=96 (Total + 4 ASA x hydrophobicity quadrants) ---
     feat = p09._load_tsu_features(sp['id'].tolist())
@@ -934,7 +910,6 @@ def compute_s6_dualview_extras() -> list[dict]:
             'pearson_r': np.nan,
             'rmse': np.nan,
             'p_one_sided': p_v,
-            'p_one_sided_prot': np.nan,
             'n_units': len(dom_idx),
             'n_variants': int(pool.sum()),
             'B': B_FAST,
@@ -989,7 +964,6 @@ def compute_s6_dualview_extras() -> list[dict]:
                     'pearson_r': r_cb_pool,
                     'rmse': rm_cb_pool,
                     'p_one_sided': p_v,
-                    'p_one_sided_prot': np.nan,
                     'n_units': int(fin.sum()),
                     'n_variants': int(ok.sum()),
                     'B': B_FAST,

@@ -47,6 +47,7 @@ from esm_msr import epi_metrics as E
 
 from msr_analysis import epistasis as EPI_LIB
 from msr_analysis import models as M
+from msr_analysis import epistasis as EPI
 from msr_analysis import style
 from msr_analysis.boot import SpearmanEngine, bootstrap_rho, ci
 from msr_analysis.common import epi_rows, out_dir, subframe
@@ -60,8 +61,8 @@ from . import base_parser, resolve_b
 from ._tsu_common import (
     BEST_LABEL,
     MIN_N,
+    add_bonferroni_by_group,
     add_esm3_marginal_additive,
-    add_holm_by_group,
     best_other,
     boot_mean,
     boot_reps,
@@ -78,7 +79,6 @@ from ._tsu_common import (
     make_domain_counts,
     mean_val,
     ndcg96_rectified,
-    ndcg96_shifted,
     pair_columns,
     per_library,
     rho_fn,
@@ -470,13 +470,13 @@ def _render_epi_vs_add_table(res: pd.DataFrame, metric: str, out_dir_path) -> No
     }
     res_l = res.assign(additive_label=res['additive'].map(label_map), epistatic_label=res['epistatic'].map(label_map))
     nd = (metric != 'spearman')
-    head0 = ['Model', 'Additive →\nepistatic', 'ρ\nadditive', 'ρ\nepistatic', 'Δρ [95% CI]', 'Domains\nepistatic higher', 'p\none-sided', 'p one-sided\n(Holm)', 'p\ntwo-sided']
+    head0 = ['Model', 'Additive →\nepistatic', 'ρ\nadditive', 'ρ\nepistatic', 'Δρ [95% CI]', 'Domains\nepistatic higher', 'p\none-sided', 'p one-sided\n(Bonf)', 'p\ntwo-sided']
     headers = [h.replace('ρ', 'NDCG@96') if nd else h for h in head0]
     rows = [
         [
             r.model, f'{r.additive_label} → {r.epistatic_label}', f'{r.rho_additive:.3f}', f'{r.rho_epistatic:.3f}',
             f'{r.delta:+.3f}  [{r.lo:+.3f}, {r.hi:+.3f}]', f'{r.domains_higher} / {r.n_domains}',
-            fmt_p(r.p_one, B=r.B, prefix=''), fmt_p(r.p_one_holm, B=r.B, prefix=''), fmt_p(r.p_two, B=r.B, prefix=''),
+            fmt_p(r.p_one, B=r.B, prefix=''), fmt_p(r.p_one_bonf, B=r.B, prefix=''), fmt_p(r.p_two, B=r.B, prefix=''),
         ]
         for r in res_l.itertuples()
     ]
@@ -500,20 +500,18 @@ def _render_epi_vs_add_table(res: pd.DataFrame, metric: str, out_dir_path) -> No
         if j == 0:
             c.set_text_props(ha='left', fontweight='bold')
             c._loc = 'left'
-        if j == 7 and r.p_one_holm < 0.05:
+        if j == 7 and r.p_one_bonf < 0.05:
             c.set_facecolor('#d6ecd9')
         elif j == 7 and r.delta < 0 and r.p_two < 0.05:
             c.set_facecolor('#f6d5d0')
     b_val = int(res_l['B'].iloc[0])
     n_dom = int(res_l['n_domains'].iloc[0])
     desc = (
-        f'Tsuboyama capped test set, double mutants. NDCG@96 with shifted relevance ΔΔG − min(ΔΔG) over {n_dom} domains (≥ {MIN_N} doubles); Δ = epistatic − additive. '
-        if metric == 'ndcg96' else
         f'Tsuboyama capped test set, double mutants. Rectified NDCG@96 max(ΔΔG, 0) over {n_dom} domains with a stabilizing double; Δ = epistatic − additive. '
         if metric == 'ndcg96_rectified' else
         f'Tsuboyama capped test set, double mutants. ρ: mean over {n_dom} test domains (≥ {MIN_N} doubles) of per-domain Spearman ρ, seeds averaged; Δρ = epistatic − additive. '
     )
-    note = desc + f'Paired bootstrap over domains & seeds ({b_val:,} draws shared by all models). One-sided p = P(Δ ≤ 0); Holm over models.'
+    note = desc + f'Paired bootstrap over domains & seeds ({b_val:,} draws shared by all models). One-sided p = P(Δ ≤ 0); Bonferroni over models.'
     fig.text(0.2 / fig.get_figwidth(), 0.5 / fig.get_figheight(), note, fontsize=8.5, color='#444444', va='top', ha='left')
     style.save(fig, stem)
     md_lines = ['| ' + ' | '.join(h.replace('\n', ' ') for h in headers) + ' |', '|' + '---|' * len(headers)] + ['| ' + ' | '.join(r) + ' |' for r in rows]
@@ -582,7 +580,7 @@ def run_publication_epistasis_bars(B: int, split: str = 'capped') -> tuple[pd.Da
             v3[(c['name'], gain)] = (None, d, None, None)
             p3.append(row_of('own gain', f"{name_map.get(c['name'], c['name'])} (epistatic)", f"{name_map.get(c['name'], c['name'])} (additive)", mean_val(ve.loc[both]), mean_val(va.loc[both]), mean_val(d), boot_reps(d, libs, counts), len(both), 'domains', 'mean over domains', name_map))
     p3_all = compare_grouped(fr, v3, ['additive', 'epistatic', gain], counts, libs, name_map=name_map) + p3
-    atomic_to_csv(add_holm_by_group(pd.DataFrame(p3_all)), out / 'spearman_doubles_additive_vs_epistatic_pvalues.csv', index=False, float_format='%.4g')
+    atomic_to_csv(add_bonferroni_by_group(pd.DataFrame(p3_all)), out / 'spearman_doubles_additive_vs_epistatic_pvalues.csv', index=False, float_format='%.4g')
 
     fig3, ax3 = plt.subplots(figsize=(fig_width(cols3), 4.9))
     style.bar_panel(
@@ -601,12 +599,12 @@ def run_publication_epistasis_bars(B: int, split: str = 'capped') -> tuple[pd.Da
     Tg = table_grouped(fr, cols4, cells4, rho_fn, MIN_N, counts, libs, y=dd, vals=v4)
     Og = table_grouped(fr, cols4, {'overall': (erows, 'doubles')}, rho_fn, MIN_N, counts, libs, y=dd, vals=v4)
     atomic_to_csv(pd.concat([Tg, Og]), out / 'naive_epistasis_pos_neg_grouped.csv', index=False, float_format='%.4f')
-    atomic_to_csv(add_holm_by_group(pd.DataFrame(compare_grouped(fr, v4, ['positive', 'negative', 'overall'], counts, libs, name_map=name_map))), out / 'naive_epistasis_pos_neg_grouped_pvalues.csv', index=False, float_format='%.4g')
+    atomic_to_csv(add_bonferroni_by_group(pd.DataFrame(compare_grouped(fr, v4, ['positive', 'negative', 'overall'], counts, libs, name_map=name_map))), out / 'naive_epistasis_pos_neg_grouped_pvalues.csv', index=False, float_format='%.4g')
 
     rp4: dict = {}
     Tp = table_pooled(fr, cols4, {**cells4, 'overall': (erows, 'doubles')}, dd, B_=b_pool, reps_out=rp4)
     atomic_to_csv(Tp, out / 'naive_epistasis_pos_neg_pooled.csv', index=False, float_format='%.4f')
-    atomic_to_csv(add_holm_by_group(pd.DataFrame(compare_pooled(Tp, rp4, ['positive', 'negative', 'overall'], name_map=name_map))), out / 'naive_epistasis_pos_neg_pooled_pvalues.csv', index=False, float_format='%.4g')
+    atomic_to_csv(add_bonferroni_by_group(pd.DataFrame(compare_pooled(Tp, rp4, ['positive', 'negative', 'overall'], name_map=name_map))), out / 'naive_epistasis_pos_neg_pooled_pvalues.csv', index=False, float_format='%.4g')
 
     for tab, ov, stem, yl in (
         (Tg, Og, 'naive_epistasis_pos_neg_grouped', 'naive epistasis ρ (mean over domains)'),
@@ -650,7 +648,7 @@ def run_publication_epistasis_bars(B: int, split: str = 'capped') -> tuple[pd.Da
         finish_bar_fig(fig3e, f'{s_title} doubles, additive vs epistatic version, ESM3-small-open scored three ways (B = {B:,})', [])
         style.save(fig3e, out / 'esm3_scoring_variants')
 
-    # 11l: Epistatic vs additive p-values across all 3 metrics (spearman, ndcg96, ndcg96_rectified)
+    # 11l: Epistatic vs additive p-values (Spearman & Rectified NDCG@96)
     keep_11l = ['ProSST', 'ProteinMPNN', 'ESM3-small-open', 'ESM-MSR', 'MutateEverything', 'ThermoMPNN', 'SPURS', 'best other ddG', 'Rosetta', 'ESM3ΔG']
     b_11l = B
     libs_dbl = sorted(np.unique(sp['group'].to_numpy()[double]))
@@ -658,7 +656,6 @@ def run_publication_epistasis_bars(B: int, split: str = 'capped') -> tuple[pd.Da
     p_spearman_ser = None
     for m_key, (sfx, fn_m, mn_m) in (
         ('spearman', ('', rho_fn, MIN_N)),
-        ('ndcg96', ('_ndcg96', ndcg96_shifted, MIN_N)),
         ('ndcg96_rectified', ('_ndcg96_rectified', ndcg96_rectified, 1)),
     ):
         l_rows = []
@@ -685,7 +682,7 @@ def run_publication_epistasis_bars(B: int, split: str = 'capped') -> tuple[pd.Da
                 B=b_11l,
             ))
         df_11l = pd.DataFrame(l_rows)
-        df_11l['p_one_holm'] = bonferroni(df_11l['p_one'].to_numpy())
+        df_11l['p_one_bonf'] = bonferroni(df_11l['p_one'].to_numpy())
         atomic_to_csv(df_11l, out / f'epistatic_vs_additive{sfx}_pvalues.csv', index=False, float_format='%.5g')
         _render_epi_vs_add_table(df_11l, m_key, out)
         if m_key == 'spearman':
@@ -1050,7 +1047,7 @@ def _slice_paired_tests(T_df: pd.DataFrame, reps: np.ndarray, models_list: list[
             ))
         p_adj = bonferroni([g['p_one'] for g in grp])
         for g, pa in zip(grp, p_adj):
-            g['p_one_holm'] = float(pa)
+            g['p_one_bonf'] = float(pa)
         rows.extend(grp)
     return pd.DataFrame(rows)
 
@@ -1154,21 +1151,19 @@ def _precompute_model_regime(t_reg: E.Table, head: str, libs: np.ndarray, lib_to
         r_cnt = ok_sub.sum(axis=1)
         c_keep = c_cnt >= E.MIN_LINE
         r_keep = r_cnt >= E.MIN_LINE
-        blk_c = E._complete_block(np.where(ok_sub, 0.0, np.nan))
-        blk_M = M_mat[np.ix_(*blk_c)] if blk_c is not None else None
+        mask_all = EPI._dc_nan_mask(ok_sub, min_line=3)
+        cell_spec = None
+        if int(mask_all.sum()) >= 9:
+            r_nz_a = mask_all.sum(1) > 0
+            c_nz_a = mask_all.sum(0) > 0
+            sub_mask_a = mask_all[np.ix_(r_nz_a, c_nz_a)]
+            sub_M_a = np.where(sub_mask_a, M_mat[np.ix_(r_nz_a, c_nz_a)], 0)
+            cell_spec = (sub_M_a, sub_mask_a)
 
         gt0_spec = None
         if with_gt0:
             X_mat = E._lay(M_mat, t_reg.x)
-            mask_u = ok_sub & (X_mat > 0.0)
-            while True:
-                ru, cu = mask_u.sum(1), mask_u.sum(0)
-                bad_r = (ru > 0) & (ru < 3)
-                bad_c = (cu > 0) & (cu < 3)
-                if not bad_r.any() and not bad_c.any():
-                    break
-                mask_u[bad_r, :] = False
-                mask_u[:, bad_c] = False
+            mask_u = EPI._dc_nan_mask(ok_sub & (X_mat > 0.0), min_line=3)
             if int(mask_u.sum()) >= 9:
                 r_nz = mask_u.sum(1) > 0
                 c_nz = mask_u.sum(0) > 0
@@ -1176,7 +1171,7 @@ def _precompute_model_regime(t_reg: E.Table, head: str, libs: np.ndarray, lib_to
                 sub_M = np.where(sub_mask, M_mat[np.ix_(r_nz, c_nz)], 0)
                 gt0_spec = (sub_M, sub_mask)
 
-        mat_specs.append((li, M_safe, ok_sub, n_ok, c_cnt[c_keep], c_keep, r_cnt[r_keep], r_keep, blk_M, gt0_spec))
+        mat_specs.append((li, M_safe, ok_sub, n_ok, c_cnt[c_keep], c_keep, r_cnt[r_keep], r_keep, cell_spec, gt0_spec))
 
     return dict(
         d_obs=d_obs,
@@ -1228,7 +1223,7 @@ def _eval_model_regime_draw(
     both_ok = np.isfinite(rm_reg).any() and np.isfinite(rp_reg).any()
 
     if both_ok:
-        for li, M_safe, ok_sub, n_ok, c_cnt_k, c_keep, r_cnt_k, r_keep, blk_M, gt0_spec in spec['mats']:
+        for li, M_safe, ok_sub, n_ok, c_cnt_k, c_keep, r_cnt_k, r_keep, cell_spec, gt0_spec in spec['mats']:
             c = int(counts[li])
             if c <= 0:
                 continue
@@ -1262,9 +1257,10 @@ def _eval_model_regime_draw(
                 lm.append(np.tile(lm_one, c))
                 lp.append(np.tile(lp_one, c))
 
-            if blk_M is not None:
-                dc_rm = E._dc(rm_reg[blk_M]).ravel()
-                dc_rp = E._dc(rp_reg[blk_M]).ravel()
+            if cell_spec is not None:
+                sub_M_a, sub_mask_a = cell_spec
+                dc_rm = _dc_pruned(rm_reg[sub_M_a], sub_mask_a)
+                dc_rp = _dc_pruned(rp_reg[sub_M_a], sub_mask_a)
                 rv_c = _fast_rho(dc_rp, dc_rm)
                 if np.isfinite(rv_c):
                     cm_num += c * rv_c

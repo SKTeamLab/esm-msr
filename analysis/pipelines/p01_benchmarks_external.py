@@ -243,6 +243,8 @@ def _fast_per_protein_mutation_boot(ds: str, fr: Frame, keys: list[str], B: int,
 
 def _ranks_matrix_sorted(rk, W_ord: np.ndarray) -> np.ndarray:
     """Exact 2D mid-ranks in ``rk.order`` for ``C`` simultaneous bootstrap draws ``(n, C)``."""
+    if hasattr(rk, 'ranks_sorted_2d'):
+        return rk.ranks_sorted_2d(W_ord)
     before = np.cumsum(W_ord, axis=0) - W_ord
     single_grp = (len(rk.base_idx) == 0) or (rk.base_idx[-1] == 0)
     if len(rk.tie_start) == len(rk.order):

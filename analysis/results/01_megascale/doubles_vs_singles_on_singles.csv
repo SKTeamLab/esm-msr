@@ -1,4 +1,4 @@
-model,same_predictions,headline,singles_version,doubles_version,n_domains,n_seeds,rho_singles,rho_doubles,delta,lo,hi,domains_worse,p,p_loss_one_sided,p_holm,B
+model,same_predictions,headline,singles_version,doubles_version,n_domains,n_seeds,rho_singles,rho_doubles,delta,lo,hi,domains_worse,p,p_loss_one_sided,p_bonf,B
 ESM-MSR,False,True,ESM-MSR WT-view,ESM-MSR Dual-view,33,3,0.83268,0.84634,0.013667,0.0084726,0.020159,3,0.000999,1,0.002997,1000
 MutateEverything,False,True,MutateEverything Stage 1,MutateEverything Stage 2,33,3,0.77059,0.75569,-0.014892,-0.02217,-0.0077878,28,0.000999,0,0.002997,1000
 ThermoMPNN,True,True,ThermoMPNN,ThermoMPNN-D,33,3,0.78587,0.78587,-5.9309e-07,-3.7133e-06,1.6543e-06,19,0.906,0.453,,1000

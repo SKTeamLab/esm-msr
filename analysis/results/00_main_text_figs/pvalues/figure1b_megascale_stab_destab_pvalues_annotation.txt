@@ -29,12 +29,7 @@ Multiple-Testing Correction (Bonferroni):
   ThermoMPNN, SPURS, GeoDDG-3D, Rosetta; none have MegaScale capped-test homology overlap).
 
 Summary Test Types Included:
-  - pairwise: Individual one-sided test of ESM-MSR vs each model X.
-  - next_best_clean: ESM-MSR vs the single highest-rho comparator j* (by point estimate).
-  - all_clean_IUT: Berger (1982) Intersection-Union Test for H1: ESM-MSR beats ALL m=8 comparators
-    simultaneously; p_IUT = max_j p_j controls Type I error at level alpha without Bonferroni penalty.
-  - all_clean_joint_max: Simultaneous paired bootstrap margin min_j(rho_ESM-MSR^(b) - rho_j^(b)),
-    measuring the bootstrap probability that ANY comparator ties or exceeds ESM-MSR in the same draw.
+  - pairwise: Individual one-sided test of ESM-MSR vs each model X (with both uncorrected and Bonferroni-adjusted p-values).
 
 Key Assumptions & Limitations:
   - Test domains (33 homology-restricted clusters) are treated as independent, exchangeable biological units.

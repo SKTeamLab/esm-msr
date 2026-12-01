@@ -1,6 +1,6 @@
 column,key,subset,budget,top_n,metric,value,lo,hi,random_expectation,n_libraries,n_variants
 ProSST,prosst,K = 6,6,6,fraction_of_topN_recovered,0.1364,0.0758,0.1970,0.0067,33,33854
-ProteinMPNN,pmpnn,K = 6,6,6,fraction_of_topN_recovered,0.1061,0.0657,0.1515,0.0067,33,33854
+ProteinMPNN,pmpnn,K = 6,6,6,fraction_of_topN_recovered,0.1027,0.0640,0.1465,0.0067,33,33854
 ESM3-small-open,msrrel@0:wt,K = 6,6,6,fraction_of_topN_recovered,0.1263,0.0657,0.1919,0.0067,33,33854
 ESM-MSR,msrp0:wt,K = 6,6,6,fraction_of_topN_recovered,0.2508,0.1700,0.3300,0.0067,33,33854
 MutateEverything,me1,K = 6,6,6,fraction_of_topN_recovered,0.0960,0.0522,0.1431,0.0067,33,33854
@@ -9,7 +9,7 @@ SPURS,spurs,K = 6,6,6,fraction_of_topN_recovered,0.1869,0.1128,0.2609,0.0067,33,
 GeoDDG-3D,geoddg,K = 6,6,6,fraction_of_topN_recovered,0.1566,0.0859,0.2323,0.0067,33,33854
 Rosetta,rosetta,K = 6,6,6,fraction_of_topN_recovered,0.1347,0.0808,0.1886,0.0067,33,33854
 ProSST,prosst,K = 24,24,6,fraction_of_topN_recovered,0.2778,0.1869,0.3737,0.0266,33,33854
-ProteinMPNN,pmpnn,K = 24,24,6,fraction_of_topN_recovered,0.1970,0.1465,0.2525,0.0266,33,33854
+ProteinMPNN,pmpnn,K = 24,24,6,fraction_of_topN_recovered,0.1902,0.1397,0.2424,0.0266,33,33854
 ESM3-small-open,msrrel@0:wt,K = 24,24,6,fraction_of_topN_recovered,0.1768,0.1010,0.2576,0.0266,33,33854
 ESM-MSR,msrp0:wt,K = 24,24,6,fraction_of_topN_recovered,0.4865,0.3855,0.5875,0.0266,33,33854
 MutateEverything,me1,K = 24,24,6,fraction_of_topN_recovered,0.2138,0.1515,0.2778,0.0266,33,33854
@@ -18,7 +18,7 @@ SPURS,spurs,K = 24,24,6,fraction_of_topN_recovered,0.4478,0.3401,0.5556,0.0266,3
 GeoDDG-3D,geoddg,K = 24,24,6,fraction_of_topN_recovered,0.3081,0.2273,0.3939,0.0266,33,33854
 Rosetta,rosetta,K = 24,24,6,fraction_of_topN_recovered,0.3148,0.2172,0.4108,0.0266,33,33854
 ProSST,prosst,K = 96,96,6,fraction_of_topN_recovered,0.4242,0.3283,0.5253,0.1064,33,33854
-ProteinMPNN,pmpnn,K = 96,96,6,fraction_of_topN_recovered,0.3990,0.3181,0.4848,0.1064,33,33854
+ProteinMPNN,pmpnn,K = 96,96,6,fraction_of_topN_recovered,0.4007,0.3148,0.4899,0.1064,33,33854
 ESM3-small-open,msrrel@0:wt,K = 96,96,6,fraction_of_topN_recovered,0.3535,0.2576,0.4446,0.1064,33,33854
 ESM-MSR,msrp0:wt,K = 96,96,6,fraction_of_topN_recovered,0.7172,0.6195,0.8013,0.1064,33,33854
 MutateEverything,me1,K = 96,96,6,fraction_of_topN_recovered,0.4882,0.3973,0.5691,0.1064,33,33854

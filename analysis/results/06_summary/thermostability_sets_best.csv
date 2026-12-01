@@ -1,5 +1,5 @@
-dataset,unit,rho_msr,best_model,rho_best,delta_point,delta_vs_max_mean,lo,hi,p_vs_best,p_vs_runner_up,msr_is_top,B,p_vs_best_holm_sets
-ssym,mutation,0.778199,SPURS,0.74663,0.0315683,0.0280891,-0.00667107,0.0617192,0.118,0.112,True,1000,0.944
+dataset,unit,rho_msr,best_model,rho_best,delta_point,delta_vs_max_mean,lo,hi,p_vs_best,p_vs_runner_up,msr_is_top,B,p_vs_best_bonf_sets
+ssym,mutation,0.778199,SPURS,0.74663,0.0315683,0.0280892,-0.00667107,0.0617192,0.118,0.112,True,1000,0.944
 ssym,protein,0.778199,SPURS,0.74663,0.0315683,0.0222288,-0.0248317,0.0547964,0.232,0.18,True,1000,1
 s461,mutation,0.767539,MutateEverything,0.721069,0.0464699,0.0461228,0.00648051,0.085264,0.024,0.024,True,1000,0.192
 s461,protein,0.767539,MutateEverything,0.721069,0.0464699,0.0489179,0.00630977,0.10439,0.02,0.01,True,1000,0.16
@@ -14,4 +14,4 @@ q3421,protein,0.61795,MutateEverything,0.63788,-0.0199303,-0.0213226,-0.0731988,
 s8754,mutation,0.617285,MutateEverything,0.623396,-0.00611064,-0.00601981,-0.0192163,0.00739503,0.39,0.39,False,1000,1
 s8754,protein,0.617285,MutateEverything,0.623396,-0.00611064,-0.0113971,-0.063457,0.0299593,0.73,0.736,False,1000,1
 ptmul,mutation,0.591764,Rosetta,0.54371,0.048054,0.044643,-0.00344615,0.090477,0.07,0.068,True,1000,0.56
-ptmul,protein,0.591764,Rosetta,0.54371,0.048054,0.0400168,-0.0388391,0.115079,0.304,0.25,True,1000,1
+ptmul,protein,0.591764,Rosetta,0.54371,0.048054,0.0404209,-0.0378707,0.115552,0.296,0.25,True,1000,1

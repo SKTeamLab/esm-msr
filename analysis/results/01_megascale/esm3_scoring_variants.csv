@@ -1,8 +1,8 @@
 column,key,subset,value,lo,hi,n_libraries,n_variants
 ProSST,prosst,stabilizing,0.0487,-0.0075,0.1052,33,7417
 ProSST,prosst,destabilizing,0.5930,0.5375,0.6421,33,41323
-ProteinMPNN,pmpnn,stabilizing,0.0617,0.0112,0.1135,33,7417
-ProteinMPNN,pmpnn,destabilizing,0.5028,0.4463,0.5566,33,41323
+ProteinMPNN,pmpnn,stabilizing,0.0625,0.0133,0.1128,33,7417
+ProteinMPNN,pmpnn,destabilizing,0.5022,0.4452,0.5564,33,41323
 ESM3 unmasked,msrrel@0:comb,stabilizing,0.0344,-0.0176,0.0876,33,7417
 ESM3 unmasked,msrrel@0:comb,destabilizing,0.5739,0.5187,0.6268,33,41323
 ESM3 independent masking,esm3avg,stabilizing,0.0218,-0.0303,0.0757,33,7417
@@ -24,7 +24,7 @@ Rosetta,rosetta,destabilizing,0.6458,0.6124,0.6778,33,41323
 ESM3-small-open (alt),msrrel@0:comb,stabilizing,0.0344,-0.0176,0.0876,33,7417
 ESM3-small-open (alt),msrrel@0:comb,destabilizing,0.5739,0.5187,0.6268,33,41323
 ProSST,prosst,overall,0.5965,0.5302,0.6568,33,48740
-ProteinMPNN,pmpnn,overall,0.5417,0.4753,0.6020,33,48740
+ProteinMPNN,pmpnn,overall,0.5416,0.4755,0.6018,33,48740
 ESM3 unmasked,msrrel@0:comb,overall,0.5914,0.5276,0.6532,33,48740
 ESM3 independent masking,esm3avg,overall,0.6011,0.5395,0.6583,33,48740
 ESM3 masked marginal,esm3mm,overall,0.6004,0.5393,0.6575,33,48740

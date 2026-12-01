@@ -3,10 +3,10 @@ ProSST,prosst,precision_ddG_gt_0.5,0.3050,0.1837,0.4070,27,141.0000,43.0000
 ProSST,prosst,precision_ddG_gt_0,0.6241,0.5000,0.7476,27,141.0000,43.0000
 ProSST,prosst,recall_ddG_gt_0.5,0.0383,0.0174,0.0636,33,141.0000,43.0000
 ProSST,prosst,recall_ddG_gt_0,0.0134,0.0075,0.0208,33,141.0000,43.0000
-ProteinMPNN,pmpnn,precision_ddG_gt_0.5,0.1486,0.1062,0.1844,33,2039.0000,303.0000
-ProteinMPNN,pmpnn,precision_ddG_gt_0,0.5738,0.5197,0.6211,33,2039.0000,303.0000
-ProteinMPNN,pmpnn,recall_ddG_gt_0.5,0.2701,0.2102,0.3193,33,2039.0000,303.0000
-ProteinMPNN,pmpnn,recall_ddG_gt_0,0.1781,0.1474,0.2053,33,2039.0000,303.0000
+ProteinMPNN,pmpnn,precision_ddG_gt_0.5,0.1476,0.1059,0.1832,33,2044.0000,301.6667
+ProteinMPNN,pmpnn,precision_ddG_gt_0,0.5752,0.5216,0.6205,33,2044.0000,301.6667
+ProteinMPNN,pmpnn,recall_ddG_gt_0.5,0.2689,0.2116,0.3178,33,2044.0000,301.6667
+ProteinMPNN,pmpnn,recall_ddG_gt_0,0.1790,0.1479,0.2056,33,2044.0000,301.6667
 ESM3-small-open,msrrel@0:wt,precision_ddG_gt_0.5,0.1832,0.1273,0.2334,33,868.0000,159.0000
 ESM3-small-open,msrrel@0:wt,precision_ddG_gt_0,0.6083,0.5366,0.6723,33,868.0000,159.0000
 ESM3-small-open,msrrel@0:wt,recall_ddG_gt_0.5,0.1417,0.1122,0.1731,33,868.0000,159.0000

@@ -12,10 +12,9 @@ Follows all `analysis/AGENTS.md` and `msr_analysis` conventions:
   - Canonical deployed readout: WT-view (`wt_lora_pred`) on the 10 single-mutant sets and
     Dual-view (`combined_pred`) on the 2 multi-mutant sets (`PTMUL`, `PTMUL-D`).
   - Triplicate seed averaging (point estimate = mean of per-seed metrics; sample SD `ddof=1`)
-    with joint `[protein-cluster × seed]` and `[mutation × seed]` paired bootstraps (`B = 10,000`),
-    resampling shared protein clusters jointly across overlapping datasets (`S461 ⊂ S669`,
-    `K2369 ⊂ K3822`, `S2648 ⊂ S8754`, `PTMUL-D ⊂ PTMUL`; 15 WT families in `Ssym`).
-  - Exact two-sided paired bootstrap p-values with `1/(B+1)` floor and Holm adjustment across 12 sets.
+    with joint `[mutation × seed]` paired bootstraps (`B = 10,000`), matching pooled variant-level
+    metrics (`S461 ⊂ S669`, `K2369 ⊂ K3822`, `S2648 ⊂ S8754`, `PTMUL-D ⊂ PTMUL`; 342 pairs in `Ssym`).
+  - Exact two-sided paired bootstrap p-values with `1/(B+1)` floor and Bonferroni adjustment across 12 sets.
   - Ssym direct (WT crystal) vs. reverse (mutant crystal) & 342-pair antisymmetry decomposition.
   - Publication-styled figures via `msr_analysis.style` (`#ffffff`, `dpi=220`, Type 42 PDF fonts,
     hollow/filled marker encoding) and `.csv` / `.md` / `.tex` booktabs tables.
@@ -44,7 +43,7 @@ for _p in (str(_REPO_ROOT / 'src'), str(_ANALYSIS_DIR), str(_REPO_ROOT)):
         sys.path.insert(0, _p)
 
 from msr_analysis import style  # noqa: E402
-from msr_analysis.boot import _Ranks, ci, global_cluster_index  # noqa: E402
+from msr_analysis.boot import _Ranks, ci  # noqa: E402
 from msr_analysis.data import load_frame  # noqa: E402
 from msr_analysis.paths import MSR, atomic_to_csv, atomic_write_text, results_dir  # noqa: E402
 from msr_analysis.registry import EXT12, LABEL  # noqa: E402
@@ -269,11 +268,10 @@ def _seed_weighted_mean(vals_s: list[np.ndarray], sw_seeds: np.ndarray) -> np.nd
 
 
 def run_paired_bootstraps(data: dict[str, dict], n_seeds: int, B: int = 10000, seed: int = 42) -> dict:
-    """Joint paired `[protein-cluster × seed]` and `[mutation × seed]` bootstraps across all 12 datasets.
+    """Joint paired `[mutation × seed]` bootstraps across all 12 datasets.
 
-    Shared protein clusters across overlapping datasets (`S461 ⊂ S669`, `K2369 ⊂ K3822`,
-    `S2648 ⊂ S8754`, `PTMUL-D ⊂ PTMUL`, and all 15 `Ssym` WT families) and replicate seeds
-    (`multinomial(S, 1/S)`) are resampled jointly across Crystal and AF2.
+    Individual mutations and replicate seeds (`multinomial(S, 1/S)`) are resampled
+    jointly across Crystal and AF2.
     """
     prep = {}
     for ds, d in data.items():
@@ -296,10 +294,8 @@ def run_paired_bootstraps(data: dict[str, dict], n_seeds: int, B: int = 10000, s
             err2_af2_comb=(d['y'][None, :] - d['af2_comb']) ** 2,
         )
 
-    gidx, G_global = global_cluster_index({ds: data[ds]['cluster'] for ds in EXT12})
-
     reps = {
-        kind: {
+        'mutation': {
             ds: {
                 m: np.empty(B, dtype=np.float64)
                 for m in (
@@ -309,7 +305,6 @@ def run_paired_bootstraps(data: dict[str, dict], n_seeds: int, B: int = 10000, s
             }
             for ds in EXT12
         }
-        for kind in ('protein', 'mutation')
     }
 
     def _draw_seed_weights(rng: np.random.Generator, C: int) -> np.ndarray:
@@ -343,19 +338,7 @@ def run_paired_bootstraps(data: dict[str, dict], n_seeds: int, B: int = 10000, s
             target['rmse_af2_comb'][c0:c1] = _weighted_rmse_seeds(p['err2_af2_comb'], W, sw_s)
 
     chunk = 128
-    # 1. Joint [protein-cluster x seed] bootstrap across all 12 datasets
-    rng_p = np.random.default_rng(seed)
-    p_unif = np.full(G_global, 1.0 / G_global, dtype=np.float64)
-    for c0 in range(0, B, chunk):
-        c1 = min(B, c0 + chunk)
-        C = c1 - c0
-        counts_global = rng_p.multinomial(G_global, p_unif, size=C).T.astype(np.float64)
-        sw_s = _draw_seed_weights(rng_p, C)
-        for ds in EXT12:
-            _eval_ds_chunk(ds, counts_global[gidx[ds]], sw_s, reps['protein'][ds], c0, c1)
-    print(f'  [boot] joint [protein-cluster x {n_seeds}-seed] bootstrap done (B={B:,})', flush=True)
-
-    # 2. Joint [mutation x seed] bootstrap across all 12 datasets (shared seed draw per replicate)
+    # Joint [mutation x seed] bootstrap across all 12 datasets (shared seed draw per replicate)
     rng_m = np.random.default_rng(seed + 1000)
     sw_mut_all = _draw_seed_weights(rng_m, B)
     for ds in EXT12:
@@ -372,7 +355,7 @@ def run_paired_bootstraps(data: dict[str, dict], n_seeds: int, B: int = 10000, s
 
 
 def run_ssym_analysis(data: dict[str, dict], n_seeds: int, B: int = 10000, seed: int = 77) -> pd.DataFrame:
-    """Compute Ssym direct, reverse, pooled, and 342-pair antisymmetry metrics with [WT-family x seed] CIs."""
+    """Compute Ssym direct, reverse, pooled, and 342-pair antisymmetry metrics with [mutation-pair x seed] CIs."""
     dc0 = data['ssym']['df_cry_seeds'][0]
     is_dir = (dc0['code'] == dc0['wt_code']).to_numpy()
 
@@ -394,14 +377,13 @@ def run_ssym_analysis(data: dict[str, dict], n_seeds: int, B: int = 10000, seed:
         di_a_s.append(di_a)
         rv_a_s.append(rv_a)
 
-    wt_codes, cl_idx = np.unique(di_c_s[0]['wt_code'].astype(str).to_numpy(), return_inverse=True)
+    wt_codes = np.unique(di_c_s[0]['wt_code'].astype(str).to_numpy())
     G = len(wt_codes)
     assert G == 15
 
     rng = np.random.default_rng(seed)
-    c_mult = rng.multinomial(G, np.full(G, 1.0 / G), size=B).T.astype(np.float64)  # (15, B)
-    W_pair = c_mult[cl_idx]                                                       # (342, B)
-    W_pool = np.vstack([W_pair, W_pair])                                          # (684, B)
+    W_pair = rng.multinomial(342, np.full(342, 1.0 / 342.0), size=B).T.astype(np.float64)  # (342, B)
+    W_pool = np.vstack([W_pair, W_pair])                                                    # (684, B)
     sw_s = np.ones((1, B), dtype=np.float64) if n_seeds <= 1 else rng.multinomial(
         n_seeds, np.full(n_seeds, 1.0 / n_seeds), size=B
     ).T.astype(np.float64)
@@ -459,7 +441,7 @@ def run_ssym_analysis(data: dict[str, dict], n_seeds: int, B: int = 10000, seed:
                 af2_lo=ci(ra_rep)[0], af2_hi=ci(ra_rep)[1],
                 delta=float(np.mean(ra_pts) - np.mean(rc_pts)),
                 delta_lo=ci(d_rep)[0], delta_hi=ci(d_rep)[1],
-                p_prot=boot_pvalue(d_rep),
+                p=boot_pvalue(d_rep),
                 crystal_r=pc_pt, af2_r=pa_pt,
                 crystal_rmse=rmse_c, af2_rmse=rmse_a,
                 pred_rho=pr_rho,
@@ -484,7 +466,7 @@ def run_ssym_analysis(data: dict[str, dict], n_seeds: int, B: int = 10000, seed:
             af2_lo=ci(anti_a_rep)[0], af2_hi=ci(anti_a_rep)[1],
             delta=float(np.mean(anti_a_pts) - np.mean(anti_c_pts)),
             delta_lo=ci(anti_d_rep)[0], delta_hi=ci(anti_d_rep)[1],
-            p_prot=boot_pvalue(anti_d_rep),
+            p=boot_pvalue(anti_d_rep),
             crystal_r=np.nan, af2_r=np.nan, crystal_rmse=np.nan, af2_rmse=np.nan, pred_rho=np.nan,
         ))
 
@@ -510,7 +492,7 @@ def run_ssym_analysis(data: dict[str, dict], n_seeds: int, B: int = 10000, seed:
             af2_lo=ci(bias_a_rep)[0], af2_hi=ci(bias_a_rep)[1],
             delta=float(np.mean(bias_a_pts) - np.mean(bias_c_pts)),
             delta_lo=ci(bias_d_rep)[0], delta_hi=ci(bias_d_rep)[1],
-            p_prot=boot_pvalue(bias_d_rep),
+            p=boot_pvalue(bias_d_rep),
             crystal_r=np.nan, af2_r=np.nan, crystal_rmse=np.nan, af2_rmse=np.nan, pred_rho=np.nan,
         ))
 
@@ -523,7 +505,6 @@ def build_summary_tables(data: dict[str, dict], reps: dict, n_seeds: int) -> tup
 
     def _assemble(mode: str) -> pd.DataFrame:
         rows = []
-        raw_p_prot = []
         raw_p_mut = []
         for ds in TABLE_ORDER:
             d = data[ds]
@@ -555,16 +536,11 @@ def build_summary_tables(data: dict[str, dict], reps: dict, n_seeds: int) -> tup
             pred_r = float(np.mean(pred_r_s))
             pred_mad = float(np.mean(pred_mad_s))
 
-            rp = reps['protein'][ds]
             rm = reps['mutation'][ds]
-            dp_rep = rp[f'rho_af2_{suf}'] - rp[f'rho_cry_{suf}']
             dm_rep = rm[f'rho_af2_{suf}'] - rm[f'rho_cry_{suf}']
-            drm_p_rep = rp[f'rmse_af2_{suf}'] - rp[f'rmse_cry_{suf}']
             drm_m_rep = rm[f'rmse_af2_{suf}'] - rm[f'rmse_cry_{suf}']
 
-            p_prot = boot_pvalue(dp_rep)
             p_mut = boot_pvalue(dm_rep)
-            raw_p_prot.append(p_prot)
             raw_p_mut.append(p_mut)
 
             rows.append(dict(
@@ -579,41 +555,29 @@ def build_summary_tables(data: dict[str, dict], reps: dict, n_seeds: int) -> tup
                 n_seeds=n_seeds,
                 crystal_rho=rho_c,
                 crystal_rho_sd=float(np.std(rho_c_s, ddof=1)) if n_seeds > 1 else np.nan,
-                crystal_prot_lo=ci(rp[f'rho_cry_{suf}'])[0],
-                crystal_prot_hi=ci(rp[f'rho_cry_{suf}'])[1],
                 crystal_mut_lo=ci(rm[f'rho_cry_{suf}'])[0],
                 crystal_mut_hi=ci(rm[f'rho_cry_{suf}'])[1],
                 af2_rho=rho_a,
                 af2_rho_sd=float(np.std(rho_a_s, ddof=1)) if n_seeds > 1 else np.nan,
-                af2_prot_lo=ci(rp[f'rho_af2_{suf}'])[0],
-                af2_prot_hi=ci(rp[f'rho_af2_{suf}'])[1],
                 af2_mut_lo=ci(rm[f'rho_af2_{suf}'])[0],
                 af2_mut_hi=ci(rm[f'rho_af2_{suf}'])[1],
                 delta_rho=d_rho,
                 delta_rho_sd=float(np.std(d_rho_s, ddof=1)) if n_seeds > 1 else np.nan,
-                delta_prot_lo=ci(dp_rep)[0],
-                delta_prot_hi=ci(dp_rep)[1],
                 delta_mut_lo=ci(dm_rep)[0],
                 delta_mut_hi=ci(dm_rep)[1],
-                p_prot=p_prot,
                 p_mut=p_mut,
                 crystal_r=r_c,
                 af2_r=r_a,
                 delta_r=r_a - r_c,
                 crystal_rmse=rmse_c,
-                crystal_rmse_prot_lo=ci(rp[f'rmse_cry_{suf}'])[0],
-                crystal_rmse_prot_hi=ci(rp[f'rmse_cry_{suf}'])[1],
                 crystal_rmse_mut_lo=ci(rm[f'rmse_cry_{suf}'])[0],
                 crystal_rmse_mut_hi=ci(rm[f'rmse_cry_{suf}'])[1],
                 af2_rmse=rmse_a,
-                af2_rmse_prot_lo=ci(rp[f'rmse_af2_{suf}'])[0],
-                af2_rmse_prot_hi=ci(rp[f'rmse_af2_{suf}'])[1],
                 af2_rmse_mut_lo=ci(rm[f'rmse_af2_{suf}'])[0],
                 af2_rmse_mut_hi=ci(rm[f'rmse_af2_{suf}'])[1],
                 delta_rmse=rmse_a - rmse_c,
-                delta_rmse_prot_lo=ci(drm_p_rep)[0],
-                delta_rmse_prot_hi=ci(drm_p_rep)[1],
-                p_rmse_prot=boot_pvalue(drm_p_rep),
+                delta_rmse_mut_lo=ci(drm_m_rep)[0],
+                delta_rmse_mut_hi=ci(drm_m_rep)[1],
                 p_rmse_mut=boot_pvalue(drm_m_rep),
                 pred_rho=pred_rho,
                 pred_r=pred_r,
@@ -624,13 +588,9 @@ def build_summary_tables(data: dict[str, dict], reps: dict, n_seeds: int) -> tup
                 notes_tex=f"{DATASET_NOTES[ds][0]}; {DATASET_NOTES[ds][1]}",
             ))
 
-        adj_prot = bonferroni(raw_p_prot)
         adj_mut = bonferroni(raw_p_mut)
-        for row, ap, am in zip(rows, adj_prot, adj_mut):
-            row['p_prot_bonf'] = float(ap)
-            row['p_prot_holm'] = float(ap)
+        for row, am in zip(rows, adj_mut):
             row['p_mut_bonf'] = float(am)
-            row['p_mut_holm'] = float(am)
 
         by_ds = {r['dataset']: r for r in rows}
         suf = 'dep' if mode == 'deployed' else 'comb'
@@ -663,18 +623,12 @@ def build_summary_tables(data: dict[str, dict], reps: dict, n_seeds: int) -> tup
             ]
             d_seed_means = [a_seed_means[s] - c_seed_means[s] for s in range(n_seeds)]
 
-            c_p_rep = np.nanmean([reps['protein'][d][f'rho_cry_{suf}'] for d in dss], axis=0)
-            a_p_rep = np.nanmean([reps['protein'][d][f'rho_af2_{suf}'] for d in dss], axis=0)
             c_m_rep = np.nanmean([reps['mutation'][d][f'rho_cry_{suf}'] for d in dss], axis=0)
             a_m_rep = np.nanmean([reps['mutation'][d][f'rho_af2_{suf}'] for d in dss], axis=0)
-            dp_rep = a_p_rep - c_p_rep
             dm_rep = a_m_rep - c_m_rep
 
-            rc_p_rep = np.nanmean([reps['protein'][d][f'rmse_cry_{suf}'] for d in ddg_dss], axis=0)
-            ra_p_rep = np.nanmean([reps['protein'][d][f'rmse_af2_{suf}'] for d in ddg_dss], axis=0)
             rc_m_rep = np.nanmean([reps['mutation'][d][f'rmse_cry_{suf}'] for d in ddg_dss], axis=0)
             ra_m_rep = np.nanmean([reps['mutation'][d][f'rmse_af2_{suf}'] for d in ddg_dss], axis=0)
-            drm_p_rep = ra_p_rep - rc_p_rep
             drm_m_rep = ra_m_rep - rc_m_rep
 
             n_tot = int(sum(by_ds[d]['n'] for d in dss))
@@ -693,43 +647,30 @@ def build_summary_tables(data: dict[str, dict], reps: dict, n_seeds: int) -> tup
                 n_seeds=n_seeds,
                 crystal_rho=c_rho_pt,
                 crystal_rho_sd=float(np.std(c_seed_means, ddof=1)) if n_seeds > 1 else np.nan,
-                crystal_prot_lo=ci(c_p_rep)[0],
-                crystal_prot_hi=ci(c_p_rep)[1],
                 crystal_mut_lo=ci(c_m_rep)[0],
                 crystal_mut_hi=ci(c_m_rep)[1],
                 af2_rho=a_rho_pt,
                 af2_rho_sd=float(np.std(a_seed_means, ddof=1)) if n_seeds > 1 else np.nan,
-                af2_prot_lo=ci(a_p_rep)[0],
-                af2_prot_hi=ci(a_p_rep)[1],
                 af2_mut_lo=ci(a_m_rep)[0],
                 af2_mut_hi=ci(a_m_rep)[1],
                 delta_rho=a_rho_pt - c_rho_pt,
                 delta_rho_sd=float(np.std(d_seed_means, ddof=1)) if n_seeds > 1 else np.nan,
-                delta_prot_lo=ci(dp_rep)[0],
-                delta_prot_hi=ci(dp_rep)[1],
                 delta_mut_lo=ci(dm_rep)[0],
                 delta_mut_hi=ci(dm_rep)[1],
-                p_prot=boot_pvalue(dp_rep),
                 p_mut=boot_pvalue(dm_rep),
-                p_prot_holm=np.nan,
-                p_mut_holm=np.nan,
+                p_mut_bonf=np.nan,
                 crystal_r=c_r_pt,
                 af2_r=a_r_pt,
                 delta_r=a_r_pt - c_r_pt,
                 crystal_rmse=c_rmse_pt,
-                crystal_rmse_prot_lo=ci(rc_p_rep)[0],
-                crystal_rmse_prot_hi=ci(rc_p_rep)[1],
                 crystal_rmse_mut_lo=ci(rc_m_rep)[0],
                 crystal_rmse_mut_hi=ci(rc_m_rep)[1],
                 af2_rmse=a_rmse_pt,
-                af2_rmse_prot_lo=ci(ra_p_rep)[0],
-                af2_rmse_prot_hi=ci(ra_p_rep)[1],
                 af2_rmse_mut_lo=ci(ra_m_rep)[0],
                 af2_rmse_mut_hi=ci(ra_m_rep)[1],
                 delta_rmse=a_rmse_pt - c_rmse_pt,
-                delta_rmse_prot_lo=ci(drm_p_rep)[0],
-                delta_rmse_prot_hi=ci(drm_p_rep)[1],
-                p_rmse_prot=boot_pvalue(drm_p_rep),
+                delta_rmse_mut_lo=ci(drm_m_rep)[0],
+                delta_rmse_mut_hi=ci(drm_m_rep)[1],
                 p_rmse_mut=boot_pvalue(drm_m_rep),
                 pred_rho=pred_rho_pt,
                 pred_r=pred_r_pt,
@@ -791,7 +732,7 @@ def write_comparative_tables(
     md_rows = []
     for r in df_dep.itertuples():
         ci_m = f'[{_fmt_signed(r.delta_mut_lo)}, {_fmt_signed(r.delta_mut_hi)}]'
-        p_b = _fmt_p_clean(r.p_mut_holm, B) if not r.is_summary else '—'
+        p_b = _fmt_p_clean(r.p_mut_bonf, B) if not r.is_summary else '—'
         p_mu = _fmt_p_clean(r.p_mut, B)
         rmse_unit = '°C' if r.dataset == 's571' else ''
         cry_str = f'{r.crystal_rho:.3f} [{r.crystal_mut_lo:.3f}, {r.crystal_mut_hi:.3f}]'
@@ -855,7 +796,7 @@ def write_comparative_tables(
         lo_s = f'{r.delta_mut_lo:+.3f}'.replace('-', '$-$')
         hi_s = f'{r.delta_mut_hi:+.3f}'.replace('-', '$-$')
         ci_tex = f'{d_s} [{lo_s}, {hi_s}]'
-        if not r.is_summary and np.isfinite(r.p_mut_holm) and r.p_mut_holm < 0.05:
+        if not r.is_summary and np.isfinite(r.p_mut_bonf) and r.p_mut_bonf < 0.05:
             ci_tex = rf'\textbf{{{ci_tex}}}'
         rmse_tag = r'$^\circ$C' if r.dataset == 's571' else ''
         cry_tex = f'{r.crystal_rho:.3f} [{r.crystal_mut_lo:.3f}, {r.crystal_mut_hi:.3f}]'
@@ -863,7 +804,7 @@ def write_comparative_tables(
         tex_lines.append(
             f'{ds_lbl} & {r.n:,} & {r.head} & '
             f'{cry_tex} & {af2_tex} & {ci_tex} & '
-            f'{_fmt_p_tex(r.p_mut, B)} & {_fmt_p_tex(r.p_mut_holm, B)} & '
+            f'{_fmt_p_tex(r.p_mut, B)} & {_fmt_p_tex(r.p_mut_bonf, B)} & '
             f'{r.crystal_r:.3f}/{r.af2_r:.3f} & {r.crystal_rmse:.2f}/{r.af2_rmse:.2f}{rmse_tag} & {r.pred_rho:.3f} \\\\'
         )
     tex_lines += [
@@ -884,11 +825,11 @@ def write_comparative_tables(
         comp_rows.append({
             'Dataset': f'**{rd["label"]}**' if rd['is_summary'] else rd['label'],
             'Deployed Cryst / AF2 ρ': f'{rd["crystal_rho"]:.3f} / {rd["af2_rho"]:.3f}',
-            'Deployed Δρ [95% prot. CI]': f'{_fmt_signed(rd["delta_rho"])} [{_fmt_signed(rd["delta_prot_lo"])}, {_fmt_signed(rd["delta_prot_hi"])}]',
-            'Deployed p_prot': _fmt_p_clean(rd['p_prot'], B),
+            'Deployed Δρ [95% CI]': f'{_fmt_signed(rd["delta_rho"])} [{_fmt_signed(rd["delta_mut_lo"])}, {_fmt_signed(rd["delta_mut_hi"])}]',
+            'Deployed p': _fmt_p_clean(rd['p_mut'], B),
             'Dual-view Cryst / AF2 ρ': f'{rc["crystal_rho"]:.3f} / {rc["af2_rho"]:.3f}',
-            'Dual-view Δρ [95% prot. CI]': f'{_fmt_signed(rc["delta_rho"])} [{_fmt_signed(rc["delta_prot_lo"])}, {_fmt_signed(rc["delta_prot_hi"])}]',
-            'Dual-view p_prot': _fmt_p_clean(rc['p_prot'], B),
+            'Dual-view Δρ [95% CI]': f'{_fmt_signed(rc["delta_rho"])} [{_fmt_signed(rc["delta_mut_lo"])}, {_fmt_signed(rc["delta_mut_hi"])}]',
+            'Dual-view p': _fmt_p_clean(rc['p_mut'], B),
             'March Small Δρ (Oct 8)': _fmt_signed(rc['march_oct8_delta']),
         })
     comp_md = (
@@ -907,7 +848,7 @@ def write_comparative_tables(
             'Crystal [95% CI]': f'{r.crystal:.3f} [{r.crystal_lo:.3f}, {r.crystal_hi:.3f}]',
             'AF2 [95% CI]': f'{r.af2:.3f} [{r.af2_lo:.3f}, {r.af2_hi:.3f}]',
             'Δ (AF2 − Cryst.) [95% CI]': f'{_fmt_signed(r.delta)} [{_fmt_signed(r.delta_lo)}, {_fmt_signed(r.delta_hi)}]',
-            'p_prot': _fmt_p_clean(r.p_prot, B),
+            'p': _fmt_p_clean(r.p, B),
             'RMSE Cr / AF2': f'{r.crystal_rmse:.3f} / {r.af2_rmse:.3f}' if np.isfinite(r.crystal_rmse) else '—',
         })
     atomic_write_text(
@@ -918,7 +859,7 @@ def write_comparative_tables(
 
 
 def plot_main_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_label: str, n_seeds: int) -> None:
-    """Two-panel publication figure: (a) paired Spearman rho; (b) paired delta-rho with protein & mutation CIs."""
+    """Two-panel publication figure: (a) paired Spearman rho; (b) paired delta-rho with mutation x seed CIs."""
     style.setup()
 
     singles_df = df_dep[(~df_dep['is_summary']) & (~df_dep['is_multi'])].sort_values('crystal_rho', ascending=False)
@@ -973,12 +914,10 @@ def plot_main_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_label: s
     for xi, r in zip(xs, ordered.itertuples()):
         is_hollow = not bool(r.is_multi)
         xc_pos = xi - dx
-        ax1.plot([xc_pos, xc_pos], [r.crystal_prot_lo, r.crystal_prot_hi],
-                 color=COLOR_CRYSTAL, lw=3.0, alpha=0.35, solid_capstyle='butt', zorder=2)
         ax1.errorbar(
             xc_pos, r.crystal_rho,
             yerr=[[max(0.0, r.crystal_rho - r.crystal_mut_lo)], [max(0.0, r.crystal_mut_hi - r.crystal_rho)]],
-            fmt='none', ecolor=COLOR_CRYSTAL, elinewidth=1.0, capsize=2.0, capthick=0.9, alpha=0.9, zorder=3,
+            fmt='none', ecolor=COLOR_CRYSTAL, elinewidth=1.2, capsize=2.2, capthick=1.0, alpha=0.92, zorder=3,
         )
         ax1.plot(
             xc_pos, r.crystal_rho, marker='D', ms=7.2 if not is_hollow else 7.6,
@@ -987,12 +926,10 @@ def plot_main_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_label: s
         )
 
         xa_pos = xi + dx
-        ax1.plot([xa_pos, xa_pos], [r.af2_prot_lo, r.af2_prot_hi],
-                 color=COLOR_AF2, lw=3.0, alpha=0.35, solid_capstyle='butt', zorder=2)
         ax1.errorbar(
             xa_pos, r.af2_rho,
             yerr=[[max(0.0, r.af2_rho - r.af2_mut_lo)], [max(0.0, r.af2_mut_hi - r.af2_rho)]],
-            fmt='none', ecolor=COLOR_AF2, elinewidth=1.0, capsize=2.0, capthick=0.9, alpha=0.9, zorder=3,
+            fmt='none', ecolor=COLOR_AF2, elinewidth=1.2, capsize=2.2, capthick=1.0, alpha=0.92, zorder=3,
         )
         ax1.plot(
             xa_pos, r.af2_rho, marker='o', ms=7.0 if not is_hollow else 7.5,
@@ -1001,7 +938,7 @@ def plot_main_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_label: s
         )
 
     ax1.set_ylabel(r'Spearman $\rho$ (pooled)')
-    ymin_a = min(0.24, float(np.floor((ordered[['crystal_prot_lo', 'af2_prot_lo']].min().min() - 0.03) * 20) / 20))
+    ymin_a = min(0.24, float(np.floor((ordered[['crystal_mut_lo', 'af2_mut_lo']].min().min() - 0.03) * 20) / 20))
     ax1.set_ylim(ymin_a, 0.90)
     ax1.text(-0.048, 1.04, 'a', transform=ax1.transAxes, fontsize=12.5, fontweight='bold', va='bottom', ha='left')
 
@@ -1016,12 +953,12 @@ def plot_main_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_label: s
 
     # ---------------- Panel b: Paired Delta-rho (AF2 - Crystal) ----------------
     ax2.axhline(0.0, color='#333333', lw=1.0, ls='--', zorder=1.5)
-    min_lo_b = float(ordered[['delta_prot_lo', 'delta_mut_lo']].min().min())
-    max_hi_b = float(ordered[['delta_prot_hi', 'delta_mut_hi']].max().max())
+    min_lo_b = float(ordered['delta_mut_lo'].min())
+    max_hi_b = float(ordered['delta_mut_hi'].max())
     for xi, r in zip(xs, ordered.itertuples()):
         is_hollow = not bool(r.is_multi)
         sig_mut = (not r.is_summary) and (r.p_mut < 0.05)
-        sig_bonf = (not r.is_summary) and np.isfinite(r.p_mut_holm) and (r.p_mut_holm < 0.05)
+        sig_bonf = (not r.is_summary) and np.isfinite(r.p_mut_bonf) and (r.p_mut_bonf < 0.05)
         col = COLOR_DELTA_NEG if (sig_bonf and r.delta_rho < 0) else (COLOR_DELTA_POS if (sig_bonf and r.delta_rho > 0) else COLOR_DELTA_NEUT)
 
         ax2.errorbar(
@@ -1087,8 +1024,8 @@ def plot_main_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_label: s
 
     r_s10 = df_dep[df_dep['dataset'] == 'mean_10_singles'].iloc[0]
     r_m2 = df_dep[df_dep['dataset'] == 'mean_2_multi'].iloc[0]
-    min_bonf = float(df_dep.loc[~df_dep['is_summary'], 'p_mut_holm'].min())
-    n_bonf_sig = int((df_dep.loc[~df_dep['is_summary'], 'p_mut_holm'] < 0.05).sum())
+    min_bonf = float(df_dep.loc[~df_dep['is_summary'], 'p_mut_bonf'].min())
+    n_bonf_sig = int((df_dep.loc[~df_dep['is_summary'], 'p_mut_bonf'] < 0.05).sum())
     bonf_str = (
         f'no single dataset survives Bonferroni adjustment across all 12 sets (min p_Bonf = {_fmt_p_clean(min_bonf, B)})'
         if n_bonf_sig == 0
@@ -1139,28 +1076,24 @@ def plot_diagnostics_figure(df_dep: pd.DataFrame, df_ssym: pd.DataFrame, out_dir
     for xi, r in zip(xs_a, ddg_ordered.itertuples()):
         is_hollow = not bool(r.is_multi)
         xc = xi - dx
-        ax_a.plot([xc, xc], [r.crystal_rmse_prot_lo, r.crystal_rmse_prot_hi],
-                  color=COLOR_CRYSTAL, lw=3.0, alpha=0.35, solid_capstyle='butt', zorder=2)
         ax_a.errorbar(
             xc, r.crystal_rmse,
             yerr=[[max(0.0, r.crystal_rmse - r.crystal_rmse_mut_lo)], [max(0.0, r.crystal_rmse_mut_hi - r.crystal_rmse)]],
-            fmt='none', ecolor=COLOR_CRYSTAL, elinewidth=1.0, capsize=2.0, zorder=3,
+            fmt='none', ecolor=COLOR_CRYSTAL, elinewidth=1.2, capsize=2.2, zorder=3,
         )
         ax_a.plot(xc, r.crystal_rmse, marker='D', ms=7.2, color=COLOR_CRYSTAL, mec=COLOR_CRYSTAL,
                   mfc='white' if is_hollow else COLOR_CRYSTAL, mew=2.0 if is_hollow else 1.1, ls='none', zorder=5)
 
         xa = xi + dx
-        ax_a.plot([xa, xa], [r.af2_rmse_prot_lo, r.af2_rmse_prot_hi],
-                  color=COLOR_AF2, lw=3.0, alpha=0.35, solid_capstyle='butt', zorder=2)
         ax_a.errorbar(
             xa, r.af2_rmse,
             yerr=[[max(0.0, r.af2_rmse - r.af2_rmse_mut_lo)], [max(0.0, r.af2_rmse_mut_hi - r.af2_rmse)]],
-            fmt='none', ecolor=COLOR_AF2, elinewidth=1.0, capsize=2.0, zorder=3,
+            fmt='none', ecolor=COLOR_AF2, elinewidth=1.2, capsize=2.2, zorder=3,
         )
         ax_a.plot(xa, r.af2_rmse, marker='o', ms=7.0, color=COLOR_AF2, mec=COLOR_AF2,
                   mfc='white' if is_hollow else COLOR_AF2, mew=2.0 if is_hollow else 1.1, ls='none', zorder=5)
 
-        y_top = max(r.crystal_rmse_prot_hi, r.af2_rmse_prot_hi) + 0.055
+        y_top = max(r.crystal_rmse_mut_hi, r.af2_rmse_mut_hi) + 0.055
         ax_a.text(xi, y_top, _fmt_signed(r.delta_rmse, 2), ha='center', va='bottom', fontsize=7.5, color='#333333')
 
     ax_a.set_xticks(xs_a)
@@ -1173,10 +1106,9 @@ def plot_diagnostics_figure(df_dep: pd.DataFrame, df_ssym: pd.DataFrame, out_dir
     hs_a = [
         Line2D([0], [0], marker='D', ms=6.8, color=COLOR_CRYSTAL, mec=COLOR_CRYSTAL, mfc=COLOR_CRYSTAL, ls='none', label='Crystal'),
         Line2D([0], [0], marker='o', ms=6.8, color=COLOR_AF2, mec=COLOR_AF2, mfc=COLOR_AF2, ls='none', label='AlphaFold2'),
-        Line2D([0], [0], color='#555555', lw=3.4, alpha=0.38, label='95% [protein × seed] CI' if n_seeds > 1 else '95% protein CI'),
-        Line2D([0], [0], color='#555555', lw=1.0, label='95% [mutation × seed] CI' if n_seeds > 1 else '95% mutation CI'),
+        Line2D([0], [0], color='#555555', lw=1.2, label='95% [mutation × seed] CI' if n_seeds > 1 else '95% mutation CI'),
     ]
-    ax_a.legend(handles=hs_a, loc='upper left', ncol=4, fontsize=8.0, frameon=True, facecolor='white', edgecolor='#cccccc')
+    ax_a.legend(handles=hs_a, loc='upper left', ncol=3, fontsize=8.0, frameon=True, facecolor='white', edgecolor='#cccccc')
 
     # ---------------- Panel b: Prediction concordance rho(y_AF2, y_Crystal) ----------------
     xs_b = np.arange(len(all_ordered), dtype=float)
@@ -1273,7 +1205,7 @@ def plot_diagnostics_figure(df_dep: pd.DataFrame, df_ssym: pd.DataFrame, out_dir
     diag_note = (
         f'Panel a excludes S571 (ΔTm in °C; Crystal RMSE = {r571.crystal_rmse:.2f} °C vs. AF2 = {r571.af2_rmse:.2f} °C). '
         f'Panel b shows mean per-seed Spearman concordance between Crystal and AF2 predictions on identical variants (range {pr_lo:.3f}–{pr_hi:.3f}).\n'
-        f'Panel c decomposes Ssym (684 variants across 15 WT protein families; whiskers = 95% [WT-family × seed] bootstrap CI): AF2 loses more accuracy on reverse mutations '
+        f'Panel c decomposes Ssym (684 variants across 342 direct–reverse pairs; whiskers = 95% [mutation-pair × seed] bootstrap CI): AF2 loses more accuracy on reverse mutations '
         f'(solved mutant crystal backbones replaced by AF2\n'
         f'single-mutant predictions, Δρ = {_fmt_signed(d_rev_wt)} WT-view / {_fmt_signed(d_rev_dv)} Dual-view) '
         f'than direct mutations (Δρ = {_fmt_signed(d_dir_wt)} / {_fmt_signed(d_dir_dv)}); white diamonds mark the Dual-view head.'
@@ -1302,7 +1234,7 @@ def plot_combined_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_labe
 
     # Bonferroni-adjusted p-values across the 8 displayed sets (mutation-level matching pooled metric)
     p_bonf_8 = bonferroni(ordered['p_mut'].to_numpy(dtype=float))
-    min_holm_8 = float(np.nanmin(p_bonf_8))
+    min_bonf_8 = float(np.nanmin(p_bonf_8))
 
     fig, (ax1, ax2) = plt.subplots(
         2, 1, figsize=(10.4, 7.0), sharex=True,
@@ -1319,12 +1251,10 @@ def plot_combined_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_labe
     for xi, r in zip(xs, ordered.itertuples()):
         is_hollow = not bool(r.is_multi)
         xc = xi - dx
-        ax1.plot([xc, xc], [r.crystal_prot_lo, r.crystal_prot_hi],
-                 color=COLOR_CRYSTAL, lw=3.0, alpha=0.35, solid_capstyle='butt', zorder=2)
         ax1.errorbar(
             xc, r.crystal_rho,
             yerr=[[max(0.0, r.crystal_rho - r.crystal_mut_lo)], [max(0.0, r.crystal_mut_hi - r.crystal_rho)]],
-            fmt='none', ecolor=COLOR_CRYSTAL, elinewidth=1.0, capsize=2.2, capthick=0.9, alpha=0.9, zorder=3,
+            fmt='none', ecolor=COLOR_CRYSTAL, elinewidth=1.2, capsize=2.2, capthick=1.0, alpha=0.92, zorder=3,
         )
         ax1.plot(
             xc, r.crystal_rho, marker='D', ms=7.4 if not is_hollow else 7.8,
@@ -1333,12 +1263,10 @@ def plot_combined_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_labe
         )
 
         xa = xi + dx
-        ax1.plot([xa, xa], [r.af2_prot_lo, r.af2_prot_hi],
-                 color=COLOR_AF2, lw=3.0, alpha=0.35, solid_capstyle='butt', zorder=2)
         ax1.errorbar(
             xa, r.af2_rho,
             yerr=[[max(0.0, r.af2_rho - r.af2_mut_lo)], [max(0.0, r.af2_mut_hi - r.af2_rho)]],
-            fmt='none', ecolor=COLOR_AF2, elinewidth=1.0, capsize=2.2, capthick=0.9, alpha=0.9, zorder=3,
+            fmt='none', ecolor=COLOR_AF2, elinewidth=1.2, capsize=2.2, capthick=1.0, alpha=0.92, zorder=3,
         )
         ax1.plot(
             xa, r.af2_rho, marker='o', ms=7.2 if not is_hollow else 7.7,
@@ -1355,7 +1283,7 @@ def plot_combined_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_labe
             ax1.plot([xc, xc, xa, xa], [yb, yb + bh, yb + bh, yb], color='#333333', lw=0.95, zorder=6)
             ax1.text(xi, yb + bh + 0.002, stars, ha='center', va='bottom', fontsize=10.5, fontweight='bold', color='#111111', zorder=7)
 
-    ymin_a = min(0.42, float(np.floor((ordered[['crystal_prot_lo', 'af2_prot_lo']].min().min() - 0.03) * 20) / 20))
+    ymin_a = min(0.42, float(np.floor((ordered[['crystal_mut_lo', 'af2_mut_lo']].min().min() - 0.03) * 20) / 20))
     ax1.set_ylim(ymin_a, 0.93)
     ax1.set_ylabel(r'Spearman $\rho$ (pooled)')
     ax1.text(-0.082, 1.04, 'a', transform=ax1.transAxes, fontsize=12.5, fontweight='bold', va='bottom', ha='left')
@@ -1372,12 +1300,10 @@ def plot_combined_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_labe
     for xi, r in zip(xs, ordered.itertuples()):
         is_hollow = not bool(r.is_multi)
         xc = xi - dx
-        ax2.plot([xc, xc], [r.crystal_rmse_prot_lo, r.crystal_rmse_prot_hi],
-                 color=COLOR_CRYSTAL, lw=3.0, alpha=0.35, solid_capstyle='butt', zorder=2)
         ax2.errorbar(
             xc, r.crystal_rmse,
             yerr=[[max(0.0, r.crystal_rmse - r.crystal_rmse_mut_lo)], [max(0.0, r.crystal_rmse_mut_hi - r.crystal_rmse)]],
-            fmt='none', ecolor=COLOR_CRYSTAL, elinewidth=1.0, capsize=2.2, capthick=0.9, alpha=0.9, zorder=3,
+            fmt='none', ecolor=COLOR_CRYSTAL, elinewidth=1.2, capsize=2.2, capthick=1.0, alpha=0.92, zorder=3,
         )
         ax2.plot(
             xc, r.crystal_rmse, marker='D', ms=7.4 if not is_hollow else 7.8,
@@ -1386,12 +1312,10 @@ def plot_combined_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_labe
         )
 
         xa = xi + dx
-        ax2.plot([xa, xa], [r.af2_rmse_prot_lo, r.af2_rmse_prot_hi],
-                 color=COLOR_AF2, lw=3.0, alpha=0.35, solid_capstyle='butt', zorder=2)
         ax2.errorbar(
             xa, r.af2_rmse,
             yerr=[[max(0.0, r.af2_rmse - r.af2_rmse_mut_lo)], [max(0.0, r.af2_rmse_mut_hi - r.af2_rmse)]],
-            fmt='none', ecolor=COLOR_AF2, elinewidth=1.0, capsize=2.2, capthick=0.9, alpha=0.9, zorder=3,
+            fmt='none', ecolor=COLOR_AF2, elinewidth=1.2, capsize=2.2, capthick=1.0, alpha=0.92, zorder=3,
         )
         ax2.plot(
             xa, r.af2_rmse, marker='o', ms=7.2 if not is_hollow else 7.7,
@@ -1405,14 +1329,12 @@ def plot_combined_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_labe
     ax2.set_xticklabels(xlabels, fontsize=9.2)
     ax2.text(-0.082, 1.03, 'b', transform=ax2.transAxes, fontsize=12.5, fontweight='bold', va='bottom', ha='left')
 
-    boot_tag = '95% [protein × seed] CI' if n_seeds > 1 else '95% protein-cluster CI'
     mut_tag = '95% [mutation × seed] CI' if n_seeds > 1 else '95% mutation-level CI'
     handles = [
         Line2D([0], [0], marker='D', ms=7.2, color=COLOR_CRYSTAL, mec=COLOR_CRYSTAL, mfc=COLOR_CRYSTAL, ls='none', label=f'Crystal ({model_label})'),
         Line2D([0], [0], marker='o', ms=7.0, color=COLOR_AF2, mec=COLOR_AF2, mfc=COLOR_AF2, ls='none', label='AlphaFold2 (ColabFold)'),
-        Line2D([0], [0], color='#555555', lw=3.6, alpha=0.38, label=f'thick bar: {boot_tag}'),
-        Line2D([0], [0], color='#555555', lw=1.1, label=f'thin whisker: {mut_tag}'),
-        Line2D([0], [0], marker='', ls='none', label=r'Panel a: $* \; p_{\mathrm{prot}} < 0.05$ (unadj.)'),
+        Line2D([0], [0], color='#555555', lw=1.2, label=f'whisker: {mut_tag}'),
+        Line2D([0], [0], marker='', ls='none', label=r'Panel a: $* \; p_{\mathrm{Bonf}} < 0.05$'),
         *style.version_handles(size=6.5),
     ]
     fig.legend(
@@ -1434,7 +1356,7 @@ def plot_combined_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_labe
     note = (
         'ColabFold AF2 structures (5 models, 3 recycles, Amber relax) vs. matched experimental crystal structures across the 8 main-text external thermostability sets (ordered by Crystal ESM-MSR ρ).\n'
         f'Canonical deployed head: WT-view (hollow) on the 7 single-mutant sets, Dual-view (filled) on PTMUL. {seed_clause}\n'
-        f'Panel a significance: Bonferroni-adjusted over 8 sets ({sig_detail}; min p_Bonf = {_fmt_p_clean(min_holm_8, B)}).'
+        f'Panel a significance: Bonferroni-adjusted over 8 sets ({sig_detail}; min p_Bonf = {_fmt_p_clean(min_bonf_8, B)}).'
     )
     fig.text(0.015, 0.008, note, fontsize=7.4, va='bottom', ha='left', color=style.INK_NOTE)
     fig.subplots_adjust(left=0.085, right=0.985, top=0.825, bottom=0.115)
@@ -1470,7 +1392,7 @@ def main() -> None:
     print(f'[af2_vs_crystal] Loading 12 external datasets for {model_label}...', flush=True)
     data, seeds, model_label = _load_paired_datasets(args.model)
 
-    print(f'[af2_vs_crystal] Running joint [protein-cluster x {len(seeds)}-seed] and [mutation x {len(seeds)}-seed] bootstraps (B={args.B:,})...', flush=True)
+    print(f'[af2_vs_crystal] Running joint [mutation x {len(seeds)}-seed] bootstraps (B={args.B:,})...', flush=True)
     reps = run_paired_bootstraps(data, n_seeds=len(seeds), B=args.B, seed=args.seed)
 
     print('[af2_vs_crystal] Building summary tables & Ssym direct/reverse decomposition...', flush=True)
@@ -1491,12 +1413,12 @@ def main() -> None:
 
     print(f'[af2_vs_crystal] Done! Outputs written to {out_dir}', flush=True)
     print(f'\n=== Summary ({model_label}, Canonical Deployed Head) ===')
-    cols = ['label', 'n', 'n_clusters', 'head', 'crystal_rho', 'crystal_rho_sd', 'af2_rho', 'af2_rho_sd', 'delta_rho', 'delta_prot_lo', 'delta_prot_hi', 'p_prot', 'p_prot_holm', 'p_mut', 'crystal_rmse', 'af2_rmse', 'pred_rho']
+    cols = ['label', 'n', 'n_clusters', 'head', 'crystal_rho', 'crystal_rho_sd', 'af2_rho', 'af2_rho_sd', 'delta_rho', 'delta_mut_lo', 'delta_mut_hi', 'p_mut', 'p_mut_bonf', 'crystal_rmse', 'af2_rmse', 'pred_rho']
     print(df_dep[cols].to_string(index=False, float_format=lambda x: f'{x:.4f}'))
     print(f'\n=== Summary ({model_label}, Dual-view Head, Macro-means) ===')
     print(df_dual[df_dual['is_summary']][cols].to_string(index=False, float_format=lambda x: f'{x:.4f}'))
     print(f'\n=== Ssym Direct vs Reverse & Antisymmetry ({model_label}) ===')
-    print(df_ssym[['head', 'subset', 'crystal', 'af2', 'delta', 'delta_lo', 'delta_hi', 'p_prot']].to_string(index=False, float_format=lambda x: f'{x:.4f}'))
+    print(df_ssym[['head', 'subset', 'crystal', 'af2', 'delta', 'delta_lo', 'delta_hi', 'p']].to_string(index=False, float_format=lambda x: f'{x:.4f}'))
 
 
 if __name__ == '__main__':

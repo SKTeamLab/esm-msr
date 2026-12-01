@@ -1,8 +1,8 @@
 column,key,subset,value,lo,hi,n_variants,n_libraries,n_clusters,n_seeds,spearman_rho,pearson_r,rmse
 ProSST,prosst:epi,all,1.2225,0.9228,1.5619,12455,13,13,1,0.256507,0.224845,1.2225
 ProSST,prosst:epi,dG_gt0,0.8453,0.7398,0.973,7405,13,13,1,0.353414,0.328189,0.8453
-ProteinMPNN,pmpnn:epi,all,0.9924,0.7799,1.0903,12455,13,13,1,,,0.9924
-ProteinMPNN,pmpnn:epi,dG_gt0,0.7206,0.5775,0.8614,7405,13,13,1,,,0.7206
+ProteinMPNN,pmpnn:epi,all,0.9922,0.7617,1.0953,12455,13,13,3,,,0.9922
+ProteinMPNN,pmpnn:epi,dG_gt0,0.7221,0.5735,0.8599,7405,13,13,3,,,0.7221
 ESM3-small-open,msrrel@0:epi,all,3.5684,2.9992,4.2459,12455,13,13,1,0.398568,0.397505,3.5684
 ESM3-small-open,msrrel@0:epi,dG_gt0,3.4014,2.8392,3.8776,7405,13,13,1,0.339193,0.358479,3.4014
 ESM-MSR,msrp0:epi,all,0.7859,0.4927,0.9517,12455,13,13,3,0.479089,0.443707,0.7859

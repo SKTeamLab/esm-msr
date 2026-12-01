@@ -36,7 +36,6 @@ for _p in (str(REPO_ROOT / 'src'), str(REPO_ROOT / 'analysis')):
         sys.path.insert(0, _p)
 
 from esm_msr.val_stats import tobit_link
-from msr_analysis.calib import apply as apply_calib, fit_scale_bias, mae as calc_mae, rmse as calc_rmse
 from msr_analysis.data import Frame, build_spine, load_frame, sum_singles
 from msr_analysis.heldout import excluded
 from msr_analysis.mgnify import legacy_cens, load_mgnify
@@ -59,6 +58,34 @@ from msr_analysis.proteingym import PG_CATEGORIES_ALPHA, PG_DROP, assay_has_mult
 from msr_analysis.registry import DMS3, EXT12, LABEL, TSU_CAPPED, TSU_MEGA
 from msr_analysis.tables import write_stat_table
 from msr_analysis.tobit import TOBIT
+
+
+def fit_scale_bias(pred, y) -> tuple[float, float]:
+    """Fit OLS y ~ a * pred + b on finite pairs."""
+    pred = np.asarray(pred, dtype=float)
+    y = np.asarray(y, dtype=float)
+    ok = np.isfinite(pred) & np.isfinite(y)
+    a, b = np.polyfit(pred[ok], y[ok], 1)
+    return float(a), float(b)
+
+
+def apply_calib(pred, ab: tuple[float, float]) -> np.ndarray:
+    """Apply linear calibration a * pred + b."""
+    return float(ab[0]) * np.asarray(pred, dtype=float) + float(ab[1])
+
+
+def calc_rmse(pred, y) -> float:
+    pred = np.asarray(pred, dtype=float)
+    y = np.asarray(y, dtype=float)
+    ok = np.isfinite(pred) & np.isfinite(y)
+    return float(np.sqrt(np.mean((pred[ok] - y[ok]) ** 2))) if ok.any() else np.nan
+
+
+def calc_mae(pred, y) -> float:
+    pred = np.asarray(pred, dtype=float)
+    y = np.asarray(y, dtype=float)
+    ok = np.isfinite(pred) & np.isfinite(y)
+    return float(np.mean(np.abs(pred[ok] - y[ok]))) if ok.any() else np.nan
 
 OUT_DIR = results_dir('00_supplementary_figs/esm3_small_open_comparison', create=True)
 

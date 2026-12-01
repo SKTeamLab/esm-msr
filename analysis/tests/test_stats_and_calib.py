@@ -1,17 +1,16 @@
-"""Tests for msr_analysis.stats, msr_analysis.calib, and msr_analysis.tobit."""
+"""Tests for msr_analysis.stats and msr_analysis.tobit."""
 import sys
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from msr_analysis import calib, stats, tobit  # noqa: E402
-from msr_analysis.data import Frame  # noqa: E402
+from msr_analysis import stats, tobit  # noqa: E402
 
 
 def test_bonferroni_and_nan_preservation():
+    assert not hasattr(stats, 'holm')
     raw = np.array([0.04, np.nan, 0.01, 0.30, 0.005])
     adj = stats.bonferroni(raw)
     assert np.isnan(adj[1])
@@ -19,20 +18,6 @@ def test_bonferroni_and_nan_preservation():
     assert adj[2] == pytest.approx(0.04)
     assert adj[0] == pytest.approx(0.16)
     assert adj[3] == pytest.approx(1.0)
-
-
-def test_holm_step_down_and_nan_preservation():
-    raw = np.array([0.04, np.nan, 0.01, 0.20, 0.005])
-    adj = stats.holm(raw)
-    assert np.isnan(adj[1])
-    # Finite p-values sorted: [0.005 (x4=0.02), 0.01 (x3=0.03), 0.04 (x2=0.08), 0.20 (x1=0.20)]
-    assert adj[4] == pytest.approx(0.02)
-    assert adj[2] == pytest.approx(0.03)
-    assert adj[0] == pytest.approx(0.08)
-    assert adj[3] == pytest.approx(0.20)
-    # Enforce step-down monotonicity when a later multiplied p is smaller than an earlier one
-    mono = stats.holm([0.01, 0.012, 0.5])
-    assert mono[0] <= mono[1] <= mono[2] <= 1.0
 
 
 def test_boot_pvalue_floor_and_sidedness():
@@ -81,35 +66,15 @@ def test_paired_boot_test_and_boot_domain_seeds():
     assert np.std(reps) > np.std(reps_dom_only)
 
 
-def test_ndcg_at_k_rectified_and_shifted():
+def test_ndcg_at_k_rectified_only():
     y_neg = np.array([-3.0, -2.0, -1.0, -0.5])
     pred = np.array([0.1, 0.2, 0.8, 0.9])
     assert np.isnan(stats.ndcg_at_k(pred, y_neg, k=2, mode='rectified'))
-    assert stats.ndcg_at_k(pred, y_neg, k=2, mode='shifted') == pytest.approx(1.0)
+    with pytest.raises(ValueError, match="mode='rectified'"):
+        stats.ndcg_at_k(pred, y_neg, k=2, mode='shifted')
 
     y_pos = np.array([-1.0, 0.2, 0.8, 1.5])
     assert stats.ndcg_at_k(y_pos, y_pos, k=2, mode='rectified') == pytest.approx(1.0)
-
-
-def test_calib_selects_deployed_head_per_dataset():
-    sp_single = pd.DataFrame({'n_mut': [1, 1, 1, 1], 'use': [True] * 4, 'y': [-1.0, 0.0, 1.0, 2.0]})
-    fr_single = Frame('singles_ds', sp_single, {
-        'msrp0:wt': np.array([[-0.5, 0.0, 0.5, 1.0]]),
-        'msrp0:comb': np.array([[99.0, 99.0, 99.0, 99.0]]),  # wrong head if picked on singles
-    })
-    assert calib.calibration_key('msrp0', fr_single) == 'msrp0:wt'
-    ab_s = calib.fit_frame_scale_bias(fr_single, 'msrp0')
-    assert ab_s is not None and ab_s[0][0] == pytest.approx(2.0) and ab_s[0][1] == pytest.approx(0.0)
-
-    sp_multi = pd.DataFrame({'n_mut': [1, 1, 2, 2], 'use': [True] * 4, 'y': [-2.0, 0.0, 2.0, 4.0]})
-    fr_multi = Frame('multi_ds', sp_multi, {
-        'msrp0:wt': np.array([[50.0, -50.0, 12.0, -12.0]]),  # wrong head if picked on multi-mutants
-        'msrp0:comb': np.array([[-1.0, 0.0, 1.0, 2.0]]),
-    })
-    assert calib.calibration_key('msrp0', fr_multi) == 'msrp0:comb'
-    cal_multi = calib.calibrated_preds(fr_multi, 'msrp0', ab_s)
-    assert cal_multi is not None
-    assert calib.rmse(cal_multi[0], sp_multi['y'].to_numpy()) == pytest.approx(0.0, abs=1e-12)
 
 
 def test_tobit_linked_and_analytical_floor_inverses():

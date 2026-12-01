@@ -37,13 +37,120 @@ class _Ranks:
         return mid[self.tie_id][self.inv]
 
 
-class SpearmanEngine:
-    """Spearman's rho of ``(x, y)`` per group under row multiplicities."""
+class PooledRanks:
+    """L3-resident 1D O(n) weighted mid-rank evaluator with sparse multi-row tie-run fixup.
 
-    def __init__(self, y, g, n_groups):
-        self.g = g
-        self.G = n_groups
-        self.ry = _Ranks(y, g)
+    Matches ``scipy.stats.spearmanr`` on the expanded integer-multiplicity sample to machine precision.
+    """
+
+    __slots__ = ('order', 'has_ties', 's_m', 'e_m', 'tied_pos', 'tied_gid', 'inv')
+
+    def __init__(self, v, need_inv: bool = False):
+        arr = np.asarray(v)
+        n = len(arr)
+        idx_dtype = np.int32 if n < 2_000_000_000 else np.int64
+        order = np.argsort(arr, kind='mergesort').astype(idx_dtype)
+        vs = arr[order]
+        same = np.zeros(n, dtype=bool)
+        if n > 1:
+            same[1:] = vs[1:] == vs[:-1]
+        self.order = order
+        self.has_ties = bool(same.any())
+        if self.has_ties:
+            is_start = np.zeros(n, dtype=bool)
+            is_start[:-1] = (~same[:-1]) & same[1:]
+            is_end = np.zeros(n, dtype=bool)
+            is_end[:-1] = same[:-1] & (~same[1:])
+            is_end[-1] = same[-1]
+            self.s_m = np.flatnonzero(is_start).astype(idx_dtype)
+            self.e_m = np.flatnonzero(is_end).astype(idx_dtype)
+            in_tie = same | is_start
+            self.tied_pos = np.flatnonzero(in_tie).astype(idx_dtype)
+            self.tied_gid = (np.cumsum(is_start)[in_tie] - 1).astype(idx_dtype)
+        else:
+            self.s_m = self.e_m = self.tied_pos = self.tied_gid = None
+        if need_inv:
+            inv = np.empty(n, dtype=idx_dtype)
+            inv[order] = np.arange(n, dtype=idx_dtype)
+            self.inv = inv
+        else:
+            self.inv = None
+
+    def ranks_sorted(self, wo: np.ndarray) -> np.ndarray:
+        """Compute weighted mid-ranks in sorted order given sorted-order multiplicities ``wo``."""
+        cs_dtype = np.int64 if np.issubdtype(wo.dtype, np.integer) else np.float64
+        cs = np.cumsum(wo, dtype=cs_dtype)
+        r = cs.astype(np.float64) - 0.5 * wo + 0.5
+        if self.has_ties:
+            s_m = self.s_m
+            before_m = cs[s_m] - wo[s_m]
+            tie_t_m = cs[self.e_m] - before_m
+            mid_m = before_m + (tie_t_m + 1.0) * 0.5
+            r[self.tied_pos] = mid_m[self.tied_gid]
+        return r
+
+    def ranks_sorted_2d(self, W_ord: np.ndarray) -> np.ndarray:
+        """Exact 2D mid-ranks in ``self.order`` for ``C`` simultaneous bootstrap draws ``(n, C)``."""
+        cs = np.cumsum(W_ord, axis=0)
+        r = cs.astype(np.float64) - 0.5 * W_ord + 0.5
+        if self.has_ties:
+            s_m = self.s_m
+            before_m = cs[s_m] - W_ord[s_m]
+            tie_t_m = cs[self.e_m] - before_m
+            mid_m = before_m + (tie_t_m + 1.0) * 0.5
+            r[self.tied_pos] = mid_m[self.tied_gid]
+        return r
+
+    def ranks(self, w: np.ndarray) -> np.ndarray:
+        """Compute weighted mid-ranks in original input order."""
+        if self.inv is None:
+            inv = np.empty(len(self.order), dtype=self.order.dtype)
+            inv[self.order] = np.arange(len(self.order), dtype=self.order.dtype)
+            self.inv = inv
+        return self.ranks_sorted(w[self.order])[self.inv]
+
+    def corr_with_y(
+        self,
+        w_or_sc: np.ndarray,
+        code_x: np.ndarray | None,
+        w_ry: np.ndarray,
+        sw: float,
+        my: float,
+        vy: float,
+    ) -> float:
+        """Weighted Spearman correlation against precomputed ``(w_ry, sw, my, vy)`` in O(n) without scattering."""
+        if sw < 3.0 or vy <= 1e-12 or not np.isfinite(vy):
+            return np.nan
+        wo = w_or_sc[self.order] if code_x is None else w_or_sc[code_x]
+        rx_s = self.ranks_sorted(wo)
+        wrx = wo * rx_s
+        mx = float(wrx.sum()) / sw
+        vx = float(np.dot(wrx, rx_s)) / sw - mx * mx
+        if vx <= 1e-12 or not np.isfinite(vx):
+            return np.nan
+        cxy = float(np.dot(rx_s, w_ry[self.order])) / sw - mx * my
+        return float(cxy / np.sqrt(vx * vy))
+
+    # Aliases for direct 1D pooled callers
+    ranks_sorted_1d = ranks_sorted
+    ranks_input_1d = ranks
+    corr_1d_with_y = corr_with_y
+
+
+class SpearmanEngine:
+    """Spearman's rho of ``(x, y)`` per group (with fast 1D pooled path when ``n_groups == 1``) under row multiplicities."""
+
+    def __init__(self, y, g=None, n_groups: int = 1):
+        y_arr = np.asarray(y)
+        if g is None:
+            g_arr = np.zeros(len(y_arr), dtype=np.int64)
+            n_groups = 1
+        else:
+            g_arr = np.asarray(g)
+        self.g = g_arr
+        self.G = int(n_groups)
+        self.is_pooled = (self.G == 1)
+        self.ry = PooledRanks(y_arr, need_inv=True) if self.is_pooled else _Ranks(y_arr, g_arr)
 
     def _wcorr(self, rx, ry, w):
         g, G = self.g, self.G
@@ -58,10 +165,31 @@ class SpearmanEngine:
         r[(sw < 3) | ~np.isfinite(r)] = np.nan
         return r
 
-    def prepare(self, x):
+    def prepare(self, x, need_inv: bool = False):
+        if self.is_pooled:
+            return PooledRanks(x, need_inv=need_inv)
         return _Ranks(x, self.g)
 
+    def prepare_y_stats(self, w, ry=None) -> tuple[np.ndarray, float, float, float]:
+        """Precompute ``(w_ry, sw, my, vy)`` for fast 1D pooled correlation evaluations."""
+        ry_arr = self.ry.ranks(w) if ry is None else ry
+        w_ry = w * ry_arr
+        sw = float(np.sum(w))
+        if sw < 3.0:
+            return w_ry, sw, np.nan, np.nan
+        my = float(w_ry.sum()) / sw
+        vy = float(np.dot(w_ry, ry_arr)) / sw - my * my
+        return w_ry, sw, my, vy
+
+    def rho_1d(self, xr: PooledRanks, w, y_stats: tuple[np.ndarray, float, float, float] | None = None, code_x=None) -> float:
+        """Scalar Spearman's rho on the 1D pooled fast path."""
+        w_ry, sw, my, vy = self.prepare_y_stats(w) if y_stats is None else y_stats
+        return xr.corr_with_y(w, code_x, w_ry, sw, my, vy)
+
     def rho(self, xr, w, ry=None):
+        if self.is_pooled:
+            y_stats = self.prepare_y_stats(w, ry=ry)
+            return np.array([self.rho_1d(xr, w, y_stats=y_stats)], dtype=float)
         return self._wcorr(xr.ranks(w), self.ry.ranks(w) if ry is None else ry, w)
 
 

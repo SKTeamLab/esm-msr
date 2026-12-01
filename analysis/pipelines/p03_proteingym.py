@@ -316,7 +316,7 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
         f'zero length-based assay exclusions): Dual-view combined '
         f'prediction on the {n_mm} multi-mutant assays ({k05}/{n_mm} available at σ = 0.5), WT-view on single-mutant assays. '
         f'Box = IQR, thick dark bar = median (value labelled), thin darker bar = mean; p-values under ticks are two-sided '
-        f'joint [assay × triplicate-seed] bootstrap tests (B = {B:,}), Holm-adjusted across the 10 category × σ comparisons.'
+        f'joint [category-stratified (UniProt_ID, Selection Type) × triplicate-seed] bootstrap tests (B = {B:,}), Bonferroni-adjusted across the 10 category × σ comparisons.'
     )
 
     fig, ax = plt.subplots(figsize=(13.6, 5.6))
