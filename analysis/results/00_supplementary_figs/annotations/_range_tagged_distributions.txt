@@ -7,9 +7,8 @@ All curves show predicted absolute stability dG_pred = dG_wt + ddG_pred (3-seed 
 applicable; raw latent ESM-MSR with no inference-time Tobit link; Rosetta scaled by 1/2.94)
 at 100% coverage across all 3,331 range-tagged test items with finite dG_wt (31 domains).
 Solid curves denote models retrained on Homology-Restricted MegaScale; the dash-dot curve
-denotes the fully uncensored ESM-MSR naive ablation (FINAL_p0_naive: plain MSE, measured
-teacher forcing, excluding range-tagged cells and rank floor censoring); dashed curves
-denote external non-MegaScale kcal/mol baselines (GeoDDG-3D, Rosetta).
+denotes the fully uncensored ESM-MSR naive ablation (plain MSE, measured teacher forcing,
+excluding range-tagged cells and rank floor censoring); dashed curves denote external non-MegaScale kcal/mol baselines (GeoDDG-3D, Rosetta).
 
   - a. Lower-bounded unfolded variants (measured dG < -1 kcal/mol, n = 3,211: 2,223 doubles,
        988 singles). Uncensored MegaScale-retrained models pile above the folding threshold
