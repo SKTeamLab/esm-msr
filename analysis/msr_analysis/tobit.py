@@ -1,4 +1,15 @@
-"""Post-hoc Tobit observation link of ``FINAL_p0`` and analytical floor-link curves for saturation analyses."""
+"""Post-hoc Tobit observation link for ESM-MSR and analytical floor-link curves for saturation analyses.
+
+Default constants ``TOBIT = dict(sigma_y=0.28, mu_f=-0.14, sigma_f=0.5)`` (kcal/mol):
+  - ``sigma_y = 0.28``: assay measurement noise from paired-protease / replicate variance
+    (see ``analysis/tobit_constants/sigma_y.csv``).
+  - ``mu_f = -0.14, sigma_f = 0.5``: empirical cumulative numeric mean (``-0.1385``) and SD
+    (``0.5069``) of measured ``dG_ML`` on Homology-Restricted MegaScale training doubles
+    (``cache_c6_ready``, ``n_num = 806`` / ``n_all = 1,434``, ``43.8%`` tagged ``<-1``) with
+    additive stability expectation ``dG_add = dG_wt + ddG_A + ddG_B <= -3.0`` kcal/mol, right at
+    the unfolded floor plateau knee (see ``analysis/tobit_constants/README.md`` and supplementary
+    figure ``_tobit_floor_calibration``).
+"""
 from __future__ import annotations
 
 import numpy as np

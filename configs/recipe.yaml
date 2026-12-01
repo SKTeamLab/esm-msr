@@ -1,5 +1,12 @@
-# The recipe of tfl_T_p0_fw_r05_tm1: block training with domain steps, both heads reading every site VISIBLE (unmasked), the Tobit likelihood with the wide floor
-# (mu_f -0.14, sigma_f 0.5), the posterior teacher-forcing label, rank 0.5 : regression 15 on both heads, ListMLE ties at or below -1 kcal/mol (nothing numeric is censored).
+# Main ESM-MSR training recipe: block training with domain steps, both heads reading every site VISIBLE (unmasked), the Tobit likelihood with unfolded floor
+# (mu_f = -0.14, sigma_f = 0.50 kcal/mol), the posterior teacher-forcing label, rank 0.5 : regression 15 on both heads, and ListMLE ties at or below -1 kcal/mol
+# (nothing numeric is censored).
+#
+# Tobit floor calibration (mu_f = -0.14, sigma_f = 0.50): empirical cumulative numeric mean (-0.1385) and SD (0.5069) of measured dG_ML across Homology-Restricted
+# MegaScale training doubles (cache_c6_ready, n_num = 806 numeric / n_all = 1,434 total, 43.8% tagged <-1) whose additive stability expectation
+# dG_add = dG_wt + ddG_A + ddG_B <= -3.0 kcal/mol — the knee where the unfolded-state floor plateau transitions to folded variants
+# (see analysis/tobit_constants/README.md and supplementary figure _tobit_floor_calibration).
+#
 # Everything else is a constant of the code (esm_msr/config.py): cosine schedule, no weight decay, gradient clip 1.0 per head, calibration heads at 5x the rate, the 'expanded' LoRA targets.
 #
 #   python -m esm_msr.training --config configs/recipe.yaml --experiment_name NAME --seed 1 [--cache_path ...] [changes]
