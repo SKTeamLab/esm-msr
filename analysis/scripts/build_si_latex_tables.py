@@ -1580,7 +1580,7 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
     tex_3a = render_table(
         caption_title='All-Model Comparison Across the 5-Level Epistasis Hierarchy on Homology-Restricted MegaScale Test Doubles',
         caption_body=(
-            r"Evaluation of predicted epistasis ($\widehat{\Delta\Delta\Delta G} = \hat{y}_{AB} - \hat{y}_A - \hat{y}_B$) on the 12,455 "
+            r"Evaluation of predicted epistasis ($\widehat{\delta\Delta\Delta G} = \hat{y}_{AB} - \hat{y}_A - \hat{y}_B$) on the 12,455 "
             r"MegaScale test doubles with both constituent singles measured across 13 domains (7,405 doubles with $\Delta G_{\mathrm{add}}>0$). "
             r"ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) evaluates raw latent predictions without the observation link. "
             r"One-sided $p$-values test $H_1\colon \text{ESM-MSR} > \text{model}$ via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected; "
@@ -1590,7 +1590,7 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
         label='tab:si_epistasis_hierarchy',
         col_spec='l' + 'c' * (2 * len(panels) + 2) + 'l',
         header_lines=[
-            '{} & ' + ' & '.join(f'\\multicolumn{{2}}{{c}}{{{t}}}' for t, _, _ in panels) + r' & \multicolumn{2}{c}{All Doubles $\Delta\Delta\Delta G$} & {} \\',
+            '{} & ' + ' & '.join(f'\\multicolumn{{2}}{{c}}{{{t}}}' for t, _, _ in panels) + r' & \multicolumn{2}{c}{All Doubles $\delta\Delta\Delta G$} & {} \\',
             r'\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} \cmidrule(lr){12-13} \cmidrule(lr){14-15}',
             'ID & ' + ' & '.join([r'Score & $p$'] * len(panels)) + r' & $r$ & RMSE & Homology / Overlap \\',
         ],
@@ -1651,10 +1651,10 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
         rows_3b.append(' & '.join(cells) + r' \\')
 
     tex_3b = render_table(
-        caption_title=r'Epistasis $\Delta\Delta\Delta G$ Calibration (RMSE, Pearson $r$) and Sign Classification (MCC) on MegaScale Test Doubles',
+        caption_title=r'Epistasis $\delta\Delta\Delta G$ Calibration (RMSE, Pearson $r$) and Sign Classification (MCC) on MegaScale Test Doubles',
         caption_body=(
             r"Epistasis calibration RMSE (kcal/mol, lower is better) and Pearson's $r$ on all 12,455 test doubles and 7,405 unsaturated doubles ($\Delta G_{\mathrm{add}}>0$), "
-            r"alongside Matthews Correlation Coefficient (MCC) for classifying epistasis sign on raw $\Delta\Delta\Delta G>0$ and saturation-corrected residuals $r>0$. "
+            r"alongside Matthews Correlation Coefficient (MCC) for classifying epistasis sign on raw $\delta\Delta\Delta G>0$ and saturation-corrected residuals $r>0$. "
             r"ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) evaluates raw latent predictions without the observation link. "
             r"One-sided $p$-values test ESM-MSR superiority via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). "
             + HOMOLOGY_LEGEND
