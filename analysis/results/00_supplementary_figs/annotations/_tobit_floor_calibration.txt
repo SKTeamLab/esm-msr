@@ -1,0 +1,25 @@
+Supplementary Figure — Empirical Calibration of the ESM-MSR Tobit Unfolded Floor
+================================================================================
+
+Shows the cumulative (from lower) numeric mean, numeric standard deviation, sample size,
+and lower-range censoring rate of measured cDNA proteolysis stability (dG_ML) as a
+function of an upper threshold tau on the additive stability expectation
+dG_add = dG_wt + ddG_A + ddG_B <= tau across all 52,575 Homology-Restricted MegaScale
+training double mutants with finite dG_add (splits_oct06_capped train split, cache_c6_ready).
+No validation or test libraries are used.
+
+  - a. Cumulative numeric mean E[dG_ML | numeric, dG_add <= tau] (+/- 1.96 SE shaded).
+       Below tau = -3.0 kcal/mol, the mean stays flat along the unfolded-state floor
+       plateau near -0.14 kcal/mol; at tau = -3.0 kcal/mol (n_num = 806 numeric readings
+       out of n_all = 1,434 doubles), the cumulative numeric mean is -0.1385 kcal/mol,
+       directly matching ESM-MSR's Tobit floor mean mu_f = -0.14 kcal/mol (red dashed
+       line) right at the inflection point before folded variants raise the mean linearly.
+  - b. Cumulative numeric SD SD(dG_ML | numeric, dG_add <= tau) (+/- 1.96 approximate SE
+       shaded). The SD settles onto a flat minimum plateau of ~0.50-0.51 kcal/mol across
+       tau in [-3.0, -2.0] before climbing as folded variants enter; at tau = -3.0 kcal/mol,
+       the cumulative numeric SD is 0.5069 kcal/mol, directly matching ESM-MSR's Tobit
+       floor spread sigma_f = 0.50 kcal/mol (red dashed line).
+  - c. Cumulative numeric sample size n_num(dG_add <= tau) (left axis, log scale) and
+       cumulative fraction of doubles tagged below the assay lower bound (<-1 kcal/mol,
+       right axis). At tau = -3.0 kcal/mol, 43.8% of doubles are tagged <-1 and 806 remain
+       numeric.
