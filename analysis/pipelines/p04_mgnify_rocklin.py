@@ -46,7 +46,7 @@ from msr_analysis.data import Frame
 from msr_analysis.final_runs import load_final_frame
 from msr_analysis.heldout import excluded
 from msr_analysis.mgnify import RUNS, STRATA, finished_seeds, legacy_cens, load_mgnify
-from msr_analysis.paths import ESM3_S0_MGNIFY, ESM3_ZS_CATALOG_CAL, FINAL_MGNIFY, MGNIFY_TABLE, PUBLIC, TASKS, atomic_to_csv, atomic_write_text, results_dir
+from msr_analysis.paths import ESM3_S0_MGNIFY, ESM3_ZS_CATALOG_CAL, FINAL_MGNIFY, MGNIFY_TABLE, MSR_ROOT, PUBLIC, TASKS, atomic_to_csv, atomic_write_text, results_dir
 from msr_analysis.stats import boot_domain_seeds, make_domain_seed_draws, seed_sd
 from msr_analysis.tobit import TOBIT, linked
 
@@ -698,6 +698,21 @@ def _read_me_rocklin(seed: int, ids: np.ndarray) -> np.ndarray | None:
     return s[~s.index.duplicated()].reindex(ids).to_numpy(float)
 
 
+ROSETTA_SCALE = 1.0 / 2.94
+
+
+def _read_rosetta_rocklin(ids: np.ndarray) -> list[np.ndarray] | None:
+    f = MSR_ROOT / 'rosetta_rocklin_results' / 'rosetta_rocklin.csv'
+    if not f.exists():
+        return None
+    hdr = pd.read_csv(f, nrows=0).columns
+    rep_cols = [c for c in ('pred_1', 'pred_2', 'pred_3') if c in hdr]
+    use_cols = ['uid'] + (rep_cols if len(rep_cols) == 3 else ['pred'])
+    d = pd.read_csv(f, usecols=use_cols, low_memory=False).drop_duplicates('uid').set_index('uid').reindex(ids)
+    cols = rep_cols if len(rep_cols) == 3 else ['pred']
+    return [d[c].to_numpy(float) * ROSETTA_SCALE for c in cols]
+
+
 def _read_esm3_wt(ids: np.ndarray) -> np.ndarray | None:
     f = ESM3_S0_MGNIFY
     if not f.exists():
@@ -744,7 +759,7 @@ def _pooled_scaffold_boot(preds_list: list[np.ndarray], y: np.ndarray, code: np.
 
 KCAL_TOBIT_MODELS = frozenset({
     'ESM-MSR', 'ESM-MSR σ=0.5', 'SPURS', 'ThermoMPNN', 'MutateEverything',
-    'GeoDDG-3D', 'ESM3dG', 'ESMtherm', 'IFUM',
+    'GeoDDG-3D', 'Rosetta', 'ESM3dG', 'ESMtherm', 'IFUM',
 })
 
 
@@ -798,6 +813,9 @@ def _prepare_heldout_models(cfg: dict) -> tuple[pd.DataFrame, dict]:
         me = [_read_me_rocklin(k, ids) for k in (1, 2, 3)]
         if all(x is not None for x in me):
             preds['MutateEverything'] = ('stage 2, every variant', me, [linked(p, dg_wt, **TOBIT) for p in me])
+        ros = _read_rosetta_rocklin(ids)
+        if ros is not None and any(np.isfinite(p).any() for p in ros):
+            preds['Rosetta'] = ('Cartesian ddG (3 iter., 1/2.94)', ros, [linked(p, dg_wt, **TOBIT) for p in ros])
     for mn, md in HARNESS_CFG.items():
         h = _read_harness(md, ids)
         if h is not None and np.isfinite(h).any():

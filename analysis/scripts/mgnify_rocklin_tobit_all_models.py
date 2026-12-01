@@ -57,6 +57,7 @@ MODEL_ORDER = [
     'ThermoMPNN',
     'SPURS',
     'GeoDDG-3D',
+    'Rosetta',
     'ESM3ΔG',
 ]
 SHORT_LABEL = {
@@ -69,6 +70,7 @@ SHORT_LABEL = {
     'ThermoMPNN': 'Thermo-\nMPNN-D',
     'SPURS': 'SPURS-\nmulti',
     'GeoDDG-3D': 'GeoDDG-3D',
+    'Rosetta': 'Rosetta',
     'ESM3ΔG': 'ESM3ΔG†',
 }
 
@@ -343,10 +345,11 @@ def main(B: int = 100, workers: int = 8) -> None:
         f"Hatched bars: raw / unlinked model predictions. Solid bars: predictions passed through the fixed cDNA-proteolysis\n"
         f"Tobit observation link h(dG_wt + ddG_hat) - dG_wt with (sigma_y=0.28, mu_f=-0.14, sigma_f=0.50) from msr_analysis/tobit.py.\n"
         f"Dashed line: dG_wt-only floor baseline (constant ddG_hat = mean measured ddG passed through the Tobit link; zero mutation information).\n"
-        f"Whiskers: 95% joint scaffold x seed bootstrap CIs (B = {B} draft replicates).\n"
+        f"Whiskers: 95% joint mutation x seed bootstrap CIs (B = {B:,} replicates).\n"
         f"Notes:\n"
         f"  * ProSST and ProteinMPNN output uncalibrated log-likelihood/log-odds rather than kcal/mol; they are included in Panels a, c\n"
         f"    for completeness (applying a kcal/mol floor link to uncalibrated log-odds is not unit-consistent) and omitted from RMSE Panels b, d.\n"
+        f"  Rosetta Cartesian ddG (3 iterations, scaled by 1/2.94 REU -> kcal/mol) is scored across all 109,581 held-out Rocklin variants (not MGnify).\n"
         f"  † ESM3dG has direct training overlap with MegaScale/cDNA proteolysis.\n"
         f"  Within any single scaffold, dG_wt is constant and h is strictly monotone, so mean per-scaffold Spearman rho is identically unchanged\n"
         f"  (Delta rho = 0.000) for every model.\n"
@@ -356,4 +359,9 @@ def main(B: int = 100, workers: int = 8) -> None:
 
 
 if __name__ == '__main__':
-    main(B=100, workers=8)
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--B', type=int, default=1000)
+    ap.add_argument('--workers', type=int, default=8)
+    args = ap.parse_args()
+    main(B=args.B, workers=args.workers)
