@@ -284,7 +284,7 @@ def run_publication_bars(B: int, split: str = 'capped') -> None:
 
     best, _ = best_other(fr, out_csv_path=(out / 'best_other_ddg_model.csv') if split == 'capped' else None)
     name_map = {'best other ddG': BEST_LABEL[best]} if best else {}
-    cols = main_columns(fr, best, 'unmasked')
+    cols = main_columns(fr, best)
     name_map.update({c['name']: c['label'].replace('\n', ' ') for c in cols if c['name'].endswith('(alt)')})
     s_title = f'{split_title(split)} test'
     w_fig = fig_width(cols)
@@ -425,7 +425,7 @@ def run_publication_bars(B: int, split: str = 'capped') -> None:
         cols2_esm3 = main_columns(fr, best, 'average')
         grey = [M.color('ESM3-small-open'), '#aab7b8', '#4d5656']
         three2 = [
-            col_spec('ESM3 unmasked', 'zeroshot', grey[0], 'ESM3-small-open\nunmasked\n(combined)', 'msrrel@0:comb'),
+            col_spec('ESM3 unmasked', 'zeroshot', grey[0], 'ESM3-small-open\nunmasked\n(combined)', 'esm3unm'),
             col_spec('ESM3 independent masking', 'zeroshot', grey[1], 'ESM3-small-open\nind. masking\n(WT, MT average)', 'esm3avg'),
             col_spec('ESM3 masked marginal', 'zeroshot', grey[2], 'ESM3-small-open\nmasked marginal', 'esm3mm'),
         ]
@@ -1250,7 +1250,7 @@ def build_supp_backbone_and_origin_figure(split: str = 'capped', B: int = 10_000
     y = sp['y'].to_numpy(float)
     best, _ = best_other(fr)
     name_map = {'best other ddG': BEST_LABEL[best]} if best else {}
-    cols = [c for c in main_columns(fr, best, 'unmasked') if c.get('draw', True)]
+    cols = [c for c in main_columns(fr, best) if c.get('draw', True)]
 
     def _pearson(p: np.ndarray, yy: np.ndarray) -> float:
         return float(pearsonr(p, yy)[0]) if len(yy) >= 3 and np.ptp(p) > 0 and np.ptp(yy) > 0 else np.nan
@@ -1541,7 +1541,7 @@ def build_supp_ndcg96_combined(split: str = 'capped', B: int = 10_000) -> Path:
 
     best, _ = best_other(fr)
     name_map = {'best other ddG': BEST_LABEL[best]} if best else {}
-    cols = [c for c in main_columns(fr, best, 'unmasked') if c.get('draw', True)]
+    cols = [c for c in main_columns(fr, best) if c.get('draw', True)]
 
     def _pearson(p: np.ndarray, yy: np.ndarray) -> float:
         return float(pearsonr(p, yy)[0]) if len(yy) >= 3 and np.ptp(p) > 0 and np.ptp(yy) > 0 else np.nan

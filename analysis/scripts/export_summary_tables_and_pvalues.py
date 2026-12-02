@@ -188,7 +188,7 @@ def export_figure1() -> None:
     sp = fr.spine
     best, _ = best_other(fr)
     name_map = {'best other ddG': BEST_LABEL[best]} if best else {}
-    cols_b = [c for c in main_columns(fr, best, 'unmasked') if c.get('draw', True)]
+    cols_b = [c for c in main_columns(fr, best) if c.get('draw', True)]
     cols_c = [c for c in pair_columns(fr, best) if c.get('draw', True)]
 
     mega_dir = results_dir('megascale', split='capped', create=False)
@@ -792,6 +792,52 @@ def export_figure3bc() -> None:
                 notes=('ESM3dG fine-tuned on MGnify stability data (train src); excluded from clean family.' if is_ov
                        else ('Internal LoRA-scale variant of ESM-MSR.' if is_int else '')),
             ))
+        # Also compute per-WT mean Spearman rho paired scaffold x seed p-values (matching Figure 3b directly)
+        cnt = np.bincount(code, minlength=n_uniq)
+        big = cnt >= p04.MIN_VARIANTS
+        n_big = int(big.sum())
+        scaf_counts_big = np.random.default_rng(3).multinomial(n_big, np.full(n_big, 1.0 / n_big), size=B_FAST).astype(float)
+        seed_w_big = np.random.default_rng(17).multinomial(3, np.full(3, 1.0 / 3.0), size=B_FAST).astype(float) / 3.0
+        pt_wt, rep_wt = {}, {}
+        for mn, (_, P_raw, _) in preds_mg.items():
+            if mn not in p05.INFERRED_MODEL:
+                continue
+            V = np.column_stack([p04._scaffold_rho_per_seed(code, n_uniq, p, y_mg)[big] for p in P_raw])
+            ok = np.isfinite(V).all(axis=1)
+            if not ok.any():
+                continue
+            V_use = np.where(ok[:, None], V, np.nan)
+            _, reps_s = boot_domain_seeds(V_use, B=B_FAST, counts=scaf_counts_big, seed_weights={3: seed_w_big} if V.shape[1] > 1 else None)
+            m_key = p05.INFERRED_MODEL[mn]
+            pt_wt[m_key] = float(np.nanmean(np.nanmean(V_use, axis=0)))
+            rep_wt[m_key] = reps_s
+        if 'ESM-MSR' in pt_wt:
+            comps_wt = []
+            for m in p05.MODEL_ORDER:
+                if m == 'ESM-MSR' or m not in pt_wt:
+                    continue
+                is_int = (m == 'ESM-MSR σ=0.5')
+                is_ov = (m == 'ESM3ΔG')
+                comps_wt.append(dict(
+                    name=m, point=pt_wt[m], reps=rep_wt[m],
+                    excluded_overlap=is_ov, internal_variant=is_int,
+                    notes=('ESM3dG fine-tuned on MGnify stability data (train src); excluded from clean family.' if is_ov
+                           else ('Internal LoRA-scale variant of ESM-MSR.' if is_int else '')),
+                ))
+            p_rows_3b += build_comparison_rows(
+                benchmark=f'{ds_name.replace(" ", "_")}_heldout_per_wt',
+                subset_or_metric='per_wt_mean_spearman_rho',
+                resampling_unit='scaffold_x_seed',
+                msr_label='ESM-MSR',
+                msr_point=pt_wt['ESM-MSR'],
+                msr_reps=rep_wt['ESM-MSR'],
+                comparators=comps_wt,
+                higher_is_better=True,
+                n_units=n_big,
+                n_variants=int(np.isin(code, np.flatnonzero(big)).sum()),
+                bonferroni_family=f'Figure3b_{ds_name.replace(" ", "_")}_per_wt_clean_models',
+            )
+
         p_rows_3b += build_comparison_rows(
             benchmark=f'{ds_name.replace(" ", "_")}_heldout_pooled',
             subset_or_metric='pooled_spearman_rho',
@@ -1276,7 +1322,7 @@ def export_supplementary() -> None:
     sp = fr.spine
     best, _ = best_other(fr)
     name_map = {'best other ddG': BEST_LABEL[best]} if best else {}
-    cols_s2 = [c for c in main_columns(fr, best, 'unmasked') if c.get('draw', True)]
+    cols_s2 = [c for c in main_columns(fr, best) if c.get('draw', True)]
     use = sp['use'].to_numpy()
     single = use & (sp['n_mut'] == 1).to_numpy()
     double = use & (sp['n_mut'] == 2).to_numpy()
@@ -1440,7 +1486,7 @@ Statistical Test:
             'ESM-MSR (Unmasked)': per_library(fr, 'msrp0:comb', double, rho_fn, MIN_N),
             'ESM-MSR (One-at-a-time masking)': per_library(f_mask, 'FINAL_p1:comb', d_fm, rho_fn, MIN_N) if f_mask is not None and 'FINAL_p1:comb' in f_mask.preds else None,
             'ESM-MSR (Masked marginal)': per_library(f_mask, 'FINAL_p1_marg:comb', d_fm, rho_fn, MIN_N) if f_mask is not None and 'FINAL_p1_marg:comb' in f_mask.preds else None,
-            'ESM3-small-open (Unmasked)': per_library(fr, 'msrrel@0:comb', double, rho_fn, MIN_N),
+            'ESM3-small-open (Unmasked)': per_library(fr, 'esm3unm', double, rho_fn, MIN_N) if 'esm3unm' in fr.preds else per_library(fr, 'msrrel@0:comb', double, rho_fn, MIN_N),
             'ESM3-small-open (One-at-a-time)': per_library(fr, 'esm3avg', double, rho_fn, MIN_N) if 'esm3avg' in fr.preds else None,
             'ESM3-small-open (Masked marginal)': per_library(fr, 'esm3mm', double, rho_fn, MIN_N) if 'esm3mm' in fr.preds else None,
         }

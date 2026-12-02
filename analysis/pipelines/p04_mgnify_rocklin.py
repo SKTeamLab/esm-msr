@@ -762,7 +762,7 @@ def _prepare_heldout_models(cfg: dict) -> tuple[pd.DataFrame, dict]:
             preds[mn] = ('direct', [h], [h_pool])
     e3 = _read_esm3_wt(ids)
     if e3 is not None and np.isfinite(e3).any():
-        preds['ESM3-small-open'] = ('WT head (sigma 0)', [e3], [e3])
+        preds['ESM3-small-open'] = ('WT-view (true ZS)', [e3], [e3])
     return d, preds
 
 
@@ -928,7 +928,7 @@ def run_all_models_and_mutcount(B: int, workers: int = 8) -> None:
     fig_mc, axes_mc = plt.subplots(1, 2, figsize=(12.0, 4.9), sharey=True, gridspec_kw=dict(width_ratios=[len(ks_by_ds[d]) + 0.25 for d in sets_cfg]))
     mc_legend = {
         'ESM-MSR': 'ESM-MSR Dual-view',
-        'ESM3-small-open': 'ESM3-small-open (σ = 0, WT-view)',
+        'ESM3-small-open': 'ESM3-small-open (WT-view)',
         'SPURS': 'SPURS-multi',
         'ThermoMPNN': 'ThermoMPNN-D',
         'ProteinMPNN': 'ProteinMPNN',

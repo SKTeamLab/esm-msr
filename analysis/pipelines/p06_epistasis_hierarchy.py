@@ -127,7 +127,7 @@ SHORT_CATS = {'zeroshot': 'Zero-shot', 'transfer': 'Retrained', 'supervised': 'S
 
 FOOT_HIER = [
     'Epistasis = double-mutant prediction minus additive singles: ESM-MSR = 1/2(MT_AB+WT_AB) − WT_A − WT_B (no linking); MutateEverything Stage 2, ThermoMPNN-D, SPURS-multi minus',
-    "the same seed's singles (3-seed means); ESM3-small-open unmasked 1/2(MT_AB+WT_AB) − WT_A − WT_B; ProSST Dual-view, ProteinMPNN, GeoDDG-3D, Rosetta, ESM3ΔG minus sum of singles. Intervals: 95% bootstrap over domains & seeds.",
+    "the same seed's singles (3-seed means); ESM3-small-open 1/2(MT_AB+WT_AB) − WT_A − WT_B; ProSST Dual-view, ProteinMPNN, GeoDDG-3D, Rosetta, ESM3ΔG minus sum of singles. Intervals: 95% bootstrap over domains & seeds.",
     "Levels (residuals r = dddG − E[dddG | x] and r' = dddG' − E[dddG' | x'] via 25-quantile-bin smoothers on additive dG expectations x, x'): (1) naive / raw ρ: pooled over all doubles on raw dddG;",
     "(2) saturation-subtracted ρ: pooled over all doubles on residuals r', r; (3) pair ρ: across position-pair matrices (≥20 doubles) of each pair's mean residual;",
     '(4) line ρ: pooled over all row/column lines (≥3 cells) of pair-centred line means; (5) cell rank: per position-pair complete block (≥3×3), double-centred within-column ranks averaged across blocks.',
@@ -631,7 +631,7 @@ def run_publication_epistasis_bars(B: int, split: str = 'capped') -> tuple[pd.Da
         cols3_e = pair_columns(fr, best)
         grey = [M.color('ESM3-small-open'), '#aab7b8', '#4d5656']
         three3 = [
-            col_spec('ESM3 unmasked', 'zeroshot', grey[0], 'ESM3-small-open\nunmasked\nWT → combined', 'msrrel@0:wt', 'msrrel@0:comb'),
+            col_spec('ESM3 unmasked', 'zeroshot', grey[0], 'ESM3-small-open\nunmasked\nWT → combined', 'esm3unm:wt', 'esm3unm'),
             col_spec('ESM3 independent masking', 'zeroshot', grey[1], 'ESM3-small-open\nind. masking\nWT → combined', 'esm3ind+', 'esm3avg'),
             col_spec('ESM3 masked marginal', 'zeroshot', grey[2], 'ESM3-small-open\nmasked marginal\nsingles → double', 'esm3mm+', 'esm3mm'),
         ]
@@ -708,7 +708,7 @@ def run_publication_epistasis_bars(B: int, split: str = 'capped') -> tuple[pd.Da
     out_supp = out_dir('supplementary_figs')
     f_mask = load_final_frame('tsuboyama_capped_test', families=['FINAL_p0', 'FINAL_p1', 'FINAL_p1_marg'])
     if f_mask is not None and 'esm3avg' in fr.preds and 'esm3mm' in fr.preds:
-        fr.preds['ESM3-small-open:unm'] = fr.preds['msrrel@0:comb']
+        fr.preds['ESM3-small-open:unm'] = fr.preds['esm3unm']
         fr.preds['ESM3-small-open:ind'] = fr.preds['esm3avg']
         fr.preds['ESM3-small-open:mar'] = fr.preds['esm3mm']
         for tag, fam in (('unm', 'FINAL_p0'), ('ind', 'FINAL_p1'), ('mar', 'FINAL_p1_marg')):

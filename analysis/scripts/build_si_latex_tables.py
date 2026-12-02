@@ -2518,7 +2518,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
         r'Each cell lists every detected overlap class and its fraction of audited benchmark rows, most severe first '
         r'(e.g.\ M.50 = 50\%, M1 = 100\%, M$<$.001 = $<0.1\%$ but $\ge 1$ row); see Table~\ref{tab:si_leakage_code_definitions} '
         r'for definitions of every code and Table~\ref{tab:si_leakage_inventories} for training inventories and evidence tiers. '
-        r'Zero-shot models (ProSST, ProteinMPNN, ESM3-small-open [$\sigma=0$], and ESM3-small/medium/large) use unsupervised pretraining only and have no supervised overlap (--- across all rows; omitted). '
+        r'Zero-shot models (ProSST, ProteinMPNN, ESM3-small-open, and ESM3-small/medium/large) use unsupervised pretraining only and have no supervised overlap (--- across all rows; omitted). '
         r'Capped Retrains covers ESM-MSR (all heads/$\sigma$), SPURS/SPURS-multi, MutateEverything Stage~1/2, and ThermoMPNN/ThermoMPNN-D, '
         r'all trained on subsets of the same 172 Homology-Restricted MegaScale train domains (zero M/m/P/H overlap across all 12 external thermostability sets and MegaScale val/test). '
         r'Rosetta values report global calibration overlap (\texttt{beta\_nov16\_cart} 20 reference energies and 1/2.94 scale factor tuned with Kellogg-2011 ProTherm and Rocklin-2017 design stability). '
@@ -2644,7 +2644,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
         r'\textbf{Audited Model Training Inventories and Evidence Tiers}. '
         r'Training data sources, dataset sizes, and verification tiers underlying Tables~\ref{tab:si_leakage_audit_main}--\ref{tab:si_leakage_audit_supp}, '
         r'grouped into main-text models (top) and supplementary-only models (bottom). '
-        r'Zero-shot models (ProSST, ProteinMPNN, ESM3-small-open [$\sigma=0$], and ESM3-small/medium/large) use unsupervised pretraining corpora only and carry no supervised overlap.'
+        r'Zero-shot models (ProSST, ProteinMPNN, ESM3-small-open, and ESM3-small/medium/large) use unsupervised pretraining corpora only and carry no supervised overlap.'
     )
 
     lines_inv = [

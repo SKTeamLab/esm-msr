@@ -1,6 +1,6 @@
 # `analysis/`: Modular Benchmark Evaluation, Figure Pipelines, Mechanistic Studies, and Homology Audits
 
-> **Agents & contributors**: read [`AGENTS.md`](AGENTS.md) before modifying analysis code or reporting results (mandatory rules on singles/doubles views, ESM3 `σ=0` with `per_res_plddt=1.0`, Rosetta `1/2.94` scaling, four-part sequence+structure holdout filtering, canonical model ordering, and uniform joint seed bootstrapping).
+> **Agents & contributors**: read [`AGENTS.md`](AGENTS.md) before modifying analysis code or reporting results (mandatory rules on singles/doubles views, `ESM3-small-open` = independent-masked `per_res_plddt=1.0` no-calibration [omitting `"indep."` and `"(σ = 0)"`], reserving `ESM-MSR σ = 0` for the unmasked `pLDDT=0` calibrated checkpoint baseline when explicitly shown, Rosetta `1/2.94` scaling, four-part sequence+structure holdout filtering, canonical model ordering, and uniform joint seed bootstrapping).
 >
 > **Bootstrap consistency & final publication requirement**: every bootstrapped pipeline, figure, p-value table, and SI table must use **one single uniform bootstrap replicate count `B`** (`--B 1000` for pre-publication regeneration; **absolutely everything with bootstraps MUST be re-run uniformly at `--B 10000` before final manuscript publication**).
 

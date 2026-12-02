@@ -63,7 +63,7 @@ MODEL_ORDER = [
 SHORT_LABEL = {
     'ProSST': 'ProSST*',
     'ProteinMPNN': 'ProteinMPNN*',
-    'ESM3-small-open': 'ESM3-small-open\n(σ=0, cal.)',
+    'ESM3-small-open': 'ESM3-small-open',
     'ESM-MSR σ=0.5': 'ESM-MSR\nσ=0.5',
     'ESM-MSR': 'ESM-MSR',
     'MutateEverything': 'Mutate-\nEverything',
@@ -124,10 +124,10 @@ def main(B: int = 100, workers: int = 8) -> None:
     for ds_name, cfg in sets_cfg.items():
         print(f'[tobit_all_models] Loading held-out {ds_name}...', flush=True)
         d, preds = _prepare_heldout_models(cfg)
-        # Ensure ESM3-small-open uses pLDDT=1 cal file if true-ZS mgnify not yet written
-        e3_cal = _load_esm3_cal_mgnify(d['id'].to_numpy())
-        if e3_cal is not None and np.isfinite(e3_cal).any():
-            preds['ESM3-small-open'] = ('WT head (sigma 0, cal.)', [e3_cal], [e3_cal])
+        if 'ESM3-small-open' not in preds:
+            e3_cal = _load_esm3_cal_mgnify(d['id'].to_numpy())
+            if e3_cal is not None and np.isfinite(e3_cal).any():
+                preds['ESM3-small-open'] = ('WT-view (true ZS)', [e3_cal], [e3_cal])
         # Harmonize ESM3dG -> ESM3ΔG display name
         if 'ESM3dG' in preds:
             preds['ESM3ΔG'] = preds.pop('ESM3dG')

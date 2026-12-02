@@ -21,6 +21,8 @@ from .paths import (
     CACHE,
     ESM3_S0_PGYM_COMB,
     ESM3_S0_PGYM_WT,
+    ESM_MSR_S0_UNMASKED_PGYM_COMB,
+    ESM_MSR_S0_UNMASKED_PGYM_WT,
     FINAL_BENCH,
     FINAL_PGYM_COMB,
     FINAL_PGYM_COMB_S05,
@@ -67,7 +69,7 @@ SUPPLEMENT_PG = ('ESMtherm',)
 SEEDS = (1, 2, 3)
 SIGMAS = (0.0, 0.5, 1.0)
 
-_SEEDS_CACHE_VERSION = 8
+_SEEDS_CACHE_VERSION = 9
 _SIGMA_CACHE_VERSION = 5
 _ASSAY_META_CACHE: dict[str, tuple[bool, bool]] = {}
 
@@ -196,10 +198,10 @@ def _wt_csv_path(family: str, seed: int, dms_id: str, sigma: float = 1.0, includ
         return p if p.exists() else None
     sg = float(sigma)
     if sg == 0.0:
-        p = ESM3_S0_PGYM_WT / f'{dms_id}.csv'
+        p = ESM_MSR_S0_UNMASKED_PGYM_WT / f'{dms_id}.csv'
         if p.exists():
             return p
-        fb = ESM3_S0_PGYM_COMB / f'{dms_id}.csv'
+        fb = ESM_MSR_S0_UNMASKED_PGYM_COMB / f'{dms_id}.csv'
         return fb if fb.exists() else None
     if sg == 0.5:
         p = FINAL_PGYM_WT_S05 / family / f's{seed}' / f'{dms_id}.csv'
@@ -222,7 +224,7 @@ def _comb_csv_path(family: str, seed: int, dms_id: str, sigma: float = 1.0) -> P
         return None
     sg = float(sigma)
     if sg == 0.0:
-        p = ESM3_S0_PGYM_COMB / f'{dms_id}.csv'
+        p = ESM_MSR_S0_UNMASKED_PGYM_COMB / f'{dms_id}.csv'
         return p if p.exists() and 'combined_pred' in set(pd.read_csv(p, nrows=0).columns) else None
     if sg == 0.5:
         p = FINAL_PGYM_COMB_S05 / family / f's{seed}' / f'{dms_id}.csv'

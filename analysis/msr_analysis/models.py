@@ -101,7 +101,7 @@ ROSTER = [
     Model('ProteinMPNN', 'zeroshot', '#34495e', 'd', ls='-.', single='pmpnn', multi='pmpnn', epi='pmpnn:epi', add='pmpnn+',
           label_all='ProteinMPNN', label_pair='ProteinMPNN\nOne-shot → Dual-path', label_epi='ProteinMPNN\nDual-path −\nsum of singles'),
     Model('ESM3-small-open', 'zeroshot', '#7f8c8d', '^', single='msrrel@0:wt', multi='msrrel@0:comb', epi='msrrel@0:epi', add='msrrel@0:wt+',
-          views=('WT-view', 'Dual-view'), legend='ESM3-small-open (σ = 0)',
+          views=('WT-view', 'Dual-view'), legend='ESM3-small-open',
           label_all='ESM3-small-open\nWT-view (& Dual-view)', label_pair='ESM3-small-open\nWT-view → Dual-view', label_epi='ESM3-small-open\ncomb_AB −\nWT_A − WT_B'),
     # ---- transfer models, retrained on Homology-Restricted MegaScale ----------------------------------------------------------------------------------------
     Model('ESM-MSR σ=0.5', 'transfer', '#4d4d4d', 'D', lw=2.2, single='msrp0@0.5:wt', multi='msrp0@0.5:comb', epi='msrp0@0.5:epi', add='msrp0@0.5:wt+',

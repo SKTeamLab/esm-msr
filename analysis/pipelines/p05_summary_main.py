@@ -124,7 +124,7 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
         'Rosetta': 'Rosetta',
         'ESM-MSR': 'ESM-MSR σ = 1',
         'ESM-MSR σ=0.5': 'ESM-MSR σ = 0.5' + ('' if k05 == n_mm else f' (combined on {k05} of {n_mm})'),
-        'ESM3-small-open': 'ESM3-small-open (σ = 0)',
+        'ESM3-small-open': 'ESM3-small-open',
     }
     fl = heldout_flags()
     n_fl = {d: (int(g['homologous'].sum()), len(g)) for d, g in fl.groupby('dataset')}
@@ -149,7 +149,7 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
     extra = [(INFERRED[d], inf[d][0], inf[d][1]) for d in INFERRED if d in inf]
     groups = cols + [f'x{i}' for i in range(len(extra))]
     labels += [
-        (f'{n.split(chr(10))[0].split()[0]} Pooled\n({round(k / 1000):,}k variants)' if pooled else f'{n.split(chr(10))[0].split()[0]} Avg.\n({k:,} held-out WTs)')
+        (f'{n.split(chr(10))[0].split()[0]} Pooled\n({round(k / 1000):,}k variants)' if pooled else f'{n.split(chr(10))[0].split()[0]} avg.\n({k:,} held-out WTs)')
         for n, k, _ in extra
     ]
     rings = set()
@@ -239,7 +239,7 @@ def _draw_pg_left(ax, pg: dict, ylim=(0.04, 1.0)) -> None:
         ylabel=r'Spearman $\rho$' if pg['pooled'] else r'Spearman $\rho$ (mean over assays / domains / WTs)',
         xlabels=pg['labels'], rot=0, size=5.4, spread=0.84, ylim=ylim, style_overrides=style_ov,
     )
-    if len(groups) > len(pg['cols']):
+    if pg['pooled'] and len(groups) > len(pg['cols']):
         ax.axvline(len(pg['cols']) - 0.5, color='#999999', lw=0.95, ls='--', zorder=2)
     offs_all = np.linspace(-0.42, 0.42, len(MODEL_ORDER))
     ov_labels = _overlap_short_labels()
@@ -303,7 +303,7 @@ def _draw_thermo(ax, th: dict, ylim=None) -> list:
     cis = {(r.dataset, r.model): (r.lo, r.hi) for r in S.itertuples()}
     hollow = {(r.dataset, r.model) for r in S.itertuples() if r.version == 'singles'}
     spread = 0.78
-    label_ov = {'Rosetta': 'Rosetta (singles)'}
+    label_ov = {'Rosetta': 'Rosetta (singles)', 'ESM3-small-open': 'ESM3-small-open'}
     style.dot_panel(
         ax, sets, models, table, cis,
         highlight=['ESM-MSR'], highlight_scale=1.05, hollow=hollow,
@@ -339,12 +339,126 @@ def _draw_thermo(ax, th: dict, ylim=None) -> list:
     return hs + style.version_handles()
 
 
-def _draw_pareto_panel(ax) -> dict:
+def _load_esm3_catalog_pareto(B: int = 1000, refresh: bool = False) -> pd.DataFrame:
+    """Compute (or load cached) Biophys-2 vs Func-3 scores on the 176 held-out ProteinGym assays
+    for the ESM3 zero-shot catalog variants shown in Figure 3d:
+      - ESM3-small-open (unmasked, pLDDT=0, cal.)        [176/176]
+      - ESM3-small-open (indep., pLDDT=1, nocal)         [176/176]
+      - ESM3-medium (indep.)                             [173/176]
+      - ESM3-large (indep.)                              [173/176]
+    """
+    from scipy.stats import spearmanr
+    from msr_analysis.paths import MSR_ROOT
+    from msr_analysis.proteingym import pgym_reference
+
+    pareto_dir = results_dir('99_misc/pgym_pareto', create=True)
+    cache_csv = pareto_dir / 'pgym_176_esm3_catalog_pareto.csv'
+    if cache_csv.exists() and not refresh:
+        df_c = pd.read_csv(cache_csv, index_col='model')
+        if 'B' in df_c.columns and int(df_c['B'].iloc[0]) == int(B):
+            return df_c
+
+    ref = pgym_reference(heldout=True, drop_large=False, include_fallback_small=True)
+    dms_ids = list(ref.index)
+    units = ref['uniprot'].astype(str) + '|' + ref['category'].astype(str)
+    cats = ref['category']
+    cat_root = MSR_ROOT / 'esm3_zeroshot_catalog'
+    multi_set = {p.stem for p in (cat_root / 'esm3-small-open-true-zs/unmasked/proteingym_multi').glob('*.csv')}
+
+    specs = [
+        (
+            'ESM3-small (unmasked, pLDDT=0, cal.)',
+            MSR_ROOT / 'final_pgym_wt_sigma0_no_plddt/FINAL_p0/s1',
+            MSR_ROOT / 'pgym_results/unmasked-esm-msr-small/sigma0.0_no_plddt',
+        ),
+        (
+            'ESM3-small (indep., pLDDT=1, nocal)',
+            cat_root / 'esm3-small-open-true-zs/independent/proteingym_wt',
+            cat_root / 'esm3-small-open-true-zs/independent/proteingym_full_multi',
+        ),
+        (
+            'ESM3-medium (indep.)',
+            cat_root / 'esm3-medium-2024-08/proteingym_wt',
+            cat_root / 'esm3-medium-2024-08/proteingym_full_multi',
+        ),
+        (
+            'ESM3-large (indep.)',
+            cat_root / 'esm3-large-2024-03/proteingym_wt',
+            cat_root / 'esm3-large-2024-03/proteingym_full_multi',
+        ),
+    ]
+
+    def _safe_r(p: np.ndarray, y: np.ndarray) -> float:
+        ok = np.isfinite(p) & np.isfinite(y)
+        if ok.sum() < 3:
+            return np.nan
+        pv, yv = p[ok], y[ok]
+        if np.ptp(pv) == 0 or np.ptp(yv) == 0:
+            return np.nan
+        return float(spearmanr(pv, yv)[0])
+
+    rng = np.random.default_rng(17)
+    rows = []
+    for name, wt_dir, cb_dir in specs:
+        vals = {}
+        for dms in dms_ids:
+            p_cb = cb_dir / f'{dms}.csv'
+            p_wt = wt_dir / f'{dms}.csv'
+            r_val = np.nan
+            if dms in multi_set and p_cb.exists():
+                hdr = set(pd.read_csv(p_cb, nrows=0).columns)
+                if 'combined_pred' in hdr:
+                    df = pd.read_csv(p_cb, usecols=['DMS_score', 'combined_pred'])
+                    r_val = _safe_r(df['combined_pred'].to_numpy(float), df['DMS_score'].to_numpy(float))
+            if not np.isfinite(r_val) and p_wt.exists():
+                hdr = set(pd.read_csv(p_wt, nrows=0).columns)
+                col = 'wt_lora_pred' if 'wt_lora_pred' in hdr else ('esm3_score' if 'esm3_score' in hdr else None)
+                if col:
+                    df = pd.read_csv(p_wt, usecols=['DMS_score', col])
+                    r_val = _safe_r(df[col].to_numpy(float), df['DMS_score'].to_numpy(float))
+            vals[dms] = r_val
+        ser = pd.Series(vals, index=dms_ids)
+        # Per-(UniProt, Selection Type) unit means within each category
+        u_vals: dict[str, np.ndarray] = {}
+        c_means: dict[str, float] = {}
+        for c_nm in ('Stability', 'Expression', 'Activity', 'Binding', 'OrganismalFitness'):
+            m = (cats == c_nm) & ser.notna()
+            uv = ser[m].groupby(units[m]).mean().to_numpy(float) if m.any() else np.array([], float)
+            u_vals[c_nm] = uv
+            c_means[c_nm] = float(uv.mean()) if len(uv) else np.nan
+        bx = float(np.mean([c_means['Stability'], c_means['Expression']]))
+        fy = float(np.mean([c_means['Activity'], c_means['Binding'], c_means['OrganismalFitness']]))
+        # Category-stratified unit bootstrap CIs
+        b_bx = np.empty(B, dtype=float)
+        b_fy = np.empty(B, dtype=float)
+        c_boots = {}
+        for c_nm, uv in u_vals.items():
+            idx = rng.integers(0, len(uv), size=(B, len(uv)))
+            c_boots[c_nm] = uv[idx].mean(axis=1)
+        b_bx = 0.5 * (c_boots['Stability'] + c_boots['Expression'])
+        b_fy = (c_boots['Activity'] + c_boots['Binding'] + c_boots['OrganismalFitness']) / 3.0
+        bx_lo, bx_hi = ci(b_bx)
+        fy_lo, fy_hi = ci(b_fy)
+        rows.append(dict(
+            model=name,
+            n_scored=int(ser.notna().sum()),
+            Biophys2_macro=bx, Biophys2_lo=bx_lo, Biophys2_hi=bx_hi,
+            Func3_macro=fy, Func3_lo=fy_lo, Func3_hi=fy_hi,
+            PG_avg=float(np.mean(list(c_means.values()))),
+            B=int(B),
+        ))
+    out_df = pd.DataFrame(rows).set_index('model')
+    atomic_to_csv(out_df.reset_index(), cache_csv, index=False, float_format='%.5f')
+    return out_df
+
+
+def _draw_pareto_panel(ax, B: int = 1000) -> dict:
     """Draw Panel d: Biophys-2 vs Functional-3 ProteinGym Pareto frontier (176 unseen assays)."""
     pareto_dir = results_dir('99_misc/pgym_pareto', create=False)
     tab = pd.read_csv(pareto_dir / 'pgym_176_all105_summary.csv', index_col='model')
     cis_df = pd.read_csv(pareto_dir / 'pgym_176_bootstrap_cis.csv')
     ci_map = {(r.model, r.metric): (float(r.lo), float(r.hi)) for r in cis_df.itertuples()}
+    esm3_cat = _load_esm3_catalog_pareto(B=B)
 
     xcol, ycol = 'Biophys2_macro', 'Func3_macro'
 
@@ -398,24 +512,25 @@ def _draw_pareto_panel(ax) -> dict:
                 edgecolor=ec, linewidth=1.1, zorder=7,
             )
 
-    # 3. All stability baselines with full ProteinGym data (canonical manuscript colors/markers; labeled directly, omitted from legend)
+    # 3. All stability baselines with full ProteinGym data (canonical manuscript colors; marker shapes match panel d modality legend:
+    #    o = Sequence-only, s = Structure + Seq. no MSA, ^ = MSA / Retrieval; labeled directly, omitted from legend)
     stab_models = [
-        ('SPURS', 'SPURS', False),
-        ('MutateEverything', 'MutateEverything', False),
-        ('ThermoMPNN', 'ThermoMPNN', False),
-        ('GeoDDG-3D', 'GeoDDG-3D', False),
-        ('Rosetta', 'Rosetta', False),
-        ('ESM3ΔG', 'ESM3ΔG', True),
-        ('ESMtherm', 'ESMtherm', True),
+        ('SPURS', 'SPURS', 's', False),
+        ('MutateEverything', 'MutateEverything', '^', False),
+        ('ThermoMPNN', 'ThermoMPNN', 's', False),
+        ('GeoDDG-3D', 'GeoDDG-3D', 's', False),
+        ('Rosetta', 'Rosetta', 's', False),
+        ('ESM3ΔG', 'ESM3ΔG', 's', True),
+        ('ESMtherm', 'ESMtherm', 'o', True),
     ]
-    for tab_key, roster_name, has_overlap in stab_models:
+    for tab_key, roster_name, mod_marker, has_overlap in stab_models:
         if tab_key not in tab.index:
             continue
         xv, yv = float(tab.loc[tab_key, xcol]), float(tab.loc[tab_key, ycol])
         m_obj = M.BY_NAME[roster_name]
-        s_sz = 115 if m_obj.marker == '*' else 56
+        s_sz = 64 if mod_marker == '^' else (56 if mod_marker == 'o' else 54)
         ax.scatter(
-            xv, yv, s=s_sz, marker=m_obj.marker, facecolor=m_obj.color,
+            xv, yv, s=s_sz, marker=mod_marker, facecolor=m_obj.color,
             edgecolor='#ffffff', linewidth=0.55, zorder=8,
         )
         if has_overlap:
@@ -426,18 +541,31 @@ def _draw_pareto_panel(ax) -> dict:
                label='Training overlap (ESM3ΔG, ESMtherm*)')
     )
 
-    # 4. ESM-MSR trajectory in canonical manuscript greyscale (σ = 0 -> 0.5 -> 1.0)
-    traj_keys = ('ESM-MSR (σ=0.0)', 'ESM-MSR (σ=0.5)', 'ESM-MSR (σ=1.0)')
-    xs = [float(tab.loc[k, xcol]) for k in traj_keys]
-    ys = [float(tab.loc[k, ycol]) for k in traj_keys]
+    # 4. ESM-MSR trajectory in canonical manuscript greyscale (Structure + Seq., no MSA -> 's'):
+    #    starts at ESM3-small-open unmasked (pLDDT=0, cal. enabled) -> ESM-MSR σ = 0.5 -> ESM-MSR σ = 1.0
+    s0_unm_key = 'ESM3-small (unmasked, pLDDT=0, cal.)'
+    s0_row = esm3_cat.loc[s0_unm_key]
+    xs = [float(s0_row[xcol]), float(tab.loc['ESM-MSR (σ=0.5)', xcol]), float(tab.loc['ESM-MSR (σ=1.0)', xcol])]
+    ys = [float(s0_row[ycol]), float(tab.loc['ESM-MSR (σ=0.5)', ycol]), float(tab.loc['ESM-MSR (σ=1.0)', ycol])]
     ax.plot(xs, ys, color='#555555', lw=1.7, ls=':', alpha=0.90, zorder=6)
 
+    # Plot ESM3-small-open unmasked (pLDDT=0, cal.) at σ = 0 with 95% bootstrap whiskers
+    ax.errorbar(
+        float(s0_row[xcol]), float(s0_row[ycol]),
+        xerr=[[float(s0_row[xcol]) - float(s0_row['Biophys2_lo'])], [float(s0_row['Biophys2_hi']) - float(s0_row[xcol])]],
+        yerr=[[float(s0_row[ycol]) - float(s0_row['Func3_lo'])], [float(s0_row['Func3_hi']) - float(s0_row[ycol])]],
+        fmt='none', ecolor='#7f8c8d', elinewidth=1.25, alpha=0.45, capsize=0, zorder=6,
+    )
+    ax.scatter(
+        float(s0_row[xcol]), float(s0_row[ycol]), s=54, marker='s', facecolor='#7f8c8d',
+        edgecolor='#ffffff', linewidth=0.75, zorder=10,
+    )
+
     msr_map = [
-        ('ESM-MSR (σ=0.0)', 'ESM3-small-open', 54),
-        ('ESM-MSR (σ=0.5)', 'ESM-MSR σ=0.5', 56),
-        ('ESM-MSR (σ=1.0)', 'ESM-MSR', 60),
+        ('ESM-MSR (σ=0.5)', 'ESM-MSR σ=0.5', 's', 58),
+        ('ESM-MSR (σ=1.0)', 'ESM-MSR', 's', 62),
     ]
-    for tab_key, roster_name, s_sz in msr_map:
+    for tab_key, roster_name, mod_marker, s_sz in msr_map:
         xv, yv = float(tab.loc[tab_key, xcol]), float(tab.loc[tab_key, ycol])
         m_obj = M.BY_NAME[roster_name]
         if (tab_key, xcol) in ci_map and (tab_key, ycol) in ci_map:
@@ -450,26 +578,59 @@ def _draw_pareto_panel(ax) -> dict:
                 fmt='none', ecolor=m_obj.color, elinewidth=1.25, alpha=0.45, capsize=0, zorder=6,
             )
         ax.scatter(
-            xv, yv, s=s_sz, marker=m_obj.marker, facecolor=m_obj.color,
+            xv, yv, s=s_sz, marker=mod_marker, facecolor=m_obj.color,
             edgecolor='#ffffff', linewidth=0.75, zorder=10,
         )
+
+    # 4b. ESM3 zero-shot family (independent masking assumed by default, pLDDT=1, nocal):
+    #     ESM3-small-open (176/176), ESM3-medium (173/176), ESM3-large (173/176); Structure + Seq., no MSA -> 's'
+    esm3_indep_specs = [
+        ('ESM3-small (indep., pLDDT=1, nocal)', '#5c6bc0', 54, 'ESM3-small-open', (0.562, 0.354), 'center', 'top', 'semibold'),
+        ('ESM3-medium (indep.)', '#3949ab', 58, 'ESM3-medium\n(173/176)', (0.560, 0.500), 'center', 'bottom', 'semibold'),
+        ('ESM3-large (indep.)', '#1a237e', 62, 'ESM3-large\n(173/176)', (0.405, 0.448), 'right', 'bottom', 'semibold'),
+    ]
+    for e_key, e_col, e_sz, e_lbl, (tx, ty), ha, va, e_fw in esm3_indep_specs:
+        if e_key not in esm3_cat.index:
+            continue
+        er = esm3_cat.loc[e_key]
+        ex, ey = float(er[xcol]), float(er[ycol])
+        ax.scatter(
+            ex, ey, s=e_sz, marker='s', facecolor=e_col,
+            edgecolor='#ffffff', linewidth=0.7, zorder=10,
+        )
+        ax.annotate(
+            e_lbl, (ex, ey), xytext=(tx, ty), textcoords='data',
+            fontsize=7.2, fontweight=e_fw, color=e_col, ha=ha, va=va,
+            arrowprops=dict(arrowstyle='-', color='#888888', lw=0.65, shrinkA=1, shrinkB=4),
+            bbox=dict(fc='white', ec='none', alpha=0.84, pad=0.4),
+            zorder=11,
+        )
+
+    # Annotate ESM-MSR σ = 0 (unmasked, pLDDT=0, cal.) start of ESM-MSR trajectory
+    ax.annotate(
+        'ESM-MSR σ = 0', (float(s0_row[xcol]), float(s0_row[ycol])),
+        xytext=(0.482, 0.344), textcoords='data',
+        fontsize=7.6, fontweight='bold', color='#555555', ha='right', va='top',
+        arrowprops=dict(arrowstyle='-', color='#888888', lw=0.65, shrinkA=1, shrinkB=4),
+        bbox=dict(fc='white', ec='none', alpha=0.84, pad=0.4),
+        zorder=11,
+    )
 
     # 5. Explicit non-overlapping labels for ALL stability baselines, ESM-MSR greyscale trajectory, and top public methods
     label_specs = {
         # ESM-MSR greyscale trajectory
         'ESM-MSR (σ=1.0)': ('ESM-MSR σ = 1.0', (12, -16), 'bold', '#000000', True),
         'ESM-MSR (σ=0.5)': ('ESM-MSR σ = 0.5', (12, 10), 'bold', '#333333', True),
-        'ESM-MSR (σ=0.0)': ('ESM3-small-open\n(σ = 0)', (5, -7), 'bold', '#555555', False),
         # Top public methods by modality
-        'VenusREM': ('VenusREM (MSA)', (10, 11), 'bold', '#8a4b00', True),
-        'S3F_MSA': ('S3F_MSA', (-10, 8), 'normal', '#8a4b00', False),
-        'ProSST-2048': ('ProSST-2048 (top no-MSA)', (14, 5), 'normal', '#1b4f72', True),
-        'VespaG': ('VespaG\n(top seq-only)', (-22, 18), 'bold', '#444444', True),
+        'VenusREM': ('VenusREM (MSA)', (14, 14), 'bold', '#8a4b00', True),
+        'S3F_MSA': ('S3F_MSA', (-16, 10), 'normal', '#8a4b00', True),
+        'ProSST-2048': ('ProSST-2048 (top no-MSA)', (16, 5), 'normal', '#1b4f72', True),
+        'VespaG': ('VespaG\n(top seq-only)', (-32, 24), 'bold', '#444444', True),
         # All 7 stability baselines (explicitly labeled, omitted from legend)
-        'SPURS': ('SPURS', (20, 11), 'semibold', M.BY_NAME['SPURS'].color, True),
-        'MutateEverything': ('MutateEverything', (18, -7), 'semibold', M.BY_NAME['MutateEverything'].color, True),
-        'ThermoMPNN': ('ThermoMPNN', (15, -18), 'semibold', M.BY_NAME['ThermoMPNN'].color, True),
-        'GeoDDG-3D': ('GeoDDG-3D', (15, -4), 'semibold', M.BY_NAME['GeoDDG-3D'].color, True),
+        'SPURS': ('SPURS', (20, 12), 'semibold', M.BY_NAME['SPURS'].color, True),
+        'MutateEverything': ('MutateEverything', (22, -6), 'semibold', M.BY_NAME['MutateEverything'].color, True),
+        'ThermoMPNN': ('ThermoMPNN', (18, -16), 'semibold', M.BY_NAME['ThermoMPNN'].color, True),
+        'GeoDDG-3D': ('GeoDDG-3D', (15, -6), 'semibold', M.BY_NAME['GeoDDG-3D'].color, True),
         'Rosetta': ('Rosetta', (-14, -22), 'semibold', M.BY_NAME['Rosetta'].color, True),
         'ESM3ΔG': ('ESM3ΔG', (13, -3), 'semibold', M.BY_NAME['ESM3ΔG'].color, True),
         'ESMtherm': ('ESMtherm*', (13, 0), 'semibold', M.BY_NAME['ESMtherm'].color, True),
@@ -491,7 +652,7 @@ def _draw_pareto_panel(ax) -> dict:
     ax.set_xlabel('Biophysical properties: mean Spearman ρ\n(Stability [n = 37] & Expression [n = 18])', fontsize=9.8)
     ax.set_ylabel('Functional properties: mean Spearman ρ\n(Activity [38], Binding [13], Org. fitness [70])', fontsize=9.8)
     ax.set_xlim(0.24, 0.775)
-    ax.set_ylim(0.055, 0.515)
+    ax.set_ylim(0.055, 0.542)
     ax.grid(color=style.GRID, lw=0.6, zorder=0)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
@@ -513,11 +674,11 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     t_all_shared, _ = load_sigma_pgym(heldout=False, drop_large=False, include_fallback_small=True)
     sig_cache = (t_all_shared, Rp_shared)
 
-    # pg_categories (pooled and per_scaffold)
+    # pg_categories (pooled and per_scaffold); Figure 3b uses per-protein / per-WT averages across all 4 benchmarks (no Tobit link needed)
     pg_main = None
     for pooled in (True, False):
         pg = _pg_prepare(B=B, pooled=pooled, sigma_cache=sig_cache)
-        if pooled:
+        if not pooled:
             pg_main = pg
         fig = plt.figure(figsize=(15.6, 6.3))
         gs = fig.add_gridspec(1, 2, width_ratios=[0.43, 0.57], wspace=0.15)
@@ -567,7 +728,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     )
     _draw_pg_left(axb, pg_main)
     draw_property_sigma_panel(axc, pg_main['t_all'], pg_main['Rp'], mark_leaks=True, stats_without_leaks=True, compact=True)
-    _draw_pareto_panel(axd)
+    _draw_pareto_panel(axd, B=B)
 
     fig3.canvas.draw()
     pa, pb, pc, pd_pos = (a_x.get_position() for a_x in (axa, axb, axc, axd))
