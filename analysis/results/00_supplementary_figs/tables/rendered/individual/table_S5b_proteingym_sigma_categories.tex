@@ -1,0 +1,64 @@
+\documentclass[10pt]{article}
+\usepackage[letterpaper,landscape,margin=0.45in]{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{adjustbox}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{textcomp}
+\usepackage{caption}
+\captionsetup{font=footnotesize,justification=raggedright,singlelinecheck=false}
+\pagestyle{plain}
+\setlength{\parindent}{0pt}
+\begin{document}
+\begin{table}[H]
+\centering
+\caption{\textbf{ESM-MSR LoRA Scale ($\sigma$) Breakdown Across the 5 Held-Out ProteinGym Functional Categories}. Per-category mean Spearman's $\rho$ and Pearson's $r$ across all 176 held-out ProteinGym DMS assays under the deployed readout for literal ESM-MSR ($\sigma=0$; pLDDT$=0$, learned calibration heads active, unmasked), ESM-MSR ($\sigma=0.5$), and ESM-MSR ($\sigma=1.0$). One-sided paired (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate bootstrap $p$-values ($B=100$; uncorrected). Best $\rho$ and $r$ per row are indicated in bold. See Table~\ref{tab:si_proteingym_esm3_family} for the distinct zero-shot ESM3 model family.}
+\label{tab:si_proteingym_sigma}
+\adjustbox{max width=\textwidth,max totalheight=0.68\textheight}{%
+\begin{tabular}{lccccccccc}
+\toprule
+{} & \multicolumn{2}{c}{ESM-MSR ($\sigma=0$)} & \multicolumn{3}{c}{ESM-MSR ($\sigma=0.5$)} & \multicolumn{4}{c}{ESM-MSR ($\sigma=1.0$)} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-6} \cmidrule(lr){7-10}
+Category & $\rho$ & $r$ & $\rho$ & $r$ & $p_{0.5\text{ vs }0}$ & $\rho$ & $r$ & $p_{1.0\text{ vs }0}$ & $p_{1.0\text{ vs }0.5}$ \\
+\midrule
+Stability ($n$=37) & 0.627 & 0.625 & 0.791 & 0.788 & $<0.01$ & \textbf{0.827} & \textbf{0.822} & $<0.01$ & $<0.01$ \\
+Expression ($n$=18) & 0.437 & 0.434 & 0.492 & 0.504 & $<0.01$ & \textbf{0.519} & \textbf{0.547} & $<0.01$ & 0.020 \\
+Activity ($n$=38) & 0.411 & 0.404 & \textbf{0.450} & \textbf{0.449} & $<0.01$ & 0.442 & 0.442 & $<0.01$ & 0.941 \\
+Binding ($n$=13) & 0.379 & 0.350 & \textbf{0.390} & \textbf{0.366} & 0.238 & 0.350 & 0.346 & 0.851 & 0.990 \\
+Org. Fitness ($n$=70) & 0.376 & 0.373 & \textbf{0.412} & \textbf{0.432} & $<0.01$ & 0.397 & 0.430 & 0.069 & 0.970 \\
+\midrule
+Macro average (176 assays) & 0.446 & 0.437 & \textbf{0.507} & 0.508 & $<0.01$ & \textbf{0.507} & \textbf{0.518} & $<0.01$ & 0.535 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Zero-Shot ESM3 Model Family Breakdown Across the 5 Held-Out ProteinGym Functional Categories}. Per-category mean Spearman's $\rho$, Pearson's $r$, and one-sided paired bootstrap $p$-values testing $H_1\colon \rho_{\text{ESM-MSR}(\sigma=1.0)} > \rho_{\text{model}}$ ($B=100$; uncorrected) for the zero-shot ESM3 family: ESM3-small-open (pLDDT$=1$, no calibration, independent masking; 176/176 assays) and ESM3-small, ESM3-medium, and ESM3-large (\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} assays; missing 3 $>1{,}800$-aa OrganismalFitness assays: \texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, and \texttt{SCN5A\_HUMAN\_Glazer\_2019}, flagged as \textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} in Org.\ Fitness). Best $\rho$ and $r$ among zero-shot ESM3 models per row are bolded.}
+\label{tab:si_proteingym_esm3_family}
+\adjustbox{max width=\textwidth,max totalheight=0.68\textheight}{%
+\begin{tabular}{lcccccccccccc}
+\toprule
+{} & \multicolumn{3}{c}{ESM3-small-open} & \multicolumn{3}{c}{ESM3-small} & \multicolumn{3}{c}{ESM3-medium} & \multicolumn{3}{c}{ESM3-large} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-13}
+Category & $\rho$ & $r$ & $p_{\text{vs MSR}}$ & $\rho$ & $r$ & $p_{\text{vs MSR}}$ & $\rho$ & $r$ & $p_{\text{vs MSR}}$ & $\rho$ & $r$ & $p_{\text{vs MSR}}$ \\
+\midrule
+Stability ($n$=37) & 0.649 & 0.652 & $<0.01$ & 0.648 & 0.650 & $<0.01$ & \textbf{0.653} & \textbf{0.655} & $<0.01$ & 0.584 & 0.584 & $<0.01$ \\
+Expression ($n$=18) & 0.472 & 0.473 & $<0.01$ & 0.467 & 0.471 & $<0.01$ & \textbf{0.484} & \textbf{0.490} & 0.030 & 0.468 & 0.461 & $<0.01$ \\
+Activity ($n$=38) & 0.429 & 0.425 & 0.099 & 0.424 & 0.418 & 0.050 & \textbf{0.444} & \textbf{0.432} & 0.564 & 0.426 & 0.404 & 0.168 \\
+Binding ($n$=13) & 0.399 & 0.376 & 0.970 & 0.402 & \textbf{0.384} & 0.980 & \textbf{0.404} & 0.380 & 0.960 & 0.382 & 0.348 & 0.733 \\
+Org. Fitness ($n$=70) & 0.387 & 0.391 & 0.218 & 0.397\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & 0.398 & 0.515 & 0.405\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & \textbf{0.404} & 0.703 & \textbf{0.416}\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & \textbf{0.404} & 0.861 \\
+\midrule
+Macro average (176 assays) & 0.467 & 0.463 & $<0.01$ & 0.467\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.464 & $<0.01$ & \textbf{0.478}\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & \textbf{0.472} & $<0.01$ & 0.455\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.440 & $<0.01$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\end{document}

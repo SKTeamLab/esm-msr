@@ -1118,7 +1118,7 @@ def render_delta_tables(
     specs = {
         'main': dict(
             head='primary',
-            exclude={'FINAL_p0_mega'},
+            exclude={'FINAL_p0_mega', 'FINAL_p0_sigmoid_mse'},
             cols=[
                 'tsuboyama_capped_test', 'tsuboyama_capped_test|multi',
                 'tsuboyama_capped_test|beyond_rho', 'tsuboyama_capped_test|cell_mag',
@@ -1133,7 +1133,7 @@ def render_delta_tables(
         ),
         'wt': dict(
             head='wt',
-            exclude={'FINAL_p0_mega'} | MT_ONLY,
+            exclude={'FINAL_p0_mega', 'FINAL_p0_sigmoid_mse'} | MT_ONLY,
             cols=[
                 'tsuboyama_capped_test', 'tsuboyama_capped_test|singles', 'tsuboyama_capped_test|multi',
                 'ext_singles_mean', 'ext_multi_mean', 'domainome|lowid', 'pg|avg',
@@ -1200,9 +1200,14 @@ def render_delta_tables(
             x = T.loc[T['family'] == fam, 'seeds'].dropna() if len(T) else pd.Series(dtype=str)
             return x.iloc[0] if len(x) else '—'
 
+        def _esc_tex(s: str) -> str:
+            s = s.replace('FINAL_p0', 'ESM-MSR').replace('FINAL_p1', 'ESM-MSR (p1 masked)')
+            s = s.replace('&', '\\&').replace('_', '\\_').replace('ρ', '$\\rho$')
+            return s.replace('->', '\x00').replace('<', '$<$').replace('>', '$>$').replace('\x00', '$\\to$')
+
         hdr = ['Ablation', 'Change from ESM-MSR', 'Seeds'] + [COL_LABEL[c] for c in cols]
         md = ['| ' + ' | '.join(hdr) + ' |', '|' + '---|' * len(hdr)]
-        tex = ['\\begin{tabular}{ll' + 'r' * len(cols) + '}', '\\toprule', 'Ablation & Change & ' + ' & '.join(COL_LABEL[c] for c in cols) + ' \\\\', '\\midrule']
+        tex = ['\\begin{tabular}{ll' + 'r' * len(cols) + '}', '\\toprule', 'Ablation & Change & ' + ' & '.join(_esc_tex(COL_LABEL[c]) for c in cols) + ' \\\\', '\\midrule']
         md.append(f"| **{FAMILIES[REF]['short']}** | {FAMILIES[REF]['change']} | {_seeds(REF)} | " + ' | '.join(_cell(REF, c) for c in cols) + ' |')
         tex.append('ESM-MSR (reference) & -- & ' + ' & '.join(_cell(REF, c, True) for c in cols) + ' \\\\')
         for grp, glabel in GROUP_LABEL.items():
@@ -1210,13 +1215,12 @@ def render_delta_tables(
             if not fams:
                 continue
             md.append(f'| *{glabel}* |' + ' |' * (len(hdr) - 1))
-            tex.append('\\midrule\n\\multicolumn{' + str(len(cols) + 2) + '}{l}{\\textit{' + glabel + '}} \\\\')
+            tex.append('\\midrule\n\\multicolumn{' + str(len(cols) + 2) + '}{l}{\\textit{' + _esc_tex(glabel) + '}} \\\\')
             for fam in fams:
                 short = FAMILIES[fam]['short']
                 change = re.sub(r'\s*\((?:--|independent|block_|train split|not homology|evaluated)[^)]*\)\s*$', '', FAMILIES[fam]['change'])
                 md.append(f"| {short} | {change} | {_seeds(fam)} | " + ' | '.join(_cell(fam, c) for c in cols) + ' |')
-                change_tex = change.replace('_', '\\_').replace('->', '\x00').replace('<', '$<$').replace('>', '$>$').replace('\x00', '$\\to$')
-                tex.append(f"{short} & {change_tex} & " + ' & '.join(_cell(fam, c, True) for c in cols) + ' \\\\')
+                tex.append(f"{_esc_tex(short)} & {_esc_tex(change)} & " + ' & '.join(_cell(fam, c, True) for c in cols) + ' \\\\')
         tex += ['\\bottomrule', '\\end{tabular}']
         full_note = spec['note'] + f"‡: fewer seeds than the rest of the row (exact seeds in {csv_name}). —: not run."
         atomic_write_text(out_98 / f'table_{name}_delta.md', '\n'.join(md) + '\n\n' + full_note + '\n')
@@ -1264,7 +1268,7 @@ def render_candidate_layouts(out_98: Path, summ: pd.DataFrame, deltas: pd.DataFr
             lines.append(f"| {meta['short']} | {meta['change']} | {sd} | " + ' | '.join(cells) + ' |')
         note = (
             f'Cells: seed mean ± seed SD (ddof=1; Spearman ρ). Parentheses: paired bootstrap Δ vs ESM-MSR across seeds 1–3 '
-            f'(B = {B:,}; bold: 95% CI excludes 0). † FINAL_p0_mega on its own mega_splits test set.'
+            f'(B = {B:,}; bold: 95% CI excludes 0). † Full MegaScale split on its own mega_splits test set.'
         )
         atomic_write_text(out_98 / f'layout_{name}.md', f'### {name}\n\n' + '\n'.join(lines) + f'\n\n{note}\n')
 

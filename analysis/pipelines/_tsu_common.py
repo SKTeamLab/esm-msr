@@ -152,7 +152,7 @@ def best_other(fr: D.Frame, out_csv_path=None) -> tuple[str | None, dict[str, fl
 def esm3_choice(fr: D.Frame, want: str = 'unmasked'):
     p = fr.preds
     names = {
-        'unmasked': ('msrrel@0:comb', 'ESM3-small-open\nunmasked'),
+        'unmasked': ('esm3unm', 'ESM3-small-open\nunmasked'),
         'average': ('esm3avg', 'ESM3-small-open\nindependent masking\n(WT, MT average)'),
         'marginal': ('esm3mm', 'ESM3-small-open\nmasked marginal'),
         'independent': ('esm3ind', 'ESM3-small-open\nindependent masking\n(mutant pass)'),

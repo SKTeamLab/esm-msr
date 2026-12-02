@@ -1,127 +1,139 @@
 family,column,dataset,cell,unit,n_rows,n_units,rho_wt,rho_mt,rho_comb,rho_wt_plus,d_mt,delta,lo,hi,se,p_boot,B,family_label
-FINAL_p0,domainome,domainome,all,protein,451569,436,0.5395,0.4853,0.5280,,-0.0542,-0.0115,-0.0171,-0.0077,0.0026,0.0010,1000,ESM-MSR (reference)
-FINAL_p1,domainome,domainome,all,protein,451569,436,0.5398,0.5282,0.5376,,-0.0116,-0.0022,-0.0043,0.0006,0.0012,0.0860,1000,Independent single-site masking
-FINAL_p0,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8327,0.8292,0.8463,0.8327,-0.0035,0.0137,0.0085,0.0194,0.0027,0.0010,1000,ESM-MSR (reference)
-FINAL_p0_bestabl,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8315,0.8302,0.8438,0.8315,-0.0013,0.0123,0.0074,0.0174,0.0025,0.0010,1000,Combined ablations
-FINAL_p0_deepfloor,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8314,0.8303,0.8454,0.8314,-0.0012,0.0140,0.0098,0.0185,0.0022,0.0010,1000,"Deep floor (−1, 1)"
-FINAL_p0_floor0,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8329,0.8312,0.8464,0.8329,-0.0017,0.0135,0.0091,0.0180,0.0024,0.0010,1000,"Flat floor (0, 0.5)"
-FINAL_p0_last4,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8306,0.8261,0.8376,0.8306,-0.0045,0.0070,0.0032,0.0104,0.0019,0.0020,1000,Last 4 layers LoRA
-FINAL_p0_mse,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8296,0.8216,0.8430,0.8296,-0.0080,0.0134,0.0081,0.0189,0.0027,0.0010,1000,Plain MSE (no Tobit NLL)
-FINAL_p0_naive,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8301,0.8314,0.8448,0.8301,0.0013,0.0146,0.0099,0.0195,0.0024,0.0010,1000,"Naive (MSE, measured TF)"
-FINAL_p0_norange,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8327,0.8281,0.8454,0.8327,-0.0046,0.0127,0.0067,0.0191,0.0032,0.0010,1000,Exclude range-tagged cells
-FINAL_p0_norank,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8296,0.8280,0.8419,0.8296,-0.0016,0.0123,0.0083,0.0163,0.0020,0.0010,1000,No rank loss
-FINAL_p0_noseqhwm,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8337,0.8289,0.8446,0.8337,-0.0048,0.0109,0.0064,0.0153,0.0023,0.0010,1000,No sequence head
-FINAL_p0_plddt1,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8364,0.8310,0.8481,0.8364,-0.0054,0.0118,0.0075,0.0164,0.0023,0.0010,1000,pLDDT = 1.0
-FINAL_p0_plddt_infer,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8324,0.8343,0.8482,0.8324,0.0018,0.0158,0.0114,0.0207,0.0024,0.0010,1000,Predicted AF2 pLDDT
-FINAL_p0_pw0,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8347,0.8314,0.8450,0.8347,-0.0033,0.0103,0.0064,0.0144,0.0021,0.0010,1000,No pair loss
-FINAL_p0_qkv_outproj,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8329,0.8305,0.8460,0.8329,-0.0024,0.0132,0.0079,0.0186,0.0027,0.0010,1000,QKV + out_proj LoRA only
-FINAL_p0_r1a2,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8296,0.8171,0.8392,0.8296,-0.0125,0.0096,0.0052,0.0142,0.0022,0.0010,1000,WT+MT LoRA rank 1 / alpha 2
-FINAL_p0_r2a4,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8317,0.8216,0.8401,0.8317,-0.0101,0.0084,0.0043,0.0126,0.0022,0.0010,1000,MT LoRA rank 2 / alpha 4
-FINAL_p0_rcthr0,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8349,0.8311,0.8458,0.8349,-0.0038,0.0109,0.0071,0.0149,0.0020,0.0010,1000,Rank censor threshold 0
-FINAL_p0_seqonly,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.7927,0.7727,0.8098,0.7927,-0.0200,0.0171,0.0082,0.0266,0.0049,0.0010,1000,Sequence only (no structure)
-FINAL_p1,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8340,0.8310,0.8408,0.8340,-0.0030,0.0069,0.0037,0.0103,0.0017,0.0010,1000,Independent single-site masking
-FINAL_p1_marg,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8347,0.8344,0.8415,0.8347,-0.0002,0.0068,0.0033,0.0107,0.0018,0.0010,1000,WT independent + MT marginal
-FINAL_p0,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7234,0.6917,0.7772,0.7231,-0.0316,0.0538,0.0312,0.0776,0.0118,0.0010,1000,ESM-MSR (reference)
-FINAL_p0_bestabl,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7194,0.7081,0.7678,0.7194,-0.0113,0.0484,0.0168,0.0806,0.0163,0.0060,1000,Combined ablations
-FINAL_p0_deepfloor,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7194,0.6938,0.7719,0.7191,-0.0255,0.0526,0.0206,0.0792,0.0152,0.0040,1000,"Deep floor (−1, 1)"
-FINAL_p0_floor0,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7227,0.6989,0.7754,0.7223,-0.0238,0.0527,0.0275,0.0784,0.0130,0.0010,1000,"Flat floor (0, 0.5)"
-FINAL_p0_last4,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7255,0.6853,0.7473,0.7252,-0.0401,0.0218,-0.0154,0.0535,0.0185,0.2420,1000,Last 4 layers LoRA
-FINAL_p0_mse,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7181,0.6498,0.7709,0.7183,-0.0684,0.0528,0.0303,0.0769,0.0121,0.0010,1000,Plain MSE (no Tobit NLL)
-FINAL_p0_naive,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7176,0.7010,0.7733,0.7179,-0.0166,0.0556,0.0324,0.0789,0.0120,0.0010,1000,"Naive (MSE, measured TF)"
-FINAL_p0_norange,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7207,0.6855,0.7720,0.7202,-0.0352,0.0513,0.0185,0.0808,0.0159,0.0060,1000,Exclude range-tagged cells
-FINAL_p0_norank,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7226,0.6913,0.7652,0.7215,-0.0313,0.0426,0.0061,0.0709,0.0169,0.0220,1000,No rank loss
-FINAL_p0_noseqhwm,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7238,0.6894,0.7625,0.7240,-0.0345,0.0387,0.0023,0.0677,0.0174,0.0320,1000,No sequence head
-FINAL_p0_plddt1,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7294,0.7103,0.7859,0.7290,-0.0191,0.0565,0.0341,0.0781,0.0112,0.0010,1000,pLDDT = 1.0
-FINAL_p0_plddt_infer,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7228,0.7021,0.7749,0.7220,-0.0207,0.0521,0.0292,0.0756,0.0116,0.0010,1000,Predicted AF2 pLDDT
-FINAL_p0_pw0,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7261,0.7142,0.7678,0.7256,-0.0120,0.0417,0.0109,0.0693,0.0152,0.0100,1000,No pair loss
-FINAL_p0_qkv_outproj,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7222,0.6805,0.7555,0.7220,-0.0417,0.0333,-0.0041,0.0691,0.0183,0.0760,1000,QKV + out_proj LoRA only
-FINAL_p0_r1a2,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7184,0.6430,0.7419,0.7180,-0.0754,0.0235,-0.0239,0.0631,0.0230,0.3100,1000,WT+MT LoRA rank 1 / alpha 2
-FINAL_p0_r2a4,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7198,0.6666,0.7524,0.7195,-0.0532,0.0326,-0.0108,0.0644,0.0198,0.1200,1000,MT LoRA rank 2 / alpha 4
-FINAL_p0_rcthr0,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7274,0.7035,0.7719,0.7268,-0.0239,0.0445,0.0160,0.0706,0.0140,0.0040,1000,Rank censor threshold 0
-FINAL_p0_seqonly,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.6861,0.6271,0.7193,0.6862,-0.0590,0.0332,-0.0083,0.0696,0.0205,0.1360,1000,Sequence only (no structure)
-FINAL_p1,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7125,0.5977,0.7472,0.7127,-0.1148,0.0347,-0.0056,0.0710,0.0197,0.0980,1000,Independent single-site masking
-FINAL_p1_marg,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7126,0.6926,0.7214,0.7131,-0.0199,0.0089,-0.0316,0.0405,0.0190,0.6160,1000,WT independent + MT marginal
-FINAL_p0,ptmul,ptmul,all,protein,914,90,0.5888,0.5276,0.5918,,-0.0611,0.0030,-0.0388,0.0286,0.0180,0.9600,1000,ESM-MSR (reference)
-FINAL_p0_bestabl,ptmul,ptmul,all,protein,914,90,0.5778,0.5460,0.5931,,-0.0319,0.0152,-0.0375,0.0482,0.0229,0.6260,1000,Combined ablations
-FINAL_p0_deepfloor,ptmul,ptmul,all,protein,914,90,0.5895,0.5357,0.5965,,-0.0539,0.0070,-0.0378,0.0315,0.0188,0.8420,1000,"Deep floor (−1, 1)"
-FINAL_p0_floor0,ptmul,ptmul,all,protein,914,90,0.5911,0.5394,0.5989,,-0.0517,0.0078,-0.0403,0.0383,0.0211,0.8180,1000,"Flat floor (0, 0.5)"
-FINAL_p0_last4,ptmul,ptmul,all,protein,914,90,0.5475,0.5475,0.5807,,0.0000,0.0332,-0.0260,0.0610,0.0248,0.4580,1000,Last 4 layers LoRA
-FINAL_p0_mega,ptmul,ptmul,all,protein,914,90,0.5533,0.4999,0.5643,,-0.0534,0.0110,-0.0406,0.0390,0.0224,0.8100,1000,Full MegaScale split
-FINAL_p0_mse,ptmul,ptmul,all,protein,914,90,0.5732,0.5203,0.5861,,-0.0529,0.0129,-0.0383,0.0398,0.0213,0.7060,1000,Plain MSE (no Tobit NLL)
-FINAL_p0_naive,ptmul,ptmul,all,protein,914,90,0.5686,0.5281,0.5850,,-0.0405,0.0164,-0.0394,0.0450,0.0232,0.6440,1000,"Naive (MSE, measured TF)"
-FINAL_p0_norange,ptmul,ptmul,all,protein,914,90,0.5756,0.5272,0.5836,,-0.0483,0.0081,-0.0424,0.0386,0.0219,0.8140,1000,Exclude range-tagged cells
-FINAL_p0_norank,ptmul,ptmul,all,protein,914,90,0.5837,0.5269,0.5911,,-0.0568,0.0074,-0.0459,0.0350,0.0217,0.8520,1000,No rank loss
-FINAL_p0_noseqhwm,ptmul,ptmul,all,protein,914,90,0.5678,0.5361,0.5845,,-0.0318,0.0167,-0.0422,0.0495,0.0257,0.6840,1000,No sequence head
-FINAL_p0_plddt1,ptmul,ptmul,all,protein,914,90,0.5581,0.5267,0.5750,,-0.0314,0.0169,-0.0353,0.0467,0.0235,0.6380,1000,pLDDT = 1.0
-FINAL_p0_plddt_infer,ptmul,ptmul,all,protein,914,90,0.5322,0.4971,0.5473,,-0.0351,0.0151,-0.0412,0.0459,0.0234,0.6500,1000,Predicted AF2 pLDDT
-FINAL_p0_pw0,ptmul,ptmul,all,protein,914,90,0.5807,0.5490,0.5944,,-0.0317,0.0138,-0.0380,0.0460,0.0229,0.6680,1000,No pair loss
-FINAL_p0_qkv_outproj,ptmul,ptmul,all,protein,914,90,0.5470,0.5447,0.5811,,-0.0023,0.0340,-0.0322,0.0692,0.0289,0.4820,1000,QKV + out_proj LoRA only
-FINAL_p0_r1a2,ptmul,ptmul,all,protein,914,90,0.5925,0.5397,0.5992,,-0.0527,0.0067,-0.0295,0.0267,0.0151,0.7500,1000,WT+MT LoRA rank 1 / alpha 2
-FINAL_p0_r2a4,ptmul,ptmul,all,protein,914,90,0.5858,0.5298,0.5899,,-0.0561,0.0040,-0.0393,0.0294,0.0177,0.9160,1000,MT LoRA rank 2 / alpha 4
-FINAL_p0_rcthr0,ptmul,ptmul,all,protein,914,90,0.5873,0.5481,0.6010,,-0.0392,0.0137,-0.0420,0.0472,0.0243,0.7060,1000,Rank censor threshold 0
-FINAL_p0_seqonly,ptmul,ptmul,all,protein,914,90,0.5539,0.4700,0.5570,,-0.0839,0.0031,-0.0336,0.0354,0.0172,0.9000,1000,Sequence only (no structure)
-FINAL_p1,ptmul,ptmul,all,protein,914,90,0.5583,0.4995,0.5601,,-0.0588,0.0018,-0.0370,0.0276,0.0170,0.9480,1000,Independent single-site masking
-FINAL_p1_marg,ptmul,ptmul,all,protein,914,90,0.5515,0.5468,0.5577,,-0.0047,0.0062,-0.0279,0.0311,0.0154,0.8620,1000,WT independent + MT marginal
-FINAL_p0,ptmuld,ptmuld,all,protein,536,83,0.5845,0.5349,0.5963,,-0.0496,0.0119,-0.0279,0.0389,0.0166,0.5180,1000,ESM-MSR (reference)
-FINAL_p0_bestabl,ptmuld,ptmuld,all,protein,536,83,0.5726,0.5597,0.5994,,-0.0129,0.0268,-0.0180,0.0565,0.0190,0.2500,1000,Combined ablations
-FINAL_p0_deepfloor,ptmuld,ptmuld,all,protein,536,83,0.5879,0.5395,0.6006,,-0.0484,0.0128,-0.0243,0.0398,0.0165,0.4960,1000,"Deep floor (−1, 1)"
-FINAL_p0_floor0,ptmuld,ptmuld,all,protein,536,83,0.5859,0.5395,0.5987,,-0.0464,0.0128,-0.0295,0.0400,0.0176,0.5360,1000,"Flat floor (0, 0.5)"
-FINAL_p0_last4,ptmuld,ptmuld,all,protein,536,83,0.5641,0.5303,0.5778,,-0.0338,0.0137,-0.0200,0.0355,0.0139,0.4080,1000,Last 4 layers LoRA
-FINAL_p0_mega,ptmuld,ptmuld,all,protein,536,83,0.5801,0.5337,0.6027,,-0.0465,0.0225,-0.0248,0.0509,0.0191,0.3580,1000,Full MegaScale split
-FINAL_p0_mse,ptmuld,ptmuld,all,protein,536,83,0.5748,0.5187,0.5910,,-0.0561,0.0161,-0.0274,0.0461,0.0191,0.4660,1000,Plain MSE (no Tobit NLL)
-FINAL_p0_naive,ptmuld,ptmuld,all,protein,536,83,0.5691,0.5317,0.5902,,-0.0374,0.0211,-0.0255,0.0510,0.0199,0.3780,1000,"Naive (MSE, measured TF)"
-FINAL_p0_norange,ptmuld,ptmuld,all,protein,536,83,0.5723,0.5415,0.5919,,-0.0308,0.0196,-0.0244,0.0493,0.0186,0.3520,1000,Exclude range-tagged cells
-FINAL_p0_norank,ptmuld,ptmuld,all,protein,536,83,0.5898,0.5361,0.5972,,-0.0536,0.0074,-0.0381,0.0331,0.0179,0.7480,1000,No rank loss
-FINAL_p0_noseqhwm,ptmuld,ptmuld,all,protein,536,83,0.5696,0.5377,0.5886,,-0.0319,0.0191,-0.0291,0.0490,0.0202,0.4260,1000,No sequence head
-FINAL_p0_plddt1,ptmuld,ptmuld,all,protein,536,83,0.5765,0.5414,0.5980,,-0.0351,0.0215,-0.0247,0.0513,0.0201,0.4000,1000,pLDDT = 1.0
-FINAL_p0_plddt_infer,ptmuld,ptmuld,all,protein,536,83,0.5445,0.5163,0.5687,,-0.0282,0.0242,-0.0284,0.0538,0.0208,0.3540,1000,Predicted AF2 pLDDT
-FINAL_p0_pw0,ptmuld,ptmuld,all,protein,536,83,0.5796,0.5589,0.6014,,-0.0207,0.0218,-0.0235,0.0521,0.0193,0.3380,1000,No pair loss
-FINAL_p0_qkv_outproj,ptmuld,ptmuld,all,protein,536,83,0.5552,0.5523,0.5911,,-0.0029,0.0359,-0.0164,0.0642,0.0203,0.1560,1000,QKV + out_proj LoRA only
-FINAL_p0_r1a2,ptmuld,ptmuld,all,protein,536,83,0.5860,0.5410,0.5993,,-0.0450,0.0133,-0.0259,0.0421,0.0170,0.4480,1000,WT+MT LoRA rank 1 / alpha 2
-FINAL_p0_r2a4,ptmuld,ptmuld,all,protein,536,83,0.5818,0.5403,0.5948,,-0.0415,0.0130,-0.0304,0.0411,0.0182,0.5080,1000,MT LoRA rank 2 / alpha 4
-FINAL_p0_rcthr0,ptmuld,ptmuld,all,protein,536,83,0.5822,0.5482,0.5999,,-0.0340,0.0176,-0.0265,0.0459,0.0184,0.4240,1000,Rank censor threshold 0
-FINAL_p0_seqonly,ptmuld,ptmuld,all,protein,536,83,0.5056,0.4476,0.5159,,-0.0580,0.0103,-0.0271,0.0387,0.0170,0.6040,1000,Sequence only (no structure)
-FINAL_p1,ptmuld,ptmuld,all,protein,536,83,0.5721,0.5308,0.5772,,-0.0413,0.0051,-0.0352,0.0358,0.0176,0.7500,1000,Independent single-site masking
-FINAL_p1_marg,ptmuld,ptmuld,all,protein,536,83,0.5597,0.5498,0.5631,,-0.0099,0.0034,-0.0311,0.0285,0.0147,0.7760,1000,WT independent + MT marginal
-FINAL_p0,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6544,0.6432,0.6617,,-0.0111,0.0074,0.0011,0.0127,0.0031,0.0320,1000,ESM-MSR (reference)
-FINAL_p0_bestabl,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6489,0.6446,0.6577,,-0.0044,0.0088,0.0029,0.0147,0.0032,0.0040,1000,Combined ablations
-FINAL_p0_deepfloor,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6551,0.6434,0.6619,,-0.0117,0.0068,-0.0001,0.0132,0.0033,0.0540,1000,"Deep floor (−1, 1)"
-FINAL_p0_floor0,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6553,0.6438,0.6622,,-0.0115,0.0069,0.0006,0.0129,0.0032,0.0300,1000,"Flat floor (0, 0.5)"
-FINAL_p0_last4,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6461,0.6422,0.6534,,-0.0039,0.0072,0.0004,0.0131,0.0033,0.0380,1000,Last 4 layers LoRA
-FINAL_p0_mega,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6489,0.6525,0.6620,,0.0037,0.0132,0.0052,0.0209,0.0042,0.0040,1000,Full MegaScale split
-FINAL_p0_mse,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6540,0.6391,0.6607,,-0.0148,0.0067,-0.0002,0.0128,0.0033,0.0560,1000,Plain MSE (no Tobit NLL)
-FINAL_p0_naive,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6551,0.6423,0.6602,,-0.0127,0.0052,-0.0018,0.0129,0.0037,0.1660,1000,"Naive (MSE, measured TF)"
-FINAL_p0_norange,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6530,0.6421,0.6599,,-0.0109,0.0069,0.0005,0.0135,0.0034,0.0380,1000,Exclude range-tagged cells
-FINAL_p0_norank,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6576,0.6371,0.6595,,-0.0205,0.0019,-0.0039,0.0074,0.0029,0.4760,1000,No rank loss
-FINAL_p0_noseqhwm,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6557,0.6422,0.6601,,-0.0135,0.0043,-0.0016,0.0110,0.0032,0.1700,1000,No sequence head
-FINAL_p0_plddt1,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6577,0.6422,0.6634,,-0.0155,0.0058,-0.0025,0.0123,0.0038,0.1840,1000,pLDDT = 1.0
-FINAL_p0_plddt_infer,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6409,0.6389,0.6520,,-0.0020,0.0111,0.0041,0.0172,0.0034,0.0020,1000,Predicted AF2 pLDDT
-FINAL_p0_pw0,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6556,0.6466,0.6619,,-0.0090,0.0063,-0.0004,0.0124,0.0033,0.0660,1000,No pair loss
-FINAL_p0_qkv_outproj,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6445,0.6384,0.6539,,-0.0061,0.0093,0.0010,0.0185,0.0047,0.0200,1000,QKV + out_proj LoRA only
-FINAL_p0_r1a2,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6551,0.6397,0.6599,,-0.0153,0.0049,-0.0010,0.0101,0.0029,0.0960,1000,WT+MT LoRA rank 1 / alpha 2
-FINAL_p0_r2a4,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6533,0.6444,0.6602,,-0.0089,0.0069,0.0005,0.0131,0.0033,0.0420,1000,MT LoRA rank 2 / alpha 4
-FINAL_p0_rcthr0,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6530,0.6458,0.6608,,-0.0072,0.0078,0.0012,0.0139,0.0033,0.0200,1000,Rank censor threshold 0
-FINAL_p0_seqonly,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6204,0.6013,0.6271,,-0.0191,0.0067,-0.0029,0.0151,0.0047,0.1620,1000,Sequence only (no structure)
-FINAL_p1,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6470,0.6386,0.6483,,-0.0085,0.0013,-0.0054,0.0077,0.0032,0.6660,1000,Independent single-site masking
-FINAL_p1_marg,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6440,0.6369,0.6456,,-0.0071,0.0016,-0.0044,0.0072,0.0029,0.5240,1000,WT independent + MT marginal
-FINAL_p0,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6752,0.5913,0.6531,0.6755,-0.0839,-0.0221,-0.0310,-0.0151,0.0042,0.0010,1000,ESM-MSR (reference)
-FINAL_p0_bestabl,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6768,0.6149,0.6588,0.6770,-0.0619,-0.0180,-0.0241,-0.0124,0.0031,0.0010,1000,Combined ablations
-FINAL_p0_deepfloor,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6731,0.6073,0.6553,0.6733,-0.0658,-0.0178,-0.0256,-0.0117,0.0035,0.0010,1000,"Deep floor (−1, 1)"
-FINAL_p0_floor0,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6752,0.6061,0.6566,0.6754,-0.0690,-0.0186,-0.0275,-0.0112,0.0040,0.0010,1000,"Flat floor (0, 0.5)"
-FINAL_p0_last4,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6589,0.6075,0.6446,0.6588,-0.0514,-0.0143,-0.0225,-0.0086,0.0035,0.0010,1000,Last 4 layers LoRA
-FINAL_p0_mega,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6768,0.6303,0.6671,0.6769,-0.0465,-0.0097,-0.0162,-0.0044,0.0031,0.0010,1000,Full MegaScale split
-FINAL_p0_mse,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6662,0.5847,0.6446,0.6663,-0.0815,-0.0216,-0.0302,-0.0145,0.0040,0.0010,1000,Plain MSE (no Tobit NLL)
-FINAL_p0_naive,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6660,0.6023,0.6485,0.6661,-0.0636,-0.0175,-0.0264,-0.0106,0.0042,0.0010,1000,"Naive (MSE, measured TF)"
-FINAL_p0_norange,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6711,0.5974,0.6509,0.6713,-0.0738,-0.0202,-0.0287,-0.0129,0.0041,0.0010,1000,Exclude range-tagged cells
-FINAL_p0_norank,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6852,0.6310,0.6731,0.6857,-0.0542,-0.0121,-0.0169,-0.0080,0.0023,0.0010,1000,No rank loss
-FINAL_p0_noseqhwm,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6761,0.6049,0.6561,0.6764,-0.0712,-0.0200,-0.0279,-0.0139,0.0036,0.0010,1000,No sequence head
-FINAL_p0_plddt1,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6704,0.6131,0.6556,0.6706,-0.0574,-0.0148,-0.0227,-0.0088,0.0035,0.0010,1000,pLDDT = 1.0
-FINAL_p0_plddt_infer,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6685,0.6131,0.6553,0.6684,-0.0553,-0.0132,-0.0214,-0.0068,0.0036,0.0010,1000,Predicted AF2 pLDDT
-FINAL_p0_pw0,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6761,0.6187,0.6589,0.6764,-0.0574,-0.0172,-0.0237,-0.0118,0.0030,0.0010,1000,No pair loss
-FINAL_p0_qkv_outproj,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6828,0.5831,0.6550,0.6831,-0.0997,-0.0278,-0.0355,-0.0207,0.0038,0.0010,1000,QKV + out_proj LoRA only
-FINAL_p0_r1a2,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6689,0.5978,0.6516,0.6690,-0.0711,-0.0173,-0.0245,-0.0106,0.0036,0.0010,1000,WT+MT LoRA rank 1 / alpha 2
-FINAL_p0_r2a4,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6765,0.5889,0.6537,0.6767,-0.0876,-0.0228,-0.0303,-0.0160,0.0038,0.0010,1000,MT LoRA rank 2 / alpha 4
-FINAL_p0_rcthr0,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6791,0.6069,0.6596,0.6794,-0.0722,-0.0195,-0.0265,-0.0136,0.0033,0.0010,1000,Rank censor threshold 0
-FINAL_p0_seqonly,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6643,0.5902,0.6460,0.6645,-0.0741,-0.0183,-0.0277,-0.0105,0.0045,0.0010,1000,Sequence only (no structure)
-FINAL_p1,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6798,0.6299,0.6670,0.6799,-0.0499,-0.0128,-0.0185,-0.0065,0.0032,0.0010,1000,Independent single-site masking
-FINAL_p1_marg,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6837,0.6362,0.6670,0.6838,-0.0475,-0.0167,-0.0222,-0.0110,0.0030,0.0010,1000,WT independent + MT marginal
+FINAL_p0,domainome,domainome,all,protein,451569,436,0.5395,0.4853,0.5280,,-0.0542,-0.0115,-0.0160,-0.0080,0.0024,0.0099,100,ESM-MSR (reference)
+FINAL_p1,domainome,domainome,all,protein,451569,436,0.5398,0.5282,0.5376,,-0.0116,-0.0022,-0.0040,-0.0000,0.0011,0.0400,100,Independent single-site masking
+FINAL_p0,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8327,0.8292,0.8463,0.8327,-0.0035,0.0137,0.0098,0.0188,0.0025,0.0099,100,ESM-MSR (reference)
+FINAL_p0_bestabl,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8315,0.8302,0.8438,0.8315,-0.0013,0.0123,0.0074,0.0170,0.0024,0.0099,100,Combined ablations
+FINAL_p0_deepfloor,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8314,0.8303,0.8454,0.8314,-0.0012,0.0140,0.0102,0.0195,0.0023,0.0099,100,"Deep floor (−1, 1)"
+FINAL_p0_floor0,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8329,0.8312,0.8464,0.8329,-0.0017,0.0135,0.0101,0.0180,0.0022,0.0099,100,"Flat floor (0, 0.5)"
+FINAL_p0_last4,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8306,0.8261,0.8376,0.8306,-0.0045,0.0070,0.0036,0.0104,0.0019,0.0099,100,Last 4 layers LoRA
+FINAL_p0_mse,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8296,0.8216,0.8430,0.8296,-0.0080,0.0134,0.0084,0.0196,0.0030,0.0099,100,Plain MSE (no Tobit NLL)
+FINAL_p0_naive,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8301,0.8314,0.8448,0.8301,0.0013,0.0146,0.0100,0.0201,0.0025,0.0099,100,"Naive (MSE, measured TF)"
+FINAL_p0_norange,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8327,0.8281,0.8454,0.8327,-0.0046,0.0127,0.0071,0.0207,0.0033,0.0099,100,Exclude range-tagged cells
+FINAL_p0_norank,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8296,0.8280,0.8419,0.8296,-0.0016,0.0123,0.0081,0.0157,0.0020,0.0099,100,No rank loss
+FINAL_p0_noreg,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8331,0.8347,0.8479,0.8331,0.0016,0.0148,0.0090,0.0221,0.0033,0.0099,100,No regression loss (rank only)
+FINAL_p0_noseqhwm,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8337,0.8289,0.8446,0.8337,-0.0048,0.0109,0.0053,0.0152,0.0023,0.0099,100,No sequence head
+FINAL_p0_plddt1,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8364,0.8310,0.8481,0.8364,-0.0054,0.0118,0.0078,0.0172,0.0024,0.0099,100,pLDDT = 1.0
+FINAL_p0_plddt_infer,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8324,0.8343,0.8482,0.8324,0.0018,0.0158,0.0108,0.0221,0.0027,0.0099,100,Predicted AF2 pLDDT
+FINAL_p0_pw0,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8347,0.8314,0.8450,0.8347,-0.0033,0.0103,0.0060,0.0151,0.0021,0.0099,100,No pair loss
+FINAL_p0_qkv_outproj,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8329,0.8305,0.8460,0.8329,-0.0024,0.0132,0.0082,0.0199,0.0028,0.0099,100,QKV + out_proj LoRA only
+FINAL_p0_r1a2,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8296,0.8171,0.8392,0.8296,-0.0125,0.0096,0.0058,0.0139,0.0021,0.0099,100,WT+MT LoRA rank 1 / alpha 2
+FINAL_p0_r2a4,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8317,0.8216,0.8401,0.8317,-0.0101,0.0084,0.0040,0.0127,0.0021,0.0099,100,MT LoRA rank 2 / alpha 4
+FINAL_p0_rcthr0,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8349,0.8311,0.8458,0.8349,-0.0038,0.0109,0.0074,0.0147,0.0020,0.0099,100,Rank censor threshold 0
+FINAL_p0_seqonly,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.7927,0.7727,0.8098,0.7927,-0.0200,0.0171,0.0088,0.0257,0.0047,0.0099,100,Sequence only (no structure)
+FINAL_p0_sigmoid_mse,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8324,0.8300,0.8447,0.8324,-0.0024,0.0123,0.0078,0.0169,0.0023,0.0099,100,Sigmoid range head + MSE
+FINAL_p1,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8340,0.8310,0.8408,0.8340,-0.0030,0.0069,0.0044,0.0107,0.0016,0.0099,100,Independent single-site masking
+FINAL_p1_marg,tsuboyama_capped_test|singles,tsuboyama_capped_test,singles,protein,35421,33,0.8347,0.8344,0.8415,0.8347,-0.0002,0.0068,0.0037,0.0104,0.0017,0.0099,100,WT independent + MT marginal
+FINAL_p0,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7234,0.6917,0.7772,0.7231,-0.0316,0.0538,0.0308,0.0741,0.0120,0.0099,100,ESM-MSR (reference)
+FINAL_p0_bestabl,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7194,0.7081,0.7678,0.7194,-0.0113,0.0484,0.0135,0.0790,0.0167,0.0099,100,Combined ablations
+FINAL_p0_deepfloor,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7194,0.6938,0.7719,0.7191,-0.0255,0.0526,0.0278,0.0797,0.0154,0.0200,100,"Deep floor (−1, 1)"
+FINAL_p0_floor0,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7227,0.6989,0.7754,0.7223,-0.0238,0.0527,0.0291,0.0750,0.0131,0.0099,100,"Flat floor (0, 0.5)"
+FINAL_p0_last4,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7255,0.6853,0.7473,0.7252,-0.0401,0.0218,-0.0209,0.0524,0.0207,0.4200,100,Last 4 layers LoRA
+FINAL_p0_mse,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7181,0.6498,0.7709,0.7183,-0.0684,0.0528,0.0298,0.0787,0.0125,0.0099,100,Plain MSE (no Tobit NLL)
+FINAL_p0_naive,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7176,0.7010,0.7733,0.7179,-0.0166,0.0556,0.0304,0.0779,0.0130,0.0099,100,"Naive (MSE, measured TF)"
+FINAL_p0_norange,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7207,0.6855,0.7720,0.7202,-0.0352,0.0513,0.0170,0.0795,0.0163,0.0099,100,Exclude range-tagged cells
+FINAL_p0_norank,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7226,0.6913,0.7652,0.7215,-0.0313,0.0426,0.0044,0.0712,0.0172,0.0400,100,No rank loss
+FINAL_p0_noreg,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7215,0.6744,0.7686,0.7227,-0.0471,0.0472,0.0023,0.0879,0.0219,0.0400,100,No regression loss (rank only)
+FINAL_p0_noseqhwm,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7238,0.6894,0.7625,0.7240,-0.0345,0.0387,-0.0003,0.0674,0.0184,0.0600,100,No sequence head
+FINAL_p0_plddt1,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7294,0.7103,0.7859,0.7290,-0.0191,0.0565,0.0373,0.0768,0.0121,0.0099,100,pLDDT = 1.0
+FINAL_p0_plddt_infer,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7228,0.7021,0.7749,0.7220,-0.0207,0.0521,0.0284,0.0750,0.0129,0.0099,100,Predicted AF2 pLDDT
+FINAL_p0_pw0,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7261,0.7142,0.7678,0.7256,-0.0120,0.0417,0.0079,0.0676,0.0164,0.0200,100,No pair loss
+FINAL_p0_qkv_outproj,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7222,0.6805,0.7555,0.7220,-0.0417,0.0333,-0.0091,0.0657,0.0194,0.1600,100,QKV + out_proj LoRA only
+FINAL_p0_r1a2,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7184,0.6430,0.7419,0.7180,-0.0754,0.0235,-0.0322,0.0633,0.0250,0.4600,100,WT+MT LoRA rank 1 / alpha 2
+FINAL_p0_r2a4,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7198,0.6666,0.7524,0.7195,-0.0532,0.0326,-0.0094,0.0666,0.0208,0.1600,100,MT LoRA rank 2 / alpha 4
+FINAL_p0_rcthr0,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7274,0.7035,0.7719,0.7268,-0.0239,0.0445,0.0172,0.0701,0.0150,0.0099,100,Rank censor threshold 0
+FINAL_p0_seqonly,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.6861,0.6271,0.7193,0.6862,-0.0590,0.0332,-0.0129,0.0615,0.0207,0.2000,100,Sequence only (no structure)
+FINAL_p0_sigmoid_mse,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7182,0.7009,0.7705,0.7183,-0.0173,0.0523,0.0224,0.0828,0.0155,0.0099,100,Sigmoid range head + MSE
+FINAL_p1,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7125,0.5977,0.7472,0.7127,-0.1148,0.0347,-0.0069,0.0761,0.0207,0.1400,100,Independent single-site masking
+FINAL_p1_marg,tsuboyama_capped_test|multi,tsuboyama_capped_test,multi,protein,13319,13,0.7126,0.6926,0.7214,0.7131,-0.0199,0.0089,-0.0370,0.0436,0.0216,0.6400,100,WT independent + MT marginal
+FINAL_p0,ptmul,ptmul,all,protein,914,90,0.5888,0.5276,0.5918,,-0.0611,0.0030,-0.0387,0.0274,0.0168,0.9600,100,ESM-MSR (reference)
+FINAL_p0_bestabl,ptmul,ptmul,all,protein,914,90,0.5778,0.5460,0.5931,,-0.0319,0.0152,-0.0305,0.0379,0.0206,0.5400,100,Combined ablations
+FINAL_p0_deepfloor,ptmul,ptmul,all,protein,914,90,0.5895,0.5357,0.5965,,-0.0539,0.0070,-0.0343,0.0294,0.0177,0.8000,100,"Deep floor (−1, 1)"
+FINAL_p0_floor0,ptmul,ptmul,all,protein,914,90,0.5911,0.5394,0.5989,,-0.0517,0.0078,-0.0369,0.0363,0.0194,0.8000,100,"Flat floor (0, 0.5)"
+FINAL_p0_last4,ptmul,ptmul,all,protein,914,90,0.5475,0.5475,0.5807,,0.0000,0.0332,-0.0186,0.0582,0.0227,0.4000,100,Last 4 layers LoRA
+FINAL_p0_mega,ptmul,ptmul,all,protein,914,90,0.5533,0.4999,0.5643,,-0.0534,0.0110,-0.0401,0.0387,0.0220,0.8400,100,Full MegaScale split
+FINAL_p0_mse,ptmul,ptmul,all,protein,914,90,0.5732,0.5203,0.5861,,-0.0529,0.0129,-0.0373,0.0373,0.0202,0.7000,100,Plain MSE (no Tobit NLL)
+FINAL_p0_naive,ptmul,ptmul,all,protein,914,90,0.5686,0.5281,0.5850,,-0.0405,0.0164,-0.0373,0.0409,0.0211,0.6400,100,"Naive (MSE, measured TF)"
+FINAL_p0_norange,ptmul,ptmul,all,protein,914,90,0.5756,0.5272,0.5836,,-0.0483,0.0081,-0.0415,0.0374,0.0202,0.8400,100,Exclude range-tagged cells
+FINAL_p0_norank,ptmul,ptmul,all,protein,914,90,0.5837,0.5269,0.5911,,-0.0568,0.0074,-0.0386,0.0280,0.0194,0.8400,100,No rank loss
+FINAL_p0_noreg,ptmul,ptmul,all,protein,914,90,0.5713,0.5341,0.5839,,-0.0372,0.0125,-0.0485,0.0418,0.0255,0.7800,100,No regression loss (rank only)
+FINAL_p0_noseqhwm,ptmul,ptmul,all,protein,914,90,0.5678,0.5361,0.5845,,-0.0318,0.0167,-0.0355,0.0424,0.0230,0.6400,100,No sequence head
+FINAL_p0_plddt1,ptmul,ptmul,all,protein,914,90,0.5581,0.5267,0.5750,,-0.0314,0.0169,-0.0330,0.0403,0.0207,0.6000,100,pLDDT = 1.0
+FINAL_p0_plddt_infer,ptmul,ptmul,all,protein,914,90,0.5322,0.4971,0.5473,,-0.0351,0.0151,-0.0287,0.0362,0.0213,0.6000,100,Predicted AF2 pLDDT
+FINAL_p0_pw0,ptmul,ptmul,all,protein,914,90,0.5807,0.5490,0.5944,,-0.0317,0.0138,-0.0334,0.0412,0.0205,0.6800,100,No pair loss
+FINAL_p0_qkv_outproj,ptmul,ptmul,all,protein,914,90,0.5470,0.5447,0.5811,,-0.0023,0.0340,-0.0280,0.0663,0.0267,0.4200,100,QKV + out_proj LoRA only
+FINAL_p0_r1a2,ptmul,ptmul,all,protein,914,90,0.5925,0.5397,0.5992,,-0.0527,0.0067,-0.0240,0.0262,0.0139,0.7800,100,WT+MT LoRA rank 1 / alpha 2
+FINAL_p0_r2a4,ptmul,ptmul,all,protein,914,90,0.5858,0.5298,0.5899,,-0.0561,0.0040,-0.0338,0.0253,0.0164,0.8800,100,MT LoRA rank 2 / alpha 4
+FINAL_p0_rcthr0,ptmul,ptmul,all,protein,914,90,0.5873,0.5481,0.6010,,-0.0392,0.0137,-0.0363,0.0456,0.0223,0.6600,100,Rank censor threshold 0
+FINAL_p0_seqonly,ptmul,ptmul,all,protein,914,90,0.5539,0.4700,0.5570,,-0.0839,0.0031,-0.0292,0.0306,0.0154,0.9600,100,Sequence only (no structure)
+FINAL_p0_sigmoid_mse,ptmul,ptmul,all,protein,914,90,0.5763,0.5459,0.5942,,-0.0304,0.0180,-0.0374,0.0456,0.0246,0.6800,100,Sigmoid range head + MSE
+FINAL_p1,ptmul,ptmul,all,protein,914,90,0.5583,0.4995,0.5601,,-0.0588,0.0018,-0.0368,0.0221,0.0166,0.9200,100,Independent single-site masking
+FINAL_p1_marg,ptmul,ptmul,all,protein,914,90,0.5515,0.5468,0.5577,,-0.0047,0.0062,-0.0316,0.0256,0.0155,0.9600,100,WT independent + MT marginal
+FINAL_p0,ptmuld,ptmuld,all,protein,536,83,0.5845,0.5349,0.5963,,-0.0496,0.0119,-0.0203,0.0356,0.0147,0.4800,100,ESM-MSR (reference)
+FINAL_p0_bestabl,ptmuld,ptmuld,all,protein,536,83,0.5726,0.5597,0.5994,,-0.0129,0.0268,-0.0126,0.0473,0.0163,0.2000,100,Combined ablations
+FINAL_p0_deepfloor,ptmuld,ptmuld,all,protein,536,83,0.5879,0.5395,0.6006,,-0.0484,0.0128,-0.0199,0.0377,0.0150,0.4800,100,"Deep floor (−1, 1)"
+FINAL_p0_floor0,ptmuld,ptmuld,all,protein,536,83,0.5859,0.5395,0.5987,,-0.0464,0.0128,-0.0240,0.0352,0.0154,0.4600,100,"Flat floor (0, 0.5)"
+FINAL_p0_last4,ptmuld,ptmuld,all,protein,536,83,0.5641,0.5303,0.5778,,-0.0338,0.0137,-0.0119,0.0367,0.0124,0.3200,100,Last 4 layers LoRA
+FINAL_p0_mega,ptmuld,ptmuld,all,protein,536,83,0.5801,0.5337,0.6027,,-0.0465,0.0225,-0.0202,0.0463,0.0183,0.3600,100,Full MegaScale split
+FINAL_p0_mse,ptmuld,ptmuld,all,protein,536,83,0.5748,0.5187,0.5910,,-0.0561,0.0161,-0.0240,0.0414,0.0177,0.3400,100,Plain MSE (no Tobit NLL)
+FINAL_p0_naive,ptmuld,ptmuld,all,protein,536,83,0.5691,0.5317,0.5902,,-0.0374,0.0211,-0.0210,0.0480,0.0180,0.3400,100,"Naive (MSE, measured TF)"
+FINAL_p0_norange,ptmuld,ptmuld,all,protein,536,83,0.5723,0.5415,0.5919,,-0.0308,0.0196,-0.0171,0.0431,0.0165,0.3200,100,Exclude range-tagged cells
+FINAL_p0_norank,ptmuld,ptmuld,all,protein,536,83,0.5898,0.5361,0.5972,,-0.0536,0.0074,-0.0354,0.0306,0.0166,0.7400,100,No rank loss
+FINAL_p0_noreg,ptmuld,ptmuld,all,protein,536,83,0.5708,0.5240,0.5817,,-0.0468,0.0108,-0.0447,0.0411,0.0220,0.6400,100,No regression loss (rank only)
+FINAL_p0_noseqhwm,ptmuld,ptmuld,all,protein,536,83,0.5696,0.5377,0.5886,,-0.0319,0.0191,-0.0212,0.0437,0.0174,0.3400,100,No sequence head
+FINAL_p0_plddt1,ptmuld,ptmuld,all,protein,536,83,0.5765,0.5414,0.5980,,-0.0351,0.0215,-0.0154,0.0432,0.0171,0.3400,100,pLDDT = 1.0
+FINAL_p0_plddt_infer,ptmuld,ptmuld,all,protein,536,83,0.5445,0.5163,0.5687,,-0.0282,0.0242,-0.0209,0.0471,0.0192,0.3200,100,Predicted AF2 pLDDT
+FINAL_p0_pw0,ptmuld,ptmuld,all,protein,536,83,0.5796,0.5589,0.6014,,-0.0207,0.0218,-0.0179,0.0462,0.0169,0.3600,100,No pair loss
+FINAL_p0_qkv_outproj,ptmuld,ptmuld,all,protein,536,83,0.5552,0.5523,0.5911,,-0.0029,0.0359,-0.0079,0.0598,0.0177,0.1200,100,QKV + out_proj LoRA only
+FINAL_p0_r1a2,ptmuld,ptmuld,all,protein,536,83,0.5860,0.5410,0.5993,,-0.0450,0.0133,-0.0195,0.0399,0.0152,0.4200,100,WT+MT LoRA rank 1 / alpha 2
+FINAL_p0_r2a4,ptmuld,ptmuld,all,protein,536,83,0.5818,0.5403,0.5948,,-0.0415,0.0130,-0.0250,0.0375,0.0161,0.4000,100,MT LoRA rank 2 / alpha 4
+FINAL_p0_rcthr0,ptmuld,ptmuld,all,protein,536,83,0.5822,0.5482,0.5999,,-0.0340,0.0176,-0.0191,0.0406,0.0158,0.3400,100,Rank censor threshold 0
+FINAL_p0_seqonly,ptmuld,ptmuld,all,protein,536,83,0.5056,0.4476,0.5159,,-0.0580,0.0103,-0.0266,0.0374,0.0163,0.5000,100,Sequence only (no structure)
+FINAL_p0_sigmoid_mse,ptmuld,ptmuld,all,protein,536,83,0.5771,0.5478,0.5978,,-0.0293,0.0206,-0.0222,0.0418,0.0176,0.3800,100,Sigmoid range head + MSE
+FINAL_p1,ptmuld,ptmuld,all,protein,536,83,0.5721,0.5308,0.5772,,-0.0413,0.0051,-0.0362,0.0317,0.0175,0.8200,100,Independent single-site masking
+FINAL_p1_marg,ptmuld,ptmuld,all,protein,536,83,0.5597,0.5498,0.5631,,-0.0099,0.0034,-0.0357,0.0272,0.0162,0.8000,100,WT independent + MT marginal
+FINAL_p0,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6544,0.6432,0.6617,,-0.0111,0.0074,0.0023,0.0124,0.0027,0.0099,100,ESM-MSR (reference)
+FINAL_p0_bestabl,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6489,0.6446,0.6577,,-0.0044,0.0088,0.0035,0.0143,0.0029,0.0099,100,Combined ablations
+FINAL_p0_deepfloor,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6551,0.6434,0.6619,,-0.0117,0.0068,0.0015,0.0121,0.0027,0.0200,100,"Deep floor (−1, 1)"
+FINAL_p0_floor0,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6553,0.6438,0.6622,,-0.0115,0.0069,0.0016,0.0117,0.0027,0.0099,100,"Flat floor (0, 0.5)"
+FINAL_p0_last4,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6461,0.6422,0.6534,,-0.0039,0.0072,0.0014,0.0129,0.0032,0.0099,100,Last 4 layers LoRA
+FINAL_p0_mega,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6489,0.6525,0.6620,,0.0037,0.0132,0.0081,0.0201,0.0036,0.0099,100,Full MegaScale split
+FINAL_p0_mse,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6540,0.6391,0.6607,,-0.0148,0.0067,0.0023,0.0116,0.0027,0.0099,100,Plain MSE (no Tobit NLL)
+FINAL_p0_naive,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6551,0.6423,0.6602,,-0.0127,0.0052,-0.0015,0.0119,0.0035,0.1400,100,"Naive (MSE, measured TF)"
+FINAL_p0_norange,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6530,0.6421,0.6599,,-0.0109,0.0069,0.0020,0.0123,0.0030,0.0099,100,Exclude range-tagged cells
+FINAL_p0_norank,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6576,0.6371,0.6595,,-0.0205,0.0019,-0.0019,0.0073,0.0026,0.3800,100,No rank loss
+FINAL_p0_noreg,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6512,0.6369,0.6563,,-0.0144,0.0051,-0.0027,0.0133,0.0041,0.2000,100,No regression loss (rank only)
+FINAL_p0_noseqhwm,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6557,0.6422,0.6601,,-0.0135,0.0043,0.0000,0.0091,0.0026,0.0600,100,No sequence head
+FINAL_p0_plddt1,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6577,0.6422,0.6634,,-0.0155,0.0058,-0.0026,0.0114,0.0035,0.1000,100,pLDDT = 1.0
+FINAL_p0_plddt_infer,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6409,0.6389,0.6520,,-0.0020,0.0111,0.0056,0.0159,0.0027,0.0099,100,Predicted AF2 pLDDT
+FINAL_p0_pw0,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6556,0.6466,0.6619,,-0.0090,0.0063,0.0016,0.0121,0.0028,0.0099,100,No pair loss
+FINAL_p0_qkv_outproj,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6445,0.6384,0.6539,,-0.0061,0.0093,0.0027,0.0191,0.0045,0.0099,100,QKV + out_proj LoRA only
+FINAL_p0_r1a2,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6551,0.6397,0.6599,,-0.0153,0.0049,0.0009,0.0101,0.0027,0.0099,100,WT+MT LoRA rank 1 / alpha 2
+FINAL_p0_r2a4,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6533,0.6444,0.6602,,-0.0089,0.0069,0.0024,0.0119,0.0029,0.0099,100,MT LoRA rank 2 / alpha 4
+FINAL_p0_rcthr0,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6530,0.6458,0.6608,,-0.0072,0.0078,0.0021,0.0125,0.0028,0.0200,100,Rank censor threshold 0
+FINAL_p0_seqonly,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6204,0.6013,0.6271,,-0.0191,0.0067,-0.0006,0.0160,0.0045,0.1400,100,Sequence only (no structure)
+FINAL_p0_sigmoid_mse,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6583,0.6467,0.6643,,-0.0116,0.0060,0.0017,0.0118,0.0029,0.0200,100,Sigmoid range head + MSE
+FINAL_p1,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6470,0.6386,0.6483,,-0.0085,0.0013,-0.0039,0.0081,0.0031,0.7800,100,Independent single-site masking
+FINAL_p1_marg,ext_singles_mean,ext_singles_mean,all,composite,0,10,0.6440,0.6369,0.6456,,-0.0071,0.0016,-0.0036,0.0070,0.0027,0.5600,100,WT independent + MT marginal
+FINAL_p0,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6752,0.5913,0.6531,0.6755,-0.0839,-0.0221,-0.0309,-0.0153,0.0041,0.0099,100,ESM-MSR (reference)
+FINAL_p0_bestabl,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6768,0.6149,0.6588,0.6770,-0.0619,-0.0180,-0.0228,-0.0125,0.0028,0.0099,100,Combined ablations
+FINAL_p0_deepfloor,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6731,0.6073,0.6553,0.6733,-0.0658,-0.0178,-0.0243,-0.0134,0.0032,0.0099,100,"Deep floor (−1, 1)"
+FINAL_p0_floor0,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6752,0.6061,0.6566,0.6754,-0.0690,-0.0186,-0.0272,-0.0121,0.0041,0.0099,100,"Flat floor (0, 0.5)"
+FINAL_p0_last4,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6589,0.6075,0.6446,0.6588,-0.0514,-0.0143,-0.0218,-0.0097,0.0032,0.0099,100,Last 4 layers LoRA
+FINAL_p0_mega,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6768,0.6303,0.6671,0.6769,-0.0465,-0.0097,-0.0169,-0.0047,0.0028,0.0099,100,Full MegaScale split
+FINAL_p0_mse,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6662,0.5847,0.6446,0.6663,-0.0815,-0.0216,-0.0300,-0.0146,0.0042,0.0099,100,Plain MSE (no Tobit NLL)
+FINAL_p0_naive,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6660,0.6023,0.6485,0.6661,-0.0636,-0.0175,-0.0263,-0.0112,0.0044,0.0099,100,"Naive (MSE, measured TF)"
+FINAL_p0_norange,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6711,0.5974,0.6509,0.6713,-0.0738,-0.0202,-0.0280,-0.0137,0.0038,0.0099,100,Exclude range-tagged cells
+FINAL_p0_norank,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6852,0.6310,0.6731,0.6857,-0.0542,-0.0121,-0.0172,-0.0091,0.0023,0.0099,100,No rank loss
+FINAL_p0_noreg,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6626,0.5920,0.6382,0.6626,-0.0706,-0.0244,-0.0316,-0.0172,0.0041,0.0099,100,No regression loss (rank only)
+FINAL_p0_noseqhwm,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6761,0.6049,0.6561,0.6764,-0.0712,-0.0200,-0.0276,-0.0148,0.0033,0.0099,100,No sequence head
+FINAL_p0_plddt1,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6704,0.6131,0.6556,0.6706,-0.0574,-0.0148,-0.0216,-0.0090,0.0033,0.0099,100,pLDDT = 1.0
+FINAL_p0_plddt_infer,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6685,0.6131,0.6553,0.6684,-0.0553,-0.0132,-0.0211,-0.0077,0.0036,0.0099,100,Predicted AF2 pLDDT
+FINAL_p0_pw0,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6761,0.6187,0.6589,0.6764,-0.0574,-0.0172,-0.0214,-0.0128,0.0026,0.0099,100,No pair loss
+FINAL_p0_qkv_outproj,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6828,0.5831,0.6550,0.6831,-0.0997,-0.0278,-0.0334,-0.0195,0.0038,0.0099,100,QKV + out_proj LoRA only
+FINAL_p0_r1a2,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6689,0.5978,0.6516,0.6690,-0.0711,-0.0173,-0.0238,-0.0108,0.0034,0.0099,100,WT+MT LoRA rank 1 / alpha 2
+FINAL_p0_r2a4,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6765,0.5889,0.6537,0.6767,-0.0876,-0.0228,-0.0303,-0.0158,0.0039,0.0099,100,MT LoRA rank 2 / alpha 4
+FINAL_p0_rcthr0,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6791,0.6069,0.6596,0.6794,-0.0722,-0.0195,-0.0250,-0.0135,0.0032,0.0099,100,Rank censor threshold 0
+FINAL_p0_seqonly,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6643,0.5902,0.6460,0.6645,-0.0741,-0.0183,-0.0274,-0.0114,0.0041,0.0099,100,Sequence only (no structure)
+FINAL_p0_sigmoid_mse,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6750,0.5977,0.6514,0.6752,-0.0773,-0.0236,-0.0300,-0.0171,0.0035,0.0099,100,Sigmoid range head + MSE
+FINAL_p1,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6798,0.6299,0.6670,0.6799,-0.0499,-0.0128,-0.0183,-0.0068,0.0030,0.0099,100,Independent single-site masking
+FINAL_p1_marg,dms_multi_mean,dms_multi_mean,all,composite,0,3,0.6837,0.6362,0.6670,0.6838,-0.0475,-0.0167,-0.0218,-0.0111,0.0026,0.0099,100,WT independent + MT marginal

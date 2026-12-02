@@ -124,7 +124,7 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
         'Rosetta': 'Rosetta',
         'ESM-MSR': 'ESM-MSR σ = 1',
         'ESM-MSR σ=0.5': 'ESM-MSR σ = 0.5' + ('' if k05 == n_mm else f' (combined on {k05} of {n_mm})'),
-        'ESM3-small-open': 'ESM3-small-open (σ = 0)',
+        'ESM3-small-open': 'ESM3-small-open',
     }
     fl = heldout_flags()
     n_fl = {d: (int(g['homologous'].sum()), len(g)) for d, g in fl.groupby('dataset')}
@@ -171,7 +171,7 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
         t_all, _ = load_sigma_pgym(heldout=False, drop_large=False, include_fallback_small=True)
 
     mm_note = (
-        f'ESM-MSR σ = 1, σ = 0.5 and ESM3-small-open (σ = 0, the same architecture with the adapters off) are read as deployed: '
+        f'ESM-MSR σ = 1, σ = 0.5 and zero-shot ESM3-small-open (pLDDT=1, no calibration, independent masking) are read as deployed: '
         f'the combined prediction on the {n_mm} ProteinGym assays with multi-mutants, the WT head on the others '
         '(Domainome has no multi-mutants, so its models with two versions are the hollow singles versions). '
         'Right panel: the same readout per ProteinGym assay (one dot per assay; grey thin x = assays homologous to the training set, '
@@ -459,7 +459,7 @@ def _draw_pareto_panel(ax) -> dict:
         # ESM-MSR greyscale trajectory
         'ESM-MSR (σ=1.0)': ('ESM-MSR σ = 1.0', (12, -16), 'bold', '#000000', True),
         'ESM-MSR (σ=0.5)': ('ESM-MSR σ = 0.5', (12, 10), 'bold', '#333333', True),
-        'ESM-MSR (σ=0.0)': ('ESM3-small-open\n(σ = 0)', (5, -7), 'bold', '#555555', False),
+        'ESM-MSR (σ=0.0)': ('ESM3-small-open\n(zero-shot)', (5, -7), 'bold', '#555555', False),
         # Top public methods by modality
         'VenusREM': ('VenusREM (MSA)', (10, 11), 'bold', '#8a4b00', True),
         'S3F_MSA': ('S3F_MSA', (-10, 8), 'normal', '#8a4b00', False),

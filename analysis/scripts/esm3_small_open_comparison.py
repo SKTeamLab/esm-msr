@@ -89,6 +89,7 @@ def calc_mae(pred, y) -> float:
 
 OUT_DIR = results_dir('00_supplementary_figs/esm3_small_open_comparison', create=True)
 
+TRUE_ZS_CAT = MSR_ROOT / 'esm3_zeroshot_catalog' / 'esm3-small-open-true-zs'
 NOCAL_STAGE = MSR_ROOT / 'esm3_zeroshot_stage' / 'esm3_s0_plddt1_nocal'
 CAL_P1_CAT = MSR_ROOT / 'esm3_zeroshot_catalog' / 'esm3-small-open'
 CAL_P1_STAGE = MSR_ROOT / 'esm3_zeroshot_stage' / 'esm3_sigma0_plddt1'
@@ -288,23 +289,20 @@ def resolve_bench_csv(variant_id: str, ds: str) -> Path | None:
     rf = runner_folder(ds)
     rf_parent = runner_folder(parent)
 
-    if variant_id == 'true_zs_unmasked':
-        if ds in TSU_MEGA:
-            return _find_single_pred_csv(NOCAL_STAGE / 'mega_splits_unmasked' / 'predictions', ds)
-        p = _find_single_pred_csv(NOCAL_STAGE / 'gamut_unmasked' / 'predictions', ds)
-        if p is None and parent != ds:
-            p = _find_single_pred_csv(NOCAL_STAGE / 'gamut_unmasked' / 'predictions', parent)
-        return p
-
-    if variant_id == 'true_zs_independent':
-        if ds in TSU_CAPPED:
-            return _find_single_pred_csv(NOCAL_STAGE / 'megascale_independent' / 'predictions', ds)
-        return None
-
-    if variant_id == 'true_zs_marginal':
-        if ds in TSU_CAPPED:
-            return _find_single_pred_csv(NOCAL_STAGE / 'megascale_marginal' / 'predictions', ds)
-        return None
+    if variant_id.startswith('true_zs_'):
+        strat = variant_id.replace('true_zs_', '')
+        base = TRUE_ZS_CAT / strat
+        if ds in TSU_CAPPED or ds in TSU_MEGA:
+            p = base / 'megascale' / f'{rf}.csv'
+        elif ds == 'domainome':
+            p = base / 'domainome' / 'domainome.csv'
+        elif ds in DMS3:
+            p = base / 'dms' / f'{ds}.csv'
+        else:
+            p = base / 'external' / f'{ds}.csv'
+            if not p.exists():
+                p = base / 'external' / f'{parent}.csv'
+        return p if p.exists() else None
 
     if variant_id.startswith('cal_p1_'):
         strat = variant_id.replace('cal_p1_', '')
@@ -780,6 +778,9 @@ def evaluate_mgnify_rocklin(ols_donors: dict[str, tuple[float, float]]) -> pd.Da
     meta = meta.set_index('uid')
 
     mgnify_sources = [
+        ('true_zs_unmasked', VARIANT_BY_ID['true_zs_unmasked']['short'], TRUE_ZS_CAT / 'unmasked' / 'mgnify' / 'predictions.csv.gz'),
+        ('true_zs_independent', VARIANT_BY_ID['true_zs_independent']['short'], TRUE_ZS_CAT / 'independent' / 'mgnify' / 'predictions.csv.gz'),
+        ('true_zs_marginal', VARIANT_BY_ID['true_zs_marginal']['short'], TRUE_ZS_CAT / 'marginal' / 'mgnify' / 'predictions.csv.gz'),
         ('cal_p1_unmasked', VARIANT_BY_ID['cal_p1_unmasked']['short'], CAL_P1_CAT / 'unmasked' / 'mgnify' / 'predictions.csv.gz'),
         ('cal_p1_independent', VARIANT_BY_ID['cal_p1_independent']['short'], CAL_P1_CAT / 'independent' / 'mgnify' / 'predictions.csv.gz'),
         ('cal_p1_marginal', VARIANT_BY_ID['cal_p1_marginal']['short'], CAL_P1_CAT / 'marginal' / 'mgnify' / 'predictions.csv.gz'),
@@ -959,24 +960,32 @@ def evaluate_proteingym() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
             if dms in all_m.index and pd.notna(all_m.loc[dms, 'ESM-MSR full']):
                 esm_msr_ref_pg[dms] = float(all_m.loc[dms, 'ESM-MSR full'])
 
-    # Score every ESM3-small-open ProteinGym configuration
+    # Score every ESM3-small-open ProteinGym configuration (using complete esm3_zeroshot_catalog)
     pg_configs = [
         # (config_id, display_label, wt_dir, multi_dir, multi_col)
         ('true_zs_unmasked_wt', 'True ZS (pLDDT=1, unmasked, WT-view)',
-         NOCAL_STAGE / 'pgym_unmasked_wt', None, None),
+         TRUE_ZS_CAT / 'unmasked' / 'proteingym_wt', None, None),
         ('true_zs_unmasked_dual', 'True ZS (pLDDT=1, unmasked, Dual-view on multi)',
-         NOCAL_STAGE / 'pgym_unmasked_wt', NOCAL_STAGE / 'pgym_unmasked_multi', 'combined_pred'),
+         TRUE_ZS_CAT / 'unmasked' / 'proteingym_wt', TRUE_ZS_CAT / 'unmasked' / 'proteingym_multi', 'combined_pred'),
+        ('true_zs_independent_wt', 'True ZS (pLDDT=1, independent, WT-view)',
+         TRUE_ZS_CAT / 'independent' / 'proteingym_wt', None, None),
+        ('true_zs_independent_dual', 'True ZS (pLDDT=1, independent, Dual-view on multi)',
+         TRUE_ZS_CAT / 'independent' / 'proteingym_wt', TRUE_ZS_CAT / 'independent' / 'proteingym_full_multi', 'combined_pred'),
+        ('true_zs_marginal_multi', 'True ZS (pLDDT=1, marginal, direct)',
+         TRUE_ZS_CAT / 'marginal' / 'proteingym', TRUE_ZS_CAT / 'marginal' / 'proteingym_multi', 'wt_lora_pred'),
         ('cal_p1_unmasked_wt', 'Cal. σ=0 (pLDDT=1, unmasked, WT-view)',
          CAL_P1_CAT / 'unmasked' / 'proteingym_wt', None, None),
         ('cal_p1_unmasked_dual', 'Cal. σ=0 (pLDDT=1, unmasked, Dual-view on multi)',
          CAL_P1_CAT / 'unmasked' / 'proteingym_wt', CAL_P1_CAT / 'unmasked' / 'proteingym_multi', 'combined_pred'),
         ('cal_p1_independent_wt', 'Cal. σ=0 (pLDDT=1, independent, WT-view)',
          CAL_P1_CAT / 'independent' / 'proteingym_wt', None, None),
+        ('cal_p1_independent_dual', 'Cal. σ=0 (pLDDT=1, independent, Dual-view on multi)',
+         CAL_P1_CAT / 'independent' / 'proteingym_wt', CAL_P1_CAT / 'independent' / 'proteingym_full_multi', 'combined_pred'),
         ('cal_p1_marginal_multi', 'Cal. σ=0 (pLDDT=1, marginal, direct)',
-         CAL_P1_CAT / 'marginal' / 'proteingym', CAL_P1_STAGE / 'pgym_marginal_multi', 'wt_lora_pred'),
-        ('cal_p0_unmasked_wt', 'Cal. σ=0 (pLDDT=0, unmasked, WT-view)',
+         CAL_P1_CAT / 'marginal' / 'proteingym', CAL_P1_CAT / 'marginal' / 'proteingym_multi', 'wt_lora_pred'),
+        ('cal_p0_unmasked_wt', 'ESM-MSR σ=0 (pLDDT=0, cal., unmasked, WT-view)',
          CAL_P0_PGYM_WT, None, None),
-        ('cal_p0_unmasked_dual', 'Cal. σ=0 (pLDDT=0, unmasked, Dual-view on multi)',
+        ('cal_p0_unmasked_dual', 'ESM-MSR σ=0 (pLDDT=0, cal., unmasked, Dual-view on multi)',
          CAL_P0_PGYM_COMB, CAL_P0_PGYM_COMB, 'combined_pred'),
     ]
 
@@ -1092,6 +1101,8 @@ def build_overview_table(
     # Map variant_id -> PGym config_id (WT-view and multi-view)
     pg_wt_map = {
         'true_zs_unmasked': 'true_zs_unmasked_wt',
+        'true_zs_independent': 'true_zs_independent_wt',
+        'true_zs_marginal': 'true_zs_marginal_multi',
         'cal_p1_unmasked': 'cal_p1_unmasked_wt',
         'cal_p1_independent': 'cal_p1_independent_wt',
         'cal_p1_marginal': 'cal_p1_marginal_multi',
@@ -1100,7 +1111,10 @@ def build_overview_table(
     }
     pg_dual_map = {
         'true_zs_unmasked': 'true_zs_unmasked_dual',
+        'true_zs_independent': 'true_zs_independent_dual',
+        'true_zs_marginal': 'true_zs_marginal_multi',
         'cal_p1_unmasked': 'cal_p1_unmasked_dual',
+        'cal_p1_independent': 'cal_p1_independent_dual',
         'cal_p1_marginal': 'cal_p1_marginal_multi',
         'cal_p0_unmasked': 'cal_p0_unmasked_dual',
         'esm_msr_ref': 'esm_msr_ref',
@@ -1221,6 +1235,8 @@ def build_inventory_table(df_pg: pd.DataFrame, df_pg_multi: pd.DataFrame) -> pd.
 
         pg_wt_cid = {
             'true_zs_unmasked': 'true_zs_unmasked_wt',
+            'true_zs_independent': 'true_zs_independent_wt',
+            'true_zs_marginal': 'true_zs_marginal_multi',
             'cal_p1_unmasked': 'cal_p1_unmasked_wt',
             'cal_p1_independent': 'cal_p1_independent_wt',
             'cal_p1_marginal': 'cal_p1_marginal_multi',
@@ -1228,14 +1244,18 @@ def build_inventory_table(df_pg: pd.DataFrame, df_pg_multi: pd.DataFrame) -> pd.
         }.get(vid)
         pg_m_cid = {
             'true_zs_unmasked': 'true_zs_unmasked_dual',
+            'true_zs_independent': 'true_zs_independent_dual',
+            'true_zs_marginal': 'true_zs_marginal_multi',
             'cal_p1_unmasked': 'cal_p1_unmasked_dual',
+            'cal_p1_independent': 'cal_p1_independent_dual',
             'cal_p1_marginal': 'cal_p1_marginal_multi',
             'cal_p0_unmasked': 'cal_p0_unmasked_dual',
         }.get(vid)
         pg_wt_n = int(df_pg[(df_pg['scope'] == 'all_217') & (df_pg['config_id'] == pg_wt_cid)]['n_scored'].iloc[0]) if pg_wt_cid else 0
         pg_m_n = int(df_pg_multi[(df_pg_multi['scope'] == 'multi_all69') & (df_pg_multi['config_id'] == pg_m_cid)]['n_scored'].iloc[0]) if pg_m_cid else 0
 
-        mgn_ok = vid in ('cal_p1_unmasked', 'cal_p1_independent', 'cal_p1_marginal', 'cal_p0_unmasked')
+        mgn_ok = vid in ('true_zs_unmasked', 'true_zs_independent', 'true_zs_marginal',
+                         'cal_p1_unmasked', 'cal_p1_independent', 'cal_p1_marginal', 'cal_p0_unmasked')
         rows.append(dict(
             variant_id=vid,
             variant=v['short'],

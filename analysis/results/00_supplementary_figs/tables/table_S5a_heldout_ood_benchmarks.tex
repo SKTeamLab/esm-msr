@@ -2,7 +2,7 @@
 \scriptsize
 \setlength{\tabcolsep}{4pt}
 \begin{longtable}{lccccl}
-\caption{\textbf{Comprehensive All-Model Comparison on Large-Scale Held-Out Out-of-Distribution Benchmarks}. Comparison of all models with available predictions across the four 4-part homology-held-out benchmarks (ProteinGym 176 assays, Domainome 436 domains, MGnify pooled, and Rocklin de novo designs pooled). RMSE is omitted on ProteinGym because assays span heterogeneous fitness scales. On MGnify and Rocklin, all calibrated kcal/mol $\Delta\Delta G$ models (including 3-iteration Rosetta on Rocklin) use the shared Tobit observation link; ESM-MSR (unlinked) evaluates raw latent pooled $\rho$, $r$, and RMSE without the observation link. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired bootstrap (category-stratified (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate on ProteinGym, domain $\times$ replicate on Domainome, and mutation $\times$ replicate on pooled MGnify and Rocklin; $B=1{,}000$; uncorrected). Internal variant ESM-MSR ($\sigma=0.5$) is excluded from bolding of external comparators. Every compared model has full 176/176 held-out ProteinGym coverage (zero length-based assay exclusions). ProteinGym overlap codes for external models reflect the full ProteinGym audit (GeoDDG-3D's encoder was pretrained on GeoFitness, 74 DMS assays); Domainome overlap codes reflect the held-out Domainome audit. Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}\label{tab:si_heldout_ood} \\
+\caption{\textbf{Comprehensive All-Model Comparison on Large-Scale Held-Out Out-of-Distribution Benchmarks}. Comparison of all models with available predictions across the four 4-part homology-held-out benchmarks (ProteinGym 176 assays, Domainome 436 domains, MGnify pooled, and Rocklin de novo designs pooled). RMSE is omitted on ProteinGym because assays span heterogeneous fitness scales. On MGnify and Rocklin, all calibrated kcal/mol $\Delta\Delta G$ models (including ESM-MSR $\sigma=0$ and 3-iteration Rosetta on Rocklin) use the shared Tobit observation link; ESM-MSR (unlinked) reports all statistics (pooled $\rho$, $r$, RMSE, and paired $p$) without the observation link. ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired bootstrap (category-stratified (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate on ProteinGym, domain $\times$ replicate on Domainome, and mutation $\times$ replicate on pooled MGnify and Rocklin; $B=100$; uncorrected). Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$, unlinked) are excluded from bolding of external comparators. Missing/partial coverage is explicitly flagged: ESM3-small, ESM3-medium, and ESM3-large cover \textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} held-out ProteinGym assays (missing 3 $>1{,}800$-aa OrganismalFitness assays: \texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, \texttt{SCN5A\_HUMAN\_Glazer\_2019}; direct multi-mutant scoring covers 43/47 held-out multi assays for small/medium and 45/47 for large, falling back to additive WT single sums on the remaining large multi assays); \textcolor{red!70!black}{\textit{[n.r.]}} marks Pearson $r$ absent from published summary-only ProteinGym baselines (ESMtherm, ProSST published); \textcolor{red!70!black}{\textit{[not eval.]}} marks MutateEverything on MGnify (180k scaffolds computationally prohibitive). ProteinGym overlap codes for external models reflect the full ProteinGym audit (GeoDDG-3D's encoder was pretrained on GeoFitness, 74 DMS assays); Domainome overlap codes reflect the held-out Domainome audit. Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}\label{tab:si_heldout_ood} \\
 \toprule
 Model & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap \\
 \midrule
@@ -20,69 +20,85 @@ Model & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap \\
 \multicolumn{6}{l}{\textbf{ProteinGym (176 held-out DMS assays; $n=2{,}367{,}688$; category-weighted macro average)}} \\*
 \midrule
 ESM-MSR & \textbf{0.507} & 0.516 & --- & --- & --- (held-out) \\
-ESM-MSR Dual-View (incl. singles) & 0.500 & 0.509 & --- & $<10^{-3}$ & --- (held-out) \\
+ESM-MSR (Dual View always) & 0.500 & 0.509 & --- & $<0.01$ & --- (held-out) \\
 ESM-MSR ($\sigma$=0.5) & 0.507 & 0.507 & --- & 0.465 & --- (held-out) \\
-SPURS & 0.454 & 0.463 & --- & $<10^{-3}$ & --- (held-out) \\
-Mutate Everything & 0.453 & 0.461 & --- & $<10^{-3}$ & --- (held-out) \\
-ThermoMPNN & 0.435 & 0.439 & --- & $<10^{-3}$ & --- (held-out) \\
-GeoDDG-3D$^*$ & 0.378 & 0.379 & --- & $<10^{-3}$ & GeoFitness pretrain (74 DMS) \\
-ESM3$\Delta G$$^*$ & 0.372 & 0.390 & --- & $<10^{-3}$ & P.003 H.02 h.33 \\
-Rosetta & 0.369 & 0.372 & --- & $<10^{-3}$ & V.002 \\
-ESMtherm$^*$ & 0.215 & --- & --- & $<10^{-3}$ & M.02 P.02 H.004 h$<$.001 V.003 \\
-ESM3-small-open & 0.464 & 0.458 & --- & $<10^{-3}$ & --- \\
-ProteinMPNN & 0.410 & 0.393 & --- & $<10^{-3}$ & --- \\
+ESM-MSR ($\sigma$=0) & 0.446 & 0.437 & --- & $<0.01$ & --- (held-out) \\
+SPURS & 0.454 & 0.463 & --- & $<0.01$ & --- (held-out) \\
+Mutate Everything & 0.453 & 0.461 & --- & $<0.01$ & --- (held-out) \\
+ThermoMPNN & 0.435 & 0.439 & --- & $<0.01$ & --- (held-out) \\
+GeoDDG-3D$^*$ & 0.378 & 0.379 & --- & $<0.01$ & GeoFitness pretrain (74 DMS) \\
+ESM3$\Delta G$$^*$ & 0.372 & 0.390 & --- & $<0.01$ & P.003 H.02 h.33 \\
+Rosetta & 0.369 & 0.372 & --- & $<0.01$ & V.002 \\
+ESMtherm$^*$ & 0.215 & \textcolor{red!70!black}{\textit{[n.r.]}} & --- & $<0.01$ & M.02 P.02 H.004 h$<$.001 V.003 \\
+ESM3-small-open & 0.467 & 0.463 & --- & $<0.01$ & --- \\
+ESM3-small & 0.467\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.464 & --- & $<0.01$ & 173/176 assays (missing 3 $>$1,800-aa Org.Fit.) \\
+ESM3-medium & 0.478\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.472 & --- & $<0.01$ & 173/176 assays (missing 3 $>$1,800-aa Org.Fit.) \\
+ESM3-large & 0.455\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.440 & --- & $<0.01$ & 173/176 assays (missing 3 $>$1,800-aa Org.Fit.) \\
+ProteinMPNN & 0.410 & 0.393 & --- & $<0.01$ & --- \\
 ProSST & 0.495 & \textbf{0.524} & --- & 0.146 & --- \\
-ProSST (published) & 0.506 & --- & --- & 0.425 & --- \\
+ProSST (published) & 0.506 & \textcolor{red!70!black}{\textit{[n.r.]}} & --- & 0.436 & --- \\
 \midrule
 \multicolumn{6}{l}{\textbf{Domainome (436 held-out domains; $n=451{,}569$; per-domain mean)}} \\*
 \midrule
 ESM-MSR & 0.540 & \textbf{0.600} & 1.222 & --- & h.03 (held-out) \\
-ESM-MSR Dual-View (incl. singles) & 0.528 & 0.580 & 1.018 & $<10^{-3}$ & h.03 (held-out) \\
+ESM-MSR (Dual View always) & 0.528 & 0.580 & 1.018 & $<0.01$ & h.03 (held-out) \\
 ESM-MSR ($\sigma$=0.5) & 0.568 & 0.612 & 1.521 & 1.000 & h.03 (held-out) \\
-SPURS & 0.480 & 0.503 & 0.884 & $<10^{-3}$ & h.03 (held-out) \\
-Mutate Everything & 0.510 & 0.555 & 0.975 & $<10^{-3}$ & h.03 (held-out) \\
-ThermoMPNN & 0.435 & 0.460 & \textbf{0.810} & $<10^{-3}$ & h.03 (held-out) \\
-GeoDDG-3D$^*$ & 0.411 & 0.462 & 1.133 & $<10^{-3}$ & M.001 P.06 H.31 h.08 \\
-ESM3$\Delta G$$^*$ & 0.501 & 0.539 & 0.744 & $<10^{-3}$ & P.006 H.14 h.56 \\
-DDGemb$^*$ & 0.341 & 0.340 & 0.992 & $<10^{-3}$ & M$<$.001 P.03 H.19 h.08 \\
-ESMtherm$^*$ & 0.182 & 0.249 & 0.532 & $<10^{-3}$ & M.002 P.04 H.30 h.04 V$<$.001 \\
-IFUM (WT backbone)$^*$ & 0.457 & 0.514 & 0.602 & $<10^{-3}$ & M?.005 P.04 H.29 h.04 V?.002 \\
-IFUM (ESMFold)$^*$ & 0.465 & 0.520 & 0.671 & $<10^{-3}$ & M?.005 P.04 H.29 h.04 V?.002 \\
-ESM3-small-open & \textbf{0.559} & 0.588 & 6.842 & 1.000 & --- \\
-ESM3-large & 0.517 & 0.533 & 10.550 & $<10^{-3}$ & --- \\
+ESM-MSR ($\sigma$=0) & 0.550 & 0.576 & 1.500 & 0.997 & h.03 (held-out) \\
+SPURS & 0.480 & 0.503 & 0.884 & $<0.01$ & h.03 (held-out) \\
+Mutate Everything & 0.510 & 0.555 & 0.975 & $<0.01$ & h.03 (held-out) \\
+ThermoMPNN & 0.435 & 0.460 & \textbf{0.810} & $<0.01$ & h.03 (held-out) \\
+GeoDDG-3D$^*$ & 0.411 & 0.462 & 1.133 & $<0.01$ & M.001 P.06 H.31 h.08 \\
+ESM3$\Delta G$$^*$ & 0.501 & 0.539 & 0.744 & $<0.01$ & P.006 H.14 h.56 \\
+DDGemb$^*$ & 0.341 & 0.340 & 0.992 & $<0.01$ & M$<$.001 P.03 H.19 h.08 \\
+ESMtherm$^*$ & 0.182 & 0.249 & 0.532 & $<0.01$ & M.002 P.04 H.30 h.04 V$<$.001 \\
+IFUM (WT backbone)$^*$ & 0.457 & 0.514 & 0.602 & $<0.01$ & M?.005 P.04 H.29 h.04 V?.002 \\
+IFUM (ESMFold)$^*$ & 0.465 & 0.520 & 0.671 & $<0.01$ & M?.005 P.04 H.29 h.04 V?.002 \\
+ESM3-small-open & \textbf{0.564} & 0.592 & 6.770 & 1.000 & --- \\
+ESM3-small & 0.561 & 0.589 & 6.735 & 1.000 & --- \\
+ESM3-medium & 0.556 & 0.580 & 7.916 & 1.000 & --- \\
+ESM3-large & 0.517 & 0.533 & 10.550 & $<0.01$ & --- \\
 ProteinMPNN & 0.544 & 0.536 & 3.012 & 0.851 & --- \\
-ProSST & 0.527 & 0.574 & 7.259 & $<10^{-3}$ & --- \\
+ProSST & 0.527 & 0.574 & 7.259 & $<0.01$ & --- \\
 \midrule
 \multicolumn{6}{l}{\textbf{MGnify Stability (140,694 held-out scaffolds; $n=612{,}406$; pooled)}} \\*
 \midrule
 ESM-MSR & \textbf{0.644} & \textbf{0.692} & 0.722 & --- & --- \\
-ESM-MSR (unlinked) & 0.617 & 0.650 & 0.849 & --- & --- \\
-ESM-MSR ($\sigma$=0.5) & 0.576 & 0.640 & 0.821 & $<10^{-3}$ & --- \\
-SPURS & 0.610 & 0.637 & \textbf{0.717} & $<10^{-3}$ & --- \\
-ThermoMPNN & 0.580 & 0.627 & 0.742 & $<10^{-3}$ & --- \\
-GeoDDG-3D & 0.462 & 0.511 & 0.913 & $<10^{-3}$ & --- \\
+ESM-MSR (unlinked) & 0.617 & 0.650 & 0.849 & $<0.01$ & --- \\
+ESM-MSR ($\sigma$=0.5) & 0.576 & 0.640 & 0.821 & $<0.01$ & --- \\
+ESM-MSR ($\sigma$=0) & 0.426 & 0.479 & 1.207 & $<0.01$ & --- \\
+SPURS & 0.610 & 0.637 & \textbf{0.717} & $<0.01$ & --- \\
+Mutate Everything & \textcolor{red!70!black}{\textit{[not eval.]}} & \textcolor{red!70!black}{\textit{[not eval.]}} & \textcolor{red!70!black}{\textit{[not eval.]}} & \textcolor{red!70!black}{\textit{[not eval.]}} & Not eval.\ (180k scaffolds) \\
+ThermoMPNN & 0.580 & 0.627 & 0.742 & $<0.01$ & --- \\
+GeoDDG-3D & 0.462 & 0.511 & 0.913 & $<0.01$ & --- \\
 ESM3$\Delta G$$^*$ & 0.697 & 0.765 & 0.631 & 1.000 & Trained on MGnify \\
-ESMtherm$^*$ & 0.453 & 0.435 & 0.979 & $<10^{-3}$ & Trained on MegaScale (unfiltered) \\
-IFUM$^*$ & 0.497 & 0.562 & 0.814 & $<10^{-3}$ & Trained on MegaScale (unfiltered) \\
-ESM3-small-open & 0.389 & 0.450 & 7.296 & $<10^{-3}$ & --- \\
-ProteinMPNN & 0.388 & 0.417 & 2.927 & $<10^{-3}$ & --- \\
-ProSST & 0.403 & 0.458 & 7.080 & $<10^{-3}$ & --- \\
+ESMtherm$^*$ & 0.453 & 0.435 & 0.979 & $<0.01$ & Trained on MegaScale (unfiltered) \\
+IFUM$^*$ & 0.497 & 0.562 & 0.814 & $<0.01$ & Trained on MegaScale (unfiltered) \\
+ESM3-small-open & 0.394 & 0.458 & 7.278 & $<0.01$ & --- \\
+ESM3-small & 0.394 & 0.452 & 7.648 & $<0.01$ & --- \\
+ESM3-medium & 0.398 & 0.459 & 8.436 & $<0.01$ & --- \\
+ESM3-large & 0.370 & 0.415 & 10.113 & $<0.01$ & --- \\
+ProteinMPNN & 0.388 & 0.417 & 2.927 & $<0.01$ & --- \\
+ProSST & 0.403 & 0.458 & 7.080 & $<0.01$ & --- \\
 \midrule
 \multicolumn{6}{l}{\textbf{Rocklin De Novo Designs (623 held-out scaffolds; $n=109{,}581$; pooled)}} \\*
 \midrule
 ESM-MSR & \textbf{0.454} & 0.436 & \textbf{0.748} & --- & --- \\
-ESM-MSR (unlinked) & 0.292 & 0.259 & 1.248 & --- & --- \\
-ESM-MSR ($\sigma$=0.5) & 0.417 & 0.417 & 0.811 & $<10^{-3}$ & --- \\
+ESM-MSR (unlinked) & 0.292 & 0.259 & 1.248 & $<0.01$ & --- \\
+ESM-MSR ($\sigma$=0.5) & 0.417 & 0.417 & 0.811 & $<0.01$ & --- \\
+ESM-MSR ($\sigma$=0) & 0.364 & 0.384 & 0.955 & $<0.01$ & --- \\
 SPURS & 0.440 & \textbf{0.444} & 0.776 & 0.032 & --- \\
-Mutate Everything & 0.433 & 0.436 & 0.760 & $<10^{-3}$ & --- \\
-ThermoMPNN & 0.397 & 0.397 & 0.770 & $<10^{-3}$ & --- \\
-GeoDDG-3D & 0.345 & 0.307 & 0.913 & $<10^{-3}$ & --- \\
+Mutate Everything & 0.433 & 0.436 & 0.760 & $<0.01$ & --- \\
+ThermoMPNN & 0.397 & 0.397 & 0.770 & $<0.01$ & --- \\
+GeoDDG-3D & 0.345 & 0.307 & 0.913 & $<0.01$ & --- \\
 ESM3$\Delta G$$^*$ & 0.510 & 0.475 & 0.674 & 1.000 & Trained on MGnify \\
-Rosetta & 0.345 & 0.323 & 0.966 & $<10^{-3}$ & V (Rocklin cal.) \\
+Rosetta & 0.345 & 0.323 & 0.966 & $<0.01$ & V (Rocklin cal.) \\
 ESMtherm$^*$ & 0.493 & 0.471 & 0.709 & 1.000 & Trained on MegaScale (unfiltered) \\
-IFUM$^*$ & 0.420 & 0.379 & 0.719 & $<10^{-3}$ & Trained on MegaScale (unfiltered) \\
-ESM3-small-open & 0.113 & 0.103 & 10.969 & $<10^{-3}$ & --- \\
-ProteinMPNN & 0.114 & 0.094 & 5.801 & $<10^{-3}$ & --- \\
-ProSST & 0.129 & 0.106 & 7.163 & $<10^{-3}$ & --- \\
+IFUM$^*$ & 0.420 & 0.379 & 0.719 & $<0.01$ & Trained on MegaScale (unfiltered) \\
+ESM3-small-open & 0.116 & 0.106 & 10.120 & $<0.01$ & --- \\
+ESM3-small & 0.130 & 0.116 & 11.150 & $<0.01$ & --- \\
+ESM3-medium & 0.125 & 0.113 & 10.520 & $<0.01$ & --- \\
+ESM3-large & 0.086 & 0.076 & 12.683 & $<0.01$ & --- \\
+ProteinMPNN & 0.114 & 0.094 & 5.801 & $<0.01$ & --- \\
+ProSST & 0.129 & 0.106 & 7.163 & $<0.01$ & --- \\
 \end{longtable}
 }

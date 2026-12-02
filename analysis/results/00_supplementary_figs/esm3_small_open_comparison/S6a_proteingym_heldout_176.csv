@@ -1,11 +1,15 @@
 scope,config_id,variant,n_scored,PG_avg,DMS_mean,Stability,Expression,Activity,Binding,OrganismalFitness,r_vs_pub_ESM3,MAD_vs_pub_ESM3
 heldout_176,true_zs_unmasked_wt,"True ZS (pLDDT=1, unmasked, WT-view)",176,0.4679,0.4672,0.6478,0.4649,0.4333,0.3880,0.4054,0.9942,0.0140
 heldout_176,true_zs_unmasked_dual,"True ZS (pLDDT=1, unmasked, Dual-view on multi)",176,0.4642,0.4632,0.6446,0.4627,0.4295,0.3836,0.4005,0.9930,0.0155
+heldout_176,true_zs_independent_wt,"True ZS (pLDDT=1, independent, WT-view)",176,0.4672,0.4639,0.6479,0.4717,0.4286,0.3905,0.3974,0.9998,0.0016
+heldout_176,true_zs_independent_dual,"True ZS (pLDDT=1, independent, Dual-view on multi)",176,0.4669,0.4632,0.6488,0.4720,0.4285,0.3897,0.3952,0.9968,0.0053
+heldout_176,true_zs_marginal_multi,"True ZS (pLDDT=1, marginal, direct)",176,0.4660,0.4621,0.6438,0.4717,0.4290,0.3906,0.3949,0.9963,0.0051
 heldout_176,cal_p1_unmasked_wt,"Cal. σ=0 (pLDDT=1, unmasked, WT-view)",176,0.4671,0.4666,0.6474,0.4623,0.4328,0.3875,0.4052,0.9942,0.0141
 heldout_176,cal_p1_unmasked_dual,"Cal. σ=0 (pLDDT=1, unmasked, Dual-view on multi)",176,0.4648,0.4642,0.6468,0.4608,0.4299,0.3846,0.4020,0.9942,0.0146
 heldout_176,cal_p1_independent_wt,"Cal. σ=0 (pLDDT=1, independent, WT-view)",176,0.4666,0.4635,0.6474,0.4700,0.4280,0.3899,0.3976,0.9998,0.0019
+heldout_176,cal_p1_independent_dual,"Cal. σ=0 (pLDDT=1, independent, Dual-view on multi)",176,0.4663,0.4630,0.6481,0.4703,0.4278,0.3895,0.3960,0.9978,0.0049
 heldout_176,cal_p1_marginal_multi,"Cal. σ=0 (pLDDT=1, marginal, direct)",176,0.4653,0.4616,0.6428,0.4701,0.4285,0.3900,0.3950,0.9960,0.0055
-heldout_176,cal_p0_unmasked_wt,"Cal. σ=0 (pLDDT=0, unmasked, WT-view)",176,0.4485,0.4480,0.6299,0.4391,0.4133,0.3736,0.3867,0.9898,0.0230
-heldout_176,cal_p0_unmasked_dual,"Cal. σ=0 (pLDDT=0, unmasked, Dual-view on multi)",176,0.4459,0.4453,0.6275,0.4368,0.4110,0.3704,0.3838,0.9883,0.0253
+heldout_176,cal_p0_unmasked_wt,"ESM-MSR σ=0 (pLDDT=0, cal., unmasked, WT-view)",176,0.4485,0.4480,0.6299,0.4391,0.4133,0.3736,0.3867,0.9898,0.0230
+heldout_176,cal_p0_unmasked_dual,"ESM-MSR σ=0 (pLDDT=0, cal., unmasked, Dual-view on multi)",176,0.4459,0.4453,0.6275,0.4368,0.4110,0.3704,0.3838,0.9883,0.0253
 heldout_176,published_pgym_esm3,Ref: Published ProteinGym ESM3,176,0.4668,0.4637,0.6478,0.4703,0.4274,0.3904,0.3981,1.0000,0.0000
 heldout_176,esm_msr_ref,"Ref: ESM-MSR (σ=1, full)",173,0.5038,0.5066,0.8284,0.5155,0.4274,0.3449,0.4028,0.8820,0.0838

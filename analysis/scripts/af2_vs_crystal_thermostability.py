@@ -103,7 +103,7 @@ def _load_paired_datasets(model_spec: str) -> tuple[dict[str, dict], list[str], 
     """Load matched crystal and AF2 predictions for all seeds and assign canonical WT protein clusters."""
     if model_spec == 'final_p0':
         seeds = ['s1', 's2', 's3']
-        model_label = 'ESM-MSR (FINAL_p0, 3 seeds)'
+        model_label = 'ESM-MSR (3 seeds)'
     elif model_spec == 'march_small':
         seeds = ['s1']
         model_label = 'ESM-MSR-small (March ref., 1 seed)'
@@ -762,7 +762,7 @@ def write_comparative_tables(
 
     # 2. LaTeX booktabs SI table (matching `table_S4_thermostability_all.tex` conventions; purely mutation-level)
     seed_tex = (
-        r'3-seed mean across the deployed \texttt{FINAL\_p0} triplicate checkpoints, with joint $[\text{mutation} \times \text{seed}]$ multinomial bootstraps'
+        r'3-seed mean across the deployed ESM-MSR triplicate checkpoints, with joint $[\text{mutation} \times \text{seed}]$ multinomial bootstraps'
         if n_seeds > 1 else
         r'single-seed March reference checkpoint, with paired mutation bootstraps'
     )
@@ -1377,7 +1377,7 @@ def main() -> None:
         out_dir = out_dir / 'march_small_reference'
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    model_label = 'ESM-MSR (FINAL_p0, 3 seeds)' if args.model == 'final_p0' else 'ESM-MSR-small (March ref., 1 seed)'
+    model_label = 'ESM-MSR (3 seeds)' if args.model == 'final_p0' else 'ESM-MSR-small (March ref., 1 seed)'
     n_seeds = 3 if args.model == 'final_p0' else 1
 
     if args.plot_only:

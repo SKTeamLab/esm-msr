@@ -38,6 +38,45 @@ from msr_analysis.proteingym import PG_CATEGORIES, load_all_models_pgym  # noqa:
 from msr_analysis.registry import LABEL  # noqa: E402
 from pipelines import p04_mgnify_rocklin as p04  # noqa: E402
 from pipelines._tsu_common import MIN_N, load_tsu_test_frame  # noqa: E402
+from esm_msr.val_stats import tobit_link  # noqa: E402
+from msr_analysis.tobit import TOBIT  # noqa: E402
+from scripts._si_esm3_loaders import (  # noqa: E402
+    ALL_ESM3_SI_MODELS,
+    ESM3_L_NAME,
+    ESM3_M_NAME,
+    ESM3_S_NAME,
+    ESM3_SO_NAME,
+    MSR_S0_NAME,
+    load_model_on_frame,
+    load_pgym_activity_variants,
+    load_pgym_per_assay,
+)
+
+H_TOBIT = tobit_link(**TOBIT)
+
+_SI_ESM3_KEY_MAP = {
+    MSR_S0_NAME: 'si_msr_s0',
+    ESM3_SO_NAME: 'si_esm3_so',
+    ESM3_S_NAME: 'si_esm3s',
+    ESM3_M_NAME: 'si_esm3m',
+    ESM3_L_NAME: 'si_esm3l',
+}
+
+
+def _inject_si_esm3_models(fr: Frame, ds: str, apply_tobit_to_s0: bool = False) -> None:
+    """Attach literal ESM-MSR (sigma=0), independent true-ZS ESM3-small-open, and ESM3-s/m/l onto `fr.preds`."""
+    dg = fr.spine['dG_wt'].to_numpy(float) if (apply_tobit_to_s0 and 'dG_wt' in fr.spine.columns) else None
+    for mname, kbase in _SI_ESM3_KEY_MAP.items():
+        loaded = load_model_on_frame(fr, ds, mname)
+        if not loaded:
+            continue
+        for subk in ('wt', 'comb', 'dep', 'wt+'):
+            if subk not in loaded:
+                continue
+            arr = loaded[subk]
+            if apply_tobit_to_s0 and mname == MSR_S0_NAME and dg is not None:
+                arr = H_TOBIT(dg[None, :] + arr) - dg[None, :]
+            fr.preds[f'{kbase}:{subk}'] = arr
 
 # NOTE: Pre-publication default is B = 1,000; before final manuscript publication,
 # absolutely every bootstrapped table MUST be re-run with --B 10000.
@@ -131,6 +170,7 @@ def _pooled_boot_pair(
 def _ext_dataset_worker(args: tuple[str, bool, list[tuple[str, str]]]) -> list[dict]:
     ds, is_multi, model_keys = args
     fr = load_frame(ds)
+    _inject_si_esm3_models(fr, ds, apply_tobit_to_s0=False)
     sp = fr.spine
     y = sp['y'].to_numpy(float)
     n_total = len(y)
@@ -236,17 +276,20 @@ def compute_thermostability_extras() -> list[dict]:
     extra4 = ['s571', 's669', 'k3822', 'ptmuld']
 
     def model_list(is_multi: bool, include_main: bool) -> list[tuple[str, str]]:
+        hd = 'comb' if is_multi else 'wt'
         extras = [] if is_multi else [('ESM-MSR Dual-View (incl. singles)', 'msrp0:comb')]
         extras += [
             ('ESM-MSR σ=0.5', 'msrp0@0.5:comb' if is_multi else 'msrp0@0.5:wt'),
+            (MSR_S0_NAME, f'si_msr_s0:{hd}'),
             ('DDGemb', 'ddgemb'),
             ('DDMut', 'ddmut'),
             ('ESMtherm', 'esmtherm'),
             ('IFUM (WT backbone)', 'ifum_wt'),
             ('IFUM (ESMFold)', 'ifum_esmfold'),
-            ('ESM3-small', 'esm3s'),
-            ('ESM3-medium', 'esm3m'),
-            ('ESM3-large', 'esm3l'),
+            (ESM3_SO_NAME, f'si_esm3_so:{hd}'),
+            (ESM3_S_NAME, f'si_esm3s:{hd}'),
+            (ESM3_M_NAME, f'si_esm3m:{hd}'),
+            (ESM3_L_NAME, f'si_esm3l:{hd}'),
         ]
         if not include_main:
             return extras
@@ -257,7 +300,6 @@ def compute_thermostability_extras() -> list[dict]:
             ('GeoDDG-3D', 'geoddg'),
             ('ESM3ΔG', 'esm3dg'),
             ('Rosetta', 'rosetta'),
-            ('ESM3-small-open', 'msrrel@0:comb' if is_multi else 'msrrel@0:wt'),
             ('ProteinMPNN', 'pmpnn'),
             ('ProSST', 'prosst'),
         ]
@@ -265,7 +307,16 @@ def compute_thermostability_extras() -> list[dict]:
 
     tasks = []
     for ds in main8:
-        tasks.append((ds, ds in ('ptmul', 'ptmuld'), model_list(ds in ('ptmul', 'ptmuld'), include_main=False)))
+        mlist = model_list(ds in ('ptmul', 'ptmuld'), include_main=False)
+        # Re-score corrected Rosetta (task.uid join fix), GeoDDG-3D (CA-only coverage tracking),
+        # and MutateEverything (synonymous 0.0 fix) where main-text CSVs predated those fixes.
+        if ds in ('s783', 's2648', 's8754'):
+            mlist = mlist + [('Rosetta', 'rosetta')]
+        if ds == 's8754':
+            mlist = mlist + [('GeoDDG-3D', 'geoddg')]
+        if ds == 'q3421':
+            mlist = mlist + [('MutateEverything', 'me1')]
+        tasks.append((ds, ds in ('ptmul', 'ptmuld'), mlist))
     for ds in extra4:
         tasks.append((ds, ds in ('ptmul', 'ptmuld'), model_list(ds in ('ptmul', 'ptmuld'), include_main=True)))
 
@@ -590,21 +641,26 @@ def compute_epistasis_extras() -> list[dict]:
 
 
 def compute_domainome_and_pgym_extras() -> list[dict]:
-    print('[4/5] Computing extra models for Held-Out Domainome (436) and ProteinGym (176)...')
+    print('[4/7] Computing extra models for Held-Out Domainome (436) and ProteinGym (176)...')
     rows: list[dict] = []
 
     # Domainome (436 held-out domains)
     fr_d = load_frame('domainome')
+    _inject_si_esm3_models(fr_d, 'domainome', apply_tobit_to_s0=False)
     sp_d = fr_d.spine
     bad_d = set(heldout_excluded('domainome'))
     m_d = sp_d['use'].to_numpy(bool) & (~sp_d['group'].astype(str).isin(bad_d).to_numpy())
     extra_dom = [
         ('ESM-MSR Dual-View (incl. singles)', 'msrp0:comb'),
+        (MSR_S0_NAME, 'si_msr_s0:wt'),
         ('DDGemb', 'ddgemb'),
         ('ESMtherm', 'esmtherm'),
         ('IFUM (WT backbone)', 'ifum_wt'),
         ('IFUM (ESMFold)', 'ifum_esmfold'),
-        ('ESM3-large', 'esm3l'),
+        (ESM3_SO_NAME, 'si_esm3_so:wt'),
+        (ESM3_S_NAME, 'si_esm3s:wt'),
+        (ESM3_M_NAME, 'si_esm3m:wt'),
+        (ESM3_L_NAME, 'si_esm3l:wt'),
     ]
     rows.extend(_domain_mean_boot(
         fr_d, 'msrp0:wt', extra_dom, m_d, 'group',
@@ -638,6 +694,8 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
                 M_cb_r[a_i, s_idx] = safe_pearson(pv_a, yv_a)
 
     boot_models: dict[str, pd.DataFrame] = {'ESM-MSR': msr_df}
+    if 'ESM-MSR σ=0.5' in pg_dict:
+        boot_models['ESM-MSR σ=0.5'] = pg_dict['ESM-MSR σ=0.5']
     for mname in ('ESMtherm', 'ProSST published'):
         if mname in pg_dict:
             boot_models[mname] = pg_dict[mname]
@@ -647,12 +705,23 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
             M_cb_rho, index=assays_pg, columns=['s1', 's2', 's3']
         )
 
+    # Load all 5 SI ESM3 models (ESM-MSR σ=0, ESM3-small-open [indep], ESM3-small/medium/large)
+    esm3_pg_prs: dict[str, pd.Series] = {}
+    esm3_pg_info: dict[str, dict] = {}
+    for mname in ALL_ESM3_SI_MODELS:
+        rho_s, pr_s, info = load_pgym_per_assay(mname, assays_pg)
+        boot_models[mname] = pd.DataFrame({'s1': rho_s}, index=assays_pg)
+        esm3_pg_prs[mname] = pr_s
+        esm3_pg_info[mname] = info
+        print(f"    PGym {mname}: {info['n_scored']}/{info['n_total']} assays (direct multi={info['n_multi_direct']}/{info['n_multi_total']})", flush=True)
+
     from msr_analysis.proteingym import boot_pgym_categories, pgym_category_means
+    all_pg_cols = tuple(PG_CATEGORIES) + ('PG avg',)
     sum_pg, reps_pg = boot_pgym_categories(
-        boot_models, cats_ser, B=B_FAST, seed=123, columns=('PG avg',), uniprots=ups_ser
+        boot_models, cats_ser, B=B_FAST, seed=123, columns=all_pg_cols, uniprots=ups_ser
     )
-    sum_idx = sum_pg.set_index('model')
-    pt_msr = float(sum_idx.loc['ESM-MSR', 'value'])
+    sum_avg = sum_pg[sum_pg['column'] == 'PG avg'].set_index('model')
+    pt_msr = float(sum_avg.loc['ESM-MSR', 'value'])
     reps_msr = reps_pg['ESM-MSR']['PG avg']
 
     for mname in ('ESMtherm', 'ProSST published'):
@@ -669,11 +738,11 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
             'value_msr': pt_msr,
             'pearson_r_msr': np.nan,
             'rmse_msr': np.nan,
-            'value': float(sum_idx.loc[mname, 'value']),
+            'value': float(sum_avg.loc[mname, 'value']),
             'pearson_r': np.nan,
             'rmse': np.nan,
             'p_one_sided': one_sided_p(reps_msr - reps_c),
-            'n_units': int(sum_idx.loc[mname, 'n_dms']),
+            'n_units': int(sum_avg.loc[mname, 'n_dms']),
             'n_variants': 2367688,
             'B': B_FAST,
         })
@@ -692,14 +761,74 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
             'value_msr': pt_msr,
             'pearson_r_msr': np.nan,
             'rmse_msr': np.nan,
-            'value': float(sum_idx.loc[cb_name, 'value']),
+            'value': float(sum_avg.loc[cb_name, 'value']),
             'pearson_r': float(pgym_category_means(cb_r_ser, cats_ser, ups_ser)['PG avg']),
             'rmse': np.nan,
             'p_one_sided': one_sided_p(reps_msr - reps_cb),
-            'n_units': int(sum_idx.loc[cb_name, 'n_dms']),
+            'n_units': int(sum_avg.loc[cb_name, 'n_dms']),
             'n_variants': 2367688,
             'B': B_FAST,
         })
+
+    # Emit OOD S5a rows + per-category S5b CSV for all 5 SI ESM3 models
+    cat_rows = []
+    for mname in ALL_ESM3_SI_MODELS:
+        reps_c = reps_pg[mname]['PG avg']
+        pr_means = pgym_category_means(esm3_pg_prs[mname], cats_ser, ups_ser)
+        rows.append({
+            'section': 'ood_s5a',
+            'benchmark': 'ProteinGym_heldout_176_assays',
+            'dataset_key': 'proteingym',
+            'subset': 'category_weighted_mean_spearman_rho',
+            'resampling_unit': 'category_stratified_uniprot_x_seed',
+            'model': mname,
+            'value_msr': pt_msr,
+            'pearson_r_msr': np.nan,
+            'rmse_msr': np.nan,
+            'value': float(sum_avg.loc[mname, 'value']),
+            'pearson_r': float(pr_means['PG avg']),
+            'rmse': np.nan,
+            'p_one_sided': one_sided_p(reps_msr - reps_c),
+            'n_units': int(esm3_pg_info[mname]['n_scored']),
+            'n_variants': 2367688,
+            'B': B_FAST,
+        })
+        for col_c in all_pg_cols:
+            sub_sc = sum_pg[(sum_pg['model'] == mname) & (sum_pg['column'] == col_c)]
+            rho_val = float(sub_sc['value'].iloc[0]) if len(sub_sc) else np.nan
+            n_dms_c = int(sub_sc['n_dms'].iloc[0]) if len(sub_sc) else 0
+            p_10_vs_m = one_sided_p(reps_pg['ESM-MSR'][col_c] - reps_pg[mname][col_c])
+            p_05_vs_m = one_sided_p(reps_pg['ESM-MSR σ=0.5'][col_c] - reps_pg[mname][col_c]) if 'ESM-MSR σ=0.5' in reps_pg else np.nan
+            cat_rows.append({
+                'model': mname,
+                'category': col_c,
+                'n_scored': n_dms_c,
+                'rho': rho_val,
+                'pearson_r': float(pr_means.get(col_c, np.nan)),
+                'p_10_vs_model': p_10_vs_m,
+                'p_05_vs_model': p_05_vs_m,
+                'B': B_FAST,
+            })
+    # Also save ESM-MSR and ESM-MSR σ=0.5 category rows for S5b consistency
+    for mref in ('ESM-MSR', 'ESM-MSR σ=0.5'):
+        if mref not in reps_pg:
+            continue
+        for col_c in all_pg_cols:
+            sub_sc = sum_pg[(sum_pg['model'] == mref) & (sum_pg['column'] == col_c)]
+            rho_val = float(sub_sc['value'].iloc[0]) if len(sub_sc) else np.nan
+            n_dms_c = int(sub_sc['n_dms'].iloc[0]) if len(sub_sc) else 0
+            p_10_vs_05 = one_sided_p(reps_pg['ESM-MSR'][col_c] - reps_pg['ESM-MSR σ=0.5'][col_c]) if ('ESM-MSR σ=0.5' in reps_pg and mref == 'ESM-MSR') else np.nan
+            cat_rows.append({
+                'model': mref,
+                'category': col_c,
+                'n_scored': n_dms_c,
+                'rho': rho_val,
+                'pearson_r': np.nan,
+                'p_10_vs_model': p_10_vs_05,
+                'p_05_vs_model': np.nan,
+                'B': B_FAST,
+            })
+    pd.DataFrame(cat_rows).to_csv(OUT_CSV.parent / '_pgym_esm3_categories.csv', index=False)
     return rows
 
 
@@ -761,64 +890,160 @@ def compute_mgnify_rocklin_extras() -> list[dict]:
 
 
 def compute_thermo_rmse_dualview_extras() -> list[dict]:
-    print('[6/7] Computing Dual-View (incl. singles) raw RMSE & p-values for Table S4c...')
+    print('[6/7] Computing Dual-View, ESM-MSR (sigma=0), and ESM3 family raw RMSE + Ssym antisymmetry for Table S4c...')
+    from msr_analysis.paths import TASKS
     rows: list[dict] = []
     bms = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'ptmul']
     for idx_b, ds in enumerate(bms):
         fr = load_frame(ds)
+        _inject_si_esm3_models(fr, ds, apply_tobit_to_s0=False)
         sp = fr.spine
         y = sp['y'].to_numpy(float)
-        wt = np.atleast_2d(fr.preds['msrp0:wt'])
-        cb = np.atleast_2d(fr.preds['msrp0:comb'])
-        ok = np.isfinite(y) & np.isfinite(wt).all(axis=0) & np.isfinite(cb).all(axis=0)
+        is_multi = ds in ('ptmul', 'ptmuld')
+        msr_ref = np.atleast_2d(fr.preds['msrp0:comb' if is_multi else 'msrp0:wt'])
+        cands: list[tuple[str, np.ndarray]] = [('ESM-MSR Dual-View (incl. singles)', np.atleast_2d(fr.preds['msrp0:comb']))]
+        hd = 'comb' if is_multi else 'wt'
+        for mname, kbase in _SI_ESM3_KEY_MAP.items():
+            k = f'{kbase}:{hd}'
+            if k in fr.preds:
+                cands.append((mname, np.atleast_2d(fr.preds[k])))
+
+        ok = np.isfinite(y) & np.isfinite(msr_ref).all(axis=0)
+        for _, carr in cands:
+            ok &= np.isfinite(carr).all(axis=0)
         yv = y[ok]
-        wt_ok = wt[:, ok]
-        cb_ok = cb[:, ok]
+        msr_ok = msr_ref[:, ok]
         n_ok = int(ok.sum())
-        rm_wt = float(np.mean([safe_rmse(wt_ok[s], yv) for s in range(wt_ok.shape[0])]))
-        rm_cb = float(np.mean([safe_rmse(cb_ok[s], yv) for s in range(cb_ok.shape[0])]))
-        if ds == 'ptmul':
-            p_val = np.nan
-        else:
-            # Paired mutation x seed bootstrap testing H1: RMSE_wt < RMSE_comb (lower is better => rep_comb - rep_wt > 0)
-            rng = np.random.default_rng(6000 + idx_b)
-            se_wt = (wt_ok - yv[None, :]) ** 2  # (3, n_ok)
-            se_cb = (cb_ok - yv[None, :]) ** 2
-            sw3 = rng.multinomial(3, np.full(3, 1.0 / 3.0), size=B_FAST).astype(float) / 3.0
-            rep_wt = np.empty(B_FAST, dtype=float)
-            rep_cb = np.empty(B_FAST, dtype=float)
-            chunk = 1000
-            for i0 in range(0, B_FAST, chunk):
-                i1 = min(B_FAST, i0 + chunk)
-                m_w = rng.multinomial(n_ok, np.full(n_ok, 1.0 / n_ok), size=i1 - i0).astype(float) / n_ok
-                r_w = np.sqrt(m_w @ se_wt.T)  # (chunk, 3)
-                r_c = np.sqrt(m_w @ se_cb.T)
-                rep_wt[i0:i1] = np.sum(r_w * sw3[i0:i1], axis=1)
-                rep_cb[i0:i1] = np.sum(r_c * sw3[i0:i1], axis=1)
-            p_val = one_sided_p(rep_cb - rep_wt)
-        rows.append({
-            'section': 'thermo_rmse_s4c_extra',
-            'benchmark': ds,
-            'dataset_key': ds,
-            'subset': 'rmse_raw',
-            'resampling_unit': 'mutation_x_seed',
-            'model': 'ESM-MSR Dual-View (incl. singles)',
-            'value_msr': rm_cb if ds == 'ptmul' else rm_wt,
-            'pearson_r_msr': np.nan,
-            'rmse_msr': rm_cb if ds == 'ptmul' else rm_wt,
-            'value': rm_cb,
-            'pearson_r': np.nan,
-            'rmse': rm_cb,
-            'p_one_sided': p_val,
-            'n_units': n_ok,
-            'n_variants': n_ok,
-            'B': B_FAST,
-        })
+        rm_msr = float(np.mean([safe_rmse(msr_ok[s], yv) for s in range(msr_ok.shape[0])]))
+
+        rng = np.random.default_rng(6000 + idx_b)
+        se_msr = (msr_ok - yv[None, :]) ** 2
+        sw3 = rng.multinomial(3, np.full(3, 1.0 / 3.0), size=B_FAST).astype(float) / 3.0
+        m_w = rng.multinomial(n_ok, np.full(n_ok, 1.0 / n_ok), size=B_FAST).astype(float) / n_ok
+        r_m = np.sqrt(m_w @ se_msr.T)
+        rep_msr = np.sum(r_m * sw3, axis=1) if msr_ok.shape[0] == 3 else r_m[:, 0]
+
+        for cname, carr in cands:
+            c_ok = carr[:, ok]
+            rm_c = float(np.mean([safe_rmse(c_ok[s], yv) for s in range(c_ok.shape[0])]))
+            if cname == 'ESM-MSR Dual-View (incl. singles)' and is_multi:
+                p_val = np.nan
+            else:
+                se_c = (c_ok - yv[None, :]) ** 2
+                r_c = np.sqrt(m_w @ se_c.T)
+                rep_c = np.sum(r_c * sw3, axis=1) if c_ok.shape[0] == 3 else r_c[:, 0]
+                p_val = one_sided_p(rep_c - rep_msr)
+            rows.append({
+                'section': 'thermo_rmse_s4c_extra',
+                'benchmark': ds,
+                'dataset_key': ds,
+                'subset': 'rmse_raw',
+                'resampling_unit': 'mutation_x_seed',
+                'model': cname,
+                'value_msr': rm_msr,
+                'pearson_r_msr': np.nan,
+                'rmse_msr': rm_msr,
+                'value': rm_c,
+                'pearson_r': np.nan,
+                'rmse': rm_c,
+                'p_one_sided': p_val,
+                'n_units': n_ok,
+                'n_variants': n_ok,
+                'B': B_FAST,
+            })
+
+    # Ssym 342 direct-reverse pair antisymmetry & bias for all 5 SI ESM3 models
+    fr_ss = load_frame('ssym')
+    _inject_si_esm3_models(fr_ss, 'ssym', apply_tobit_to_s0=False)
+    sp_ss = fr_ss.spine
+    t_ss = pd.read_csv(TASKS / 'ssym.csv.gz')
+    d_df = t_ss[t_ss['index'] < 342].set_index('index').sort_index()
+    r_df = t_ss[t_ss['index'] >= 342].assign(pair_idx=lambda x: x['index'] - 342).set_index('pair_idx').sort_index()
+    id2i = {int(rid): i for i, rid in enumerate(sp_ss['row_id'].to_numpy())}
+    i_dir = np.array([id2i[int(rid)] for rid in d_df['row_id']], dtype=int)
+    i_rev = np.array([id2i[int(rid)] for rid in r_df['row_id']], dtype=int)
+    y_all = np.concatenate([sp_ss['y'].to_numpy(float)[i_dir], sp_ss['y'].to_numpy(float)[i_rev]])
+    n_pairs = len(i_dir)
+    rng_ss = np.random.default_rng(20260)
+    pair_w = rng_ss.multinomial(n_pairs, np.full(n_pairs, 1.0 / n_pairs), size=B_FAST).astype(float)
+    seed_w3 = rng_ss.multinomial(3, np.full(3, 1.0 / 3.0), size=B_FAST).astype(float) / 3.0
+
+    def _w_pearson(x: np.ndarray, yv: np.ndarray, w: np.ndarray) -> np.ndarray:
+        ws = w.sum(axis=1, keepdims=True)
+        mx = (w @ x)[:, None] / ws
+        my = (w @ yv)[:, None] / ws
+        dx = x[None, :] - mx
+        dy = yv[None, :] - my
+        cov = np.sum(w * dx * dy, axis=1)
+        vx = np.sum(w * dx * dx, axis=1)
+        vy = np.sum(w * dy * dy, axis=1)
+        with np.errstate(divide='ignore', invalid='ignore'):
+            return cov / np.sqrt(vx * vy)
+
+    def _ssym_stats(P: np.ndarray):
+        P2 = np.atleast_2d(np.asarray(P, dtype=float))
+        ns = P2.shape[0]
+        r_pts, b_pts, pr_pts, rm_pts = [], [], [], []
+        r_rep = np.zeros((B_FAST, ns), dtype=float)
+        b_rep = np.zeros((B_FAST, ns), dtype=float)
+        for s in range(ns):
+            pd_s = P2[s, i_dir]
+            pr_s = P2[s, i_rev]
+            r_pts.append(safe_pearson(pd_s, pr_s))
+            b_pts.append(abs(float(np.mean(0.5 * (pd_s + pr_s)))))
+            p_all = np.concatenate([pd_s, pr_s])
+            pr_pts.append(safe_pearson(p_all, y_all))
+            rm_pts.append(safe_rmse(p_all, y_all))
+            r_rep[:, s] = _w_pearson(pd_s, pr_s, pair_w)
+            b_rep[:, s] = np.abs((pair_w @ (0.5 * (pd_s + pr_s))) / pair_w.sum(axis=1))
+        r_b = np.sum(r_rep * seed_w3, axis=1) if ns == 3 else r_rep[:, 0]
+        b_b = np.sum(b_rep * seed_w3, axis=1) if ns == 3 else b_rep[:, 0]
+        return float(np.mean(r_pts)), float(np.mean(b_pts)), float(np.mean(pr_pts)), float(np.mean(rm_pts)), r_b, b_b
+
+    r_msr, b_msr, pr_msr, rm_msr, r_rep_msr, b_rep_msr = _ssym_stats(fr_ss.preds['msrp0:comb'])
+    ssym_cands = [
+        (MSR_S0_NAME, 'si_msr_s0:comb'),
+        (f'{MSR_S0_NAME} WT-view', 'si_msr_s0:wt'),
+        (ESM3_SO_NAME, 'si_esm3_so:comb'),
+        (f'{ESM3_SO_NAME} WT-view', 'si_esm3_so:wt'),
+        (ESM3_S_NAME, 'si_esm3s:wt'),
+        (ESM3_M_NAME, 'si_esm3m:wt'),
+        (ESM3_L_NAME, 'si_esm3l:wt'),
+    ]
+    for cname, k in ssym_cands:
+        if k not in fr_ss.preds:
+            continue
+        rc, bc, prc, rmc, r_rep_c, b_rep_c = _ssym_stats(fr_ss.preds[k])
+        # Lower (more negative) r_dir_rev is better; lower abs bias is better
+        p_r = one_sided_p(r_rep_c - r_rep_msr)
+        p_b = one_sided_p(b_rep_c - b_rep_msr)
+        for sub_m, v_c, v_m, p_v in (
+            ('antisymmetry_r_dir_rev', rc, r_msr, p_r),
+            ('abs_bias_delta', bc, b_msr, p_b),
+        ):
+            rows.append({
+                'section': 'ssym_s4c_extra',
+                'benchmark': 'Ssym_342_pairs',
+                'dataset_key': 'ssym',
+                'subset': sub_m,
+                'resampling_unit': 'mutation_pair_x_seed',
+                'model': cname,
+                'value_msr': v_m,
+                'pearson_r_msr': pr_msr,
+                'rmse_msr': rm_msr,
+                'value': v_c,
+                'pearson_r': prc,
+                'rmse': rmc,
+                'p_one_sided': p_v,
+                'n_units': n_pairs,
+                'n_variants': 2 * n_pairs,
+                'B': B_FAST,
+            })
     return rows
 
 
 def compute_s6_dualview_extras() -> list[dict]:
-    print('[7/7] Computing Dual-View (incl. singles) for Tables S6a (Rectified NDCG@96, Property Gain) & S6b (Screening)...')
+    print('[7/7] Computing Dual-View, unlinked, ESM-MSR (sigma=0), and ESM3 family for Tables S6a & S6b...')
     from msr_analysis import screening as scr_core
     from pipelines import p09_screening as p09
     from pipelines._tsu_common import ndcg96_rectified, per_library
@@ -826,55 +1051,65 @@ def compute_s6_dualview_extras() -> list[dict]:
     rows: list[dict] = []
     DV_NAME = 'ESM-MSR Dual-View (incl. singles)'
 
-    def _boot_dom_pair(arr_msr: np.ndarray, arr_dv: np.ndarray, higher_is_better: bool, seed: int) -> tuple[float, float, float]:
+    def _boot_dom_pair(arr_msr: np.ndarray, arr_c: np.ndarray, higher_is_better: bool, seed: int) -> tuple[float, float, float]:
         n_d = arr_msr.shape[0]
         rng = np.random.default_rng(seed)
         gw = rng.multinomial(n_d, np.full(n_d, 1.0 / n_d), size=B_FAST).astype(float) / n_d
         sw3 = rng.multinomial(3, np.full(3, 1.0 / 3.0), size=B_FAST).astype(float) / 3.0
-        rm = np.einsum('bd,ds,bs->b', gw, arr_msr, sw3)
-        rd = np.einsum('bd,ds,bs->b', gw, arr_dv, sw3)
-        diff = (rm - rd) if higher_is_better else (rd - rm)
-        return float(np.mean(arr_msr)), float(np.mean(arr_dv)), one_sided_p(diff)
+        rm = np.einsum('bd,ds,bs->b', gw, arr_msr, sw3) if arr_msr.shape[1] == 3 else (gw @ arr_msr.mean(axis=1))
+        rc = np.einsum('bd,ds,bs->b', gw, arr_c, sw3) if arr_c.shape[1] == 3 else (gw @ arr_c.mean(axis=1))
+        diff = (rm - rc) if higher_is_better else (rc - rm)
+        return float(np.mean(arr_msr)), float(np.mean(arr_c)), one_sided_p(diff)
 
     # --- 1. Table S6a top: MegaScale Rectified NDCG@96 (Overall / Singles / Doubles) ---
     fr, _ = load_tsu_test_frame('capped')
+    _inject_si_esm3_models(fr, 'tsuboyama_capped_test', apply_tobit_to_s0=True)
     sp = fr.spine
     use = sp['use'].to_numpy(bool)
+    dg = sp['dG_wt'].to_numpy(float)
     n1 = (sp['n_mut'].to_numpy(int) == 1)
     n2 = (sp['n_mut'].to_numpy(int) == 2)
     fr.preds['msrp0:dep'] = np.where(n1[None, :], fr.preds['msrp0:wt'], fr.preds['msrp0:comb'])
+    fr.preds['msrp0:dep_lk'] = H_TOBIT(dg[None, :] + fr.preds['msrp0:dep']) - dg[None, :]
+    fr.preds['msrp0:wt_lk'] = H_TOBIT(dg[None, :] + fr.preds['msrp0:wt']) - dg[None, :]
+    fr.preds['msrp0:comb_lk'] = H_TOBIT(dg[None, :] + fr.preds['msrp0:comb']) - dg[None, :]
 
-    for idx_s, (sub_tag, mask_s, msr_k) in enumerate([
-        ('overall', use, 'msrp0:dep'),
-        ('singles', use & n1, 'msrp0:wt'),
-        ('doubles', use & n2, 'msrp0:comb'),
+    for idx_s, (sub_tag, mask_s, msr_k, un_k, esm3_sub) in enumerate([
+        ('overall', use, 'msrp0:dep_lk', 'msrp0:dep', 'dep'),
+        ('singles', use & n1, 'msrp0:wt_lk', 'msrp0:wt', 'wt'),
+        ('doubles', use & n2, 'msrp0:comb_lk', 'msrp0:comb', 'comb'),
     ]):
         df_m = per_library(fr, msr_k, mask_s, ndcg96_rectified, MIN_N)
-        df_d = per_library(fr, 'msrp0:comb', mask_s, ndcg96_rectified, MIN_N)
-        common = sorted(set(df_m.index) & set(df_d.index))
-        am = df_m.reindex(common).to_numpy(float)
-        ad = df_d.reindex(common).to_numpy(float)
-        pt_m, pt_d, p_v = _boot_dom_pair(am, ad, True, seed=7110 + idx_s)
-        if sub_tag == 'doubles':
-            p_v = np.nan
-        rows.append({
-            'section': 'ndcg96_s6a',
-            'benchmark': 'MegaScale_capped_test',
-            'dataset_key': 'tsu_capped_test',
-            'subset': f'ndcg96_rectified_{sub_tag}',
-            'resampling_unit': 'domain_cluster_x_seed',
-            'model': DV_NAME,
-            'value_msr': pt_m,
-            'pearson_r_msr': np.nan,
-            'rmse_msr': np.nan,
-            'value': pt_d,
-            'pearson_r': np.nan,
-            'rmse': np.nan,
-            'p_one_sided': p_v,
-            'n_units': len(common),
-            'n_variants': int((mask_s & np.isfinite(sp['y'].to_numpy(float))).sum()),
-            'B': B_FAST,
-        })
+        ndcg_cands = [
+            ('ESM-MSR (unlinked)', un_k),
+            (DV_NAME, 'msrp0:comb_lk'),
+        ] + [(mn, f'{kb}:{esm3_sub}') for mn, kb in _SI_ESM3_KEY_MAP.items() if f'{kb}:{esm3_sub}' in fr.preds]
+        for c_idx, (cname, ckey) in enumerate(ndcg_cands):
+            df_d = per_library(fr, ckey, mask_s, ndcg96_rectified, MIN_N)
+            common = sorted(set(df_m.index) & set(df_d.index))
+            am = df_m.reindex(common).to_numpy(float)
+            ad = df_d.reindex(common).to_numpy(float)
+            pt_m, pt_d, p_v = _boot_dom_pair(am, ad, True, seed=7110 + idx_s * 20 + c_idx)
+            if cname == DV_NAME and sub_tag == 'doubles':
+                p_v = np.nan
+            rows.append({
+                'section': 'ndcg96_s6a',
+                'benchmark': 'MegaScale_capped_test',
+                'dataset_key': 'tsu_capped_test',
+                'subset': f'ndcg96_rectified_{sub_tag}',
+                'resampling_unit': 'domain_cluster_x_seed',
+                'model': cname,
+                'value_msr': pt_m,
+                'pearson_r_msr': np.nan,
+                'rmse_msr': np.nan,
+                'value': pt_d,
+                'pearson_r': np.nan,
+                'rmse': np.nan,
+                'p_one_sided': p_v,
+                'n_units': len(common),
+                'n_variants': int((mask_s & np.isfinite(sp['y'].to_numpy(float))).sum()),
+                'B': B_FAST,
+            })
 
     # --- 2. Table S6a bottom: Property Gain @ k=96 (Total + 4 ASA x hydrophobicity quadrants) ---
     feat = p09._load_tsu_features(sp['id'].tolist())
@@ -887,116 +1122,128 @@ def compute_s6_dualview_extras() -> list[dict]:
     libs = sorted(np.unique(group_arr[single]))
     dom_idx = [d for d in (np.flatnonzero(pool & (group_arr == lib)) for lib in libs) if len(d)]
     y_arr = sp['y'].to_numpy(float)
+    pg_specs = [
+        {'name': 'ESM-MSR', 'key': 'msrp0:wt_lk'},
+        {'name': 'ESM-MSR (unlinked)', 'key': 'msrp0:wt'},
+        {'name': DV_NAME, 'key': 'msrp0:comb_lk'},
+    ] + [{'name': mn, 'key': f'{kb}:wt'} for mn, kb in _SI_ESM3_KEY_MAP.items() if f'{kb}:wt' in fr.preds]
     st_pg = p09._model_cat_stats(
-        fr,
-        [{'name': 'ESM-MSR', 'key': 'msrp0:wt'}, {'name': DV_NAME, 'key': 'msrp0:comb'}],
-        y_arr, cat, len(p09.ASA_HYDRO_LABELS), dom_idx, 96, positive_only=False,
+        fr, pg_specs, y_arr, cat, len(p09.ASA_HYDRO_LABELS), dom_idx, 96, positive_only=False,
     )
     G_wt = st_pg['ESM-MSR'][0]  # (3, n_dom, 4)
-    G_cb = st_pg[DV_NAME][0]
-    for c_i, c_lbl in list(enumerate(p09.ASA_HYDRO_LABELS)) + [(-1, 'Total rectified gain @ k=96 (sum over 4 quadrants)')]:
-        am = (G_wt.sum(axis=2) if c_i == -1 else G_wt[:, :, c_i]).T
-        ad = (G_cb.sum(axis=2) if c_i == -1 else G_cb[:, :, c_i]).T
-        pt_m, pt_d, p_v = _boot_dom_pair(am, ad, True, seed=7200 + c_i + 2)
-        rows.append({
-            'section': 'property_gain_s6a',
-            'benchmark': 'MegaScale_capped_test_singles_k96',
-            'dataset_key': 'tsu_capped_test',
-            'subset': c_lbl,
-            'resampling_unit': 'domain_cluster_x_seed',
-            'model': DV_NAME,
-            'value_msr': pt_m,
-            'pearson_r_msr': np.nan,
-            'rmse_msr': np.nan,
-            'value': pt_d,
-            'pearson_r': np.nan,
-            'rmse': np.nan,
-            'p_one_sided': p_v,
-            'n_units': len(dom_idx),
-            'n_variants': int(pool.sum()),
-            'B': B_FAST,
-        })
+    for sp_i, spc in enumerate(pg_specs[1:]):
+        cname = spc['name']
+        G_cb = st_pg[cname][0]
+        for c_i, c_lbl in list(enumerate(p09.ASA_HYDRO_LABELS)) + [(-1, 'Total rectified gain @ k=96 (sum over 4 quadrants)')]:
+            am = (G_wt.sum(axis=2) if c_i == -1 else G_wt[:, :, c_i]).T
+            ad = (G_cb.sum(axis=2) if c_i == -1 else G_cb[:, :, c_i]).T
+            pt_m, pt_d, p_v = _boot_dom_pair(am, ad, True, seed=7200 + sp_i * 10 + c_i + 2)
+            rows.append({
+                'section': 'property_gain_s6a',
+                'benchmark': 'MegaScale_capped_test_singles_k96',
+                'dataset_key': 'tsu_capped_test',
+                'subset': c_lbl,
+                'resampling_unit': 'domain_cluster_x_seed',
+                'model': cname,
+                'value_msr': pt_m,
+                'pearson_r_msr': np.nan,
+                'rmse_msr': np.nan,
+                'value': pt_d,
+                'pearson_r': np.nan,
+                'rmse': np.nan,
+                'p_one_sided': p_v,
+                'n_units': len(dom_idx),
+                'n_variants': int(pool.sum()),
+                'B': B_FAST,
+            })
 
     # --- 3. Table S6b: All 4 Practical Library Screening Benchmarks ---
-    def _screen_pair_rows(
+    def _screen_models_rows(
         bm_key: str, ds_key: str, fr_s: Frame, keep_mask: np.ndarray, tau: float,
         ks_list: list[int], metrics_spec: list[tuple[str, str, bool]], unit_name: str,
-        has_rmse: bool, seed_base: int,
+        has_rmse: bool, seed_base: int, msr_key: str, cand_keys: list[tuple[str, str]],
     ) -> list[dict]:
         sp_s = fr_s.spine
-        wt_p = np.atleast_2d(fr_s.preds['msrp0:wt'])
-        cb_p = np.atleast_2d(fr_s.preds['msrp0:comb'])
-        ok = sp_s['use'].to_numpy(bool) & keep_mask & np.isfinite(wt_p).all(axis=0) & np.isfinite(cb_p).all(axis=0)
-        y_ok = sp_s['y'].to_numpy(float)[ok]
-        g_ok = sp_s['group'].to_numpy()[ok]
-        # Match enrich_tables_r_rmse_n.py: per-domain / per-assay mean Pearson r & RMSE,
-        # using +z_sd (un-negated y) for PGym Activity where _label_frame used sign=-1 for harm.
-        y_corr = (-y_ok) if bm_key.startswith('Figure4d_PGym') else y_ok
-        grp_rs, grp_rms = [], []
-        for grp in sorted(np.unique(g_ok)):
-            mg = (g_ok == grp)
-            if mg.sum() >= MIN_N:
-                grp_rs.append(float(np.mean([safe_pearson(cb_p[s, ok][mg], y_corr[mg]) for s in range(cb_p.shape[0])])))
-                if has_rmse:
-                    grp_rms.append(float(np.mean([safe_rmse(cb_p[s, ok][mg], y_corr[mg]) for s in range(cb_p.shape[0])])))
-        r_cb_pool = float(np.nanmean(grp_rs)) if grp_rs else np.nan
-        rm_cb_pool = float(np.nanmean(grp_rms)) if (has_rmse and grp_rms) else np.nan
+        wt_p = np.atleast_2d(fr_s.preds[msr_key])
         out_r = []
-        for K in ks_list:
-            tabs_wt = [scr_core.per_protein_table(g_ok, wt_p[s, ok], y_ok, K, tau).set_index('group') for s in range(wt_p.shape[0])]
-            tabs_cb = [scr_core.per_protein_table(g_ok, cb_p[s, ok], y_ok, K, tau).set_index('group') for s in range(cb_p.shape[0])]
-            g_comm = sorted(set.intersection(*(set(t.index) for t in tabs_wt + tabs_cb)))
-            for col_k, met_lbl, hib in metrics_spec:
-                am = np.column_stack([t.reindex(g_comm)[col_k].to_numpy(float) for t in tabs_wt])
-                ad = np.column_stack([t.reindex(g_comm)[col_k].to_numpy(float) for t in tabs_cb])
-                fin = np.isfinite(am).all(axis=1) & np.isfinite(ad).all(axis=1)
-                am, ad = am[fin], ad[fin]
-                pt_m, pt_d, p_v = _boot_dom_pair(am, ad, hib, seed=seed_base + K)
-                out_r.append({
-                    'section': 'screening_s6b_extra',
-                    'benchmark': bm_key,
-                    'dataset_key': ds_key,
-                    'subset': f'{met_lbl}@K={K}',
-                    'resampling_unit': unit_name,
-                    'model': DV_NAME,
-                    'value_msr': pt_m,
-                    'pearson_r_msr': np.nan,
-                    'rmse_msr': np.nan,
-                    'value': pt_d,
-                    'pearson_r': r_cb_pool,
-                    'rmse': rm_cb_pool,
-                    'p_one_sided': p_v,
-                    'n_units': int(fin.sum()),
-                    'n_variants': int(ok.sum()),
-                    'B': B_FAST,
-                })
+        for c_idx, (cname, ckey) in enumerate(cand_keys):
+            if ckey not in fr_s.preds:
+                continue
+            cb_p = np.atleast_2d(fr_s.preds[ckey])
+            ok = sp_s['use'].to_numpy(bool) & keep_mask & np.isfinite(wt_p).all(axis=0) & np.isfinite(cb_p).all(axis=0)
+            if ok.sum() < MIN_N:
+                continue
+            y_ok = sp_s['y'].to_numpy(float)[ok]
+            g_ok = sp_s['group'].to_numpy()[ok]
+            y_corr = (-y_ok) if bm_key.startswith('Figure4d_PGym') else y_ok
+            grp_rs, grp_rms = [], []
+            for grp in sorted(np.unique(g_ok)):
+                mg = (g_ok == grp)
+                if mg.sum() >= MIN_N:
+                    grp_rs.append(float(np.mean([safe_pearson(cb_p[s, ok][mg], y_corr[mg]) for s in range(cb_p.shape[0])])))
+                    if has_rmse:
+                        grp_rms.append(float(np.mean([safe_rmse(cb_p[s, ok][mg], y_corr[mg]) for s in range(cb_p.shape[0])])))
+            r_cb_pool = float(np.nanmean(grp_rs)) if grp_rs else np.nan
+            rm_cb_pool = float(np.nanmean(grp_rms)) if (has_rmse and grp_rms) else np.nan
+            for K in ks_list:
+                tabs_wt = [scr_core.per_protein_table(g_ok, wt_p[s, ok], y_ok, K, tau).set_index('group') for s in range(wt_p.shape[0])]
+                tabs_cb = [scr_core.per_protein_table(g_ok, cb_p[s, ok], y_ok, K, tau).set_index('group') for s in range(cb_p.shape[0])]
+                g_comm = sorted(set.intersection(*(set(t.index) for t in tabs_wt + tabs_cb)))
+                for col_k, met_lbl, hib in metrics_spec:
+                    am = np.column_stack([t.reindex(g_comm)[col_k].to_numpy(float) for t in tabs_wt])
+                    ad = np.column_stack([t.reindex(g_comm)[col_k].to_numpy(float) for t in tabs_cb])
+                    fin = np.isfinite(am).all(axis=1) & np.isfinite(ad).all(axis=1)
+                    am, ad = am[fin], ad[fin]
+                    pt_m, pt_d, p_v = _boot_dom_pair(am, ad, hib, seed=seed_base + c_idx * 100 + K)
+                    out_r.append({
+                        'section': 'screening_s6b_extra',
+                        'benchmark': bm_key,
+                        'dataset_key': ds_key,
+                        'subset': f'{met_lbl}@K={K}',
+                        'resampling_unit': unit_name,
+                        'model': cname,
+                        'value_msr': pt_m,
+                        'pearson_r_msr': np.nan,
+                        'rmse_msr': np.nan,
+                        'value': pt_d,
+                        'pearson_r': r_cb_pool,
+                        'rmse': rm_cb_pool,
+                        'p_one_sided': p_v,
+                        'n_units': int(fin.sum()),
+                        'n_variants': int(ok.sum()),
+                        'B': B_FAST,
+                    })
         return out_r
 
     # 3a. MegaScale Singles (no-Cys)
     to_cys = np.array([any(part.endswith('C') for part in str(m).split(':')) for m in sp['mut']], dtype=bool)
-    rows.extend(_screen_pair_rows(
+    mega_s6b_cands = [(DV_NAME, 'msrp0:comb_lk')] + [(mn, f'{kb}:wt') for mn, kb in _SI_ESM3_KEY_MAP.items()]
+    rows.extend(_screen_models_rows(
         'Figure4b_MegaScale_singles_nocys', 'tsu_capped_test', fr, n1 & (~to_cys), 0.5,
         [1, 10, 50], [('hit', 'hit_rate_gt_0.5', True), ('rec', 'P_at_least_one_hit', True)],
-        'domain_cluster_x_seed', True, 7300,
+        'domain_cluster_x_seed', True, 7300, 'msrp0:wt_lk', mega_s6b_cands,
     ))
 
     # 3b. Domainome Held-Out (436 domains)
     fr_dom = load_frame('domainome')
+    _inject_si_esm3_models(fr_dom, 'domainome', apply_tobit_to_s0=False)
     hom_dom = heldout_excluded('domainome')
     keep_d = (~fr_dom.spine['group'].astype(str).isin(hom_dom).to_numpy()) & (fr_dom.spine['n_mut'].to_numpy(int) == 1)
-    rows.extend(_screen_pair_rows(
+    dom_s6b_cands = [(DV_NAME, 'msrp0:comb')] + [(mn, f'{kb}:wt') for mn, kb in _SI_ESM3_KEY_MAP.items()]
+    rows.extend(_screen_models_rows(
         'Figure4c_Domainome_heldout_singles', 'domainome_heldout', fr_dom, keep_d, 0.0,
         [1, 10, 50], [('hit', 'hit_rate_gt_WT', True), ('rec', 'P_at_least_one_hit', True)],
-        'domain_cluster_x_seed', True, 7400,
+        'domain_cluster_x_seed', True, 7400, 'msrp0:wt', dom_s6b_cands,
     ))
 
-    # 3c/d. ProteinGym Activity (38 assays & 16 enzymes) — attach 3-seed combined_pred from final_pgym_comb/FINAL_p0
+    # 3c/d. ProteinGym Activity (38 assays & 16 enzymes)
     pg_fr, pg_info = p09.load_pg_activity_assays()
     pg_sp = pg_fr.spine
     cb_pg = np.full((3, len(pg_sp)), np.nan, dtype=float)
     grp_series = pg_sp['group'].astype(str).to_numpy()
     mut_series = pg_sp['mut'].astype(str).to_numpy()
-    for assay in sorted(pg_info.index):
+    assays_act = sorted(pg_info.index)
+    for assay in assays_act:
         idx_a = np.flatnonzero(grp_series == assay)
         if len(idx_a) == 0:
             continue
@@ -1012,16 +1259,20 @@ def compute_s6_dualview_extras() -> list[dict]:
                 lut = dict(zip(da['mutant'].astype(str), da['combined_pred'].to_numpy(float)))
                 cb_pg[s_i, idx_a] = np.array([lut.get(m, np.nan) for m in m_a], dtype=float)
     pg_fr.preds['msrp0:comb'] = cb_pg
+    for mname, kbase in _SI_ESM3_KEY_MAP.items():
+        pg_fr.preds[f'{kbase}:wt'] = load_pgym_activity_variants(mname, pg_sp, assays_act)
+
+    pg_s6b_cands = [(DV_NAME, 'msrp0:comb')] + [(mn, f'{kb}:wt') for mn, kb in _SI_ESM3_KEY_MAP.items()]
     for set_tag, gs, sb in (
         ('Figure4d_PGym_Activity_all_38', set(pg_info.index), 7500),
         ('Figure4d_PGym_Activity_enzymes_16', p09.PG_ENZYME, 7600),
     ):
         g_list = [d for d in pg_info.index if d in gs]
         lf = p09._label_frame(pg_fr, g_list, 'z_sd', -1, 'use_wt')
-        rows.extend(_screen_pair_rows(
+        rows.extend(_screen_models_rows(
             set_tag, 'proteingym_heldout', lf, np.ones(len(lf.spine), dtype=bool), 0.5,
             [1, 10, 20, 50, 100], [('hit', 'harm_rate_lt_WT_minus_0.5SD', False)],
-            'assay_x_seed', False, sb,
+            'assay_x_seed', False, sb, 'msrp0:wt', pg_s6b_cands,
         ))
     return rows
 

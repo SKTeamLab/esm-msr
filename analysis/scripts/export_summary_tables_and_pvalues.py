@@ -876,8 +876,8 @@ Key Assumptions & Limitations:
         pt1, rp1 = boot_domain_seeds(a1, B=B_FAST, counts=d_cnt, seed_weights=s_w if a1.shape[1] > 1 else None)
 
         for sig_lbl, pt_s, rp_s, comp_lbl, pt_c0, rp_c0, fam_m, fam_name in (
-            ('ESM-MSR (σ=0.5)', pt05, rp05, 'ESM3-small-open (σ=0)', pt0, rp0, m_sig_family, 'Figure3c_10_category_x_sigma_vs_sigma0'),
-            ('ESM-MSR (σ=1.0)', pt1, rp1, 'ESM3-small-open (σ=0)', pt0, rp0, m_sig_family, 'Figure3c_10_category_x_sigma_vs_sigma0'),
+            ('ESM-MSR (σ=0.5)', pt05, rp05, 'ESM-MSR (σ=0)', pt0, rp0, m_sig_family, 'Figure3c_10_category_x_sigma_vs_sigma0'),
+            ('ESM-MSR (σ=1.0)', pt1, rp1, 'ESM-MSR (σ=0)', pt0, rp0, m_sig_family, 'Figure3c_10_category_x_sigma_vs_sigma0'),
             ('ESM-MSR (σ=1.0)', pt1, rp1, 'ESM-MSR (σ=0.5)', pt05, rp05, len(PG_CATEGORIES), 'Figure3c_5_categories_sigma1_vs_sigma0.5'),
         ):
             d = rp_s - rp_c0
@@ -1039,7 +1039,7 @@ def export_figure4() -> None:
 
     # Paired domain x seed bootstrap (B = 10,000) for each of the 4 quadrants + Total gain @ k=96
     d_cnt, s_w = make_domain_seed_draws(n_dom, B=B_FAST, seed=401, seed_counts=(3,))
-    model_names = [m for m in stats_k if m != 'oracle']
+    model_names = [m for m in stats_k if m.lower() != 'oracle' and not m.startswith('Top ')]
     p_rows_4a = []
     for c_idx, c_lbl in list(enumerate(cat_labels)) + [(-1, 'Total rectified gain @ k=96 (sum over 4 quadrants)')]:
         pts, rps = {}, {}
@@ -1440,7 +1440,7 @@ Statistical Test:
             'ESM-MSR (Unmasked)': per_library(fr, 'msrp0:comb', double, rho_fn, MIN_N),
             'ESM-MSR (One-at-a-time masking)': per_library(f_mask, 'FINAL_p1:comb', d_fm, rho_fn, MIN_N) if f_mask is not None and 'FINAL_p1:comb' in f_mask.preds else None,
             'ESM-MSR (Masked marginal)': per_library(f_mask, 'FINAL_p1_marg:comb', d_fm, rho_fn, MIN_N) if f_mask is not None and 'FINAL_p1_marg:comb' in f_mask.preds else None,
-            'ESM3-small-open (Unmasked)': per_library(fr, 'msrrel@0:comb', double, rho_fn, MIN_N),
+            'ESM3-small-open (Unmasked)': per_library(fr, 'esm3unm', double, rho_fn, MIN_N) if 'esm3unm' in fr.preds else per_library(fr, 'msrrel@0:comb', double, rho_fn, MIN_N),
             'ESM3-small-open (One-at-a-time)': per_library(fr, 'esm3avg', double, rho_fn, MIN_N) if 'esm3avg' in fr.preds else None,
             'ESM3-small-open (Masked marginal)': per_library(fr, 'esm3mm', double, rho_fn, MIN_N) if 'esm3mm' in fr.preds else None,
         }

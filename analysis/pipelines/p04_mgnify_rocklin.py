@@ -427,7 +427,7 @@ def run_esm_msr_strata(B: int, workers: int = 4) -> None:
         b_pool_note = f'{B:,}'
         _finish_foot(
             fig,
-            f'ESM-MSR, seed mean of FINAL_p0 s1-s3 on held-out {ds_main} (4-part training-homology rule; cens == 0). '
+            f'ESM-MSR, seed mean across 3 training seeds on held-out {ds_main} (4-part training-homology rule; cens == 0). '
             f'Pooled: one Spearman ρ over all variants of the subset, 95% interval from resampling {unit_word} and seeds, B = {b_pool_note}. '
             f'Per {unit_word[:-1]}: mean over {unit_word} of within-{unit_word[:-1]} Spearman ρ (B = {B:,}; latent and Tobit-linked are identical within a {unit_word[:-1]}).',
             out / stem, top=0.9,
@@ -928,7 +928,7 @@ def run_all_models_and_mutcount(B: int, workers: int = 8) -> None:
     fig_mc, axes_mc = plt.subplots(1, 2, figsize=(12.0, 4.9), sharey=True, gridspec_kw=dict(width_ratios=[len(ks_by_ds[d]) + 0.25 for d in sets_cfg]))
     mc_legend = {
         'ESM-MSR': 'ESM-MSR Dual-view',
-        'ESM3-small-open': 'ESM3-small-open (σ = 0, WT-view)',
+        'ESM3-small-open': 'ESM3-small-open (zero-shot, indep.)',
         'SPURS': 'SPURS-multi',
         'ThermoMPNN': 'ThermoMPNN-D',
         'ProteinMPNN': 'ProteinMPNN',

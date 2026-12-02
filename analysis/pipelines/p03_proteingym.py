@@ -40,6 +40,8 @@ from msr_analysis.paths import (
     CACHE,
     ESM3_S0_PGYM_COMB,
     ESM3_S0_PGYM_WT,
+    ESM_MSR_S0_PGYM_COMB,
+    ESM_MSR_S0_PGYM_WT,
     FINAL_BENCH,
     FINAL_PGYM_WT,
     FINAL_PGYM_WT_S05,
@@ -272,7 +274,7 @@ def _draw_main_pgym_figures(
 
     # 3. Per-assay scatter (ESM-MSR vs ProSST & ESM3-small-open)
     fig, axes = plt.subplots(1, 2, figsize=(10.4, 4.9))
-    for ax, (xm, xl) in zip(axes, [('ProSST', 'ProSST (zero-shot)'), ('ESM3-small-open', 'ESM3-small-open (σ = 0)')]):
+    for ax, (xm, xl) in zip(axes, [('ProSST', 'ProSST (zero-shot)'), ('ESM3-small-open', 'ESM3-small-open (zero-shot)')]):
         for c in PG.PG_CATEGORIES_ALPHA:
             s = Tf_173[Tf_173['category'] == c]
             ax.scatter(s[xm], s['ESM-MSR'], s=18, color=M.CATEGORY_COLOR[c], alpha=0.80, lw=0, label=cat_leg[c])
@@ -353,9 +355,9 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
                     1.0: FINAL_PGYM_WT / 'FINAL_p0' / f's{sd}' / f'{name}.csv',
                     0.5: FINAL_PGYM_WT_S05 / 'FINAL_p0' / f's{sd}' / f'{name}.csv',
                     0.0: (
-                        ESM3_S0_PGYM_WT / f'{name}.csv'
-                        if (ESM3_S0_PGYM_WT / f'{name}.csv').exists()
-                        else ESM3_S0_PGYM_COMB / f'{name}.csv'
+                        ESM_MSR_S0_PGYM_WT / f'{name}.csv'
+                        if (ESM_MSR_S0_PGYM_WT / f'{name}.csv').exists()
+                        else ESM_MSR_S0_PGYM_COMB / f'{name}.csv'
                     ),
                 }
                 id_col, y_col = 'mutant', 'DMS_score'
@@ -449,7 +451,7 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
             fig3,
             fig_stem,
             title=f'{title_prefix} ({len(prots)} proteins, {len(mp)} held-out assays): ρ vs LoRA scale σ',
-            note=f'FINAL_p0 WT head across seeds 1–3 at σ = 0.5, 1.0 vs ESM3-small-open at σ = 0; shaded band = 95% joint [variant × seed] bootstrap (B = {B:,}).',
+            note=f'ESM-MSR WT head across seeds 1–3 at σ = 0.5, 1.0 vs literal ESM-MSR (σ = 0); shaded band = 95% joint [variant × seed] bootstrap (B = {B:,}).',
             top=0.90 if nr == 1 else 0.93,
         )
 
@@ -547,7 +549,7 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
         style.finish_figure(
             fig4,
             out / 'pg_worst_assays_sigma1',
-            title=f'Mechanistic decomposition of held-out assays where σ = 1 reduces ρ ({len(w_df)} assays; FINAL_p0 seeds 1–3)',
+            title=f'Mechanistic decomposition of held-out assays where σ = 1 reduces ρ ({len(w_df)} assays; ESM-MSR seeds 1–3)',
             note='Single mutants only. Adapter stability signal z(s1) − z(s0) promotes hydrophobic substitutions; losses occur where membrane expression or polar active-site assays penalize hydrophobicity.',
         )
     return sig_176, pvals_176

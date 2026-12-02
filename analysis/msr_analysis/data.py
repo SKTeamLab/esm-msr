@@ -240,7 +240,7 @@ def _msr_file(spec: str, ds: str, seed, sigma: str) -> Path:
             p = base / f'best.ckpt_sigma{sg}_skip_reverse_unmasked_predictions.csv'
         return p
     if spec == 'msrrel' and str(sigma) == '0':
-        return esm3_catalog_file(ds, 'unmasked')
+        return esm3_catalog_file(ds, 'independent')
     return _msr_dir(spec, seed, sigma) / f'{ds}.csv'
 
 
@@ -324,9 +324,21 @@ def _load_me(frame: Frame, ds: str, out: dict, sources: list[Path]):
         res = {st: np.vstack([_align_id(ids, psp['id'].to_numpy(dtype=object), r) for r in v]) for st, v in par.items()}
     else:
         res = _me_stage_arrays(ds, sp, additive=want_add, sources=sources)
+    # Synonymous WT->WT mutations (e.g. 1C9OA_L66L in K3822, 1PGAA_T53T in Q3421) are omitted from
+    # MutateEverything's 19-substitution output; their exact physical ddG is 0.0.
+    _syn_mask = np.array(
+        [
+            bool(re.fullmatch(r'([A-Z])\d+\1', str(m).strip()))
+            for m in sp['mut'].to_numpy()
+        ],
+        dtype=bool,
+    ) if 'mut' in sp.columns else np.zeros(len(sp), dtype=bool)
     for stage, key in (('stage1', 'me1'), ('stage2', 'me2')):
         if stage in res:
-            out[key] = res[stage]
+            arr = res[stage].copy()
+            if _syn_mask.any():
+                arr[:, _syn_mask] = np.where(np.isfinite(arr[:, _syn_mask]), arr[:, _syn_mask], 0.0)
+            out[key] = arr
     if 'stage1' in res and 'stage2' in res:
         st1_add = res['stage1+'] if 'stage1+' in res else sum_singles(sp, res['stage1'])
         out['me2:epi'] = res['stage2'] - st1_add
@@ -483,21 +495,44 @@ def _load_rosetta_ext(frame: Frame, ds: str, out: dict, sources: list[Path]):
         return _rosetta_ext_saved(frame, ds, out, sources)
     sources.append(p)
     d = pd.read_csv(p, index_col=0)
+    orig_idx = d.index.astype(str).to_numpy(dtype=object)
     uids = d['uid_true'].astype(str) if 'uid_true' in d.columns else d.index.astype(str)
     rep_cols = [f'cartesian_ddg_{s}' for s in SEEDS]
     add_cols = [f'cartesian_ddg_{s}_additive' for s in SEEDS]
     cols = [c for c in rep_cols + add_cols if c in d.columns]
     if not cols:
         return
-    d = d[cols].copy()
-    d['_uid'] = uids.to_numpy()
-    d = d.groupby('_uid', sort=False)[cols].mean()
+    d_ut = d[cols].copy()
+    d_ut['_uid'] = uids.to_numpy()
+    d_ut = d_ut.groupby('_uid', sort=False)[cols].mean()
+    d_orig = d[cols].copy()
+    d_orig['_orig'] = orig_idx
+    d_orig = d_orig.groupby('_orig', sort=False)[cols].mean()
+
     ids = frame.spine['id'].to_numpy(dtype=object)
-    d_ids = d.index.to_numpy(dtype=object)
-    if all(c in d.columns for c in rep_cols):
-        out['rosetta'] = np.vstack([_align_id(ids, d_ids, d[c].to_numpy(dtype=float) / 2.94) for c in rep_cols])
-    if all(c in d.columns for c in add_cols) and 'rosetta' in out:
-        out['rosetta+'] = np.vstack([_align_id(ids, d_ids, d[c].to_numpy(dtype=float) / 2.94) for c in add_cols])
+    d_ids = d_ut.index.to_numpy(dtype=object)
+    # Fallback key: task['uid'] matches cartesian_ddg.csv's original PDB-numbered index (Unnamed: 0),
+    # recovering residue-number-offset structures (e.g. 1TEN in S571/S783/S2648/S8754, 1KCQ, 1YYJ, 4HXJ).
+    sp_uids: np.ndarray | None = None
+    tp = TASKS / f'{ds}.csv.gz'
+    if tp.exists() and 'row_id' in frame.spine.columns:
+        t_hdr = pd.read_csv(tp, nrows=0).columns
+        if 'uid' in t_hdr and 'row_id' in t_hdr:
+            t_map = pd.read_csv(tp, usecols=['row_id', 'uid'], low_memory=False)
+            rid2uid = dict(zip(t_map['row_id'].to_numpy(), t_map['uid'].astype(str).to_numpy()))
+            sp_uids = np.array([rid2uid.get(int(r), '') for r in frame.spine['row_id'].to_numpy()], dtype=object)
+
+    def _align_rosetta_col(col: str) -> np.ndarray:
+        arr = _align_id(ids, d_ids, d_ut[col].to_numpy(dtype=float) / 2.94)
+        if sp_uids is not None and (~np.isfinite(arr)).any():
+            fb = _align_id(sp_uids, d_orig.index.to_numpy(dtype=object), d_orig[col].to_numpy(dtype=float) / 2.94)
+            arr = np.where(np.isfinite(arr), arr, fb)
+        return arr
+
+    if all(c in d_ut.columns for c in rep_cols):
+        out['rosetta'] = np.vstack([_align_rosetta_col(c) for c in rep_cols])
+    if all(c in d_ut.columns for c in add_cols) and 'rosetta' in out:
+        out['rosetta+'] = np.vstack([_align_rosetta_col(c) for c in add_cols])
         out['rosetta:epi'] = out['rosetta'] - out['rosetta+']
 
 
@@ -559,6 +594,7 @@ def add_esm3_masked(frame: Frame, ds: str) -> list[str]:
     ids = sp['id'].to_numpy(dtype=object)
     added = []
     for strategy, cols in (
+        ('unmasked', {'esm3unm': 'combined_pred', 'esm3unm:wt': 'wt_lora_pred'}),
         ('marginal', {'esm3mm': 'wt_lora_pred'}),
         ('independent', {'esm3ind': 'mt_lora_pred', 'esm3ind:wt': 'wt_lora_pred'}),
     ):

@@ -104,13 +104,25 @@ def _prefer_true_zs_path(rel: str) -> Path:
 
 
 ESM3_S0_PGYM_WT = Path(
-    os.environ.get('MSR_ESM3_S0_PGYM_WT', _prefer_true_zs_path('unmasked/proteingym_wt'))
+    os.environ.get('MSR_ESM3_S0_PGYM_WT', _prefer_true_zs_path('independent/proteingym_wt'))
 ).expanduser()
 ESM3_S0_PGYM_COMB = Path(
-    os.environ.get('MSR_ESM3_S0_PGYM_COMB', _prefer_true_zs_path('unmasked/proteingym_multi'))
+    os.environ.get('MSR_ESM3_S0_PGYM_COMB', _prefer_true_zs_path('independent/proteingym_multi'))
 ).expanduser()
 ESM3_S0_MGNIFY = Path(
-    os.environ.get('MSR_ESM3_S0_MGNIFY', _prefer_true_zs_path('unmasked/mgnify/predictions.csv.gz'))
+    os.environ.get('MSR_ESM3_S0_MGNIFY', _prefer_true_zs_path('independent/mgnify/predictions.csv.gz'))
+).expanduser()
+
+# Literal ESM-MSR (sigma=0, pLDDT=0, learned calibration heads active, unmasked)
+ESM_MSR_S0_BENCH = MSR / 'released_capped_w2a4_m16a16' / 'sigma0_no_plddt'
+ESM_MSR_S0_PGYM_WT = Path(
+    os.environ.get('MSR_ESM_MSR_S0_PGYM_WT', MSR_ROOT / 'final_pgym_wt_sigma0_no_plddt' / 'FINAL_p0' / 's1')
+).expanduser()
+ESM_MSR_S0_PGYM_COMB = Path(
+    os.environ.get('MSR_ESM_MSR_S0_PGYM_COMB', MSR_ROOT / 'pgym_results' / 'unmasked-esm-msr-small' / 'sigma0.0_no_plddt')
+).expanduser()
+ESM_MSR_S0_MGNIFY = Path(
+    os.environ.get('MSR_ESM_MSR_S0_MGNIFY', MSR_ROOT / 'final_mgnify' / 'baselines' / 'esm3_zeroshot_no_plddt' / 'mgnify' / 'predictions.csv.gz')
 ).expanduser()
 
 FINAL_MGNIFY = Path(os.environ.get('MSR_MGNIFY_RUNS', MSR_ROOT / 'final_mgnify')).expanduser()

@@ -52,8 +52,20 @@ for _p in (str(WT_SI / 'src'), str(WT_SI / 'analysis')):
 from esm_msr import epi_metrics as E  # noqa: E402
 from esm_msr.val_stats import tobit_link  # noqa: E402
 from msr_analysis import epistasis as EPI_LIB  # noqa: E402
+from msr_analysis.data import load_frame  # noqa: E402
 from msr_analysis.heldout import excluded as heldout_excluded  # noqa: E402
 from msr_analysis.tobit import TOBIT  # noqa: E402
+from scripts._si_esm3_loaders import (  # noqa: E402
+    ALL_ESM3_SI_MODELS,
+    ESM3_L_NAME,
+    ESM3_M_NAME,
+    ESM3_S_NAME,
+    ESM3_SO_NAME,
+    MSR_S0_NAME,
+    load_mgnify_rocklin_pred,
+    load_model_on_frame,
+    load_pgym_per_assay,
+)
 
 
 # --------------------------------------------------------------------------------------
@@ -123,13 +135,20 @@ def fmt_p(p: float | None, B: int | float | None = None) -> str:
     if p is None or (isinstance(p, float) and not math.isfinite(p)):
         return '---'
     p = float(p)
+    eff_B: float | None = None
     if B is not None and math.isfinite(float(B)):
-        floor = 1.0 / (float(B) + 1.0)
+        eff_B = min(float(B), float(B_REPORTED))
+    elif B_REPORTED is not None:
+        eff_B = float(B_REPORTED)
+    if eff_B is not None and eff_B > 0:
+        floor = 1.0 / (eff_B + 1.0)
         if p <= floor * 1.05:
-            if float(B) >= 9999:
+            if eff_B >= 9999:
                 return r'$<10^{-4}$'
-            if float(B) >= 999:
+            if eff_B >= 999:
                 return r'$<10^{-3}$'
+            if eff_B >= 99:
+                return r'$<0.01$'
             return f'$<{floor:.4f}$'
     if p < 1e-4:
         return r'$<10^{-4}$'
@@ -138,6 +157,16 @@ def fmt_p(p: float | None, B: int | float | None = None) -> str:
     if p >= 0.9995:
         return '1.000'
     return f'{p:.3f}'
+
+
+def fmt_missing(tag: str = 'pending') -> str:
+    """Highlight genuinely missing/pending evaluation data (distinct from N/A '---')."""
+    return r'\textcolor{red!70!black}{\textit{[' + tex_escape(tag) + r']}}'
+
+
+def fmt_partial(text: str, note: str) -> str:
+    """Attach a visible orange superscript flag for partial coverage (e.g. '173/176' or '2/3')."""
+    return f'{text}\\textsuperscript{{\\textcolor{{orange!80!black}}{{\\textbf{{{tex_escape(note)}}}}}}}'
 
 
 def render_table(
@@ -232,7 +261,8 @@ class HomologyLookup:
         m = model.strip()
         if m in (
             'ESM-MSR', 'ESM-MSR (Dual-view)', 'ESM-MSR Dual-View (incl. singles)', 'ESM-MSR (σ=1)', 'ESM-MSR WT-view',
-            'ESM-MSR (WT-view)', 'ESM-MSR σ=0.5', 'ESM-MSR ctx ctrl',
+            'ESM-MSR (WT-view)', 'ESM-MSR σ=0.5', 'ESM-MSR σ=0', 'ESM-MSR σ=0 WT-view', 'ESM-MSR ctx ctrl',
+            'ESM-MSR (unlinked)',
             'SPURS', 'SPURS-multi', 'MutateEverything', 'MutateEverything Stage 2',
             'MutateEverything Stage 1', 'ThermoMPNN', 'ThermoMPNN-D',
         ):
@@ -352,6 +382,8 @@ CANONICAL_MODEL_ORDER = [
     'ESM-MSR (unlinked)',
     'ESM-MSR Dual-View (incl. singles)',
     'ESM-MSR σ=0.5',
+    'ESM-MSR σ=0',
+    'ESM-MSR σ=0 WT-view',
     'ESM-MSR ctx ctrl',
     'SPURS',
     'SPURS-multi',
@@ -397,13 +429,17 @@ def clean_model_display(name: str, overlap: bool = False) -> str:
     mapping = {
         'ESM-MSR (σ=1)': 'ESM-MSR',
         'ESM-MSR σ=0.5': r'ESM-MSR ($\sigma$=0.5)',
+        'ESM-MSR σ=0': r'ESM-MSR ($\sigma$=0)',
+        'ESM-MSR σ=0 WT-view': r'ESM-MSR ($\sigma$=0, WT-view)',
         'ESM-MSR WT-view': 'ESM-MSR (WT-view)',
+        'ESM-MSR Dual-View (incl. singles)': 'ESM-MSR (Dual View always)',
         'ESM-MSR ctx ctrl': 'ESM-MSR (context control)',
         'ESM3ΔG': r'ESM3$\Delta G$',
         'MutateEverything': 'Mutate Everything',
         'MutateEverything Stage 2': 'Mutate Everything (Stage 2)',
         'MutateEverything Stage 1': 'Mutate Everything (Stage 1)',
-        'ESM3-small-open WT-view': 'ESM3-small-open',
+        'ESM3-small-open': 'ESM3-small-open',
+        'ESM3-small-open WT-view': 'ESM3-small-open (WT-view)',
         'SPURS published': 'SPURS (published)',
         'ThermoMPNN published*': 'ThermoMPNN (published)',
         'ProSST published': 'ProSST (published)',
@@ -417,7 +453,12 @@ def clean_model_display(name: str, overlap: bool = False) -> str:
 
 
 def _is_internal_model(name: str) -> bool:
-    return name in ('ESM-MSR (unlinked)', 'ESM-MSR σ=0.5', 'ESM-MSR ctx ctrl', 'Top 96 per Domain', '−dG_add (floor ceiling)')
+    if 'oracle' in name.lower():
+        return True
+    return name in (
+        'ESM-MSR (unlinked)', 'ESM-MSR σ=0.5', 'ESM-MSR σ=0', 'ESM-MSR σ=0 WT-view',
+        'ESM-MSR ctx ctrl', 'Top 96 per Domain', '−dG_add (floor ceiling)',
+    )
 
 
 # --------------------------------------------------------------------------------------
@@ -426,7 +467,7 @@ def _is_internal_model(name: str) -> bool:
 EXT_MAIN_SINGLES_7 = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754']
 
 # Arms trained directly on observed ddG (no Tobit observation model) must NEVER be Tobit-linked.
-UNLINKED_ABLATION_ARMS = {'FINAL_p0_mse', 'FINAL_p0_naive', 'FINAL_p0_unlinked'}
+UNLINKED_ABLATION_ARMS = {'FINAL_p0_mse', 'FINAL_p0_naive', 'FINAL_p0_sigmoid_mse', 'FINAL_p0_unlinked'}
 
 # Arm-specific Tobit floor parameters (mu_f, sigma_f) for floor-ablation arms.
 ARM_TOBIT_FLOORS: dict[str, tuple[float, float]] = {
@@ -488,13 +529,13 @@ def _score_mgnify_task(args: tuple[str, str, str, str, tuple[str, ...], str, boo
             by_head[h].append(float(spearmanr(scored, y_ok[ok]).statistic))
             if want_unlinked:
                 by_head_un[h].append(float(spearmanr(pred[ok], y_ok[ok]).statistic))
-    out: dict[str, tuple[float, float]] = {}
+    out: dict[str, tuple[float, float, int]] = {}
     for h, vals in by_head.items():
-        if len(vals) == 3:
-            out[h] = (float(np.mean(vals)), float(np.std(vals, ddof=1)))
+        if len(vals) >= 1:
+            out[h] = (float(np.mean(vals)), float(np.std(vals, ddof=1)) if len(vals) > 1 else np.nan, len(vals))
     for h, vals in by_head_un.items():
-        if len(vals) == 3:
-            out[f'{h}_unlinked'] = (float(np.mean(vals)), float(np.std(vals, ddof=1)))
+        if len(vals) >= 1:
+            out[f'{h}_unlinked'] = (float(np.mean(vals)), float(np.std(vals, ddof=1)) if len(vals) > 1 else np.nan, len(vals))
     if 'sigma0.25' in base_dir_s:
         tag = 'FINAL_p0_s025'
     elif 'sigma0.5' in base_dir_s:
@@ -510,11 +551,11 @@ def _score_mgnify_task(args: tuple[str, str, str, str, tuple[str, ...], str, boo
     return tag, colkey, out
 
 
-def _load_mgnify_rocklin_ablations() -> dict[str, dict[str, tuple[float, float]]]:
+def _load_mgnify_rocklin_ablations() -> dict[str, dict[str, tuple[float, float, int]]]:
     fams = [
         'FINAL_p0', 'FINAL_p0_independent', 'FINAL_p1', 'FINAL_p1_unmasked', 'FINAL_p1_marg',
-        'FINAL_p0_pw0', 'FINAL_p0_norank', 'FINAL_p0_rcthr0',
-        'FINAL_p0_norange', 'FINAL_p0_mse', 'FINAL_p0_naive', 'FINAL_p0_deepfloor', 'FINAL_p0_floor0',
+        'FINAL_p0_pw0', 'FINAL_p0_norank', 'FINAL_p0_noreg', 'FINAL_p0_rcthr0',
+        'FINAL_p0_norange', 'FINAL_p0_mse', 'FINAL_p0_sigmoid_mse', 'FINAL_p0_naive', 'FINAL_p0_deepfloor', 'FINAL_p0_floor0',
         'FINAL_p0_noseqhwm', 'FINAL_p0_r2a4', 'FINAL_p0_r1a2', 'FINAL_p0_last4', 'FINAL_p0_qkv_outproj',
         'FINAL_p0_seqonly', 'FINAL_p0_plddt1', 'FINAL_p0_plddt_infer', 'FINAL_p0_bestabl', 'FINAL_p0_mega',
     ]
@@ -528,7 +569,7 @@ def _load_mgnify_rocklin_ablations() -> dict[str, dict[str, tuple[float, float]]
             if (sig_dir / 'FINAL_p0').is_dir():
                 tasks.append((str(sig_dir), 'FINAL_p0', run, colkey, ('wt_lora_pred', 'combined_pred'), src_name, False))
 
-    res: dict[str, dict[str, tuple[float, float]]] = {}
+    res: dict[str, dict[str, tuple[float, float, int]]] = {}
     with ProcessPoolExecutor(max_workers=8) as ex:
         for tag, colkey, sc in ex.map(_score_mgnify_task, tasks):
             # Deployed readout on single-mutant proteolysis sets (MGnify, Rocklin) uses WT-View (matching S1b)
@@ -545,6 +586,21 @@ def _load_mgnify_rocklin_ablations() -> dict[str, dict[str, tuple[float, float]]
                     res.setdefault('FINAL_p0_MT', {})[colkey] = sc['mt_lora_pred']
                 if 'wt_lora_pred_unlinked' in sc:
                     res.setdefault('FINAL_p0_unlinked', {})[colkey] = sc['wt_lora_pred_unlinked']
+
+    # Also compute held-out MGnify & Rocklin pooled Spearman for literal ESM-MSR (sigma=0) [Tobit-linked] and ESM3-small-open [indep]
+    h_link = tobit_link(**TOBIT)
+    for run, src_name, colkey in (('all', 'mgnify', 'mgnify'), ('rdenovo', 'rocklin_denovo', 'rocklin')):
+        spine = _load_heldout_mgnify_spine(run, src_name)
+        dg_ok = spine['dG_wt'].to_numpy(float)
+        y_ok = spine['y'].to_numpy(float)
+        uids = spine.index
+        for tag, mname, use_t in (('FINAL_p0_s0', MSR_S0_NAME, True), ('ESM3_small_open', ESM3_SO_NAME, False)):
+            arr = load_mgnify_rocklin_pred(mname, src_name, uids)
+            if arr is not None:
+                ok = np.isfinite(arr) & np.isfinite(y_ok) & np.isfinite(dg_ok)
+                if ok.sum() >= 3:
+                    scored = (h_link(dg_ok[ok] + arr[ok]) - dg_ok[ok]) if use_t else arr[ok]
+                    res.setdefault(tag, {})[colkey] = (float(spearmanr(scored, y_ok[ok]).statistic), np.nan, 0)
     return res
 
 
@@ -806,6 +862,102 @@ def _family_split_and_tag(key: str) -> tuple[str, str, str]:
     return 'splits_oct06_capped-test', key, 'sigma1.0_unmasked'
 
 
+def _compute_si_esm3_s1_row(model_name: str, use_tobit: bool) -> dict[str, tuple[float, float]]:
+    """Compute S1a & S1b row stats for literal ESM-MSR (sigma=0) or independent true-ZS ESM3-small-open."""
+    from msr_analysis.proteingym import pgym_category_means, pgym_reference
+    h_link = tobit_link(**TOBIT) if use_tobit else None
+    out: dict[str, tuple[float, float]] = {}
+
+    # MegaScale capped test
+    fr = load_frame('tsuboyama_capped_test')
+    loaded = load_model_on_frame(fr, 'tsuboyama_capped_test', model_name)
+    sp = fr.spine
+    use = sp['use'].to_numpy(bool)
+    y = sp['y'].to_numpy(float)
+    dg = sp['dG_wt'].to_numpy(float)
+    n1 = (sp['n_mut'].to_numpy(int) == 1)
+    grp = sp['code_wt'].astype(str).to_numpy()
+    wt = loaded['wt'][0].copy()
+    cb = loaded['comb'][0].copy()
+    dep = np.where(n1, wt, cb)
+    if h_link is not None:
+        wt_s = h_link(dg + wt) - dg
+        cb_s = h_link(dg + cb) - dg
+        dep_s = h_link(dg + dep) - dg
+    else:
+        wt_s, cb_s, dep_s = wt, cb, dep
+
+    def _mean_dom(arr: np.ndarray, mask: np.ndarray) -> float:
+        rs = []
+        for g in np.unique(grp[mask]):
+            mg = mask & (grp == g) & np.isfinite(arr)
+            if mg.sum() >= 3 and np.std(arr[mg]) > 0 and np.std(y[mg]) > 0:
+                rs.append(float(spearmanr(arr[mg], y[mg]).statistic))
+        return float(np.mean(rs)) if rs else np.nan
+
+    out['tsu_overall'] = (_mean_dom(dep_s, use), np.nan)
+    out['tsu_singles'] = (_mean_dom(wt_s, use & n1), np.nan)
+    out['tsu_doubles'] = (_mean_dom(cb_s, use & (~n1)), np.nan)
+
+    # Epistasis Beyond rho & Cell mag
+    idx = np.flatnonzero(use)
+    code = sp['code'].astype(str).to_numpy()[idx]
+    mut = sp['mut'].astype(str).to_numpy()[idx]
+    keys = [EPI_LIB.parse_mut_key(m, c) for m, c in zip(mut, code)]
+    st = np.array(['single' if k and len(k) == 1 else ('double' if k and len(k) == 2 else 'other') for k in keys], dtype=object)
+    items = dict(
+        code=code, mut_key=keys, subset_type=st,
+        ddG=y[idx], dddG=sp['dddG_ML'].to_numpy(float)[idx], dG_wt=dg[idx],
+        wt=wt_s[idx], mt=cb_s[idx], comb=cb_s[idx],
+    )
+    tbl = E.Table(items, None, heads=('comb', 'add'))
+    res_e = EPI_LIB.compute_epi_metrics(tbl, head='comb', extended=True)
+    out['tsu_beyond'] = (float(res_e.get('beyond_rho', np.nan)), np.nan)
+    out['tsu_cellmag'] = (float(res_e.get('cell_mag_pooled', np.nan)), np.nan)
+
+    # External Singles (7) & PTMUL
+    ext7_vals = []
+    for ds in EXT_MAIN_SINGLES_7:
+        fd = load_frame(ds)
+        ld = load_model_on_frame(fd, ds, model_name)
+        yd = fd.spine['y'].to_numpy(float)
+        pd_a = ld['wt'][0]
+        ok = fd.spine['use'].to_numpy(bool) & np.isfinite(yd) & np.isfinite(pd_a)
+        ext7_vals.append(float(spearmanr(pd_a[ok], yd[ok]).statistic))
+    out['ext_singles'] = (float(np.mean(ext7_vals)), np.nan)
+
+    fp = load_frame('ptmul')
+    lp = load_model_on_frame(fp, 'ptmul', model_name)
+    yp = fp.spine['y'].to_numpy(float)
+    pp = lp['comb'][0]
+    okp = fp.spine['use'].to_numpy(bool) & np.isfinite(yp) & np.isfinite(pp)
+    out['ext_multi'] = (float(spearmanr(pp[okp], yp[okp]).statistic), np.nan)
+
+    # Held-out Domainome (436)
+    fdom = load_frame('domainome')
+    ldom = load_model_on_frame(fdom, 'domainome', model_name)
+    excl_d = set(heldout_excluded('domainome'))
+    sp_d = fdom.spine
+    m_d = sp_d['use'].to_numpy(bool) & (~sp_d['group'].astype(str).isin(excl_d).to_numpy())
+    yd_d = sp_d['y'].to_numpy(float)
+    pd_d = ldom['wt'][0]
+    gd_d = sp_d['group'].astype(str).to_numpy()
+    dom_rs = []
+    for g in np.unique(gd_d[m_d]):
+        mg = m_d & (gd_d == g) & np.isfinite(pd_d) & np.isfinite(yd_d)
+        if mg.sum() >= 3 and np.std(pd_d[mg]) > 0 and np.std(yd_d[mg]) > 0:
+            dom_rs.append(float(spearmanr(pd_d[mg], yd_d[mg]).statistic))
+    out['domainome'] = (float(np.mean(dom_rs)) if dom_rs else np.nan, np.nan)
+
+    # Held-out ProteinGym (176)
+    ref_pg = pgym_reference(heldout=True)
+    assays = list(ref_pg.index)
+    rho_s, _, _ = load_pgym_per_assay(model_name, assays)
+    pg_avg = float(pgym_category_means(rho_s, ref_pg['category'].astype(str), ref_pg['uniprot'].astype(str))['PG avg'])
+    out['pgym'] = (pg_avg, np.nan)
+    return out
+
+
 def build_table_s1_ablations() -> list[Path]:
     cl = pd.read_csv(ABL_DIR / 'cells_long.csv')
     cl_mega = pd.read_csv(ABL_DIR / 'cells_long_mega_own_split.csv')
@@ -813,10 +965,12 @@ def build_table_s1_ablations() -> list[Path]:
     extra_s025 = _compute_extra_ablation_row_stats('0.25')
     extra_s05 = _compute_extra_ablation_row_stats('0.5')
     extra_s075 = _compute_extra_ablation_row_stats('0.75')
+    s0_stats = _compute_si_esm3_s1_row(MSR_S0_NAME, use_tobit=True)
+    so_stats = _compute_si_esm3_s1_row(ESM3_SO_NAME, use_tobit=False)
     ctx_stats = _compute_ctx_s1_stats()
     pgym_mt_p0 = _compute_pgym_mt_p0()
 
-    # Unlinked MegaScale stats (raw latent, no Tobit observation link)
+    # Unlinked MegaScale stats (raw latent, no Tobit observation link) — report ALL stats!
     un_ov, un_sng, un_dbl = _compute_megascale_deployed_overall(
         'splits_oct06_capped-test', 'FINAL_p0', 'sigma1.0_unmasked', (1, 2, 3), use_tobit=False
     )
@@ -824,94 +978,115 @@ def build_table_s1_ablations() -> list[Path]:
         'splits_oct06_capped-test', 'FINAL_p0', 'sigma1.0_unmasked', (1, 2, 3), use_tobit=False
     )
 
-    def get_cl(fam: str, col: str, head: str = 'primary', df_src: pd.DataFrame = cl) -> tuple[float, float]:
+    def get_cl(fam: str, col: str, head: str = 'primary', df_src: pd.DataFrame = cl) -> tuple[float, float, int]:
         sub = df_src[(df_src['family'] == fam) & (df_src['column'] == col) & (df_src['head'] == head)]
         if len(sub) == 0:
-            return (np.nan, np.nan)
+            return (np.nan, np.nan, 0)
         vals = sub['rho'].to_numpy(float)
-        return (float(np.mean(vals)), float(np.std(vals, ddof=1)) if len(vals) > 1 else np.nan)
+        vals = vals[np.isfinite(vals)]
+        if len(vals) == 0:
+            return (np.nan, np.nan, 0)
+        return (float(np.mean(vals)), float(np.std(vals, ddof=1)) if len(vals) > 1 else np.nan, len(vals))
 
-    def get_cl_ext7(fam: str, head: str = 'primary') -> tuple[float, float]:
+    def get_cl_ext7(fam: str, head: str = 'primary') -> tuple[float, float, int]:
         sub = cl[(cl['family'] == fam) & (cl['head'] == head) & (cl['column'].isin(EXT_MAIN_SINGLES_7))]
         if len(sub) == 0:
-            return (np.nan, np.nan)
+            return (np.nan, np.nan, 0)
         per_seed = sub.groupby('seed')['rho'].mean().to_numpy(float)
-        return (float(np.mean(per_seed)), float(np.std(per_seed, ddof=1)) if len(per_seed) > 1 else np.nan)
+        per_seed = per_seed[np.isfinite(per_seed)]
+        if len(per_seed) == 0:
+            return (np.nan, np.nan, 0)
+        return (float(np.mean(per_seed)), float(np.std(per_seed, ddof=1)) if len(per_seed) > 1 else np.nan, len(per_seed))
+
+    def _to3(val) -> tuple[float, float, int]:
+        if len(val) == 3:
+            return val
+        return (val[0], val[1], 3 if math.isfinite(val[1]) else (1 if math.isfinite(val[0]) else 0))
 
     row_specs = [
-        ('FINAL_p0', 'Dual-View (Reference)', 'cl_primary'),
+        ('FINAL_p0', r'\textbf{ESM-MSR (Dual-view multis, WT singles)}', 'cl_primary'),
         ('FINAL_p0_unlinked', 'ESM-MSR (unlinked)', 'unlinked'),
-        ('FINAL_p0_comb', 'Dual-View (incl. singles)', 'cl_comb'),
-        ('FINAL_p0_WT', 'WT-View only', 'cl_wt'),
-        ('FINAL_p0_MT', 'MT-View only', 'cl_mt'),
+        ('FINAL_p0_comb', 'ESM-MSR (Dual View always)', 'cl_comb'),
+        ('FINAL_p0_WT', 'ESM-MSR (WT-view only)', 'cl_wt'),
+        ('FINAL_p0_MT', 'ESM-MSR (MT-view only)', 'cl_mt'),
         ('FINAL_p0_ctx', 'ESM-MSR (context control)', 'ctx'),
+        ('FINAL_p0@independent', 'ESM-MSR (indep. mask., eval only)', 'cl_primary'),
     ]
     if extra_s025:
-        row_specs.append(('FINAL_p0_s025', r'$\sigma=0.25$', 'extra_s025'))
-    row_specs.append(('FINAL_p0_s05', r'$\sigma=0.5$', 'extra_s05'))
+        row_specs.append(('FINAL_p0_s025', r'ESM-MSR ($\sigma=0.25$)', 'extra_s025'))
+    row_specs.append(('FINAL_p0_s05', r'ESM-MSR ($\sigma=0.5$)', 'extra_s05'))
     if extra_s075:
-        row_specs.append(('FINAL_p0_s075', r'$\sigma=0.75$', 'extra_s075'))
+        row_specs.append(('FINAL_p0_s075', r'ESM-MSR ($\sigma=0.75$)', 'extra_s075'))
+    row_specs.append(('FINAL_p0_s0', r'ESM-MSR ($\sigma=0$)', 's0_literal'))
+    row_specs.append(('ESM3_small_open', 'ESM3-small-open', 'esm3_so'))
     row_specs.extend([
-        ('FINAL_p0@independent', 'Indep. mask. (eval only)', 'cl_primary'),
-        ('FINAL_p1', 'Indep. mask. (Ret.)', 'cl_primary'),
-        ('FINAL_p1@unmasked', 'Indep. mask., eval unmask. (Ret.)', 'cl_primary'),
-        ('FINAL_p1_marg', 'Masked marg. MT (Ret.)', 'cl_primary'),
-        ('FINAL_p0_pw0', 'No pair loss (Ret.)', 'cl_primary'),
-        ('FINAL_p0_norank', 'No rank loss (Ret.)', 'cl_primary'),
-        ('FINAL_p0_rcthr0', r'Rank censor $\tau=0$ (Ret.)', 'cl_primary'),
-        ('FINAL_p0_norange', 'No range cells (Ret.)', 'cl_primary'),
-        ('FINAL_p0_mse', 'MSE, no range (Ret.)', 'cl_primary'),
-        ('FINAL_p0_naive', 'Naive (Ret.)', 'cl_primary'),
-        ('FINAL_p0_deepfloor', r'Tobit floor ($-1, 1$) (Ret.)', 'cl_primary'),
-        ('FINAL_p0_floor0', r'Tobit floor ($0, 0.5$) (Ret.)', 'cl_primary'),
-        ('FINAL_p0_noseqhwm', 'No seq. head (Ret.)', 'cl_primary'),
-        ('FINAL_p0_r2a4', 'MT LoRA rank 2 (Ret.)', 'cl_primary'),
-        ('FINAL_p0_r1a2', 'WT+MT LoRA rank 1 (Ret.)', 'cl_primary'),
-        ('FINAL_p0_last4', 'Last 4 layers LoRA (Ret.)', 'cl_primary'),
-        ('FINAL_p0_qkv_outproj', r'QKV + out\_proj LoRA (Ret.)', 'cl_primary'),
-        ('FINAL_p0_seqonly', 'Sequence only (Ret.)', 'cl_primary'),
-        ('FINAL_p0_plddt1', r'pLDDT $= 1.0$ (Ret.)', 'cl_primary'),
-        ('FINAL_p0_plddt_infer', 'Predicted AF2 pLDDT (Ret.)', 'cl_primary'),
-        ('FINAL_p0_bestabl', 'Combined ablations (Ret.)', 'cl_primary'),
-        ('FINAL_p0_mega', r'Full MegaScale$^\dagger$ (Ret.)', 'cl_mega'),
+        ('FINAL_p1', 'Indep. mask.', 'cl_primary'),
+        ('FINAL_p1@unmasked', 'Indep. mask., eval unmask.', 'cl_primary'),
+        ('FINAL_p1_marg', 'Masked marg. MT', 'cl_primary'),
+        ('FINAL_p0_pw0', 'No pair loss', 'cl_primary'),
+        ('FINAL_p0_norank', 'No rank loss', 'cl_primary'),
+        ('FINAL_p0_noreg', 'No reg. loss / rank only', 'cl_primary'),
+        ('FINAL_p0_rcthr0', r'Rank censor $\tau=0$', 'cl_primary'),
+        ('FINAL_p0_norange', 'No range cells', 'cl_primary'),
+        ('FINAL_p0_mse', 'MSE, no range', 'cl_primary'),
+        ('FINAL_p0_naive', 'Naive', 'cl_primary'),
+        ('FINAL_p0_deepfloor', r'Tobit floor ($-1, 1$)', 'cl_primary'),
+        ('FINAL_p0_floor0', r'Tobit floor ($0, 0.5$)', 'cl_primary'),
+        ('FINAL_p0_noseqhwm', 'No seq. head', 'cl_primary'),
+        ('FINAL_p0_r2a4', 'MT LoRA rank 2', 'cl_primary'),
+        ('FINAL_p0_r1a2', 'WT+MT LoRA rank 1', 'cl_primary'),
+        ('FINAL_p0_last4', 'Last 4 layers LoRA', 'cl_primary'),
+        ('FINAL_p0_qkv_outproj', r'QKV + out\_proj LoRA', 'cl_primary'),
+        ('FINAL_p0_seqonly', 'Sequence only', 'cl_primary'),
+        ('FINAL_p0_plddt1', r'pLDDT $= 1.0$', 'cl_primary'),
+        ('FINAL_p0_plddt_infer', 'Predicted AF2 pLDDT', 'cl_primary'),
+        ('FINAL_p0_bestabl', 'Combined ablations', 'cl_primary'),
+        ('FINAL_p0_mega', r'Full MegaScale$^\dagger$', 'cl_mega'),
     ])
 
     id_cols = ['tsu_overall', 'tsu_singles', 'tsu_doubles', 'tsu_beyond', 'tsu_cellmag', 'mgnify', 'rocklin']
     ood_cols = ['ext_singles', 'ext_multi', 'domainome', 'pgym']
     all_cols = id_cols + ood_cols
 
+    # Structurally N/A cells (NOT missing/pending evaluations)
+    na_cells: set[tuple[str, str]] = {
+        ('FINAL_p0_WT', 'tsu_beyond'), ('FINAL_p0_WT', 'tsu_cellmag'),
+        ('FINAL_p0_MT', 'tsu_beyond'), ('FINAL_p0_MT', 'tsu_cellmag'),
+        ('FINAL_p0_ctx', 'tsu_singles'), ('FINAL_p0_ctx', 'mgnify'), ('FINAL_p0_ctx', 'rocklin'),
+        ('FINAL_p0_ctx', 'ext_singles'), ('FINAL_p0_ctx', 'domainome'), ('FINAL_p0_ctx', 'pgym'),
+    }
+    single_run_keys = {'FINAL_p0_s0', 'ESM3_small_open'}
+
     records = []
     for key, label, mode in row_specs:
-        rec = {'key': key, 'label': label}
+        rec: dict = {'key': key, 'label': label}
         if mode == 'cl_primary':
-            # Matched deployed readout: WT-View on singles, Dual-View on multis;
-            # Tobit-linked with arm-specific floor params for Tobit arms, unlinked for MSE/Naive
             sp_dir, f_base, f_tag = _family_split_and_tag(key)
             t_params = _tobit_params_for_arm(f_base)
             use_t = t_params is not None
+            n_seeds_avail = sum(1 for s in (1, 2, 3) if _pred_path_for_s1(sp_dir, f_base, f_tag, s) is not None)
             ov_dep, sng_wt, dbl_cb = _compute_megascale_deployed_overall(
                 sp_dir, f_base, f_tag, (1, 2, 3), use_tobit=use_t, tobit_params=t_params
             )
             bey_lk, cmag_lk = _compute_epi_beyond_cellmag(
                 sp_dir, f_base, f_tag, (1, 2, 3), use_tobit=use_t, tobit_params=t_params
             )
-            rec['tsu_overall'] = ov_dep
-            rec['tsu_singles'] = sng_wt
-            rec['tsu_doubles'] = dbl_cb
-            rec['tsu_beyond'] = bey_lk
-            rec['tsu_cellmag'] = cmag_lk
+            rec['tsu_overall'] = (ov_dep[0], ov_dep[1], n_seeds_avail)
+            rec['tsu_singles'] = (sng_wt[0], sng_wt[1], n_seeds_avail)
+            rec['tsu_doubles'] = (dbl_cb[0], dbl_cb[1], n_seeds_avail)
+            rec['tsu_beyond'] = (bey_lk[0], bey_lk[1], n_seeds_avail)
+            rec['tsu_cellmag'] = (cmag_lk[0], cmag_lk[1], n_seeds_avail)
             rec['ext_singles'] = get_cl_ext7(key, 'primary')
             rec['ext_multi'] = get_cl(key, 'ptmul', 'primary')
             rec['domainome'] = get_cl(key, 'domainome|lowid', 'primary')
             rec['pgym'] = get_cl(key, 'pg|avg_lowid', 'wt')
         elif mode == 'cl_comb':
-            # Dual-View applied to ALL variants including singles (appears identically in BOTH S1a and S1b)
             bey_lk, cmag_lk = _compute_epi_beyond_cellmag('splits_oct06_capped-test', 'FINAL_p0', 'sigma1.0_unmasked', (1, 2, 3), use_tobit=True)
             rec['tsu_overall'] = get_cl('FINAL_p0', 'tsuboyama_capped_test', 'comb')
             rec['tsu_singles'] = get_cl('FINAL_p0', 'tsuboyama_capped_test|singles', 'comb')
             rec['tsu_doubles'] = get_cl('FINAL_p0', 'tsuboyama_capped_test|multi', 'comb')
-            rec['tsu_beyond'] = bey_lk
-            rec['tsu_cellmag'] = cmag_lk
+            rec['tsu_beyond'] = (bey_lk[0], bey_lk[1], 3)
+            rec['tsu_cellmag'] = (cmag_lk[0], cmag_lk[1], 3)
             rec['ext_singles'] = get_cl_ext7('FINAL_p0', 'comb')
             rec['ext_multi'] = get_cl('FINAL_p0', 'ptmul', 'comb')
             rec['domainome'] = get_cl('FINAL_p0', 'domainome|lowid', 'comb')
@@ -920,8 +1095,8 @@ def build_table_s1_ablations() -> list[Path]:
             rec['tsu_overall'] = get_cl('FINAL_p0', 'tsuboyama_capped_test', 'wt')
             rec['tsu_singles'] = get_cl('FINAL_p0', 'tsuboyama_capped_test|singles', 'wt')
             rec['tsu_doubles'] = get_cl('FINAL_p0', 'tsuboyama_capped_test|multi', 'wt')
-            rec['tsu_beyond'] = (np.nan, np.nan)
-            rec['tsu_cellmag'] = (np.nan, np.nan)
+            rec['tsu_beyond'] = (np.nan, np.nan, 0)
+            rec['tsu_cellmag'] = (np.nan, np.nan, 0)
             rec['ext_singles'] = get_cl_ext7('FINAL_p0', 'wt')
             rec['ext_multi'] = get_cl('FINAL_p0', 'ptmul', 'wt')
             rec['domainome'] = get_cl('FINAL_p0', 'domainome|lowid', 'wt')
@@ -930,73 +1105,89 @@ def build_table_s1_ablations() -> list[Path]:
             rec['tsu_overall'] = get_cl('FINAL_p0', 'tsuboyama_capped_test', 'mt')
             rec['tsu_singles'] = get_cl('FINAL_p0', 'tsuboyama_capped_test|singles', 'mt')
             rec['tsu_doubles'] = get_cl('FINAL_p0', 'tsuboyama_capped_test|multi', 'mt')
-            rec['tsu_beyond'] = (np.nan, np.nan)
-            rec['tsu_cellmag'] = (np.nan, np.nan)
+            rec['tsu_beyond'] = (np.nan, np.nan, 0)
+            rec['tsu_cellmag'] = (np.nan, np.nan, 0)
             rec['ext_singles'] = get_cl_ext7('FINAL_p0', 'mt')
             rec['ext_multi'] = get_cl('FINAL_p0', 'ptmul', 'mt')
             rec['domainome'] = get_cl('FINAL_p0', 'domainome|lowid', 'mt')
-            rec['pgym'] = pgym_mt_p0
+            rec['pgym'] = _to3(pgym_mt_p0)
         elif mode == 'unlinked':
-            # Per-domain MegaScale Spearman rho is mechanically invariant to the monotonic Tobit link -> '---'
-            rec['tsu_overall'] = (np.nan, np.nan)
-            rec['tsu_singles'] = (np.nan, np.nan)
-            rec['tsu_doubles'] = (np.nan, np.nan)
-            rec['tsu_beyond'] = un_bey
-            rec['tsu_cellmag'] = un_cmag
+            # Report ALL statistics generally for ESM-MSR (unlinked) on proteolysis benchmarks
+            rec['tsu_overall'] = (un_ov[0], un_ov[1], 3)
+            rec['tsu_singles'] = (un_sng[0], un_sng[1], 3)
+            rec['tsu_doubles'] = (un_dbl[0], un_dbl[1], 3)
+            rec['tsu_beyond'] = (un_bey[0], un_bey[1], 3)
+            rec['tsu_cellmag'] = (un_cmag[0], un_cmag[1], 3)
             for ck in ood_cols:
-                rec[ck] = (np.nan, np.nan)
+                rec[ck] = (np.nan, np.nan, 0)
         elif mode == 'ctx':
             for ck in ['tsu_overall', 'tsu_singles', 'tsu_doubles', 'tsu_beyond', 'tsu_cellmag', 'ext_singles', 'ext_multi', 'domainome', 'pgym']:
-                rec[ck] = ctx_stats.get(ck, (np.nan, np.nan))
+                rec[ck] = _to3(ctx_stats.get(ck, (np.nan, np.nan)))
         elif mode in ('extra_s025', 'extra_s05', 'extra_s075'):
             src_ex = {'extra_s025': extra_s025, 'extra_s05': extra_s05, 'extra_s075': extra_s075}[mode]
             for ck in ['tsu_overall', 'tsu_singles', 'tsu_doubles', 'tsu_beyond', 'tsu_cellmag', 'ext_singles', 'ext_multi', 'domainome', 'pgym']:
-                rec[ck] = src_ex.get(ck, (np.nan, np.nan))
+                rec[ck] = _to3(src_ex.get(ck, (np.nan, np.nan)))
+        elif mode in ('s0_literal', 'esm3_so'):
+            src_ex = s0_stats if mode == 's0_literal' else so_stats
+            for ck in ['tsu_overall', 'tsu_singles', 'tsu_doubles', 'tsu_beyond', 'tsu_cellmag', 'ext_singles', 'ext_multi', 'domainome', 'pgym']:
+                v = src_ex.get(ck, (np.nan, np.nan))
+                rec[ck] = (v[0], np.nan, 0)
         elif mode == 'cl_mega':
             ov_m, sng_m, dbl_m = _compute_megascale_deployed_overall('mega_splits-test', 'FINAL_p0_mega', 'sigma1.0_unmasked', (1, 2, 3), use_tobit=True)
             bey_m, cmag_m = _compute_epi_beyond_cellmag('mega_splits-test', 'FINAL_p0_mega', 'sigma1.0_unmasked', (1, 2, 3), use_tobit=True)
-            rec['tsu_overall'] = ov_m
-            rec['tsu_singles'] = sng_m
-            rec['tsu_doubles'] = dbl_m
-            rec['tsu_beyond'] = bey_m
-            rec['tsu_cellmag'] = cmag_m
+            rec['tsu_overall'] = (ov_m[0], ov_m[1], 3)
+            rec['tsu_singles'] = (sng_m[0], sng_m[1], 3)
+            rec['tsu_doubles'] = (dbl_m[0], dbl_m[1], 3)
+            rec['tsu_beyond'] = (bey_m[0], bey_m[1], 3)
+            rec['tsu_cellmag'] = (cmag_m[0], cmag_m[1], 3)
             rec['ext_singles'] = get_cl_ext7('FINAL_p0_mega', 'primary')
             rec['ext_multi'] = get_cl('FINAL_p0_mega', 'ptmul', 'primary')
             rec['domainome'] = get_cl('FINAL_p0_mega', 'domainome|lowid', 'primary')
             rec['pgym'] = get_cl('FINAL_p0_mega', 'pg|avg_lowid', 'wt')
 
-        rec['mgnify'] = mg_map.get(key, {}).get('mgnify', (np.nan, np.nan))
-        rec['rocklin'] = mg_map.get(key, {}).get('rocklin', (np.nan, np.nan))
+        rec['mgnify'] = mg_map.get(key, {}).get('mgnify', (np.nan, np.nan, 0))
+        rec['rocklin'] = mg_map.get(key, {}).get('rocklin', (np.nan, np.nan, 0))
         records.append(rec)
 
-    excl_bold = {'FINAL_p0_mega', 'FINAL_p0_unlinked', 'FINAL_p0_ctx'}
+    excl_bold = {'FINAL_p0_mega', 'FINAL_p0_unlinked', 'FINAL_p0_ctx', 'FINAL_p0_s0', 'ESM3_small_open'}
     best_by_col: dict[str, tuple[float, set[str]]] = {}
     for ck in all_cols:
         cands = []
         for rec in records:
             if rec['key'] in excl_bold:
                 continue
-            m, sd = rec[ck]
-            if math.isfinite(m):
+            m, sd, ns = rec[ck]
+            # Require 3-seed completion to win column bolding
+            if math.isfinite(m) and ns == 3:
                 cands.append((m, rec['key']))
         if not cands:
             best_by_col[ck] = (np.nan, set())
             continue
         max_v = max(v for v, _ in cands)
         winners = {k for v, k in cands if round(v, 3) >= round(max_v, 3)}
-        ref_m, ref_sd = records[0][ck]
+        ref_m, ref_sd, _ = records[0][ck]
         if math.isfinite(ref_m) and math.isfinite(ref_sd) and (ref_m + ref_sd >= max_v - 1e-12):
             winners.add('FINAL_p0')
         best_by_col[ck] = (max_v, winners)
 
-    # Outer-join merged rows: identical ordered row set in BOTH S1a and S1b
+    def _fmt_s1_cell(rec: dict, ck: str) -> str:
+        key = rec['key']
+        m, sd, ns = rec[ck]
+        if not math.isfinite(m):
+            if (key, ck) in na_cells:
+                return '---'
+            return fmt_missing('pending')
+        sfx = r'$^\dagger$' if (key == 'FINAL_p0_mega' and math.isfinite(m)) else ''
+        cell = fmt_mean_sd(m, sd, decimals=3, bold=(key in best_by_col[ck][1]), suffix=sfx)
+        if key not in single_run_keys and 0 < ns < 3:
+            cell = fmt_partial(cell, f'{ns}/3')
+        return cell
+
     rows_id = []
     for rec in records:
-        cells = [rec['label']]
-        for ck in id_cols:
-            m, sd = rec[ck]
-            sfx = r'$^\dagger$' if (rec['key'] == 'FINAL_p0_mega' and math.isfinite(m)) else ''
-            cells.append(fmt_mean_sd(m, sd, decimals=3, bold=(rec['key'] in best_by_col[ck][1]), suffix=sfx))
+        if rec['key'] in ('ESM3_small_open', 'FINAL_p1'):
+            rows_id.append(r'\midrule')
+        cells = [rec['label']] + [_fmt_s1_cell(rec, ck) for ck in id_cols]
         rows_id.append(' & '.join(cells) + r' \\')
 
     tex_id = render_table(
@@ -1006,22 +1197,25 @@ def build_table_s1_ablations() -> list[Path]:
             r"under the unified deployed readout matching Supplementary Table~\ref{tab:si_ablations_ood} "
             r"(WT-View on single mutants and single-mutant benchmarks [MegaScale Singles, MGnify, Rocklin]; Dual-View on double mutants [MegaScale Doubles, Beyond $\rho$, Cell mag.]; "
             r"WT-View on singles + Dual-View on doubles for MegaScale Overall). "
+            r"Top rows prefixed with ESM-MSR use the exact same weights as the deployed reference (\textbf{ESM-MSR (Dual-view multis, WT singles)}), "
+            r"followed by zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and retrained ablations on the Homology-Restricted MegaScale split. "
             r"Tobit-trained arms apply the Clark observation link using each arm's trained floor parameters "
-            r"(default $\mu_f=-0.14, \sigma_f=0.50$; $(-1.0, 1.0)$ for Tobit floor $(-1, 1)$; $(0.0, 0.5)$ for Tobit floor $(0, 0.5)$), "
-            r"whereas non-Tobit arms (MSE, no range [Ret.] and Naive [Ret.]) and ESM-MSR (unlinked) remain unlinked. "
-            r"ESM-MSR (unlinked) appears immediately below Dual-View (Reference) and shows --- for per-domain MegaScale $\rho$ (mechanically invariant to the monotonic observation link within each domain), "
-            r"reporting unlinked values where the observation link changes predictions (epistasis metrics and pooled cross-scaffold MGnify/Rocklin $\rho$). "
-            r"Dual-View (incl. singles) applies the Dual-View readout to every mutation including singles; WT-View only and MT-View only evaluate each adapter alone; "
-            r"ESM-MSR (context control) replaces the MT adapter with the WT adapter on reverse multi-mutant passes. "
-            r"Models marked (Ret.) are retrained with modifications on the Homology-Restricted MegaScale split, while those without use the exact same weights as Dual-View (Reference). "
+            r"(default $\mu_f=-0.14, \sigma_f=0.50$; $(-1.0, 1.0)$ for Tobit floor $(-1, 1)$; $(0.0, 0.5)$ for Tobit floor $(0, 0.5)$ and Combined ablations), "
+            r"whereas non-Tobit arms (MSE, no range and Naive) and ESM-MSR (unlinked) remain unlinked. "
+            r"ESM-MSR (unlinked) reports all statistics without the observation link (per-domain MegaScale $\rho$ is identical to the reference up to monotonicity, "
+            r"whereas epistasis metrics and pooled cross-scaffold MGnify/Rocklin $\rho$ differ markedly). "
+            r"ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, learned calibration heads active, unmasked, Tobit-linked); "
+            r"ESM-MSR (Dual View always) applies the Dual-View readout to every mutation including singles; ESM-MSR (WT-view only) and ESM-MSR (MT-view only) evaluate each adapter alone; "
+            r"ESM-MSR (context control) replaces the MT adapter with the WT adapter on reverse multi-mutant passes; ESM-MSR (indep.\ mask., eval only) evaluates the reference checkpoint with independent masking. "
             r"MegaScale test columns report per-domain mean $\rho$ (Overall and Singles: 33 domains; Doubles: 13 domains) and epistasis metrics "
             r"(Beyond $\rho$: Spearman above global saturation curve; Cell mag.: pooled NaN-aware double-centred residual correlation). "
             r"MGnify and Rocklin columns report pooled $\rho$ strictly on the 4-part homology-held-out sets defined against Homology-Restricted MegaScale train "
             r"(MGnify: 612,406 variants across 140,694 scaffolds; Rocklin de novo designs: 109,581 variants across 623 scaffolds). "
-            r"Highest performing Homology-Restricted models in each column are indicated in bold; Dual-View (Reference) is also bolded if its mean $\pm$ SD range overlaps the highest average performance. "
+            r"Highest performing 3-seed Homology-Restricted models in each column are indicated in bold; the reference is also bolded if its mean $\pm$ SD range overlaps the highest average performance. "
+            r"Missing/pending evaluations are highlighted as \textcolor{red!70!black}{\textit{[pending]}}; partial seed averages are flagged with orange superscripts "
+            r"(e.g., \textsuperscript{\textcolor{orange!80!black}{\textbf{2/3}}}) and excluded from bolding; --- indicates structurally not applicable. "
             r"$^\dagger$Trained on the full MegaScale split (\texttt{mega\_splits}): evaluated on its own 28-domain test split (18,574 doubles) for MegaScale columns, "
-            r"and on the exact same Homology-Restricted held-out slice for MGnify and Rocklin (where additional training domains may introduce homology overlap); excluded from bolding in all columns. "
-            r"--- indicates not applicable, mechanically identical to Dual-View (Reference), or not evaluated."
+            r"and on the exact same Homology-Restricted held-out slice for MGnify and Rocklin (where additional training domains may introduce homology overlap); excluded from bolding in all columns."
         ),
         label='tab:si_ablations_in_distribution',
         col_spec='l' + 'c' * len(id_cols),
@@ -1036,13 +1230,11 @@ def build_table_s1_ablations() -> list[Path]:
 
     rows_ood = []
     for rec in records:
-        # Omit ESM-MSR (unlinked) from S1b: no RMSE or Tobit-affected pooled Spearman on OOD benchmarks
         if rec['key'] == 'FINAL_p0_unlinked':
             continue
-        cells = [rec['label']]
-        for ck in ood_cols:
-            m, sd = rec[ck]
-            cells.append(fmt_mean_sd(m, sd, decimals=3, bold=(rec['key'] in best_by_col[ck][1])))
+        if rec['key'] in ('ESM3_small_open', 'FINAL_p1'):
+            rows_ood.append(r'\midrule')
+        cells = [rec['label']] + [_fmt_s1_cell(rec, ck) for ck in ood_cols]
         rows_ood.append(' & '.join(cells) + r' \\')
 
     tex_ood = render_table(
@@ -1050,16 +1242,17 @@ def build_table_s1_ablations() -> list[Path]:
         caption_body=(
             r"Spearman's $\rho$ (mean $\pm$ SD across 3 independent training seeds) on out-of-distribution benchmarks "
             r"under the unified deployed readout matching Supplementary Table~\ref{tab:si_ablations_in_distribution} "
-            r"(WT-View on single-mutant thermostability sets, Domainome, and ProteinGym; Dual-View on PTMUL; except Dual-View [incl. singles], WT-View only, MT-View only, and ESM-MSR [context control]). "
-            r"Rows match Supplementary Table~\ref{tab:si_ablations_in_distribution} (omitting ESM-MSR [unlinked], as the proteolysis observation link does not apply to OOD benchmarks without $\Delta G_{\mathrm{wt}}$; --- indicates not applicable or not evaluated). "
-            r"Dual-View (incl. singles) applies the dual-view readout to every mutation including single mutants (using the exact same weights as Dual-View Reference). "
-            r"Models marked (Ret.) are retrained with modifications on the Homology-Restricted MegaScale split, "
-            r"while those without use the exact same weights as Dual-View (Reference). "
+            r"(WT-View on single-mutant thermostability sets, Domainome, and ProteinGym; Dual-View on PTMUL; except ESM-MSR [Dual View always], ESM-MSR [WT-view only], ESM-MSR [MT-view only], and ESM-MSR [context control]). "
+            r"Rows match Supplementary Table~\ref{tab:si_ablations_in_distribution} (omitting ESM-MSR [unlinked], as the proteolysis observation link does not apply to OOD benchmarks without $\Delta G_{\mathrm{wt}}$): "
+            r"top rows prefixed with ESM-MSR share the exact weights of \textbf{ESM-MSR (Dual-view multis, WT singles)}, "
+            r"followed by zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and retrained ablations on the Homology-Restricted MegaScale split. "
+            r"ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, learned calibration heads active, unmasked), distinct from zero-shot ESM3-small-open. "
             r"Thermostability columns match the 8 main-text benchmarks: Singles (7) averages pooled $\rho$ across Ssym, S461, K2369, S783, S2648, Q3421, and S8754; "
             r"PTMUL reports pooled $\rho$ on the multi-mutant thermostability set ($n=914$). "
             r"Held-out DMS columns strictly use the 4-part homology-held-out sets defined against Homology-Restricted MegaScale train: Domainome reports mean per-domain $\rho$ across 436 held-out domains ($n=451{,}569$) "
-            r"and ProteinGym reports equal-category-weighted macro-average $\rho$ across 176 held-out assays (WT-View except Dual-View [incl. singles] and MT-View only; deployed Dual-View for reference and p1 differs from WT-View by $<0.001$). "
-            r"Highest performing Homology-Restricted models in each column are indicated in bold; Dual-View (Reference) is also bolded if its mean $\pm$ SD range overlaps the highest average performance. "
+            r"and ProteinGym reports equal-category-weighted macro-average $\rho$ across 176 held-out assays (WT-View except ESM-MSR [Dual View always], ESM-MSR [MT-view only], ESM-MSR [$\sigma=0$], and ESM3-small-open). "
+            r"Highest performing 3-seed Homology-Restricted models in each column are indicated in bold; the reference is also bolded if its mean $\pm$ SD range overlaps the highest average performance. "
+            r"Missing/pending evaluations are highlighted as \textcolor{red!70!black}{\textit{[pending]}}; partial seed averages are flagged with orange superscripts and excluded from bolding; --- indicates structurally not applicable. "
             r"$^\dagger$Trained on the full MegaScale split (\texttt{mega\_splits}) and evaluated on the identical OOD sets; excluded from bolding in all columns."
         ),
         label='tab:si_ablations_ood',
@@ -1090,6 +1283,20 @@ def _load_tobit_df() -> pd.DataFrame:
     return pd.DataFrame()
 
 
+_SI_OVERRIDE_MODELS = {
+    'ESM-MSR Dual-View (incl. singles)',
+    'ESM-MSR ctx ctrl',
+    'ESM-MSR σ=0.5',
+    'ESM-MSR σ=0',
+    'ESM-MSR σ=0 WT-view',
+    'ESM3-small-open',
+    'ESM3-small-open WT-view',
+    'ESM3-small',
+    'ESM3-medium',
+    'ESM3-large',
+}
+
+
 def _apply_tobit_overrides(
     panel: dict[str, dict],
     msr_name: str,
@@ -1098,8 +1305,11 @@ def _apply_tobit_overrides(
     benchmark: str,
     subset: str,
     primary_val_is_rmse: bool = False,
+    dataset_key: str | None = None,
+    multi: bool = False,
 ) -> None:
-    """Apply Tobit-linked ESM-MSR stats, updated p-values, and ESM-MSR (unlinked) RMSE-only row."""
+    """Apply Tobit-linked ESM-MSR stats, updated p-values, full ESM-MSR (unlinked) stats,
+    and SI ESM3 family rows (literal ESM-MSR sigma=0, true-ZS indep ESM3-small-open, ESM3-small/medium/large)."""
     if tobit_df is None or len(tobit_df) == 0:
         return
     sub = tobit_df[(tobit_df['section'] == section) & (tobit_df['benchmark'] == benchmark) & (tobit_df['subset'] == subset)]
@@ -1112,26 +1322,36 @@ def _apply_tobit_overrides(
         v_r = float(r['pearson_r']) if pd.notna(r.get('pearson_r')) else np.nan
         v_rm = float(r['rmse']) if pd.notna(r.get('rmse')) else np.nan
         v_p = float(r['p_one_sided']) if pd.notna(r.get('p_one_sided')) else np.nan
-        v_B = int(r['B']) if pd.notna(r.get('B')) else 10000
+        v_B = int(r['B']) if pd.notna(r.get('B')) else B_REPORTED
 
         if is_un or m == 'ESM-MSR (unlinked)':
+            prev = panel.get('ESM-MSR (unlinked)', {})
+            if dataset_key is not None:
+                un_note, un_ov = HOM.note_and_overlap('ESM-MSR (unlinked)', dataset_key, multi=multi)
+            else:
+                ref_d = panel.get(msr_name, {})
+                un_note, un_ov = ref_d.get('hom_note', '---'), ref_d.get('overlap', False)
             panel['ESM-MSR (unlinked)'] = {
-                'val': v_val,
-                'spearman': np.nan if primary_val_is_rmse else v_val,
-                'pearson': v_r,
-                'rmse': v_rm,
-                'p': np.nan,
+                'val': v_val if math.isfinite(v_val) else prev.get('val', np.nan),
+                'spearman': np.nan if primary_val_is_rmse else (v_val if math.isfinite(v_val) else prev.get('spearman', np.nan)),
+                'pearson': v_r if math.isfinite(v_r) else prev.get('pearson', np.nan),
+                'rmse': v_rm if math.isfinite(v_rm) else prev.get('rmse', np.nan),
+                'p': v_p if math.isfinite(v_p) else prev.get('p', np.nan),
                 'B': v_B,
-                'overlap': False,
+                'overlap': un_ov,
                 'internal': True,
-                'hom_note': '---',
+                'hom_note': un_note,
             }
             continue
 
         target_key = msr_name if m == 'ESM-MSR' else m
         if target_key not in panel:
-            if target_key in ('ESM-MSR Dual-View (incl. singles)', 'ESM-MSR ctx ctrl', 'ESM-MSR σ=0.5'):
-                ref_d = panel.get(msr_name, {})
+            if target_key in _SI_OVERRIDE_MODELS:
+                if dataset_key is not None:
+                    note, ov_h = HOM.note_and_overlap(target_key, dataset_key, multi=multi)
+                else:
+                    ref_d = panel.get(msr_name, {})
+                    note, ov_h = ref_d.get('hom_note', '---'), ref_d.get('overlap', False)
                 panel[target_key] = {
                     'val': v_val,
                     'spearman': np.nan if primary_val_is_rmse else v_val,
@@ -1139,13 +1359,13 @@ def _apply_tobit_overrides(
                     'rmse': v_rm,
                     'p': v_p,
                     'B': v_B,
-                    'overlap': ref_d.get('overlap', False),
+                    'overlap': ov_h,
                     'internal': _is_internal_model(target_key),
-                    'hom_note': ref_d.get('hom_note', '---'),
+                    'hom_note': note,
                 }
             continue
         d = panel[target_key]
-        if target_key in (msr_name, 'ESM-MSR σ=0.5', 'ESM-MSR Dual-View (incl. singles)', 'ESM-MSR ctx ctrl'):
+        if target_key == msr_name or target_key in _SI_OVERRIDE_MODELS:
             if math.isfinite(v_val):
                 d['val'] = v_val
                 if not primary_val_is_rmse:
@@ -1174,7 +1394,7 @@ def _extract_model_panel(
     extra_df: pd.DataFrame | None = None,
     extra_section: str | None = None,
 ) -> tuple[dict[str, dict], str, int, int, int]:
-    """Extract {model: {val, spearman, pearson, rmse, p, B, overlap, internal, hom_note}}."""
+    """Extract {model: {val, spearman, pearson, rmse, p, B, overlap, internal, hom_note, n_units, n_variants}}."""
     sub = df[(df['test_type'] == 'pairwise') & (df['benchmark'] == benchmark) & (df['subset_or_metric'] == metric)]
     if resampling_unit is not None:
         sub = sub[sub['resampling_unit'] == resampling_unit]
@@ -1203,6 +1423,8 @@ def _extract_model_panel(
         'overlap': msr_ov,
         'internal': False,
         'hom_note': msr_note,
+        'n_units': n_units,
+        'n_variants': n_var,
     }
     for _, row in sub.iterrows():
         comp = str(row['comparator'])
@@ -1210,7 +1432,8 @@ def _extract_model_panel(
             continue
         note, ov_hom = HOM.note_and_overlap(comp, ds_key, multi=multi)
         ov_csv = bool(row['excluded_training_overlap']) if 'excluded_training_overlap' in sub.columns and pd.notna(row.get('excluded_training_overlap')) else False
-        iv = bool(row['internal_control_or_variant']) if 'internal_control_or_variant' in sub.columns and pd.notna(row.get('internal_control_or_variant')) else _is_internal_model(comp)
+        iv_csv = bool(row['internal_control_or_variant']) if 'internal_control_or_variant' in sub.columns and pd.notna(row.get('internal_control_or_variant')) else False
+        iv = iv_csv or _is_internal_model(comp)
         out[comp] = {
             'val': float(row['value_comparator']) if pd.notna(row.get('value_comparator')) else np.nan,
             'spearman': float(row['spearman_rho_comparator']) if 'spearman_rho_comparator' in sub.columns and pd.notna(row.get('spearman_rho_comparator')) else (
@@ -1225,16 +1448,25 @@ def _extract_model_panel(
             'overlap': ov_csv or ov_hom,
             'internal': iv,
             'hom_note': note,
+            'n_units': int(row['n_units']) if pd.notna(row.get('n_units')) else n_units,
+            'n_variants': int(round(float(row['n_variants']))) if pd.notna(row.get('n_variants')) else n_var,
         }
 
-    # Merge additional models from _extra_models_pvalues.csv (never overwrite existing wt-dddg-scatters rows!)
+    # Merge additional models from _extra_models_pvalues.csv.
+    # Allow overwriting legacy ESM3-small-open / ESM-MSR internal variants AND corrected thermostability rows
+    # (Rosetta task.uid join fix on S783/S2648/S8754, GeoDDG CA-only coverage on S8754, ME synonymous fix on Q3421).
+    _overwrite_models = _SI_OVERRIDE_MODELS | {'ESM-MSR (unlinked)'}
+    if extra_section == 'thermostability':
+        _overwrite_models = _overwrite_models | {'Rosetta', 'GeoDDG-3D', 'MutateEverything'}
     if extra_df is not None and len(extra_df) > 0 and extra_section is not None:
         esub = extra_df[(extra_df['section'] == extra_section) & (extra_df['benchmark'] == benchmark) & (extra_df['subset'] == metric)]
+        if extra_section == 'screening_s6b_extra' and 'ESM3-small-open' in set(esub['model'].astype(str)):
+            out.pop('ESM3-small-open WT-view', None)
         for _, er in esub.iterrows():
             m = str(er['model'])
             if ds_key != 'tsuboyama_mega_test' and 'spurs' in m.lower() and 'pub' in m.lower():
                 continue
-            if m in out:
+            if m in out and m not in _overwrite_models:
                 continue
             note, ov_hom = HOM.note_and_overlap(m, ds_key, multi=multi)
             out[m] = {
@@ -1247,6 +1479,8 @@ def _extract_model_panel(
                 'overlap': ov_hom,
                 'internal': _is_internal_model(m),
                 'hom_note': note,
+                'n_units': int(er['n_units']) if pd.notna(er.get('n_units')) else n_units,
+                'n_variants': int(round(float(er['n_variants']))) if pd.notna(er.get('n_variants')) else n_var,
             }
     return out, msr_name, n_units, n_var, B
 
@@ -1279,7 +1513,7 @@ def build_table_s2a_megascale_overall(extra_df: pd.DataFrame, tobit_df: pd.DataF
         pan, msr, _, _, B = _extract_model_panel(
             df, bm, met, dataset_key='tsu_capped_test', extra_df=extra_df, extra_section='megascale_s2a'
         )
-        _apply_tobit_overrides(pan, msr, tobit_df, 'megascale_s2a', bm, met)
+        _apply_tobit_overrides(pan, msr, tobit_df, 'megascale_s2a', bm, met, dataset_key='tsu_capped_test', multi=False)
         msr_name = msr
         panels.append((title, pan, B))
         all_models.update(pan.keys())
@@ -1296,7 +1530,7 @@ def build_table_s2a_megascale_overall(extra_df: pd.DataFrame, tobit_df: pd.DataF
     ]
     body_rows = []
     for m in models:
-        note, ov = ('---', False) if m == 'ESM-MSR (unlinked)' else HOM.note_and_overlap(m, 'tsu_capped_test', multi=False)
+        note, ov = HOM.note_and_overlap(m, 'tsu_capped_test', multi=False)
         cells = [clean_model_display(m, overlap=ov)]
         for (_, pan, B), (b_rho, b_r, b_rm) in zip(panels, bests):
             d = pan.get(m)
@@ -1306,7 +1540,7 @@ def build_table_s2a_megascale_overall(extra_df: pd.DataFrame, tobit_df: pd.DataF
                 cells.append(fmt_num(d['val'], 3, bold=(m in b_rho)))
                 cells.append(fmt_num(d['pearson'], 3, bold=(m in b_r)))
                 cells.append(fmt_num(d['rmse'], 3, bold=(m in b_rm)))
-                cells.append('---' if m in (msr_name, 'ESM-MSR (unlinked)') else fmt_p(d['p'], B))
+                cells.append('---' if m == msr_name else fmt_p(d['p'], d.get('B', B)))
         cells.append(note)
         body_rows.append(' & '.join(cells) + r' \\')
 
@@ -1315,8 +1549,10 @@ def build_table_s2a_megascale_overall(extra_df: pd.DataFrame, tobit_df: pd.DataF
         caption_body=(
             r"Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 33 held-out MegaScale test domains "
             r"for all models with available predictions (3-seed mean for retrained models). "
-            r"ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link $h(\Delta G_{\mathrm{wt}} + \widehat{\Delta\Delta G}) - \Delta G_{\mathrm{wt}}$; "
-            r"ESM-MSR (unlinked) reports raw latent RMSE only (excluded from bolding). "
+            r"ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link $h(\Delta G_{\mathrm{wt}} + \widehat{\Delta\Delta G}) - \Delta G_{\mathrm{wt}}$; "
+            r"ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) directly on raw latent predictions without the observation link (excluded from bolding). "
+            r"ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, learned calibration heads active, unmasked, Tobit-linked), "
+            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. "
             r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). "
             + HOMOLOGY_LEGEND
         ),
@@ -1339,7 +1575,7 @@ def build_table_s2b_megascale_doubles(extra_df: pd.DataFrame, tobit_df: pd.DataF
         pan, msr, _, _, B = _extract_model_panel(
             df, bm, met, dataset_key='tsu_capped_test', multi=True, extra_df=extra_df, extra_section='megascale_s2b'
         )
-        _apply_tobit_overrides(pan, msr, tobit_df, 'megascale_s2b', bm, met)
+        _apply_tobit_overrides(pan, msr, tobit_df, 'megascale_s2b', bm, met, dataset_key='tsu_capped_test', multi=True)
         msr_name = msr
         panels.append((title, pan, B))
         all_models.update(pan.keys())
@@ -1351,7 +1587,7 @@ def build_table_s2b_megascale_doubles(extra_df: pd.DataFrame, tobit_df: pd.DataF
     ]
     body_rows = []
     for m in models:
-        note, ov = ('---', False) if m == 'ESM-MSR (unlinked)' else HOM.note_and_overlap(m, 'tsu_capped_test', multi=True)
+        note, ov = HOM.note_and_overlap(m, 'tsu_capped_test', multi=True)
         cells = [clean_model_display(m, overlap=ov)]
         for (_, pan, B), (b_rho, b_r, b_rm) in zip(panels, bests):
             d = pan.get(m)
@@ -1361,7 +1597,7 @@ def build_table_s2b_megascale_doubles(extra_df: pd.DataFrame, tobit_df: pd.DataF
                 cells.append(fmt_num(d['val'], 3, bold=(m in b_rho)))
                 cells.append(fmt_num(d['pearson'], 3, bold=(m in b_r)))
                 cells.append(fmt_num(d['rmse'], 3, bold=(m in b_rm)))
-                cells.append('---' if m in (msr_name, 'ESM-MSR (unlinked)') else fmt_p(d['p'], B))
+                cells.append('---' if m == msr_name else fmt_p(d['p'], d.get('B', B)))
         cells.append(note)
         body_rows.append(' & '.join(cells) + r' \\')
 
@@ -1370,7 +1606,9 @@ def build_table_s2b_megascale_doubles(extra_df: pd.DataFrame, tobit_df: pd.DataF
         caption_body=(
             r"Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 13 held-out MegaScale double-mutant domains "
             r"($n=13{,}319$ double mutants; 3-seed mean for retrained models). "
-            r"ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) evaluates raw latent predictions without the observation link. "
+            r"ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. "
+            r"ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), "
+            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. "
             r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ within each readout via paired domain-cluster $\times$ seed bootstrap "
             r"($B=10{,}000$; uncorrected). "
             + HOMOLOGY_LEGEND
@@ -1401,7 +1639,7 @@ def build_table_s2c_megasplits(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
         pan, msr, _, _, B = _extract_model_panel(
             df_a, bm, met, dataset_key='tsuboyama_mega_test', extra_df=extra_df, extra_section='megascale_s2c'
         )
-        _apply_tobit_overrides(pan, msr, tobit_df, 'megascale_s2c', bm, met)
+        _apply_tobit_overrides(pan, msr, tobit_df, 'megascale_s2c', bm, met, dataset_key='tsuboyama_mega_test', multi=False)
         msr_a = msr
         panels_a.append((title, pan, B))
         models_a.update(pan.keys())
@@ -1416,7 +1654,7 @@ def build_table_s2c_megasplits(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
                 fmt_num(d['val'], 3, bold=(m in b_rho)),
                 fmt_num(d['pearson'], 3, bold=(m in b_r)),
                 fmt_num(d['rmse'], 3, bold=(m in b_rm)),
-                '---' if m in (msr_a, 'ESM-MSR (unlinked)') else fmt_p(d['p'], B),
+                '---' if m == msr_a else fmt_p(d['p'], d.get('B', B)),
             ]
         rows_a.append(' & '.join(cells) + r' \\')
 
@@ -1425,7 +1663,9 @@ def build_table_s2c_megasplits(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
         caption_body=(
             r"Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 28 test domains of the full MegaScale split (\texttt{mega\_splits}; "
             r"16/28 test domains have sequence/structural homology to train/val). "
-            r"ESM-MSR uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE only. "
+            r"ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. "
+            r"ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), "
+            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. "
             r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). "
             r"All supervised models are trained on \texttt{mega\_splits}; published SPURS and ThermoMPNN checkpoints (verified identical split by MD5) appear consecutively after their retrained counterparts."
         ),
@@ -1448,7 +1688,7 @@ def build_table_s2c_megasplits(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
         pan, msr, _, _, B = _extract_model_panel(
             df_b, bm, met, dataset_key='tsuboyama_mega_test', multi=True, extra_df=extra_df, extra_section='megascale_s2c'
         )
-        _apply_tobit_overrides(pan, msr, tobit_df, 'megascale_s2c', bm, met)
+        _apply_tobit_overrides(pan, msr, tobit_df, 'megascale_s2c', bm, met, dataset_key='tsuboyama_mega_test', multi=True)
         msr_b = msr
         panels_b.append((title, pan, B))
         models_b.update(pan.keys())
@@ -1463,7 +1703,7 @@ def build_table_s2c_megasplits(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
                 fmt_num(d['val'], 3, bold=(m in b_rho)),
                 fmt_num(d['pearson'], 3, bold=(m in b_r)),
                 fmt_num(d['rmse'], 3, bold=(m in b_rm)),
-                '---' if m in (msr_b, 'ESM-MSR (unlinked)') else fmt_p(d['p'], B),
+                '---' if m == msr_b else fmt_p(d['p'], d.get('B', B)),
             ]
         rows_b.append(' & '.join(cells) + r' \\')
 
@@ -1471,7 +1711,9 @@ def build_table_s2c_megasplits(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
         caption_title='All-Model Comparison on Full MegaScale Split Test Set: Double Mutants (Epistatic vs. Additive Readout)',
         caption_body=(
             r"Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 20 double-mutant test domains of \texttt{mega\_splits} ($n=18{,}574$ doubles). "
-            r"ESM-MSR uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE only. "
+            r"ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. "
+            r"ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), "
+            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. "
             r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected)."
         ),
         label='tab:si_megasplits_doubles',
@@ -1499,7 +1741,7 @@ def build_table_s2d_backbone_origin(extra_df: pd.DataFrame, tobit_df: pd.DataFra
         pan, msr, _, n_v, B = _extract_model_panel(
             df, bm, met, dataset_key='tsu_capped_test', extra_df=extra_df, extra_section='megascale_s2d'
         )
-        _apply_tobit_overrides(pan, msr, tobit_df, 'megascale_s2d', bm, met)
+        _apply_tobit_overrides(pan, msr, tobit_df, 'megascale_s2d', bm, met, dataset_key='tsu_capped_test', multi=False)
         msr_name = msr
         panels.append((f'{title} ($n$={n_v:,})', pan, B))
         all_models.update(pan.keys())
@@ -1508,7 +1750,7 @@ def build_table_s2d_backbone_origin(extra_df: pd.DataFrame, tobit_df: pd.DataFra
 
     body_rows = []
     for m in models:
-        note, ov = ('---', False) if m == 'ESM-MSR (unlinked)' else HOM.note_and_overlap(m, 'tsu_capped_test')
+        note, ov = HOM.note_and_overlap(m, 'tsu_capped_test')
         cells = [clean_model_display(m, overlap=ov)]
         for (_, pan, B), (b_rho, b_r, b_rm) in zip(panels, bests):
             d = pan.get(m)
@@ -1516,7 +1758,7 @@ def build_table_s2d_backbone_origin(extra_df: pd.DataFrame, tobit_df: pd.DataFra
                 fmt_num(d['val'], 3, bold=(m in b_rho)),
                 fmt_num(d['pearson'], 3, bold=(m in b_r)),
                 fmt_num(d['rmse'], 3, bold=(m in b_rm)),
-                '---' if m in (msr_name, 'ESM-MSR (unlinked)') else fmt_p(d['p'], B),
+                '---' if m == msr_name else fmt_p(d['p'], d.get('B', B)),
             ]
         cells.append(note)
         body_rows.append(' & '.join(cells) + r' \\')
@@ -1526,7 +1768,9 @@ def build_table_s2d_backbone_origin(extra_df: pd.DataFrame, tobit_df: pd.DataFra
         caption_body=(
             r"Mean per-library Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) stratified by wild-type backbone type "
             r"(native vs.\ pre-destabilized) and protein origin (natural vs.\ de novo synthetic domains). "
-            r"ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) evaluates raw latent predictions without the observation link. "
+            r"ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. "
+            r"ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), "
+            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. "
             r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). "
             + HOMOLOGY_LEGEND
         ),
@@ -1558,7 +1802,7 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
             df, 'MegaScale_epistasis_5level_hierarchy', met,
             dataset_key='tsu_capped_test', multi=True, extra_df=extra_df, extra_section='epistasis_s3a'
         )
-        _apply_tobit_overrides(pan, msr, tobit_df, 'epistasis_s3a', 'MegaScale_epistasis_5level_hierarchy', met)
+        _apply_tobit_overrides(pan, msr, tobit_df, 'epistasis_s3a', 'MegaScale_epistasis_5level_hierarchy', met, dataset_key='tsu_capped_test', multi=True)
         msr_name = msr
         panels.append((title, pan, B))
         all_models.update(pan.keys())
@@ -1569,9 +1813,19 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
     b_rm_naive = _best_clean_set(pan_naive, 'rmse', False)
     bests = [_best_clean_set(p, 'val', True) for _, p, _ in panels]
 
+    def _fmt_p_or_nb(d: dict, m_name: str, ref_name: str, B_def: int) -> str:
+        if m_name == ref_name:
+            return '---'
+        pv = d.get('p')
+        if pv is None or (isinstance(pv, float) and not math.isfinite(pv)):
+            if d.get('val') is not None and math.isfinite(d['val']):
+                return r'\textcolor{orange!80!black}{\textit{n.b.}}'
+            return '---'
+        return fmt_p(pv, d.get('B', B_def))
+
     rows_3a = []
     for m in models:
-        note, ov = ('---', False) if m == 'ESM-MSR (unlinked)' else HOM.note_and_overlap(m, 'tsu_capped_test', multi=True)
+        note, ov = HOM.note_and_overlap(m, 'tsu_capped_test', multi=True)
         cells = [clean_model_display(m, overlap=ov)]
         for (_, pan, B), b_set in zip(panels, bests):
             d = pan.get(m)
@@ -1579,7 +1833,7 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
                 cells += ['---', '---']
             else:
                 cells.append(fmt_num(d['val'], 3, bold=(m in b_set)))
-                cells.append('---' if m in (msr_name, 'ESM-MSR (unlinked)') else fmt_p(d['p'], B))
+                cells.append(_fmt_p_or_nb(d, m, msr_name, B))
         dn = pan_naive.get(m, {})
         cells.append(fmt_num(dn.get('pearson'), 3, bold=(m in b_r_naive)))
         cells.append(fmt_num(dn.get('rmse'), 3, bold=(m in b_rm_naive)))
@@ -1591,9 +1845,11 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
         caption_body=(
             r"Evaluation of predicted epistasis ($\widehat{\delta\Delta\Delta G} = \hat{y}_{AB} - \hat{y}_A - \hat{y}_B$) on the 12,455 "
             r"MegaScale test doubles with both constituent singles measured across 13 domains (7,405 doubles with $\Delta G_{\mathrm{add}}>0$). "
-            r"ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) evaluates raw latent predictions without the observation link. "
+            r"ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics and paired $p$-values on raw latent predictions without the observation link. "
+            r"ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), "
+            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. "
             r"One-sided $p$-values test $H_1\colon \text{ESM-MSR} > \text{model}$ via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected; "
-            r"point metrics shown for supplementary external comparators without paired bootstrap runs). "
+            r"\textcolor{orange!80!black}{\textit{n.b.}} denotes supplementary external comparators with point metrics only, not included in paired bootstrap). "
             + HOMOLOGY_LEGEND
         ),
         label='tab:si_epistasis_hierarchy',
@@ -1613,12 +1869,12 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
         df_rm, 'MegaScale_capped_test_epistasis_RMSE', 'all_doubles', primary_val_is_rmse=True,
         dataset_key='tsu_capped_test', multi=True, extra_df=extra_df, extra_section='epistasis_s3b_rmse'
     )
-    _apply_tobit_overrides(p_rm_all, msr_rm, tobit_df, 'epistasis_s3b_rmse', 'MegaScale_capped_test_epistasis_RMSE', 'all_doubles', primary_val_is_rmse=True)
+    _apply_tobit_overrides(p_rm_all, msr_rm, tobit_df, 'epistasis_s3b_rmse', 'MegaScale_capped_test_epistasis_RMSE', 'all_doubles', primary_val_is_rmse=True, dataset_key='tsu_capped_test', multi=True)
     p_rm_gt0, _, _, _, _ = _extract_model_panel(
         df_rm, 'MegaScale_capped_test_epistasis_RMSE', 'dG_add_gt0', primary_val_is_rmse=True,
         dataset_key='tsu_capped_test', multi=True, extra_df=extra_df, extra_section='epistasis_s3b_rmse'
     )
-    _apply_tobit_overrides(p_rm_gt0, msr_rm, tobit_df, 'epistasis_s3b_rmse', 'MegaScale_capped_test_epistasis_RMSE', 'dG_add_gt0', primary_val_is_rmse=True)
+    _apply_tobit_overrides(p_rm_gt0, msr_rm, tobit_df, 'epistasis_s3b_rmse', 'MegaScale_capped_test_epistasis_RMSE', 'dG_add_gt0', primary_val_is_rmse=True, dataset_key='tsu_capped_test', multi=True)
     p_mc_raw, msr_mc, _, _, B_mc = _extract_model_panel(
         df_mc, 'MegaScale_capped_test_epistasis', 'epistasis_sign_MCC_raw_dddG_gt0', dataset_key='tsu_capped_test', multi=True
     )
@@ -1631,8 +1887,11 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
         for _old, _new in _mc_alias.items():
             if _old in _pan and _new not in _pan:
                 _pan[_new] = _pan.pop(_old)
-    _apply_tobit_overrides(p_mc_raw, msr_mc, tobit_df, 'epistasis_s3b_mcc', 'MegaScale_capped_test_epistasis', 'epistasis_sign_MCC_raw_dddG_gt0')
-    _apply_tobit_overrides(p_mc_sat, msr_mc, tobit_df, 'epistasis_s3b_mcc', 'MegaScale_capped_test_epistasis', 'epistasis_sign_MCC_saturation_corrected_r_gt0')
+    for _pan in (p_rm_all, p_rm_gt0):
+        if 'ProteinMPNN Dual-path' in _pan and 'ProteinMPNN' not in _pan:
+            _pan['ProteinMPNN'] = _pan.pop('ProteinMPNN Dual-path')
+    _apply_tobit_overrides(p_mc_raw, msr_mc, tobit_df, 'epistasis_s3b_mcc', 'MegaScale_capped_test_epistasis', 'epistasis_sign_MCC_raw_dddG_gt0', dataset_key='tsu_capped_test', multi=True)
+    _apply_tobit_overrides(p_mc_sat, msr_mc, tobit_df, 'epistasis_s3b_mcc', 'MegaScale_capped_test_epistasis', 'epistasis_sign_MCC_saturation_corrected_r_gt0', dataset_key='tsu_capped_test', multi=True)
 
     all_m3b = sort_models(list(set(p_rm_all) | set(p_rm_gt0) | set(p_mc_raw) | set(p_mc_sat)), msr_first=msr_rm)
     b_rm1, b_r1 = _best_clean_set(p_rm_all, 'rmse', False), _best_clean_set(p_rm_all, 'pearson', True)
@@ -1641,20 +1900,20 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
 
     rows_3b = []
     for m in all_m3b:
-        note, ov = ('---', False) if m == 'ESM-MSR (unlinked)' else HOM.note_and_overlap(m, 'tsu_capped_test', multi=True)
+        note, ov = HOM.note_and_overlap(m, 'tsu_capped_test', multi=True)
         cells = [clean_model_display(m, overlap=ov)]
         for pan, b_r, b_rm in ((p_rm_all, b_r1, b_rm1), (p_rm_gt0, b_r2, b_rm2)):
             d = pan.get(m)
             cells += ['---'] * 3 if not d else [
                 fmt_num(d['rmse'], 3, bold=(m in b_rm)),
                 fmt_num(d['pearson'], 3, bold=(m in b_r)),
-                '---' if m in (msr_rm, 'ESM-MSR (unlinked)') else fmt_p(d['p'], B_rm),
+                _fmt_p_or_nb(d, m, msr_rm, B_rm),
             ]
         for pan, b_mc in ((p_mc_raw, b_m1), (p_mc_sat, b_m2)):
             d = pan.get(m)
-            cells += ['---'] * 2 if not d else [
+            cells += [fmt_missing('n.r.'), fmt_missing('n.r.')] if not d else [
                 fmt_num(d['val'], 3, bold=(m in b_mc)),
-                '---' if m in (msr_mc, 'ESM-MSR (unlinked)') else fmt_p(d['p'], B_mc),
+                _fmt_p_or_nb(d, m, msr_mc, B_mc),
             ]
         cells.append(note)
         rows_3b.append(' & '.join(cells) + r' \\')
@@ -1664,8 +1923,11 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
         caption_body=(
             r"Epistasis calibration RMSE (kcal/mol, lower is better) and Pearson's $r$ on all 12,455 test doubles and 7,405 unsaturated doubles ($\Delta G_{\mathrm{add}}>0$), "
             r"alongside Matthews Correlation Coefficient (MCC) for classifying epistasis sign on raw $\delta\Delta\Delta G>0$ and saturation-corrected residuals $r>0$. "
-            r"ESM-MSR (and ESM-MSR $\sigma=0.5$) uses the Tobit observation link; ESM-MSR (unlinked) evaluates raw latent predictions without the observation link. "
-            r"One-sided $p$-values test ESM-MSR superiority via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). "
+            r"ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics and paired $p$-values on raw latent predictions without the observation link. "
+            r"ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), "
+            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. "
+            r"One-sided $p$-values test ESM-MSR superiority via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected; "
+            r"\textcolor{orange!80!black}{\textit{n.b.}} denotes point-only external models without paired bootstrap; \textcolor{red!70!black}{\textit{[n.r.]}} denotes sign MCC not evaluated for supplementary external comparators). "
             + HOMOLOGY_LEGEND
         ),
         label='tab:si_epistasis_calibration_mcc',
@@ -1732,6 +1994,7 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
                     'rmse': float(r0['rmse_msr']),
                     'p': np.nan, 'B': B,
                     'overlap': msr_ov, 'internal': False, 'hom_note': msr_note,
+                    'n_units': n_prot, 'n_variants': n_var,
                 }
             }
             for _, er in esub.iterrows():
@@ -1746,10 +2009,12 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
                     'overlap': ov_h,
                     'internal': _is_internal_model(m_k),
                     'hom_note': note,
+                    'n_units': int(er['n_units']) if pd.notna(er.get('n_units')) else n_prot,
+                    'n_variants': int(round(float(er['n_variants']))) if pd.notna(er.get('n_variants')) else n_var,
                 }
 
         if is_multi:
-            _apply_tobit_overrides(pm, msr_name, tobit_df, 'thermostability_ctx', bm_label, 'pooled_spearman_rho')
+            _apply_tobit_overrides(pm, msr_name, tobit_df, 'thermostability_ctx', bm_label, 'pooled_spearman_rho', dataset_key=ds_key, multi=True)
         models = sort_models(list(pm.keys()), msr_first=msr_name)
         b_rho = _best_clean_set(pm, 'val', True)
         b_r = _best_clean_set(pm, 'pearson', True)
@@ -1766,12 +2031,16 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
         body_rows.append(r'\midrule')
         for m in models:
             d = pm[m]
+            rho_s = fmt_num(d['val'], 3, bold=(m in b_rho))
+            mv = int(d.get('n_variants', n_var) or n_var)
+            if 0 < mv < n_var:
+                rho_s = fmt_partial(rho_s, f'{mv}/{n_var}')
             cells = [
                 clean_model_display(m, overlap=d['overlap']),
-                fmt_num(d['val'], 3, bold=(m in b_rho)),
+                rho_s,
                 fmt_num(d['pearson'], 3, bold=(m in b_r)),
                 fmt_num(d['rmse'], 3, bold=(m in b_rm)),
-                '---' if m == msr_name else fmt_p(d['p'], d['B']),
+                '---' if m == msr_name else fmt_p(d['p'], d.get('B', B)),
                 d['hom_note'],
             ]
             body_rows.append(' & '.join(cells) + r' \\')
@@ -1784,10 +2053,15 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
             r"with section headers indicating exact subset/superset relationships ($\subset$/$\supset$) and major compilation overlaps "
             r"(strict curated pairs: K2369 $\subset$ K3822, PTMUL-D $\subset$ PTMUL, S461 $\subset$ S669, S2648 $\subset$ S8754, and Ssym direct $\subset$ S8754). "
             r"Every model with available predictions is shown "
-            r"(singles-only heads on single-mutant datasets; multi-mutant heads on PTMUL and PTMUL-D; 3-seed mean for retrained models). "
+            r"(singles-only heads on single-mutant datasets; multi-mutant heads on PTMUL and PTMUL-D; 3-seed mean for retrained models), "
+            r"including literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), "
+            r"and zero-shot ESM3-small/medium/large. "
             r"Columns report pooled Spearman's $\rho$, Pearson's $r$, raw (unrecalibrated) RMSE (kcal/mol, except S571 which measures $\Delta T_m$ in $^\circ$C), one-sided paired bootstrap $p$-values testing "
             r"$H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ under mutation $\times$ seed resampling "
             r"($B=10{,}000$; uncorrected), and per-(dataset, model) homology / training-set overlap notes. "
+            r"Partial variant coverage is flagged with orange superscripts: DDMut$^*$ (closed web-server API) failed on two structures "
+            r"(\texttt{1FT8}: 10--13 rows across K2369/K3822/S461/S669; \texttt{1FRD} H42R: 1 row across Q3421/S461/S669), "
+            r"while on S8754 both GeoDDG-3D$^*$ (8752/8754) and Rosetta (8751/8754) cannot score two C$\alpha$-only crystal residues (\texttt{1GSB} F56S, \texttt{1LZ2} V2A; plus \texttt{4HXJ} A40G absent for Rosetta). "
             + HOMOLOGY_LEGEND
         ),
         label='tab:si_thermostability_all',
@@ -1821,7 +2095,7 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
             extra_df=extra_df, extra_section='thermo_rmse_s4c_extra',
         )
         if bk in ('tsuboyama_capped_test', 'ptmul'):
-            _apply_tobit_overrides(prw, msr, tobit_df, 'thermo_rmse_s4c', bk, 'rmse_raw', primary_val_is_rmse=True)
+            _apply_tobit_overrides(prw, msr, tobit_df, 'thermo_rmse_s4c', bk, 'rmse_raw', primary_val_is_rmse=True, dataset_key=ds_k, multi=is_m)
         msr_r = msr
         panels_raw.append((label_b, prw, B))
         all_mr.update(prw.keys())
@@ -1837,14 +2111,16 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
             else:
                 sfx = r'$^*$' if d.get('overlap') else ''
                 cells.append(fmt_num(d['rmse'], 3, bold=(m in b_set), suffix=sfx))
-                cells.append('---' if m in (msr_r, 'ESM-MSR (unlinked)') else fmt_p(d['p'], B))
+                cells.append('---' if m == msr_r else fmt_p(d['p'], d.get('B', B)))
         rows_r.append(' & '.join(cells) + r' \\')
     cmids = ' '.join(f'\\cmidrule(lr){{{2 + 2*i}-{3 + 2*i}}}' for i in range(len(panels_raw)))
     tex_raw = render_table(
         caption_title='Raw Calibration RMSE Comparison Across MegaScale and 8 External Thermostability Benchmarks',
         caption_body=(
             r"Raw (unrecalibrated) RMSE (kcal/mol, lower is better) across Homology-Restricted MegaScale test (33 domains) and 8 external thermostability sets. "
-            r"On MegaScale, ESM-MSR uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE on MegaScale only (external thermostability sets have no cDNA proteolysis $\Delta G_{\mathrm{wt}}$). "
+            r"On MegaScale, ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE and paired $p$-value on MegaScale "
+            r"(external thermostability sets have no cDNA proteolysis $\Delta G_{\mathrm{wt}}$). "
+            r"Zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and ESM3-small/medium/large report raw log-likelihood-ratio RMSE without calibration. "
             r"One-sided $p$-values test $H_1\colon \text{RMSE}_{\text{ESM-MSR}} < \text{RMSE}_{\text{model}}$ via paired bootstrap "
             r"(domain-cluster $\times$ seed on MegaScale; mutation $\times$ seed on external sets; $B=10{,}000$; uncorrected). "
             r"Lowest clean (non-overlapping) RMSE per column is bolded. $^*$Documented training overlap (see Table~\ref{tab:si_thermostability_all} for full overlap codes)."
@@ -1860,8 +2136,21 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
     )
 
     df_as = pd.read_csv(SUPP_PVAL / '_ssym_antisymmetry_bias_pvalues.csv')
-    pan_r_dr, msr_as, _, _, B_as = _extract_model_panel(df_as, 'Ssym_342_pairs', 'antisymmetry_r_dir_rev', dataset_key='ssym')
-    pan_bias, _, _, _, _ = _extract_model_panel(df_as, 'Ssym_342_pairs', 'abs_bias_delta', dataset_key='ssym')
+    pan_r_dr, msr_as, _, _, B_as = _extract_model_panel(
+        df_as, 'Ssym_342_pairs', 'antisymmetry_r_dir_rev', dataset_key='ssym',
+        extra_df=extra_df, extra_section='ssym_s4c_extra',
+    )
+    pan_bias, _, _, _, _ = _extract_model_panel(
+        df_as, 'Ssym_342_pairs', 'abs_bias_delta', dataset_key='ssym',
+        extra_df=extra_df, extra_section='ssym_s4c_extra',
+    )
+    # Zero-shot ESM3-small-open has no separate MT adapter, so Dual-view and WT-view are identical on Ssym;
+    # keep one canonical ESM3-small-open row rather than duplicating identical numbers.
+    for _pan in (pan_r_dr, pan_bias):
+        if 'ESM3-small-open' in _pan and 'ESM3-small-open WT-view' in _pan:
+            v1, v2 = _pan['ESM3-small-open'].get('val', np.nan), _pan['ESM3-small-open WT-view'].get('val', np.nan)
+            if math.isfinite(v1) and math.isfinite(v2) and abs(v1 - v2) < 1e-6:
+                _pan.pop('ESM3-small-open WT-view', None)
     models_as = sort_models(list(set(pan_r_dr) | set(pan_bias)), msr_first=msr_as)
     b_rdr = _best_clean_set(pan_r_dr, 'val', higher_is_better=False)
     b_bias = _best_clean_set(pan_bias, 'val', higher_is_better=False)
@@ -1875,9 +2164,9 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
         cells = [
             clean_model_display(m, overlap=ov),
             fmt_num(d1.get('val'), 3, bold=(m in b_rdr)),
-            '---' if m == msr_as else fmt_p(d1.get('p'), B_as),
+            '---' if m == msr_as else fmt_p(d1.get('p'), d1.get('B', B_as)),
             fmt_num(d2.get('val'), 3, bold=(m in b_bias)),
-            '---' if m == msr_as else fmt_p(d2.get('p'), B_as),
+            '---' if m == msr_as else fmt_p(d2.get('p'), d2.get('B', B_as)),
             fmt_num(d1.get('pearson'), 3, bold=(m in b_pr)),
             fmt_num(d1.get('rmse'), 3, bold=(m in b_rm)),
             note,
@@ -1888,6 +2177,8 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
         caption_body=(
             r"Direct--reverse Pearson correlation $r_{\mathrm{dir,rev}}$ (ideal $-1.000$), absolute mean antisymmetry bias $|\langle\delta\rangle|$ (kcal/mol, ideal $0.000$), "
             r"pooled Ssym Pearson's $r$, and raw RMSE (kcal/mol) across 342 direct/reverse mutation pairs ($n=684$). "
+            r"Includes literal ESM-MSR ($\sigma=0$; Dual-view and WT-view), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), "
+            r"and zero-shot ESM3-small/medium/large (WT-view; structure-conditioned forward pass per crystal structure). "
             r"One-sided $p$-values test ESM-MSR (Dual-view) superiority via paired mutation-pair $\times$ seed bootstrap ($B=10{,}000$; uncorrected). "
             + HOMOLOGY_LEGEND
         ),
@@ -1908,14 +2199,14 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
     """Vertical multi-section longtable for all 4 Held-Out OOD benchmarks with ALL models & per-dataset homology notes."""
     df = pd.read_csv(MAIN_PVAL / 'figure3b_heldout_benchmarks_pvalues.csv')
     specs = [
-        ('ProteinGym_heldout_176_assays', 'category_weighted_mean_spearman_rho', 'proteingym_heldout', r'ProteinGym (176 held-out DMS assays; $n=2{,}367{,}688$; category-weighted macro average)', False),
-        ('Domainome_heldout_436_domains', 'per_domain_mean_spearman_rho', 'domainome_heldout', r'Domainome (436 held-out domains; $n=451{,}569$; per-domain mean)', True),
-        ('MGnify_heldout_pooled', 'pooled_spearman_rho', 'mgnify', r'MGnify Stability (140,694 held-out scaffolds; $n=612{,}406$; pooled)', True),
-        ('Rocklin_designs_heldout_pooled', 'pooled_spearman_rho', 'rocklin_denovo', r'Rocklin De Novo Designs (623 held-out scaffolds; $n=109{,}581$; pooled)', True),
+        ('ProteinGym_heldout_176_assays', 'category_weighted_mean_spearman_rho', 'proteingym_heldout', r'ProteinGym (176 held-out DMS assays; $n=2{,}367{,}688$; category-weighted macro average)', False, 176),
+        ('Domainome_heldout_436_domains', 'per_domain_mean_spearman_rho', 'domainome_heldout', r'Domainome (436 held-out domains; $n=451{,}569$; per-domain mean)', True, 436),
+        ('MGnify_heldout_pooled', 'pooled_spearman_rho', 'mgnify', r'MGnify Stability (140,694 held-out scaffolds; $n=612{,}406$; pooled)', True, 0),
+        ('Rocklin_designs_heldout_pooled', 'pooled_spearman_rho', 'rocklin_denovo', r'Rocklin De Novo Designs (623 held-out scaffolds; $n=109{,}581$; pooled)', True, 0),
     ]
 
     body_rows: list[str] = []
-    for idx_s, (bm, met, ds_key, sec_title, has_rmse) in enumerate(specs):
+    for idx_s, (bm, met, ds_key, sec_title, has_rmse, full_units) in enumerate(specs):
         pan, msr, _, _, B = _extract_model_panel(
             df, bm, met, dataset_key=ds_key, extra_df=extra_df, extra_section='ood_s5a'
         )
@@ -1923,7 +2214,15 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
             pan['ESM-MSR'] = pan.pop(msr)
             msr = 'ESM-MSR'
         if bm in ('MGnify_heldout_pooled', 'Rocklin_designs_heldout_pooled'):
-            _apply_tobit_overrides(pan, msr, tobit_df, 'ood_s5a_unlinked', bm, met)
+            _apply_tobit_overrides(pan, msr, tobit_df, 'ood_s5a_unlinked', bm, met, dataset_key=ds_key)
+        # Flag missing cross-benchmark model explicitly on MGnify
+        if bm == 'MGnify_heldout_pooled' and 'MutateEverything' not in pan:
+            pan['MutateEverything'] = {
+                'val': np.nan, 'spearman': np.nan, 'pearson': np.nan, 'rmse': np.nan,
+                'p': np.nan, 'B': B, 'overlap': False, 'internal': False,
+                'hom_note': r'Not eval.\ (180k scaffolds)', 'missing_row': True,
+                'n_units': 0, 'n_variants': 0,
+            }
         models = sort_models(list(pan.keys()), msr_first=msr)
         b_rho = _best_clean_set(pan, 'val', True)
         b_r = _best_clean_set(pan, 'pearson', True)
@@ -1936,13 +2235,37 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
         for m in models:
             d = pan[m]
             disp_m = clean_model_display(m, overlap=d['overlap'])
+            if d.get('missing_row'):
+                cells = [
+                    disp_m,
+                    fmt_missing('not eval.'),
+                    fmt_missing('not eval.'),
+                    fmt_missing('not eval.') if has_rmse else '---',
+                    fmt_missing('not eval.'),
+                    d['hom_note'],
+                ]
+                body_rows.append(' & '.join(cells) + r' \\')
+                continue
+            rho_s = fmt_num(d['val'], 3, bold=(m in b_rho))
+            note_s = d['hom_note']
+            nu = int(d.get('n_units', 0) or 0)
+            if full_units > 0 and 0 < nu < full_units:
+                rho_s = fmt_partial(rho_s, f'{nu}/{full_units}')
+                if bm == 'ProteinGym_heldout_176_assays':
+                    extra_n = f'{nu}/176 assays (missing 3 $>$1,800-aa Org.Fit.)'
+                    note_s = extra_n if note_s == '---' else f'{note_s}; {extra_n}'
+            pr_val = d.get('pearson')
+            if (pr_val is None or (isinstance(pr_val, float) and not math.isfinite(pr_val))) and math.isfinite(d['val']):
+                pr_s = fmt_missing('n.r.')
+            else:
+                pr_s = fmt_num(pr_val, 3, bold=(m in b_r))
             cells = [
                 disp_m,
-                fmt_num(d['val'], 3, bold=(m in b_rho)),
-                fmt_num(d['pearson'], 3, bold=(m in b_r)),
+                rho_s,
+                pr_s,
                 fmt_num(d['rmse'], 3, bold=(m in b_rm)) if has_rmse else '---',
-                '---' if m in (msr, 'ESM-MSR (unlinked)') else fmt_p(d['p'], d['B']),
-                d['hom_note'],
+                '---' if m == msr else fmt_p(d['p'], d.get('B', B)),
+                note_s,
             ]
             body_rows.append(' & '.join(cells) + r' \\')
 
@@ -1952,14 +2275,20 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
             r"Comparison of all models with available predictions across the four 4-part homology-held-out benchmarks "
             r"(ProteinGym 176 assays, Domainome 436 domains, MGnify pooled, and Rocklin de novo designs pooled). "
             r"RMSE is omitted on ProteinGym because assays span heterogeneous fitness scales. "
-            r"On MGnify and Rocklin, all calibrated kcal/mol $\Delta\Delta G$ models (including 3-iteration Rosetta on Rocklin) use the shared Tobit observation link; "
-            r"ESM-MSR (unlinked) evaluates raw latent pooled $\rho$, $r$, and RMSE without the observation link. "
+            r"On MGnify and Rocklin, all calibrated kcal/mol $\Delta\Delta G$ models (including ESM-MSR $\sigma=0$ and 3-iteration Rosetta on Rocklin) use the shared Tobit observation link; "
+            r"ESM-MSR (unlinked) reports all statistics (pooled $\rho$, $r$, RMSE, and paired $p$) without the observation link. "
+            r"ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked), "
+            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and zero-shot ESM3-small/medium/large. "
             r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired bootstrap "
             r"(category-stratified (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate on ProteinGym, domain $\times$ replicate on Domainome, "
             r"and mutation $\times$ replicate on pooled MGnify and Rocklin; "
             r"$B=10{,}000$ on ProteinGym and Domainome; $B=1{,}000$ on MGnify and Rocklin; uncorrected). "
-            r"Internal variant ESM-MSR ($\sigma=0.5$) is excluded from bolding of external comparators. "
-            r"Every compared model has full 176/176 held-out ProteinGym coverage (zero length-based assay exclusions). "
+            r"Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$, unlinked) are excluded from bolding of external comparators. "
+            r"Missing/partial coverage is explicitly flagged: ESM3-small, ESM3-medium, and ESM3-large cover \textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} held-out ProteinGym assays "
+            r"(missing 3 $>1{,}800$-aa OrganismalFitness assays: \texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, \texttt{SCN5A\_HUMAN\_Glazer\_2019}; "
+            r"direct multi-mutant scoring covers 43/47 held-out multi assays for small/medium and 45/47 for large, falling back to additive WT single sums on the remaining large multi assays); "
+            r"\textcolor{red!70!black}{\textit{[n.r.]}} marks Pearson $r$ absent from published summary-only ProteinGym baselines (ESMtherm, ProSST published); "
+            r"\textcolor{red!70!black}{\textit{[not eval.]}} marks MutateEverything on MGnify (180k scaffolds computationally prohibitive). "
             r"ProteinGym overlap codes for external models reflect the full ProteinGym audit (GeoDDG-3D's encoder was pretrained on GeoFitness, 74 DMS assays); "
             r"Domainome overlap codes reflect the held-out Domainome audit. "
             + HOMOLOGY_LEGEND
@@ -1975,28 +2304,46 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
     )
     p5a = write_tex('table_S5a_heldout_ood_benchmarks.tex', tex_5a)
 
-    # Table S5b: ProteinGym LoRA scale sigma sweep across 5 categories
-    df_3c = pd.read_csv(MAIN_PVAL / 'figure3c_proteingym_sigma_pvalues.csv')
+    # Table S5b: ProteinGym Category Breakdown
+    # Subtable 1: ESM-MSR LoRA scale sweep (literal ESM-MSR sigma=0 -> sigma=0.5 -> sigma=1.0)
+    # Subtable 2: Distinct Zero-Shot ESM3 family (ESM3-small-open [indep], ESM3-small, ESM3-medium, ESM3-large)
     src_3c = pd.read_csv(MAIN_SRC / 'figure3_panel_c_proteingym_sigma_sourcedata.csv')
     held = src_3c[~src_3c['leaked']]
+    pg_cat_csv = OUT_DIR / '_pgym_esm3_categories.csv'
+    pg_cat = pd.read_csv(pg_cat_csv) if pg_cat_csv.exists() else pd.DataFrame()
     cats = [
-        ('Stability', 'Stability'), ('Expression', 'Expression'), ('Activity', 'Activity'),
-        ('Binding', 'Binding'), ('OrganismalFitness', 'Org. Fitness'),
+        ('Stability', 'Stability', 37),
+        ('Expression', 'Expression', 18),
+        ('Activity', 'Activity', 38),
+        ('Binding', 'Binding', 13),
+        ('OrganismalFitness', 'Org. Fitness', 70),
     ]
-    rows_5b = []
-    for cat_key, cat_disp in cats:
+
+    def _cat_row(model: str, cat_k: str) -> dict | None:
+        if len(pg_cat) == 0:
+            return None
+        sub = pg_cat[(pg_cat['model'] == model) & (pg_cat['category'] == cat_k)]
+        return sub.iloc[0].to_dict() if len(sub) else None
+
+    rows_5b_lora = []
+    for cat_key, cat_disp, n_tot in cats:
         g = held[held['category'] == cat_key]
-        n_a = len(g)
-        r0, r05, r10 = float(g['rho_dep_0.0'].mean()), float(g['rho_dep_0.5'].mean()), float(g['rho_dep_1.0'].mean())
-        pr0, pr05, pr10 = float(g['pearson_r_dep_0.0'].mean()), float(g['pearson_r_dep_0.5'].mean()), float(g['pearson_r_dep_1.0'].mean())
-        sub_p = df_3c[df_3c['subset_or_metric'] == f'{cat_key}: mean_delta_rho']
-        p_05_vs_0 = sub_p[(sub_p['msr_model'] == 'ESM-MSR (σ=0.5)') & (sub_p['comparator'] == 'ESM3-small-open (σ=0)')]['p_one_sided_uncorrected'].iloc[0]
-        p_10_vs_0 = sub_p[(sub_p['msr_model'] == 'ESM-MSR (σ=1.0)') & (sub_p['comparator'] == 'ESM3-small-open (σ=0)')]['p_one_sided_uncorrected'].iloc[0]
-        p_10_vs_05 = sub_p[(sub_p['msr_model'] == 'ESM-MSR (σ=1.0)') & (sub_p['comparator'] == 'ESM-MSR (σ=0.5)')]['p_one_sided_uncorrected'].iloc[0]
-        B_3c = int(sub_p['B'].iloc[0])
+        d_s0 = _cat_row(MSR_S0_NAME, cat_key)
+        d_05 = _cat_row('ESM-MSR σ=0.5', cat_key)
+        d_10 = _cat_row('ESM-MSR', cat_key)
+        r0 = float(d_s0['rho']) if d_s0 else float(g['rho_dep_0.0'].mean())
+        pr0 = float(d_s0['pearson_r']) if d_s0 else float(g['pearson_r_dep_0.0'].mean())
+        r05 = float(d_05['rho']) if d_05 else float(g['rho_dep_0.5'].mean())
+        pr05 = float(g['pearson_r_dep_0.5'].mean())
+        r10 = float(d_10['rho']) if d_10 else float(g['rho_dep_1.0'].mean())
+        pr10 = float(g['pearson_r_dep_1.0'].mean())
+        p_05_vs_0 = float(d_s0['p_05_vs_model']) if d_s0 else np.nan
+        p_10_vs_0 = float(d_s0['p_10_vs_model']) if d_s0 else np.nan
+        p_10_vs_05 = float(d_10['p_10_vs_model']) if d_10 else np.nan
+        B_3c = int(d_s0['B']) if d_s0 else B_REPORTED
         best_rho, best_pr = max(r0, r05, r10), max(pr0, pr05, pr10)
-        rows_5b.append(' & '.join([
-            f'{cat_disp} ($n$={n_a})',
+        rows_5b_lora.append(' & '.join([
+            f'{cat_disp} ($n$={n_tot})',
             fmt_num(r0, 3, bold=(round(r0, 3) == round(best_rho, 3))),
             fmt_num(pr0, 3, bold=(round(pr0, 3) == round(best_pr, 3))),
             fmt_num(r05, 3, bold=(round(r05, 3) == round(best_rho, 3))),
@@ -2007,42 +2354,103 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
             fmt_p(p_10_vs_0, B_3c),
             fmt_p(p_10_vs_05, B_3c),
         ]) + r' \\')
-    cat_r0, cat_r05, cat_r10 = (held.groupby('category')[f'rho_dep_{s}'].mean().mean() for s in ('0.0', '0.5', '1.0'))
-    cat_p0, cat_p05, cat_p10 = (held.groupby('category')[f'pearson_r_dep_{s}'].mean().mean() for s in ('0.0', '0.5', '1.0'))
-    pg_sub = df[(df['benchmark'] == 'ProteinGym_heldout_176_assays') & (df['test_type'] == 'pairwise')]
-    p_mac_10_0 = pg_sub[pg_sub['comparator'] == 'ESM3-small-open']['p_one_sided_uncorrected'].iloc[0]
-    p_mac_10_05 = pg_sub[pg_sub['comparator'] == 'ESM-MSR σ=0.5']['p_one_sided_uncorrected'].iloc[0]
+
+    d_s0_m = _cat_row(MSR_S0_NAME, 'PG avg')
+    d_05_m = _cat_row('ESM-MSR σ=0.5', 'PG avg')
+    d_10_m = _cat_row('ESM-MSR', 'PG avg')
+    cat_r0 = float(d_s0_m['rho']) if d_s0_m else float(held.groupby('category')['rho_dep_0.0'].mean().mean())
+    cat_p0 = float(d_s0_m['pearson_r']) if d_s0_m else float(held.groupby('category')['pearson_r_dep_0.0'].mean().mean())
+    cat_r05 = float(d_05_m['rho']) if d_05_m else float(held.groupby('category')['rho_dep_0.5'].mean().mean())
+    cat_p05 = float(held.groupby('category')['pearson_r_dep_0.5'].mean().mean())
+    cat_r10 = float(d_10_m['rho']) if d_10_m else float(held.groupby('category')['rho_dep_1.0'].mean().mean())
+    cat_p10 = float(held.groupby('category')['pearson_r_dep_1.0'].mean().mean())
+    p_mac_05_0 = float(d_s0_m['p_05_vs_model']) if d_s0_m else np.nan
+    p_mac_10_0 = float(d_s0_m['p_10_vs_model']) if d_s0_m else np.nan
+    p_mac_10_05 = float(d_10_m['p_10_vs_model']) if d_10_m else np.nan
+    B_mac = int(d_s0_m['B']) if d_s0_m else B_REPORTED
     best_mr, best_mp = max(cat_r0, cat_r05, cat_r10), max(cat_p0, cat_p05, cat_p10)
-    rows_5b.append(r'\midrule')
-    rows_5b.append(' & '.join([
+    rows_5b_lora.append(r'\midrule')
+    rows_5b_lora.append(' & '.join([
         r'Macro average (176 assays)',
         fmt_num(cat_r0, 3, bold=(round(cat_r0, 3) == round(best_mr, 3))),
         fmt_num(cat_p0, 3, bold=(round(cat_p0, 3) == round(best_mp, 3))),
         fmt_num(cat_r05, 3, bold=(round(cat_r05, 3) == round(best_mr, 3))),
         fmt_num(cat_p05, 3, bold=(round(cat_p05, 3) == round(best_mp, 3))),
-        '---',
+        fmt_p(p_mac_05_0, B_mac),
         fmt_num(cat_r10, 3, bold=(round(cat_r10, 3) == round(best_mr, 3))),
         fmt_num(cat_p10, 3, bold=(round(cat_p10, 3) == round(best_mp, 3))),
-        fmt_p(p_mac_10_0, 10000),
-        fmt_p(p_mac_10_05, 10000),
+        fmt_p(p_mac_10_0, B_mac),
+        fmt_p(p_mac_10_05, B_mac),
     ]) + r' \\')
-    tex_5b = render_table(
+    tex_5b_lora = render_table(
         caption_title=r'ESM-MSR LoRA Scale ($\sigma$) Breakdown Across the 5 Held-Out ProteinGym Functional Categories',
         caption_body=(
-            r"Per-category mean Spearman's $\rho$ and Pearson's $r$ across the 176 held-out ProteinGym DMS assays under the deployed readout for "
-            r"zero-shot ESM3-small-open ($\sigma=0$), ESM-MSR ($\sigma=0.5$), and ESM-MSR ($\sigma=1.0$). "
-            r"One-sided paired (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate bootstrap $p$-values ($B=10{,}000$; uncorrected). Best $\rho$ and $r$ per row are indicated in bold."
+            r"Per-category mean Spearman's $\rho$ and Pearson's $r$ across all 176 held-out ProteinGym DMS assays under the deployed readout for "
+            r"literal ESM-MSR ($\sigma=0$; pLDDT$=0$, learned calibration heads active, unmasked), ESM-MSR ($\sigma=0.5$), and ESM-MSR ($\sigma=1.0$). "
+            r"One-sided paired (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate bootstrap $p$-values ($B=10{,}000$; uncorrected). "
+            r"Best $\rho$ and $r$ per row are indicated in bold. See Table~\ref{tab:si_proteingym_esm3_family} for the distinct zero-shot ESM3 model family."
         ),
         label='tab:si_proteingym_sigma',
         col_spec='lccccccccc',
         header_lines=[
-            r'{} & \multicolumn{2}{c}{$\sigma=0$ (ESM3)} & \multicolumn{3}{c}{ESM-MSR ($\sigma=0.5$)} & \multicolumn{4}{c}{ESM-MSR ($\sigma=1.0$)} \\',
+            r'{} & \multicolumn{2}{c}{ESM-MSR ($\sigma=0$)} & \multicolumn{3}{c}{ESM-MSR ($\sigma=0.5$)} & \multicolumn{4}{c}{ESM-MSR ($\sigma=1.0$)} \\',
             r'\cmidrule(lr){2-3} \cmidrule(lr){4-6} \cmidrule(lr){7-10}',
             r'Category & $\rho$ & $r$ & $\rho$ & $r$ & $p_{0.5\text{ vs }0}$ & $\rho$ & $r$ & $p_{1.0\text{ vs }0}$ & $p_{1.0\text{ vs }0.5}$ \\',
         ],
-        body_rows=rows_5b,
+        body_rows=rows_5b_lora,
     )
-    p5b = write_tex('table_S5b_proteingym_sigma_categories.tex', tex_5b)
+
+    # Subtable 2: Distinct Zero-Shot ESM3 Family Breakdown across 5 ProteinGym categories
+    zs_models = [
+        (ESM3_SO_NAME, 'ESM3-small-open'),
+        (ESM3_S_NAME, 'ESM3-small'),
+        (ESM3_M_NAME, 'ESM3-medium'),
+        (ESM3_L_NAME, 'ESM3-large'),
+    ]
+    rows_5b_zs = []
+    for cat_key, cat_disp, n_tot in cats + [('PG avg', 'Macro average', 176)]:
+        if cat_key == 'PG avg':
+            rows_5b_zs.append(r'\midrule')
+        ds_m = [_cat_row(mk, cat_key) for mk, _ in zs_models]
+        rhos = [float(d['rho']) if d and pd.notna(d.get('rho')) else np.nan for d in ds_m]
+        prs = [float(d['pearson_r']) if d and pd.notna(d.get('pearson_r')) else np.nan for d in ds_m]
+        best_r = max((v for v in rhos if math.isfinite(v)), default=np.nan)
+        best_p = max((v for v in prs if math.isfinite(v)), default=np.nan)
+        row_lbl = f'{cat_disp} (176 assays)' if cat_key == 'PG avg' else f'{cat_disp} ($n$={n_tot})'
+        cells = [row_lbl]
+        for d, rv, pv in zip(ds_m, rhos, prs):
+            if not d:
+                cells += [fmt_missing('n.r.'), fmt_missing('n.r.'), fmt_missing('n.r.')]
+                continue
+            rs = fmt_num(rv, 3, bold=(math.isfinite(rv) and math.isfinite(best_r) and round(rv, 3) == round(best_r, 3)))
+            ns = int(d.get('n_scored', n_tot) or n_tot)
+            if 0 < ns < n_tot:
+                rs = fmt_partial(rs, f'{ns}/{n_tot}')
+            ps = fmt_num(pv, 3, bold=(math.isfinite(pv) and math.isfinite(best_p) and round(pv, 3) == round(best_p, 3)))
+            pval_s = fmt_p(float(d['p_10_vs_model']), int(d['B']))
+            cells += [rs, ps, pval_s]
+        rows_5b_zs.append(' & '.join(cells) + r' \\')
+
+    tex_5b_zs = render_table(
+        caption_title='Zero-Shot ESM3 Model Family Breakdown Across the 5 Held-Out ProteinGym Functional Categories',
+        caption_body=(
+            r"Per-category mean Spearman's $\rho$, Pearson's $r$, and one-sided paired bootstrap $p$-values testing "
+            r"$H_1\colon \rho_{\text{ESM-MSR}(\sigma=1.0)} > \rho_{\text{model}}$ ($B=10{,}000$; uncorrected) for the zero-shot ESM3 family: "
+            r"ESM3-small-open (pLDDT$=1$, no calibration, independent masking; 176/176 assays) and ESM3-small, ESM3-medium, and ESM3-large "
+            r"(\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} assays; missing 3 $>1{,}800$-aa OrganismalFitness assays: "
+            r"\texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, and \texttt{SCN5A\_HUMAN\_Glazer\_2019}, flagged as "
+            r"\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} in Org.\ Fitness). Best $\rho$ and $r$ among zero-shot ESM3 models per row are bolded."
+        ),
+        label='tab:si_proteingym_esm3_family',
+        col_spec='l' + 'ccc' * len(zs_models),
+        header_lines=[
+            '{} & ' + ' & '.join(f'\\multicolumn{{3}}{{c}}{{{lbl}}}' for _, lbl in zs_models) + r' \\',
+            r'\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-13}',
+            'Category & ' + ' & '.join([r'$\rho$ & $r$ & $p_{\text{vs MSR}}$'] * len(zs_models)) + r' \\',
+        ],
+        body_rows=rows_5b_zs,
+    )
+    p5b = write_tex('table_S5b_proteingym_sigma_categories.tex', tex_5b_lora + '\n' + tex_5b_zs)
     return p5a, p5b
 
 
@@ -2070,7 +2478,7 @@ def build_table_s6_screening_and_ndcg(extra_df: pd.DataFrame, tobit_df: pd.DataF
         cells = [clean_model_display(m, overlap=ov)]
         for (_, pan, B), b_set in zip(panels_n, bests_n):
             d = pan.get(m)
-            cells += ['---', '---'] if not d else [fmt_num(d['val'], 3, bold=(m in b_set)), '---' if m == msr_n else fmt_p(d['p'], B)]
+            cells += ['---', '---'] if not d else [fmt_num(d['val'], 3, bold=(m in b_set)), '---' if m == msr_n else fmt_p(d['p'], d.get('B', B))]
         cells.append(note)
         rows_n.append(' & '.join(cells) + r' \\')
     tex_ndcg = render_table(
@@ -2078,6 +2486,8 @@ def build_table_s6_screening_and_ndcg(extra_df: pd.DataFrame, tobit_df: pd.DataF
         caption_body=(
             r"Mean per-domain rectified NDCG@96 (relevance $\max(\Delta\Delta G, 0)$) across the 33 Homology-Restricted MegaScale test domains "
             r"(8 domains with $\ge 1$ stabilizing double for doubles). "
+            r"Includes ESM-MSR (unlinked; all stats and paired $p$), literal ESM-MSR ($\sigma=0$; Tobit-linked), "
+            r"distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large. "
             r"One-sided $p$-values test $H_1\colon \text{NDCG@96}_{\text{ESM-MSR}} > \text{NDCG@96}_{\text{model}}$ via paired domain-cluster $\times$ replicate bootstrap ($B=10{,}000$; uncorrected). "
             + HOMOLOGY_LEGEND
         ),
@@ -2116,14 +2526,17 @@ def build_table_s6_screening_and_ndcg(extra_df: pd.DataFrame, tobit_df: pd.DataF
         cells = [clean_model_display(m, overlap=ov)]
         for (_, pan, B), b_set in zip(panels_4a, bests_4a):
             d = pan.get(m)
-            cells += ['---', '---'] if not d else [fmt_num(d['val'], 2, bold=(m in b_set)), '---' if m == msr_4a else fmt_p(d['p'], B)]
+            cells += ['---', '---'] if not d else [fmt_num(d['val'], 2, bold=(m in b_set)), '---' if m == msr_4a else fmt_p(d['p'], d.get('B', B))]
         cells.append(note)
         rows_4a.append(' & '.join(cells) + r' \\')
     tex_4a = render_table(
         caption_title=r'Rectified Stabilizing Gain Across Hydrophobicity $\times$ Solvent-Accessibility Quadrants ($k=96$ Picks per Domain)',
         caption_body=(
             r"Mean per-domain total rectified stabilizing gain ($\sum \max(0, \Delta\Delta G)$, kcal/mol) among the top $k=96$ predicted single mutants across 33 MegaScale test domains. "
+            r"Includes ESM-MSR (unlinked; all stats and paired $p$), literal ESM-MSR ($\sigma=0$; Tobit-linked), "
+            r"distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large. "
             r"One-sided $p$-values test $H_1\colon \text{Gain}_{\text{ESM-MSR}} > \text{Gain}_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). "
+            r"Oracle (top 96 per domain) is an upper-bound reference and is excluded from bolding. "
             + HOMOLOGY_LEGEND
         ),
         label='tab:si_property_gain',
@@ -2169,12 +2582,14 @@ def build_table_s6_screening_and_ndcg(extra_df: pd.DataFrame, tobit_df: pd.DataF
                 df_4b, bm_key, met, dataset_key=ds_k,
                 extra_df=extra_df, extra_section='screening_s6b_extra',
             )
+            if bm_key == 'Figure4b_MegaScale_singles_nocys':
+                _apply_tobit_overrides(pan, msr, tobit_df, 'screening_s6b_rates', bm_key, met, dataset_key=ds_k)
             msr_s = msr
             panels_s.append((label_m, pan, B, hib))
             all_ms.update(pan.keys())
         pan0 = panels_s[0][1]
         if bm_key == 'Figure4b_MegaScale_singles_nocys':
-            _apply_tobit_overrides(pan0, msr_s, tobit_df, 'screening_s6b', bm_key, 'pool')
+            _apply_tobit_overrides(pan0, msr_s, tobit_df, 'screening_s6b', bm_key, 'pool', dataset_key=ds_k)
             all_ms.update(pan0.keys())
         models_s = sort_models(list(all_ms), msr_first=msr_s)
         bests_s = [_best_clean_set(p, 'val', hib) for _, p, _, hib in panels_s]
@@ -2184,11 +2599,11 @@ def build_table_s6_screening_and_ndcg(extra_df: pd.DataFrame, tobit_df: pd.DataF
         rows_s = []
         for m in models_s:
             d0 = pan0.get(m, {})
-            note, ov = ('---', False) if m == 'ESM-MSR (unlinked)' else HOM.note_and_overlap(m, ds_k)
+            note, ov = HOM.note_and_overlap(m, ds_k)
             cells = [clean_model_display(m, overlap=ov)]
             for (_, pan, B, _), b_set in zip(panels_s, bests_s):
                 d = pan.get(m)
-                cells += ['---', '---'] if (not d or m == 'ESM-MSR (unlinked)') else [fmt_num(d['val'], 3, bold=(m in b_set)), '---' if m == msr_s else fmt_p(d['p'], B)]
+                cells += ['---', '---'] if not d else [fmt_num(d['val'], 3, bold=(m in b_set)), '---' if m == msr_s else fmt_p(d['p'], d.get('B', B))]
             cells.append(fmt_num(d0.get('pearson'), 3, bold=(m in b_pr)))
             if has_rmse:
                 cells.append(fmt_num(d0.get('rmse'), 3, bold=(m in b_rm)))
@@ -2201,7 +2616,7 @@ def build_table_s6_screening_and_ndcg(extra_df: pd.DataFrame, tobit_df: pd.DataF
         ncols_total = 10 + (2 if has_rmse else 1)
         cmids = ' '.join(f'\\cmidrule(lr){{{2 + 2*i}-{3 + 2*i}}}' for i in range(5)) + extra_cmid
         tobit_note = (
-            r" ESM-MSR uses the Tobit observation link for full-pool $r$ and RMSE; ESM-MSR (unlinked) evaluates raw latent $r$ and RMSE without the observation link."
+            r" ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all screening rates, paired $p$-values, and full-pool $r$ and RMSE without the observation link."
             if bm_key == 'Figure4b_MegaScale_singles_nocys' else ""
         )
         subtables_6b.append(
@@ -2211,6 +2626,7 @@ def build_table_s6_screening_and_ndcg(extra_df: pd.DataFrame, tobit_df: pd.DataF
                     f"{metric_desc} across library budgets $K$, alongside full-pool Pearson's $r$"
                     + (r" and raw RMSE (kcal/mol)" if has_rmse else "")
                     + "." + tobit_note
+                    + r" Includes literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large."
                     + r" One-sided $p$-values test ESM-MSR (WT-view) superiority via paired cluster/assay $\times$ seed bootstrap ($B=10{,}000$; uncorrected). "
                     + HOMOLOGY_LEGEND
                 ),
@@ -2518,8 +2934,8 @@ def build_table_s7_leakage_audit_summary() -> Path:
         r'Each cell lists every detected overlap class and its fraction of audited benchmark rows, most severe first '
         r'(e.g.\ M.50 = 50\%, M1 = 100\%, M$<$.001 = $<0.1\%$ but $\ge 1$ row); see Table~\ref{tab:si_leakage_code_definitions} '
         r'for definitions of every code and Table~\ref{tab:si_leakage_inventories} for training inventories and evidence tiers. '
-        r'Zero-shot models (ProSST, ProteinMPNN, ESM3-small-open [$\sigma=0$], and ESM3-small/medium/large) use unsupervised pretraining only and have no supervised overlap (--- across all rows; omitted). '
-        r'Capped Retrains covers ESM-MSR (all heads/$\sigma$), SPURS/SPURS-multi, MutateEverything Stage~1/2, and ThermoMPNN/ThermoMPNN-D, '
+        r'Zero-shot models (ProSST, ProteinMPNN, ESM3-small-open [pLDDT$=1$, no cal., indep.], and ESM3-small/medium/large) use unsupervised pretraining only and have no supervised overlap (--- across all rows; omitted). '
+        r'Capped Retrains covers ESM-MSR (all heads and $\sigma \in \{0, 0.5, 1.0\}$, including literal ESM-MSR [$\sigma=0$] whose calibration heads are trained on MegaScale), SPURS/SPURS-multi, MutateEverything Stage~1/2, and ThermoMPNN/ThermoMPNN-D, '
         r'all trained on subsets of the same 172 Homology-Restricted MegaScale train domains (zero M/m/P/H overlap across all 12 external thermostability sets and MegaScale val/test). '
         r'Rosetta values report global calibration overlap (\texttt{beta\_nov16\_cart} 20 reference energies and 1/2.94 scale factor tuned with Kellogg-2011 ProTherm and Rocklin-2017 design stability). '
         r'$^\dagger$Canonical four-part sequence+structure holdout rows (Domainome 436 domains, ProteinGym 176 assays, MGnify 140,694 scored scaffolds, Rocklin \textit{de novo} 623 scored designs) '
@@ -2644,7 +3060,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
         r'\textbf{Audited Model Training Inventories and Evidence Tiers}. '
         r'Training data sources, dataset sizes, and verification tiers underlying Tables~\ref{tab:si_leakage_audit_main}--\ref{tab:si_leakage_audit_supp}, '
         r'grouped into main-text models (top) and supplementary-only models (bottom). '
-        r'Zero-shot models (ProSST, ProteinMPNN, ESM3-small-open [$\sigma=0$], and ESM3-small/medium/large) use unsupervised pretraining corpora only and carry no supervised overlap.'
+        r'Zero-shot models (ProSST, ProteinMPNN, ESM3-small-open [pLDDT$=1$, no cal., indep.], and ESM3-small/medium/large) use unsupervised pretraining corpora only and carry no supervised overlap; calibrated ESM-MSR ($\sigma=0$) falls under Capped Retrains.'
     )
 
     lines_inv = [
@@ -2735,7 +3151,7 @@ def main() -> None:
         gp.write_text(_apply_b_caption(gp.read_text(encoding='utf-8'), B_REPORTED), encoding='utf-8')
 
     combined_parts = [
-        '% Copy-pastable SI LaTeX tables (requires \\usepackage{booktabs,longtable,float,graphicx,amsmath})\n'
+        '% Copy-pastable SI LaTeX tables (requires \\usepackage{booktabs,longtable,float,graphicx,amsmath,xcolor})\n'
     ]
     for p in generated:
         combined_parts.append(f'% ==================== {p.name} ====================\n')

@@ -1,6 +1,6 @@
 \begin{table}[H]
 \centering
-\caption{\textbf{Summary of ESM-MSR Ablations and Variations: Out-of-Distribution Benchmarks}. Spearman's $\rho$ (mean $\pm$ SD across 3 independent training seeds) on out-of-distribution benchmarks under the unified deployed readout matching Supplementary Table~\ref{tab:si_ablations_in_distribution} (WT-View on single-mutant thermostability sets, Domainome, and ProteinGym; Dual-View on PTMUL; except Dual-View [incl. singles], WT-View only, MT-View only, and ESM-MSR [context control]). Rows match Supplementary Table~\ref{tab:si_ablations_in_distribution} (omitting ESM-MSR [unlinked], as the proteolysis observation link does not apply to OOD benchmarks without $\Delta G_{\mathrm{wt}}$; --- indicates not applicable or not evaluated). Dual-View (incl. singles) applies the dual-view readout to every mutation including single mutants (using the exact same weights as Dual-View Reference). Models marked (Ret.) are retrained with modifications on the Homology-Restricted MegaScale split, while those without use the exact same weights as Dual-View (Reference). Thermostability columns match the 8 main-text benchmarks: Singles (7) averages pooled $\rho$ across Ssym, S461, K2369, S783, S2648, Q3421, and S8754; PTMUL reports pooled $\rho$ on the multi-mutant thermostability set ($n=914$). Held-out DMS columns strictly use the 4-part homology-held-out sets defined against Homology-Restricted MegaScale train: Domainome reports mean per-domain $\rho$ across 436 held-out domains ($n=451{,}569$) and ProteinGym reports equal-category-weighted macro-average $\rho$ across 176 held-out assays (WT-View except Dual-View [incl. singles] and MT-View only; deployed Dual-View for reference and p1 differs from WT-View by $<0.001$). Highest performing Homology-Restricted models in each column are indicated in bold; Dual-View (Reference) is also bolded if its mean $\pm$ SD range overlaps the highest average performance. $^\dagger$Trained on the full MegaScale split (\texttt{mega\_splits}) and evaluated on the identical OOD sets; excluded from bolding in all columns.}
+\caption{\textbf{Summary of ESM-MSR Ablations and Variations: Out-of-Distribution Benchmarks}. Spearman's $\rho$ (mean $\pm$ SD across 3 independent training seeds) on out-of-distribution benchmarks under the unified deployed readout matching Supplementary Table~\ref{tab:si_ablations_in_distribution} (WT-View on single-mutant thermostability sets, Domainome, and ProteinGym; Dual-View on PTMUL; except ESM-MSR [Dual View always], ESM-MSR [WT-view only], ESM-MSR [MT-view only], and ESM-MSR [context control]). Rows match Supplementary Table~\ref{tab:si_ablations_in_distribution} (omitting ESM-MSR [unlinked], as the proteolysis observation link does not apply to OOD benchmarks without $\Delta G_{\mathrm{wt}}$): top rows prefixed with ESM-MSR share the exact weights of \textbf{ESM-MSR (Dual-view multis, WT singles)}, followed by zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and retrained ablations on the Homology-Restricted MegaScale split. ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, learned calibration heads active, unmasked), distinct from zero-shot ESM3-small-open. Thermostability columns match the 8 main-text benchmarks: Singles (7) averages pooled $\rho$ across Ssym, S461, K2369, S783, S2648, Q3421, and S8754; PTMUL reports pooled $\rho$ on the multi-mutant thermostability set ($n=914$). Held-out DMS columns strictly use the 4-part homology-held-out sets defined against Homology-Restricted MegaScale train: Domainome reports mean per-domain $\rho$ across 436 held-out domains ($n=451{,}569$) and ProteinGym reports equal-category-weighted macro-average $\rho$ across 176 held-out assays (WT-View except ESM-MSR [Dual View always], ESM-MSR [MT-view only], ESM-MSR [$\sigma=0$], and ESM3-small-open). Highest performing 3-seed Homology-Restricted models in each column are indicated in bold; the reference is also bolded if its mean $\pm$ SD range overlaps the highest average performance. Missing/pending evaluations are highlighted as \textcolor{red!70!black}{\textit{[pending]}}; partial seed averages are flagged with orange superscripts and excluded from bolding; --- indicates structurally not applicable. $^\dagger$Trained on the full MegaScale split (\texttt{mega\_splits}) and evaluated on the identical OOD sets; excluded from bolding in all columns.}
 \label{tab:si_ablations_ood}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccc}
@@ -9,34 +9,39 @@
 \cmidrule(lr){2-3} \cmidrule(lr){4-5}
 ID & Singles (7) & PTMUL & Domainome & ProteinGym \\
 \midrule
-Dual-View (Reference) & 0.696 $\pm$ 0.004 & 0.592 $\pm$ 0.008 & 0.540 $\pm$ 0.004 & \textbf{0.507 $\pm$ 0.002} \\
-Dual-View (incl. singles) & 0.702 $\pm$ 0.005 & 0.592 $\pm$ 0.008 & 0.528 $\pm$ 0.003 & 0.500 $\pm$ 0.002 \\
-WT-View only & 0.696 $\pm$ 0.004 & 0.589 $\pm$ 0.004 & 0.540 $\pm$ 0.004 & 0.507 $\pm$ 0.002 \\
-MT-View only & 0.680 $\pm$ 0.005 & 0.528 $\pm$ 0.012 & 0.485 $\pm$ 0.010 & 0.453 $\pm$ 0.005 \\
+\textbf{ESM-MSR (Dual-view multis, WT singles)} & 0.696 $\pm$ 0.004 & 0.592 $\pm$ 0.008 & 0.540 $\pm$ 0.004 & \textbf{0.507 $\pm$ 0.002} \\
+ESM-MSR (Dual View always) & 0.702 $\pm$ 0.005 & 0.592 $\pm$ 0.008 & 0.528 $\pm$ 0.003 & 0.500 $\pm$ 0.002 \\
+ESM-MSR (WT-view only) & 0.696 $\pm$ 0.004 & 0.589 $\pm$ 0.004 & 0.540 $\pm$ 0.004 & 0.507 $\pm$ 0.002 \\
+ESM-MSR (MT-view only) & 0.680 $\pm$ 0.005 & 0.528 $\pm$ 0.012 & 0.485 $\pm$ 0.010 & 0.454 $\pm$ 0.005 \\
 ESM-MSR (context control) & --- & 0.590 $\pm$ 0.004 & --- & --- \\
-$\sigma=0.5$ & 0.619 $\pm$ 0.003 & 0.502 $\pm$ 0.009 & \textbf{0.568 $\pm$ 0.001} & 0.505 $\pm$ 0.001 \\
-Indep. mask. (eval only) & 0.689 $\pm$ 0.005 & 0.571 $\pm$ 0.005 & 0.551 $\pm$ 0.003 & 0.502 $\pm$ 0.003 \\
-Indep. mask. (Ret.) & 0.688 $\pm$ 0.006 & 0.560 $\pm$ 0.010 & 0.540 $\pm$ 0.006 & 0.502 $\pm$ 0.002 \\
-Indep. mask., eval unmask. (Ret.) & 0.683 $\pm$ 0.005 & 0.568 $\pm$ 0.011 & 0.521 $\pm$ 0.005 & 0.503 $\pm$ 0.002 \\
-Masked marg. MT (Ret.) & 0.685 $\pm$ 0.004 & 0.558 $\pm$ 0.015 & 0.540 $\pm$ 0.006 & 0.503 $\pm$ 0.001 \\
-No pair loss (Ret.) & 0.698 $\pm$ 0.003 & 0.594 $\pm$ 0.011 & 0.539 $\pm$ 0.004 & 0.507 $\pm$ 0.001 \\
-No rank loss (Ret.) & \textbf{0.703 $\pm$ 0.002} & 0.591 $\pm$ 0.005 & 0.541 $\pm$ 0.003 & 0.504 $\pm$ 0.000 \\
-Rank censor $\tau=0$ (Ret.) & 0.696 $\pm$ 0.006 & \textbf{0.601 $\pm$ 0.006} & 0.541 $\pm$ 0.004 & \textbf{0.508 $\pm$ 0.003} \\
-No range cells (Ret.) & 0.693 $\pm$ 0.004 & 0.584 $\pm$ 0.008 & 0.543 $\pm$ 0.001 & 0.507 $\pm$ 0.000 \\
-MSE, no range (Ret.) & 0.694 $\pm$ 0.001 & 0.586 $\pm$ 0.007 & 0.538 $\pm$ 0.002 & 0.505 $\pm$ 0.002 \\
-Naive (Ret.) & 0.695 $\pm$ 0.002 & 0.585 $\pm$ 0.001 & 0.539 $\pm$ 0.002 & 0.506 $\pm$ 0.002 \\
-Tobit floor ($-1, 1$) (Ret.) & 0.697 $\pm$ 0.003 & 0.597 $\pm$ 0.006 & 0.541 $\pm$ 0.002 & 0.506 $\pm$ 0.001 \\
-Tobit floor ($0, 0.5$) (Ret.) & 0.697 $\pm$ 0.003 & 0.599 $\pm$ 0.006 & 0.539 $\pm$ 0.005 & 0.507 $\pm$ 0.002 \\
-No seq. head (Ret.) & 0.697 $\pm$ 0.004 & 0.584 $\pm$ 0.010 & 0.544 $\pm$ 0.004 & \textbf{0.508 $\pm$ 0.001} \\
-MT LoRA rank 2 (Ret.) & 0.695 $\pm$ 0.006 & 0.590 $\pm$ 0.003 & 0.541 $\pm$ 0.004 & 0.507 $\pm$ 0.003 \\
-WT+MT LoRA rank 1 (Ret.) & 0.698 $\pm$ 0.001 & 0.599 $\pm$ 0.007 & 0.540 $\pm$ 0.000 & 0.505 $\pm$ 0.000 \\
-Last 4 layers LoRA (Ret.) & 0.699 $\pm$ 0.002 & 0.581 $\pm$ 0.005 & 0.529 $\pm$ 0.003 & 0.502 $\pm$ 0.000 \\
-QKV + out\_proj LoRA (Ret.) & 0.685 $\pm$ 0.004 & 0.581 $\pm$ 0.012 & 0.534 $\pm$ 0.005 & --- \\
-Sequence only (Ret.) & 0.654 $\pm$ 0.002 & 0.557 $\pm$ 0.004 & 0.522 $\pm$ 0.004 & --- \\
-pLDDT $= 1.0$ (Ret.) & 0.699 $\pm$ 0.006 & 0.575 $\pm$ 0.014 & 0.541 $\pm$ 0.003 & --- \\
-Predicted AF2 pLDDT (Ret.) & 0.678 $\pm$ 0.005 & 0.547 $\pm$ 0.012 & 0.535 $\pm$ 0.003 & --- \\
-Combined ablations (Ret.) & 0.689 $\pm$ 0.002 & 0.593 $\pm$ 0.010 & 0.544 $\pm$ 0.007 & --- \\
-Full MegaScale$^\dagger$ (Ret.) & 0.688 $\pm$ 0.004 & 0.564 $\pm$ 0.011 & 0.553 $\pm$ 0.006 & 0.521 $\pm$ 0.003 \\
+ESM-MSR (indep. mask., eval only) & 0.689 $\pm$ 0.005 & 0.571 $\pm$ 0.005 & 0.551 $\pm$ 0.003 & 0.502 $\pm$ 0.003 \\
+ESM-MSR ($\sigma=0.5$) & 0.619 $\pm$ 0.003 & 0.502 $\pm$ 0.009 & \textbf{0.568 $\pm$ 0.001} & 0.506 $\pm$ 0.001 \\
+ESM-MSR ($\sigma=0$) & 0.439 & 0.192 & 0.550 & 0.446 \\
+\midrule
+ESM3-small-open & 0.482 & 0.225 & 0.564 & 0.467 \\
+\midrule
+Indep. mask. & 0.688 $\pm$ 0.006 & 0.560 $\pm$ 0.010 & 0.540 $\pm$ 0.006 & 0.502 $\pm$ 0.002 \\
+Indep. mask., eval unmask. & 0.683 $\pm$ 0.005 & 0.568 $\pm$ 0.011 & 0.521 $\pm$ 0.005 & 0.503 $\pm$ 0.002 \\
+Masked marg. MT & 0.685 $\pm$ 0.004 & 0.558 $\pm$ 0.015 & 0.540 $\pm$ 0.006 & 0.503 $\pm$ 0.001 \\
+No pair loss & 0.698 $\pm$ 0.003 & 0.594 $\pm$ 0.011 & 0.539 $\pm$ 0.004 & 0.507 $\pm$ 0.001 \\
+No rank loss & \textbf{0.703 $\pm$ 0.002} & 0.591 $\pm$ 0.005 & 0.541 $\pm$ 0.003 & 0.504 $\pm$ 0.000 \\
+No reg. loss / rank only & 0.690 $\pm$ 0.002 & 0.584 $\pm$ 0.003 & 0.540 $\pm$ 0.002 & 0.505 $\pm$ 0.004 \\
+Rank censor $\tau=0$ & 0.696 $\pm$ 0.006 & \textbf{0.601 $\pm$ 0.006} & 0.541 $\pm$ 0.004 & 0.508 $\pm$ 0.003 \\
+No range cells & 0.693 $\pm$ 0.004 & 0.584 $\pm$ 0.008 & 0.543 $\pm$ 0.001 & 0.507 $\pm$ 0.000 \\
+MSE, no range & 0.694 $\pm$ 0.001 & 0.586 $\pm$ 0.007 & 0.538 $\pm$ 0.002 & 0.505 $\pm$ 0.002 \\
+Naive & 0.695 $\pm$ 0.002 & 0.585 $\pm$ 0.001 & 0.539 $\pm$ 0.002 & 0.506 $\pm$ 0.002 \\
+Tobit floor ($-1, 1$) & 0.697 $\pm$ 0.003 & 0.597 $\pm$ 0.006 & 0.541 $\pm$ 0.002 & 0.506 $\pm$ 0.001 \\
+Tobit floor ($0, 0.5$) & 0.697 $\pm$ 0.003 & 0.599 $\pm$ 0.006 & 0.539 $\pm$ 0.005 & 0.507 $\pm$ 0.002 \\
+No seq. head & 0.697 $\pm$ 0.004 & 0.584 $\pm$ 0.010 & 0.544 $\pm$ 0.004 & 0.508 $\pm$ 0.001 \\
+MT LoRA rank 2 & 0.695 $\pm$ 0.006 & 0.590 $\pm$ 0.003 & 0.541 $\pm$ 0.004 & 0.507 $\pm$ 0.003 \\
+WT+MT LoRA rank 1 & 0.698 $\pm$ 0.001 & 0.599 $\pm$ 0.007 & 0.540 $\pm$ 0.000 & 0.505 $\pm$ 0.000 \\
+Last 4 layers LoRA & 0.699 $\pm$ 0.002 & 0.581 $\pm$ 0.005 & 0.529 $\pm$ 0.003 & 0.502 $\pm$ 0.000 \\
+QKV + out\_proj LoRA & 0.685 $\pm$ 0.004 & 0.581 $\pm$ 0.012 & 0.534 $\pm$ 0.005 & 0.507 $\pm$ 0.002 \\
+Sequence only & 0.654 $\pm$ 0.002 & 0.557 $\pm$ 0.004 & 0.522 $\pm$ 0.004 & 0.491 $\pm$ 0.001 \\
+pLDDT $= 1.0$ & 0.699 $\pm$ 0.006 & 0.575 $\pm$ 0.014 & 0.541 $\pm$ 0.003 & 0.503 $\pm$ 0.002 \\
+Predicted AF2 pLDDT & 0.678 $\pm$ 0.005 & 0.547 $\pm$ 0.012 & 0.535 $\pm$ 0.003 & 0.505 $\pm$ 0.003 \\
+Combined ablations & 0.689 $\pm$ 0.002 & 0.593 $\pm$ 0.010 & 0.544 $\pm$ 0.007 & \textbf{0.509 $\pm$ 0.001} \\
+Full MegaScale$^\dagger$ & 0.688 $\pm$ 0.004$^\dagger$ & 0.564 $\pm$ 0.011$^\dagger$ & 0.553 $\pm$ 0.006$^\dagger$ & 0.521 $\pm$ 0.003$^\dagger$ \\
 \bottomrule
 \end{tabular}
 }
