@@ -74,10 +74,10 @@ MULTI_COLS = set(EXT_MULTI) | set(DMS_MULTI) | {'tsuboyama_capped_val', 'tsuboya
 EPI_METRICS = ('naive_rho', 'beyond_rho', 'cell_mag', 'cell_rank')
 
 COLLABEL = {
-    'tsuboyama_capped_test': 'Tsu test',
-    'tsuboyama_capped_test|singles': 'Tsu test singles',
-    'tsuboyama_capped_test|multi': 'Tsu test doubles',
-    'tsuboyama_capped_test|dddG': 'Tsu test ΔΔΔG',
+    'tsuboyama_capped_test': 'MegaScale test',
+    'tsuboyama_capped_test|singles': 'MegaScale test singles',
+    'tsuboyama_capped_test|multi': 'MegaScale test doubles',
+    'tsuboyama_capped_test|dddG': 'MegaScale test δΔΔG',
     'ext_singles_mean': 'Ext. singles (10)',
     'ext_multi_mean': 'PTMUL/-D',
     'dms_mean': 'DMS (3)',
@@ -1111,8 +1111,8 @@ def render_delta_tables(
         f'resampled jointly (B = {B:,}; pooled column seed SD fallback where no bootstrap exists). '
     )
     epi_note = (
-        'Epistasis columns: comb(AB) − WT(A) − WT(B) vs measured ΔΔΔG on the 12,455 Homology-Restricted MegaScale test '
-        'doubles with both singles measured (beyond ρ = Spearman above global saturation curve; cell mag. = double-centred '
+        'Epistasis columns: comb(AB) − WT(A) − WT(B) vs measured δΔΔG on the 12,455 Homology-Restricted MegaScale test '
+        'doubles with both singles measured (beyond ρ = Spearman above global saturation curve; cell mag. = double-centered '
         'complete-block residuals across the 13 test domains). '
     )
     specs = {
@@ -1125,7 +1125,7 @@ def render_delta_tables(
                 'ext_singles_mean', 'ext_multi_mean', 'domainome|lowid', 'pg|avg',
             ],
             note=(
-                'ESM-MSR row: Spearman ρ (seed mean; seeds listed). Other rows: Δρ = family seed mean − ESM-MSR under the '
+                "ESM-MSR row: Spearman's ρ (seed mean; seeds listed). Other rows: Δρ = family seed mean − ESM-MSR under the "
                 'deployed readout (WT head on singles-only sets, ½(MT + WT) where multi-mutants are scored, including the '
                 f'{n_pg_mm} multi-mutant held-out ProteinGym assays of {n_pg_held}; — where a multi-mutant combined run was not executed). '
                 + noise_note + epi_note
@@ -1139,7 +1139,7 @@ def render_delta_tables(
                 'ext_singles_mean', 'ext_multi_mean', 'domainome|lowid', 'pg|avg',
             ],
             note=(
-                'WT head alone on every row (wt_lora_pred). ESM-MSR row: Spearman ρ (seed mean). Other rows: Δρ = family '
+                "WT head alone on every row (wt_lora_pred). ESM-MSR row: Spearman's ρ (seed mean). Other rows: Δρ = family "
                 'seed mean − ESM-MSR under the WT head (joint [cluster/assay × 3-seed] bootstrap). Left out: MT-only '
                 'ablations (no pair loss, MT LoRA rank 2, p1 MT marginal) and epistasis columns. ' + noise_note
             ),
@@ -1267,8 +1267,8 @@ def render_candidate_layouts(out_98: Path, summ: pd.DataFrame, deltas: pd.DataFr
             sd = '/'.join(sorted(seeds)) if seeds else '—'
             lines.append(f"| {meta['short']} | {meta['change']} | {sd} | " + ' | '.join(cells) + ' |')
         note = (
-            f'Cells: seed mean ± seed SD (ddof=1; Spearman ρ). Parentheses: paired bootstrap Δ vs ESM-MSR across seeds 1–3 '
-            f'(B = {B:,}; bold: 95% CI excludes 0). † Full MegaScale split on its own mega_splits test set.'
+            f"Cells: seed mean ± seed SD (ddof=1; Spearman's ρ). Parentheses: paired bootstrap Δ vs ESM-MSR across seeds 1–3 "
+            f'(B = {B:,}; bold: 95% CI excludes 0). † Full MegaScale split evaluated on its own mega_splits test set.'
         )
         atomic_write_text(out_98 / f'layout_{name}.md', f'### {name}\n\n' + '\n'.join(lines) + f'\n\n{note}\n')
 

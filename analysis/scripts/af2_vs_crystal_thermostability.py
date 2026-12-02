@@ -776,7 +776,7 @@ def write_comparative_tables(
         r'against matched experimental crystal structures on all 12 external thermostability benchmarks in alphabetical order '
         r'(subset/superset pairs annotated: K2369 $\subset$ K3822, PTMUL-D $\subset$ PTMUL, S461 $\subset$ S669, S2648 $\subset$ S8754, and Ssym-dir $\subset$ S8754). '
         r'Predictions use the canonical deployed head per dataset composition (WT-view on single-mutant sets; Dual-view on multi-mutant PTMUL and PTMUL-D) and ' + seed_tex + r' ($B=' + f'{B:,}' + r'$). '
-        r'Columns report variant count $n$, pooled Spearman $\rho$ with 95\% joint mutation $\times$ seed bootstrap CI for crystal and AF2 structures, '
+        r"Columns report variant count $n$, pooled Spearman's $\rho$ with 95\% joint mutation $\times$ seed bootstrap CI for crystal and AF2 structures, "
         r'paired difference $\Delta\rho = \rho_{\mathrm{AF2}} - \rho_{\mathrm{crystal}}$ with 95\% bootstrap CI, '
         r'two-sided paired bootstrap $p$-values (raw $p$ and Bonferroni-adjusted $p_{\mathrm{Bonf}}$ across the 12 sets), '
         r'Pearson $r$, raw RMSE (kcal/mol; $^\circ$C for S571, excluded from RMSE macro-means), '
@@ -937,7 +937,7 @@ def plot_main_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_label: s
             mew=2.0 if is_hollow else 1.1, ls='none', zorder=5,
         )
 
-    ax1.set_ylabel(r'Spearman $\rho$ (pooled)')
+    ax1.set_ylabel(r"Spearman's $\rho$ (pooled)")
     ymin_a = min(0.24, float(np.floor((ordered[['crystal_mut_lo', 'af2_mut_lo']].min().min() - 0.03) * 20) / 20))
     ax1.set_ylim(ymin_a, 0.90)
     ax1.text(-0.048, 1.04, 'a', transform=ax1.transAxes, fontsize=12.5, fontweight='bold', va='bottom', ha='left')
@@ -1186,7 +1186,7 @@ def plot_diagnostics_figure(df_dep: pd.DataFrame, df_ssym: pd.DataFrame, out_dir
     ax_c.set_xticks(xc_idx)
     ax_c.set_xticklabels([lbl for _, lbl in cats], fontsize=8.4)
     ax_c.set_ylim(0.35, 1.05)
-    ax_c.set_ylabel(r'Spearman $\rho$ / $|r_{\mathrm{antisym}}|$')
+    ax_c.set_ylabel(r"Spearman's $\rho$ / $|r_{\mathrm{antisym}}|$")
     ax_c.set_title('Ssym breakdown: why AF2 drops most on reverse mutations', loc='left', fontsize=9.8)
     ax_c.text(-0.12, 1.04, 'c', transform=ax_c.transAxes, fontsize=12.5, fontweight='bold', va='bottom', ha='left')
     ax_c.legend(loc='lower right', fontsize=7.6, frameon=True, facecolor='white', edgecolor='#cccccc')
@@ -1285,7 +1285,7 @@ def plot_combined_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_labe
 
     ymin_a = min(0.42, float(np.floor((ordered[['crystal_mut_lo', 'af2_mut_lo']].min().min() - 0.03) * 20) / 20))
     ax1.set_ylim(ymin_a, 0.93)
-    ax1.set_ylabel(r'Spearman $\rho$ (pooled)')
+    ax1.set_ylabel(r"Spearman's $\rho$ (pooled)")
     ax1.text(-0.082, 1.04, 'a', transform=ax1.transAxes, fontsize=12.5, fontweight='bold', va='bottom', ha='left')
 
     tr1 = ax1.get_xaxis_transform()

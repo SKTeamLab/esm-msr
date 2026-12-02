@@ -358,7 +358,7 @@ def forest_overview(
     leak_cells: set[tuple[str, str]] = frozenset(),
     shaded_models: set[str] = frozenset(),
     style_overrides: dict[str, dict] | None = None,
-    xlabel: str = 'Spearman ρ',
+    xlabel: str = "Spearman's ρ",
 ) -> None:
     """Horizontal multi-panel forest overview (thick primary CI bar + thin secondary CI line + red leak ring)."""
     ax_arr = np.atleast_2d(axes)
@@ -716,7 +716,7 @@ def multi_seed_kde_grid(
             handles.append(Line2D([0], [0], color=RING, ls='--', lw=1.6, label='x = y'))
         elif ref == 'neg':
             ax.plot(xlim, [-xlim[0], -xlim[1]], color=RING, ls='--', lw=1.6, zorder=4)
-            handles.append(Line2D([0], [0], color=RING, ls='--', lw=1.6, label='y = −x: dG_AB = 0'))
+            handles.append(Line2D([0], [0], color=RING, ls='--', lw=1.6, label='y = −x: ΔG_AB = 0'))
         if zero_hline:
             ax.axhline(0, color='#555555', lw=1.2, ls=':', zorder=4)
             handles.append(Line2D([0], [0], color='#555555', ls=':', lw=1.2, label='y = 0: no epistasis'))

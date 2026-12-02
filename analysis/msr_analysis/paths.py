@@ -103,11 +103,12 @@ def _prefer_true_zs_path(rel: str) -> Path:
     return p_cal if p_cal.exists() else p
 
 
+# Canonical ESM3-small-open zero-shot paths: independent masking, pLDDT = 1.0, calibration disabled.
 ESM3_S0_PGYM_WT = Path(
     os.environ.get('MSR_ESM3_S0_PGYM_WT', _prefer_true_zs_path('independent/proteingym_wt'))
 ).expanduser()
 ESM3_S0_PGYM_COMB = Path(
-    os.environ.get('MSR_ESM3_S0_PGYM_COMB', _prefer_true_zs_path('independent/proteingym_multi'))
+    os.environ.get('MSR_ESM3_S0_PGYM_COMB', _prefer_true_zs_path('independent/proteingym_full_multi'))
 ).expanduser()
 ESM3_S0_MGNIFY = Path(
     os.environ.get('MSR_ESM3_S0_MGNIFY', _prefer_true_zs_path('independent/mgnify/predictions.csv.gz'))
@@ -123,6 +124,13 @@ ESM_MSR_S0_PGYM_COMB = Path(
 ).expanduser()
 ESM_MSR_S0_MGNIFY = Path(
     os.environ.get('MSR_ESM_MSR_S0_MGNIFY', MSR_ROOT / 'final_mgnify' / 'baselines' / 'esm3_zeroshot_no_plddt' / 'mgnify' / 'predictions.csv.gz')
+).expanduser()
+# Unmasked true-ZS σ = 0 paths (kept for backwards compatibility)
+ESM_MSR_S0_UNMASKED_PGYM_WT = Path(
+    os.environ.get('MSR_ESM_MSR_S0_UNMASKED_PGYM_WT', _prefer_true_zs_path('unmasked/proteingym_wt'))
+).expanduser()
+ESM_MSR_S0_UNMASKED_PGYM_COMB = Path(
+    os.environ.get('MSR_ESM_MSR_S0_UNMASKED_PGYM_COMB', _prefer_true_zs_path('unmasked/proteingym_multi'))
 ).expanduser()
 
 FINAL_MGNIFY = Path(os.environ.get('MSR_MGNIFY_RUNS', MSR_ROOT / 'final_mgnify')).expanduser()
@@ -212,12 +220,12 @@ _ESM3_CATALOG_MEGA = frozenset({
 })
 
 
-def esm3_catalog_file(ds: str, strategy: str = 'unmasked', *, calibrated: bool = False) -> Path:
+def esm3_catalog_file(ds: str, strategy: str = 'independent', *, calibrated: bool = False) -> Path:
     """Resolve the canonical ``esm3_zeroshot_catalog/<variant>/<strategy>`` CSV for dataset ``ds``.
 
-    Defaults to **true zero-shot** (`esm3-small-open-true-zs`: sigma=0, calibration disabled,
-    ``per_res_plddt = 1.0``). Pass ``calibrated=True`` to read ``esm3-small-open`` (``sigma=0, cal.``,
-    with trained affine calibration heads active) for multi-sigma comparison figures.
+    Defaults to **independent-masked true zero-shot** (`esm3-small-open-true-zs/independent`:
+    independent masking, calibration disabled, ``per_res_plddt = 1.0``). Pass ``strategy='unmasked'``
+    or ``calibrated=True`` only for explicit masking ablations or ``ESM-MSR σ = 0`` comparisons.
     """
     root = ESM3_ZS_CATALOG_CAL if calibrated else ESM3_ZS_CATALOG
     base = root / strategy

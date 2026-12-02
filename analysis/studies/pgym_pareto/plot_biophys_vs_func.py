@@ -88,7 +88,7 @@ def main() -> int:
     p10_pct = f'{100.0 * p_pareto_map["ESM-MSR (σ=1.0)"]:.0f}%' if 'ESM-MSR (σ=1.0)' in p_pareto_map else '100%'
 
     msr_styles = {
-        'ESM-MSR (σ=0.0)': dict(color='#555555', marker='o', s=68, ec='#111111', lw=1.1, label='ESM3-small-open (σ = 0)'),
+        'ESM-MSR (σ=0.0)': dict(color='#555555', marker='o', s=68, ec='#111111', lw=1.1, label='ESM3-small-open'),
         'ESM-MSR (σ=0.5)': dict(color='#7a3eb1', marker='P', s=120, ec='#111111', lw=1.1, label=f'ESM-MSR σ = 0.5  [Pareto: {p05_pct}]'),
         'ESM-MSR (σ=1.0)': dict(color='#c0262d', marker='*', s=210, ec='#111111', lw=0.9, label=f'ESM-MSR σ = 1.0  [Pareto: {p10_pct}]'),
     }
@@ -109,12 +109,12 @@ def main() -> int:
     label_specs = {
         'ESM-MSR (σ=1.0)': ('ESM-MSR σ = 1.0', (8, -14), 'bold', '#7a0c10'),
         'ESM-MSR (σ=0.5)': ('ESM-MSR σ = 0.5', (10, 6), 'bold', '#551a8b'),
-        'ESM-MSR (σ=0.0)': ('σ = 0 (ESM3)', (-16, -16), 'bold', '#333333'),
+        'ESM-MSR (σ=0.0)': ('ESM3-small-open', (-16, -16), 'bold', '#333333'),
         'VenusREM': ('VenusREM (MSA)', (8, 7), 'bold', '#8a4b00'),
         'S3F_MSA': ('S3F_MSA', (-12, 8), 'normal', '#444444'),
         'ProSST-2048': ('ProSST-2048 (top no-MSA)', (10, 2), 'normal', '#1b4f72'),
         'SPURS': ('SPURS', (-10, 6), 'normal', '#1b5e34'),
-        'MutateEverything': ('MutateEverything', (12, -13), 'normal', '#1b5e34'),
+        'MutateEverything': ('Mutate Everything', (12, -13), 'normal', '#1b5e34'),
         'ThermoMPNN': ('ThermoMPNN', (-10, -14), 'normal', '#1b5e34'),
     }
     for nm, (txt, (dx, dy), fw, col_t) in label_specs.items():
@@ -130,8 +130,8 @@ def main() -> int:
             zorder=10,
         )
 
-    ax.set_xlabel('Biophysical properties: mean Spearman ρ\n(Stability [n = 37] & Expression [n = 18])', fontsize=10.2)
-    ax.set_ylabel('Functional properties: mean Spearman ρ\n(Activity [38], Binding [13], Org. fitness [70])', fontsize=10.2)
+    ax.set_xlabel("Biophysical properties: mean Spearman's ρ\n(Stability [n = 37] & Expression [n = 18])", fontsize=10.2)
+    ax.set_ylabel("Functional properties: mean Spearman's ρ\n(Activity [38], Binding [13], Org. fitness [70])", fontsize=10.2)
     ax.set_xlim(0.27, 0.765)
     ax.set_ylim(0.14, 0.515)
     ax.grid(color=style.GRID, lw=0.6, zorder=0)

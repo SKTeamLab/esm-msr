@@ -126,7 +126,13 @@ def build_family_specs(split: str = 'capped') -> dict:
     fam_all = sorted(fam_name, key=lambda f: M.ORDER_INDEX[fam_name[f]])
     fam_transfer = [f for f in fam_all if M.BY_NAME[fam_name[f]].group == 'transfer']
     fam_label = {f: M.BY_NAME[n].label_all.replace('\n', ' ') for f, n in fam_name.items()}
-    fam_label_singles = {f: (M.version_label(n, 0) if M.BY_NAME[n].two_versions else n) for f, n in fam_name.items()}
+    fam_label_singles = {
+        f: (
+            'ProteinMPNN One-shot' if n == 'ProteinMPNN'
+            else (M.version_label(n, 0) if M.BY_NAME[n].two_versions else n)
+        )
+        for f, n in fam_name.items()
+    }
     fam_label_composite = dict(fam_label)
     single_key = {f: M.BY_NAME[n].single for f, n in fam_name.items()}
     multi_key = {f: M.BY_NAME[n].multi for f, n in fam_name.items()}
@@ -314,7 +320,7 @@ def _single_columns(fr: Frame, best: str | None) -> list[dict]:
             cat='supervised' if m.group == 'megascale' else m.group,
             color=m.color,
             ls=m.ls,
-            label=M.tick_label(name, 0) if m.two_versions else name,
+            label=('ProteinMPNN\nOne-shot' if name == 'ProteinMPNN' else (M.tick_label(name, 0) if m.two_versions else name)),
             key=m.single,
             draw=True,
         ))
@@ -815,7 +821,7 @@ def run_15_single_screening(split: str, tau: float, B: int, top_n: int = 6, budg
         retrained = [c for c in drawn if c['cat'] == 'transfer']
         others = [c for c in drawn if c['name'].startswith('ESM-MSR') or c['cat'] in ('zeroshot', 'supervised')]
         _plot_best_ddg_ax(ax1, D_all, retrained, KS_TICKS, title=f'A. Retrained on {s_title}')
-        _plot_best_ddg_ax(ax2, D_all, others, KS_TICKS, title='B. ESM-MSR vs Zero-shot & Supervised (not Megascale-trained)')
+        _plot_best_ddg_ax(ax2, D_all, others, KS_TICKS, title='B. ESM-MSR vs Zero-shot & Supervised (not MegaScale-trained)')
         ax2.set_ylabel('')
         ax1.legend(loc='lower right', ncol=2, fontsize=7.6, framealpha=0.92)
         ax2.legend(loc='lower right', ncol=2, fontsize=7.6, framealpha=0.92)
@@ -2294,11 +2300,12 @@ def build_figure4(
         f'Figure 4 — Per-property rectified stability gain and single-mutant virtual screening\n'
         f'====================================================================================\n\n'
         f'a. Top {k} per {prop_bundle["s_title"]} test domain ({prop_bundle["n_domains"]} domains with the feature, {prop_bundle["n_muts"]:,} single mutants); '
-        f'gain = sum of max(ddG, 0) over every pick, whatever its predicted sign; boxes: interquartile range with darker colored median line; '
+        f'gain = sum of max(ΔΔG, 0) over every pick, whatever its predicted sign; boxes: interquartile range with darker colored median line; '
         f'dots: domains; dark bars with vertical 95% CI whiskers (B = {B}) & annotations: mean over domains; dashed lines: oracle mean.\n'
-        f'b-d. Single mutants only, scored by the single-mutant models; MegaScale excludes mutations to Cys. '
+        f'b-d. Single mutants only, scored by single-mutant readouts (ESM-MSR WT-view, ProSST WT-view, ProteinMPNN One-shot [3 stochastic decoding-order replicate seeds], '
+        f'ESM3-small-open Masked singles, Mutate Everything Stage 1, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta, ESM3ΔG); MegaScale excludes mutations to Cys. '
         f'ProteinGym Activity column: a variant hurts when its activity is more than half an assay standard deviation below the measured wild type; lower is better. '
-        f'Shaded band: 95% bootstrap interval (B = {B}) of ESM-MSR only. ESM3dG is shown on Domainome and ProteinGym Activity (omitted on MegaScale due to 41% strong-homolog overlap with its MGnify training set).\n'
+        f'Shaded band: 95% bootstrap interval (B = {B}) of ESM-MSR only. ESM3ΔG is shown on Domainome and ProteinGym Activity (omitted on MegaScale due to 41% strong-homolog overlap with its MGnify training set).\n'
     )
     atomic_write_text(ann_dir / 'figure4.txt', note4)
 

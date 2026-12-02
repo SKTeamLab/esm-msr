@@ -1144,7 +1144,7 @@ def build_vertical_svg(include_label: bool = False) -> str:
 
     s.circle_op(sub_cx, sub_cy, 15.5, "−", size=14.5)
     s.arrow([(sub_cx, sub_cy + 15.5), (sub_cx, epi_cy - 24)], color=PAL["epi_bdr"], marker="arr-epi", sw=2.2)
-    s.hexagon(sub_cx, epi_cy, 168, 46, "ΔΔΔ<i>Ĝ</i><sub><i>AB</i></sub>", sublabel="epistasis", fill=PAL["epi_pred"], stroke=PAL["epi_bdr"], ink=PAL["epi_ink"], size=14.2)
+    s.hexagon(sub_cx, epi_cy, 168, 46, "δΔΔ<i>Ĝ</i><sub><i>AB</i></sub>", sublabel="epistasis", fill=PAL["epi_pred"], stroke=PAL["epi_bdr"], ink=PAL["epi_ink"], size=14.2)
 
     # Wire Stage 3 Predictions into Inference
     s.dot(wx, y_bus, fill=PAL["wt_mid"])
@@ -1387,7 +1387,7 @@ def build_horizontal_svg(include_label: bool = False) -> str:
 
     s.circle_op(h_sub_cx, h_sub_cy, 14.5, "−", size=14.0)
     s.arrow([(h_sub_cx + 14.5, h_sub_cy), (h_epi_cx - 52, h_epi_cy)], color=PAL["epi_bdr"], marker="arr-epi", sw=2.1)
-    s.hexagon(h_epi_cx, h_epi_cy, 102, 42, "ΔΔΔ<i>Ĝ</i><sub><i>AB</i></sub>", fill=PAL["epi_pred"], stroke=PAL["epi_bdr"], ink=PAL["epi_ink"], size=13.5)
+    s.hexagon(h_epi_cx, h_epi_cy, 102, 42, "δΔΔ<i>Ĝ</i><sub><i>AB</i></sub>", fill=PAL["epi_pred"], stroke=PAL["epi_bdr"], ink=PAL["epi_ink"], size=13.5)
     s.text(h_epi_cx, h_epi_cy + 36, "epistasis", size=12.0, fill=PAL["epi_ink"], bold=True)
 
     alley_x = hs_x + 176

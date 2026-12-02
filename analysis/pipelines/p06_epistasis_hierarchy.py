@@ -119,18 +119,18 @@ LEVELS_CELL_MAG = [
 ]
 LEVELS_CELL_COMPARE = [
     ('cell_rank', 'cell rank\n(col ranks of ddG_AB)'),
-    ('cell_mag', 'cell ρ (block avg)\n(double-centred r)'),
-    ('cell_mag_pooled', 'cell ρ (pooled)\n(double-centred r)'),
-    ('cell_mag_gt0', 'cell ρ (dG_add > 0)\n(unsaturated cells)'),
+    ('cell_mag', 'cell ρ (block avg)\n(double-centered r)'),
+    ('cell_mag_pooled', 'cell ρ (pooled)\n(double-centered r)'),
+    ('cell_mag_gt0', 'cell ρ (ΔG_add > 0)\n(unsaturated cells)'),
 ]
 SHORT_CATS = {'zeroshot': 'Zero-shot', 'transfer': 'Retrained', 'supervised': 'Supervised'}
 
 FOOT_HIER = [
-    'Epistasis = double-mutant prediction minus additive singles: ESM-MSR = 1/2(MT_AB+WT_AB) − WT_A − WT_B (no linking); MutateEverything Stage 2, ThermoMPNN-D, SPURS-multi minus',
-    "the same seed's singles (3-seed means); ESM3-small-open unmasked 1/2(MT_AB+WT_AB) − WT_A − WT_B; ProSST Dual-view, ProteinMPNN, GeoDDG-3D, Rosetta, ESM3ΔG minus sum of singles. Intervals: 95% bootstrap over domains & seeds.",
-    "Levels (residuals r = dddG − E[dddG | x] and r' = dddG' − E[dddG' | x'] via 25-quantile-bin smoothers on additive dG expectations x, x'): (1) naive / raw ρ: pooled over all doubles on raw dddG;",
+    'Epistasis = double-mutant prediction minus additive singles: ESM-MSR = 1/2(MT_AB+WT_AB) − WT_A − WT_B (no linking); Mutate Everything Stage 2, ThermoMPNN-D, SPURS-multi minus',
+    "the same seed's singles (3-seed means); ESM3-small-open (Indep. masking − Masked singles); ProteinMPNN (Two-shot − One-shot; 3 decoding-order replicate seeds); ProSST Dual-view, GeoDDG-3D, Rosetta, ESM3ΔG minus sum of singles. Intervals: 95% bootstrap over domains & seeds.",
+    "Levels (residuals r = δΔΔG − E[δΔΔG | x] and r' = δΔΔG' − E[δΔΔG' | x'] via 25-quantile-bin smoothers on additive ΔG expectations x, x'): (1) naive / raw ρ: pooled over all doubles on raw δΔΔG;",
     "(2) saturation-subtracted ρ: pooled over all doubles on residuals r', r; (3) pair ρ: across position-pair matrices (≥20 doubles) of each pair's mean residual;",
-    '(4) line ρ: pooled over all row/column lines (≥3 cells) of pair-centred line means; (5) cell rank: per position-pair complete block (≥3×3), double-centred within-column ranks averaged across blocks.',
+    '(4) line ρ: pooled over all row/column lines (≥3 cells) of pair-centered line means; (5) cell rank: per position-pair complete block (≥3×3), double-centered within-column ranks averaged across blocks.',
 ]
 
 
@@ -206,7 +206,7 @@ def _render_dddg_scatter_grid(sc_sets: list[tuple[str, str]], epi_keys: list[str
             if r_i == 0:
                 ax.set_title(style.style_of(k, overrides=style_ov.get(k)).label, fontsize=8.5)
             if c_i == 0:
-                ax.set_ylabel(f'{lab}\nmeasured dddG ({unit_lbl})' if unit_lbl else f'{lab}\nmeasured epistasis ε')
+                ax.set_ylabel(f'{lab}\nmeasured δΔΔG ({unit_lbl})' if unit_lbl else f'{lab}\nmeasured epistasis δΔΔG')
             if r_i == len(sc_sets) - 1:
                 ax.set_xlabel(f'predicted epistasis ({unit_lbl})' if unit_lbl else 'predicted epistasis (kcal/mol)')
             stat_rows.append(dict(
@@ -292,7 +292,7 @@ def run_core_epistasis(B: int, split: str = 'capped') -> None:
         axes[0], list(tsu_pair), epi_keys,
         {(r.dataset, r.key): r.naive_rho for r in R_tsu.itertuples()},
         {(r.dataset, r.key): (r.lo, r.hi) for r in R_tsu.itertuples()},
-        highlight=['msrp0:epi'], ylabel='naive ρ: predicted vs measured dddG (all doubles)',
+        highlight=['msrp0:epi'], ylabel='naive ρ: predicted vs measured δΔΔG (all doubles)',
         xlabels=tsu_xlabels, size=6.5, style_overrides=style_ov,
     )
     axes[0].set_title(f'A  naive ρ; whiskers: 95% library-level bootstrap (B = {B:,})', loc='left', fontsize=9)
@@ -354,7 +354,7 @@ def run_core_epistasis(B: int, split: str = 'capped') -> None:
     groups_t = sp_t['group'].to_numpy()
     items_ddg = [
         ('msrp0:comb', 'ESM-MSR Dual-view'), ('msrp0:wt', 'ESM-MSR WT-view\n(additive)'),
-        ('me1', 'MutateEverything Stage 1'), ('me2', 'MutateEverything Stage 2'),
+        ('me1', 'Mutate Everything Stage 1'), ('me2', 'Mutate Everything Stage 2'),
         ('tmpnn', 'ThermoMPNN'), ('tmpnnd', 'ThermoMPNN-D'),
         ('spurs', 'SPURS'), ('spursm', 'SPURS-multi'),
     ]
@@ -429,7 +429,7 @@ def run_core_epistasis(B: int, split: str = 'capped') -> None:
         ax_rk, [f'{s} {m}' for s, m in grp_rk], ms,
         {(f'{r.split} {r.metric}', r.model): r.rho for r in R_rk.itertuples()},
         {(f'{r.split} {r.metric}', r.model): (r.lo, r.hi) for r in R_rk.itertuples()},
-        highlight=['msrp0:comb'], ylabel='mean per-protein Spearman ρ',
+        highlight=['msrp0:comb'], ylabel="mean per-protein Spearman's ρ",
         xlabels=[f'{s}\n{m}' for s, m in grp_rk], rot=0, size=6.5,
     )
     style.model_legend(ax_rk, ms, loc='upper center', bbox_to_anchor=(0.5, -0.22), ncol=8, fontsize=7.5, columnspacing=1.0, handletextpad=0.3)
@@ -461,8 +461,8 @@ def _render_epi_vs_add_table(res: pd.DataFrame, metric: str, out_dir_path) -> No
         'me1': 'Stage 1', 'me2': 'Stage 2',
         'tmpnn': 'ThermoMPNN', 'tmpnnd': 'ThermoMPNN-D',
         'spurs': 'SPURS single', 'spursm': 'SPURS-multi',
-        'msrrel@0:wt+': 'WT_A + WT_B', 'msrrel@0:comb': 'Dual-view',
-        'pmpnn+': 'sum of singles', 'pmpnn': 'direct double',
+        'msrrel@0:wt+': 'Masked Singles', 'msrrel@0:comb': 'Indep. masking',
+        'pmpnn+': 'One-shot', 'pmpnn': 'Two-shot',
         'geoddg+': 'sum of singles', 'geoddg': 'direct double',
         'rosetta+': 'sum of singles', 'rosetta': 'direct double',
         'esm3dg+': 'sum of singles', 'esm3dg': 'direct double',
@@ -507,9 +507,9 @@ def _render_epi_vs_add_table(res: pd.DataFrame, metric: str, out_dir_path) -> No
     b_val = int(res_l['B'].iloc[0])
     n_dom = int(res_l['n_domains'].iloc[0])
     desc = (
-        f'Tsuboyama capped test set, double mutants. Rectified NDCG@96 max(ΔΔG, 0) over {n_dom} domains with a stabilizing double; Δ = epistatic − additive. '
+        f'Homology-Restricted MegaScale test set, double mutants. Rectified NDCG@96 max(ΔΔG, 0) over {n_dom} domains with a stabilizing double; Δ = epistatic − additive. '
         if metric == 'ndcg96_rectified' else
-        f'Tsuboyama capped test set, double mutants. ρ: mean over {n_dom} test domains (≥ {MIN_N} doubles) of per-domain Spearman ρ, seeds averaged; Δρ = epistatic − additive. '
+        f"Homology-Restricted MegaScale test set, double mutants. ρ: mean over {n_dom} test domains (≥ {MIN_N} doubles) of per-domain Spearman's ρ, seeds averaged; Δρ = epistatic − additive. "
     )
     note = desc + f'Paired bootstrap over domains & seeds ({b_val:,} draws shared by all models). One-sided p = P(Δ ≤ 0); Bonferroni over models.'
     fig.text(0.2 / fig.get_figwidth(), 0.5 / fig.get_figheight(), note, fontsize=8.5, color='#444444', va='top', ha='left')
@@ -616,11 +616,11 @@ def run_publication_epistasis_bars(B: int, split: str = 'capped') -> tuple[pd.Da
         fig4, ax4 = plt.subplots(figsize=(fig_width(cols4), 5.15 - 2.0 * (1.6 - (1.0 - ylo))))
         style.bar_panel(
             ax4, cols4, tab, ('positive', 'negative'),
-            (count_text(tab, 'positive', 'positive epistasis, dddG > 0'), count_text(tab, 'negative', 'negative epistasis, dddG < 0')),
+            (count_text(tab, 'positive', 'positive epistasis, δΔΔG > 0'), count_text(tab, 'negative', 'negative epistasis, δΔΔG < 0')),
             yl, (ylo, 1.0), overall_df=ov, overall_label=f'overall (n = {int(ov.n_variants.max()):,})', zero_line=True,
         )
-        ax4.set_xlabel(f'predicted epistasis ({EPI_DESC} for ESM-MSR / ESM3; direct − sum of singles for others)', fontsize=8.3)
-        finish_bar_fig(fig4, f'{s_title} doubles with both singles measured: predicted vs measured dddG; 95% intervals from resampling domains', [], top=0.95)
+        ax4.set_xlabel(f'predicted epistasis ({EPI_DESC} for ESM-MSR; Indep. masking − Masked singles for ESM3-small-open; Two-shot − One-shot for ProteinMPNN; direct − sum of singles for others)', fontsize=8.0)
+        finish_bar_fig(fig4, f'{s_title} doubles with both singles measured: predicted vs measured δΔΔG; 95% intervals from resampling domains', [], top=0.95)
         style.save(fig4, out / stem)
 
     if split != 'capped':
@@ -631,8 +631,8 @@ def run_publication_epistasis_bars(B: int, split: str = 'capped') -> tuple[pd.Da
         cols3_e = pair_columns(fr, best)
         grey = [M.color('ESM3-small-open'), '#aab7b8', '#4d5656']
         three3 = [
-            col_spec('ESM3 unmasked', 'zeroshot', grey[0], 'ESM3-small-open\nunmasked\nWT → combined', 'msrrel@0:wt', 'msrrel@0:comb'),
-            col_spec('ESM3 independent masking', 'zeroshot', grey[1], 'ESM3-small-open\nind. masking\nWT → combined', 'esm3ind+', 'esm3avg'),
+            col_spec('ESM3 unmasked', 'zeroshot', grey[0], 'ESM3-small-open\nunmasked\nsingles → double', 'esm3unm:wt', 'esm3unm'),
+            col_spec('ESM3 independent masking', 'zeroshot', grey[1], 'ESM3-small-open\nMasked Singles →\nIndep. masking', 'esm3ind+', 'esm3avg'),
             col_spec('ESM3 masked marginal', 'zeroshot', grey[2], 'ESM3-small-open\nmasked marginal\nsingles → double', 'esm3mm+', 'esm3mm'),
         ]
         idx_e = next(i for i, c in enumerate(cols3_e) if c['name'] == 'ESM3-small-open')
@@ -708,7 +708,7 @@ def run_publication_epistasis_bars(B: int, split: str = 'capped') -> tuple[pd.Da
     out_supp = out_dir('supplementary_figs')
     f_mask = load_final_frame('tsuboyama_capped_test', families=['FINAL_p0', 'FINAL_p1', 'FINAL_p1_marg'])
     if f_mask is not None and 'esm3avg' in fr.preds and 'esm3mm' in fr.preds:
-        fr.preds['ESM3-small-open:unm'] = fr.preds['msrrel@0:comb']
+        fr.preds['ESM3-small-open:unm'] = fr.preds['esm3unm']
         fr.preds['ESM3-small-open:ind'] = fr.preds['esm3avg']
         fr.preds['ESM3-small-open:mar'] = fr.preds['esm3mm']
         for tag, fam in (('unm', 'FINAL_p0'), ('ind', 'FINAL_p1'), ('mar', 'FINAL_p1_marg')):
@@ -881,7 +881,7 @@ def build_supp_figure4(
     note = (
         f'Supplementary Figure 4 — Masking strategies on MegaScale test double mutants\n'
         f'============================================================================\n\n'
-        f'Homology-Restricted MegaScale test double mutants (mean per-domain Spearman rho across {n_dom} test domains; 3 seeds averaged for ESM-MSR). '
+        f"Homology-Restricted MegaScale test double mutants (mean per-domain Spearman's ρ across {n_dom} test domains; 3 seeds averaged for ESM-MSR). "
         f'Whiskers show 95% joint domain x seed bootstrap CIs (B = {B_val:,}); brackets show two-sided paired bootstrap p-values.\n'
         f'a. Zero-shot ESM3-small-open (per_res_plddt = 1.0) across unmasked, one-at-a-time masking, and masked marginal.\n'
         f'b. Fine-tuned ESM-MSR across unmasked, one-at-a-time masking, and masked marginal.\n'
@@ -914,14 +914,14 @@ def _hier_entry(csv_name: str, model: str, label: str | None = None, color: str 
 
 
 def hier_entries_deployed() -> list[tuple[str, str, str, str]]:
-    """Canonical Panel a / Main Fig. 2e labels (deployed dual_AB − single_add)."""
+    """Canonical Panel a / Main Fig. 2e labels (deployed double_AB − single_add)."""
     return [
         _hier_entry('ProSST', 'ProSST', r'ProSST ($\mathsf{Dual_{AB} - WT_{add}}$)'),
-        _hier_entry('ProteinMPNN', 'ProteinMPNN', r'ProteinMPNN ($\mathsf{Dual_{AB} - WT_{add}}$)'),
-        _hier_entry('ESM3-small-open', 'ESM3-small-open', r'ESM3-small-open ($\mathsf{Dual_{AB} - WT_{add}}$)'),
+        _hier_entry('ProteinMPNN', 'ProteinMPNN', r'ProteinMPNN (Two-shot$_{\mathsf{AB}}$ − One-shot$_{\mathsf{add}}$)'),
+        _hier_entry('ESM3-small-open', 'ESM3-small-open', r'ESM3-small-open (Indep.$_{\mathsf{AB}}$ − Masked$_{\mathsf{add}}$)'),
         _hier_entry(P0_EPI_NAME, 'ESM-MSR', r'ESM-MSR ($\mathsf{Dual_{AB} - WT_{add}}$)'),
         _hier_entry(P0_CTX_NAME, 'ESM-MSR', 'ESM-MSR (Dual-WT adapters*)', M.VARIANT_COLOR['ESM-MSR ctx ctrl']),
-        _hier_entry('ME stage 2', 'MutateEverything', r'MutateEverything ($\mathsf{2_{AB} - 1_{add}}$)'),
+        _hier_entry('ME stage 2', 'MutateEverything', r'Mutate Everything ($\mathsf{2_{AB} - 1_{add}}$)'),
         _hier_entry('ThermoMPNN-D', 'ThermoMPNN', r'ThermoMPNN ($\mathsf{-D_{AB} - 1_{add}}$)'),
         _hier_entry('SPURS multi', 'SPURS', r'SPURS ($\mathsf{-multi_{AB} - 1_{add}}$)'),
         _hier_entry('GeoDDG-3D', 'GeoDDG-3D', r'GeoDDG-3D ($\mathsf{AB - add}$)'),
@@ -930,14 +930,14 @@ def hier_entries_deployed() -> list[tuple[str, str, str, str]]:
 
 
 def hier_entries_self_consistent() -> list[tuple[str, str, str, str]]:
-    """Canonical Panel b labels (within-model dual_AB − dual_add / SPURS -multi epistasis head)."""
+    """Canonical Panel b labels (within-model double_AB − double_add / SPURS -multi epistasis head)."""
     return [
         _hier_entry('ProSST', 'ProSST', r'ProSST ($\mathsf{Dual_{AB} - Dual_{add}}$)'),
-        _hier_entry('ProteinMPNN', 'ProteinMPNN', r'ProteinMPNN ($\mathsf{Dual_{AB} - Dual_{add}}$)'),
-        _hier_entry('ESM3-small-open', 'ESM3-small-open', r'ESM3-small-open ($\mathsf{Dual_{AB} - Dual_{add}}$)'),
+        _hier_entry('ProteinMPNN', 'ProteinMPNN', r'ProteinMPNN (Two-shot$_{\mathsf{AB}}$ − One-shot$_{\mathsf{add}}$)'),
+        _hier_entry('ESM3-small-open', 'ESM3-small-open', r'ESM3-small-open (Indep.$_{\mathsf{AB}}$ − Indep.$_{\mathsf{add}}$)'),
         _hier_entry(P0_EPI_NAME, 'ESM-MSR', r'ESM-MSR ($\mathsf{Dual_{AB} - Dual_{add}}$)'),
         _hier_entry(P0_CTX_NAME, 'ESM-MSR', 'ESM-MSR (Dual-WT adapters*)', M.VARIANT_COLOR['ESM-MSR ctx ctrl']),
-        _hier_entry('ME stage 2', 'MutateEverything', r'MutateEverything ($\mathsf{2_{AB} - 2_{add}}$)'),
+        _hier_entry('ME stage 2', 'MutateEverything', r'Mutate Everything ($\mathsf{2_{AB} - 2_{add}}$)'),
         _hier_entry('ThermoMPNN-D', 'ThermoMPNN', r'ThermoMPNN ($\mathsf{-D_{AB} - 1_{add}}$)'),
         _hier_entry('SPURS multi', 'SPURS', 'SPURS (-multi epistasis head)'),
         _hier_entry('GeoDDG-3D', 'GeoDDG-3D', r'GeoDDG-3D ($\mathsf{AB - add}$)'),
@@ -980,10 +980,10 @@ def _draw_hierarchy_axes(axes, T: pd.DataFrame, model_entries: list[tuple[str, s
         if metric == 'naive_rho':
             handles = []
             if overlay_sub0:
-                handles.append(Line2D([0], [0], color='#111111', lw=2.2, label='dG_add > 0'))
+                handles.append(Line2D([0], [0], color='#111111', lw=2.2, label=r'$\Delta G_{\mathrm{add}} > 0$'))
             r_ctrl = T[(T['model'] == '−dG_add') & (T['metric'] == 'naive_rho')]
             if len(r_ctrl) and np.isfinite(r_ctrl.iloc[0]['value']):
-                handles.append(Line2D([0], [0], color='#c0392b', ls=':', lw=1.8, label='−dG_add'))
+                handles.append(Line2D([0], [0], color='#c0392b', ls=':', lw=1.8, label=r'$-\Delta G_{\mathrm{add}}$'))
             if handles:
                 ax.legend(handles=handles, loc='upper right', fontsize=8.4 if compact_fonts else 9.5, framealpha=0.90, handlelength=1.5, borderpad=0.35)
         ax.set_xticks(xs)
@@ -1527,8 +1527,8 @@ def run_hierarchy_and_composite(B: int, split: str = 'capped', procs: int = 6, T
 
     std_entries = [
         _hier_entry('ProSST', 'ProSST'),
-        _hier_entry('ProteinMPNN', 'ProteinMPNN', 'ProteinMPNN Dual-path'),
-        _hier_entry('ESM3-small-open', 'ESM3-small-open'),
+        _hier_entry('ProteinMPNN', 'ProteinMPNN', 'ProteinMPNN Two-shot'),
+        _hier_entry('ESM3-small-open', 'ESM3-small-open', 'ESM3-small-open (Indep. masking)'),
         _hier_entry(STD_EPI_NAME, 'ESM-MSR'),
         _hier_entry(STD_CTX_NAME, 'ESM-MSR', 'ESM-MSR ctx ctrl', M.VARIANT_COLOR['ESM-MSR ctx ctrl']),
         _hier_entry('ME stage 2', 'MutateEverything'),
@@ -1647,8 +1647,8 @@ def run_hierarchy_and_composite(B: int, split: str = 'capped', procs: int = 6, T
 
         p0_entries = [
             _hier_entry('ProSST', 'ProSST'),
-            _hier_entry('ProteinMPNN', 'ProteinMPNN', 'ProteinMPNN Dual-path'),
-            _hier_entry('ESM3-small-open', 'ESM3-small-open'),
+            _hier_entry('ProteinMPNN', 'ProteinMPNN', 'ProteinMPNN Two-shot'),
+            _hier_entry('ESM3-small-open', 'ESM3-small-open', 'ESM3-small-open (Indep. masking)'),
             _hier_entry(P0_EPI_NAME, 'ESM-MSR'),
             _hier_entry(P0_CTX_NAME, 'ESM-MSR', 'ESM-MSR ctx ctrl', M.VARIANT_COLOR['ESM-MSR ctx ctrl']),
             _hier_entry('ME stage 2', 'MutateEverything'),
@@ -1738,9 +1738,9 @@ def _build_epistasis_main_composite(out_main, fr_test, T3_df, p_spearman_ser, T_
 
     foot_c = (
         f'Homology-Restricted MegaScale test set (12,455 measured doubles across 13 domains with pairs; 95% intervals from resampling domains & triplicate seeds, B = {B:,}). '
-        'a, Per-domain Spearman ρ on double mutants comparing additive single-mutant sums (hatched) against direct double-mutant models (solid; brackets: one-sided paired bootstrap p-values). '
-        'b, Five-level epistasis hierarchy from raw dddG to double-centred cell ranks; black dashes show performance on unsaturated doubles (dG_add > 0 kcal/mol); red dotted line in panel 1 shows the −dG_add floor-saturation ceiling. '
-        'c, Saturation-subtracted epistasis residuals (r = dddG − E[dddG | dG_add], seed-mean r\') for ESM-MSR vs retrained transfer baselines.'
+        "a, Per-domain Spearman's ρ on double mutants comparing additive single-mutant sums (hatched) against direct double-mutant models (solid; brackets: one-sided paired bootstrap p-values). "
+        'b, Five-level epistasis hierarchy from raw δΔΔG to double-centered cell ranks; black dashes show performance on unsaturated doubles (ΔG_add > 0 kcal/mol); red dotted line in panel 1 shows the −ΔG_add floor-saturation ceiling. '
+        'c, Saturation-subtracted epistasis residuals (r = δΔΔG − E[δΔΔG | ΔG_add], seed-mean r\') for ESM-MSR vs retrained transfer baselines.'
     )
     kw_f = dict(fontsize=8.0, color='#444444')
     fig.text(0.012, 0.006, style.wrap_to_px(fig, foot_c, 0.975 * fig.bbox.width, **kw_f), va='bottom', ha='left', **kw_f)
@@ -1760,7 +1760,7 @@ def build_supp_figure5(T_mk: pd.DataFrame | None = None) -> Path:
 
     mk_entries = [
         _hier_entry(P0_EPI_NAME, 'ESM-MSR', 'ESM-MSR\n(unmasked)'),
-        _hier_entry(P0_CTX_NAME, 'ESM-MSR', 'ESM-MSR\nctx ctrl', M.VARIANT_COLOR['ESM-MSR ctx ctrl']),
+        _hier_entry(P0_CTX_NAME, 'ESM-MSR', 'ESM-MSR\n(context control)', M.VARIANT_COLOR['ESM-MSR ctx ctrl']),
         _hier_entry(P1_EPI_NAME, 'ESM-MSR', 'ESM-MSR\n(one-at-a-time\nmasking)', M.VARIANT_COLOR['ESM-MSR independent masking']),
         _hier_entry(P1M_EPI_NAME, 'ESM-MSR', 'ESM-MSR\n(masked\nmarginal)', M.VARIANT_COLOR['ESM-MSR masked marginal']),
     ]
@@ -1782,10 +1782,10 @@ def build_supp_figure5(T_mk: pd.DataFrame | None = None) -> Path:
         f'==========================================================================================\n\n'
         f'Homology-Restricted MegaScale test doubles with both singles measured (n = {nn:,} doubles across {nd} domains; '
         f'3 seeds averaged per model; whiskers: 95% joint domain x seed bootstrap, B = {B_val:,}; '
-        'black horizontal dashes: unsaturated subset dG_add > 0 kcal/mol; red dotted line: -dG_add floor-saturation ceiling). '
-        'All five levels are evaluated in pooled form: (1) naive / raw rho on raw dddG; (2) saturation-subtracted rho on residuals r = dddG - E[dddG | dG_add]; '
-        '(3) pair rho across position-pair matrices (>= 20 doubles); (4) line rho across pair-centred row/column lines (>= 3 cells); '
-        '(5) cell rho pooled across all double-centred residual cells. Masked marginal scoring collapses cell-level epistasis to zero because its additive factorization cannot represent pairwise interactions.\n'
+        'black horizontal dashes: unsaturated subset ΔG_add > 0 kcal/mol; red dotted line: −ΔG_add floor-saturation ceiling). '
+        'All five levels are evaluated in pooled form: (1) naive / raw rho on raw δΔΔG; (2) saturation-subtracted rho on residuals r = δΔΔG - E[δΔΔG | ΔG_add]; '
+        '(3) pair rho across position-pair matrices (>= 20 doubles); (4) line rho across pair-centered row/column lines (>= 3 cells); '
+        '(5) cell rho pooled across all double-centered residual cells. Masked marginal scoring collapses cell-level epistasis to zero because its additive factorization cannot represent pairwise interactions.\n'
     )
     atomic_write_text(ann_dir / 'supp_figure5.txt', note)
     return out_path
@@ -1793,14 +1793,16 @@ def build_supp_figure5(T_mk: pd.DataFrame | None = None) -> Path:
 
 def build_fig5a_epistasis_definitions_compare(B: int = 100, procs: int = 6) -> Path:
     """Build 2-row a/b supplementary Figure 5a (`00_supplementary_figs/fig5a_epistasis_levels_bars_test_p0.{png,pdf}`):
-      - Panel a (top): Deployed dual_AB − single_A − single_B everywhere (zero-shot models strictly dual_AB − WT_A − WT_B:
-        ProSST comb_AB − WT_A − WT_B, ProteinMPNN Dual-path − one-shot WT singles, ESM3-small-open comb_AB − WT_A − WT_B;
-        retrained models: ESM-MSR & ctx ctrl comb/ctx − WT_A − WT_B, ME Stage 2 − Stage 1, ThermoMPNN-D − ThermoMPNN,
-        SPURS-multi − SPURS-single; supervised: direct − sum of singles).
-      - Panel b (bottom): Self-consistent dual_AB − dual_A − dual_B everywhere:
-        comb_AB − (comb_A + comb_B) for ProSST, ESM3-small-open, ESM-MSR, and ESM-MSR ctx ctrl;
-        Stage 2_AB − (Stage 2_A + Stage 2_B) for MutateEverything; SPURS_multi_epi (= SPURS_multi − SPURS_multi_additive)
-        for SPURS-multi; native epistatic_pred for ThermoMPNN-D; direct − sum of singles for ProteinMPNN Dual-path, GeoDDG-3D, Rosetta.
+      - Panel a (top): Deployed double_AB − single_A − single_B everywhere:
+        ProSST comb_AB − WT_A − WT_B, ProteinMPNN Two-shot − One-shot (N decoding orders for N mutations across 3 replicate seeds),
+        ESM3-small-open Indep. masking − Masked singles;
+        retrained models: ESM-MSR & ctx ctrl comb/ctx − WT_A − WT_B, Mutate Everything Stage 2 − Stage 1, ThermoMPNN-D − ThermoMPNN,
+        SPURS-multi − SPURS-single; supervised: direct − sum of singles.
+      - Panel b (bottom): Self-consistent within-model epistasis everywhere:
+        comb_AB − (comb_A + comb_B) for ProSST, ESM-MSR, and ESM-MSR ctx ctrl;
+        Indep._AB − Indep._add for ESM3-small-open; Two-shot_AB − One-shot_add for ProteinMPNN (single-mutant ProteinMPNN is One-shot);
+        Stage 2_AB − (Stage 2_A + Stage 2_B) for Mutate Everything; SPURS_multi_epi (= SPURS_multi − SPURS_multi_additive)
+        for SPURS-multi; native epistatic_pred for ThermoMPNN-D; direct − sum of singles for GeoDDG-3D and Rosetta.
     """
     out_supp = out_dir('supplementary_figs')
     fr = load_frame('tsuboyama_capped_test')
@@ -1951,20 +1953,23 @@ def build_fig5a_epistasis_definitions_compare(B: int = 100, procs: int = 6) -> P
         "======================================================================================================\n\n"
         f"Homology-Restricted MegaScale test doubles with both singles measured (n = {nn:,} doubles across {nd} domains; "
         f"3-seed means for retrained models; whiskers: 95% joint domain x seed bootstrap, B = {B:,}; "
-        "black horizontal dashes: unsaturated subset dG_add > 0 kcal/mol; red dotted line: -dG_add floor ceiling).\n\n"
+        "black horizontal dashes: unsaturated subset ΔG_add > 0 kcal/mol; red dotted line: −ΔG_add floor ceiling).\n\n"
         "Panel a — Deployed two-model / cross-view epistasis:\n"
-        "  - ProSST, ProteinMPNN, ESM3-small-open, ESM-MSR: Dual_AB - WT_add\n"
+        "  - ProSST, ESM-MSR: Dual_AB - WT_add\n"
+        "  - ProteinMPNN: Two-shot_AB - One-shot_add (N decoding orders for N mutations, averaged across 3 stochastic decoding-order replicate seeds)\n"
+        "  - ESM3-small-open: Indep._AB - Masked_add (independent masking on doubles minus masked singles)\n"
         "  - ESM-MSR (Dual-WT adapters*): context-only control scoring the mutated sequence with the WT-trained adapter\n"
         "    (never trained on doubles), evaluated as Dual_AB - WT_add\n"
-        "  - MutateEverything: Stage 2_AB - Stage 1_add\n"
+        "  - Mutate Everything: Stage 2_AB - Stage 1_add\n"
         "  - ThermoMPNN: ThermoMPNN-D_AB - ThermoMPNN_add\n"
         "  - SPURS: SPURS-multi_AB - SPURS-single_add\n"
         "  - GeoDDG-3D, Rosetta: direct double AB - additive singles\n\n"
         "Panel b — Within-model epistasis:\n"
-        "  - ProSST, ProteinMPNN, ESM3-small-open, ESM-MSR: Dual_AB - Dual_add (note: ProteinMPNN's single-mutant\n"
-        "    dual-path score equals its one-shot WT score)\n"
+        "  - ProSST, ESM-MSR: Dual_AB - Dual_add\n"
+        "  - ProteinMPNN: Two-shot_AB - One-shot_add (identical to Panel a; single-mutant ProteinMPNN is always One-shot)\n"
+        "  - ESM3-small-open: Indep._AB - Indep._add (within-model independent masking on doubles minus singles)\n"
         "  - ESM-MSR (Dual-WT adapters*): Dual_AB - Dual_add using the WT-adapter context control's own singles\n"
-        "  - MutateEverything: Stage 2_AB - Stage 2_add\n"
+        "  - Mutate Everything: Stage 2_AB - Stage 2_add\n"
         "  - ThermoMPNN: ThermoMPNN-D_AB - ThermoMPNN_add (single additive baseline, identical to Panel a)\n"
         "  - SPURS (-multi epistasis head): directly evaluates SPURSMulti's internal delta-from-additive head\n"
         "    (-self.multi(h_A + h_B) = SPURS_multi - mlp_add, conditioned on SPURSMulti's own additive dG expectation)\n"

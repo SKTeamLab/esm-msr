@@ -69,7 +69,7 @@ SUPPLEMENT_PG = ('ESMtherm',)
 SEEDS = (1, 2, 3)
 SIGMAS = (0.0, 0.5, 1.0)
 
-_SEEDS_CACHE_VERSION = 8
+_SEEDS_CACHE_VERSION = 9
 _SIGMA_CACHE_VERSION = 5
 _ASSAY_META_CACHE: dict[str, tuple[bool, bool]] = {}
 
@@ -1066,7 +1066,7 @@ def draw_property_sigma_panel(
         p_col = 'p_bonf'
         p05 = fmt_p(r_cat.loc[0.5, p_col], prefix='p=') if 0.5 in r_cat.index else ''
         p10 = fmt_p(r_cat.loc[1.0, p_col], prefix='p=') if 1.0 in r_cat.index else ''
-        xlabels.extend(['0', f'0.5\n{p05}'.rstrip(), f'1\n{p10}'.rstrip()])
+        xlabels.extend(['0', f'0.5\n{p05}'.rstrip(), f'1.0\n{p10}'.rstrip()])
     ax.set_xticks(xticks)
     ax.set_xticklabels(xlabels, fontsize=f_tick)
     ax.set_xlim(-0.8, x - gap - 0.2)

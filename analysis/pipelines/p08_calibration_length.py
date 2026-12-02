@@ -33,7 +33,7 @@ DESCRIPTION = 'Sequence-length performance analysis, Ssym antisymmetry, and raw 
 
 LEN_MODELS = ['msr', 'me1', 'tmpnn', 'spursm']
 LEN_SETS = [d for d in EXT12 if d not in ('ptmul', 'ptmuld')]
-LEN_LABEL = {'msr': 'ESM-MSR WT-view', 'me1': 'MutateEverything Stage 1', 'tmpnn': 'ThermoMPNN', 'spursm': 'SPURS-multi'}
+LEN_LABEL = {'msr': 'ESM-MSR WT-view', 'me1': 'Mutate Everything Stage 1', 'tmpnn': 'ThermoMPNN', 'spursm': 'SPURS-multi'}
 MIN_PROT_N = 5
 
 
@@ -171,7 +171,7 @@ def run_sequence_length(B: int) -> None:
 
     # 3-DMS sequence-length metrics saved separately under 99_misc/dms3/
     dms_metric_rows = []
-    dms_models = [('msr', 'ESM-MSR'), ('me2', 'MutateEverything'), ('tmpnnd', 'ThermoMPNN'), ('spursm', 'SPURS')]
+    dms_models = [('msr', 'ESM-MSR'), ('me2', 'Mutate Everything'), ('tmpnnd', 'ThermoMPNN'), ('spursm', 'SPURS')]
     for fam_tag, roster_name in dms_models:
         for ds in DMS3:
             fr = load_frame(ds)
@@ -202,7 +202,7 @@ def run_sequence_length(B: int) -> None:
         d_m = D.loc[m_fam_mask]
         col = MODELS['msrp0:wt']['color'] if fam == 'msr' else MODELS[fam]['color']
         for c_i, (metric, yl, seed_src) in enumerate((
-            ('rho', 'per-protein Spearman ρ', per_seed_rho),
+            ('rho', "per-protein Spearman's ρ", per_seed_rho),
             ('rmse', 'per-protein RMSE (kcal/mol)', per_seed_rmse),
         )):
             ax = axes_p[r_i, c_i]
@@ -369,7 +369,7 @@ def build_supp_figure6() -> Path:
 
 COMBINED_LEN_MODELS = [
     ('msrp0:comb', 'ESM-MSR', '#000000', 'Retrained'),
-    ('me2', 'MutateEverything Stage 2', '#1b8a4b', 'Retrained'),
+    ('me2', 'Mutate Everything Stage 2', '#1b8a4b', 'Retrained'),
     ('tmpnnd', 'ThermoMPNN-D', '#1f5f8b', 'Retrained'),
     ('spursm', 'SPURS-multi', '#d35400', 'Retrained'),
     ('pmpnn', 'ProteinMPNN', '#34495e', 'Zero-shot'),
@@ -502,7 +502,7 @@ def build_supp_sequence_length_combined():
         )
         ax.set_title(label, fontsize=10.5, fontweight='bold', pad=5)
         if c_i == 0:
-            ax.set_ylabel('per-protein Spearman ρ', fontsize=9.8)
+            ax.set_ylabel("per-protein Spearman's ρ", fontsize=9.8)
         else:
             ax.tick_params(axis='y', labelleft=False)
         if r_i == 1:
@@ -532,7 +532,7 @@ def build_supp_sequence_length_combined():
     n_tot = len(D_b[D_b['model'] == COMBINED_LEN_MODELS[0][1]])
     note = (
         f'a. Wild-type sequence length per protein cluster across external thermostability sets and small-domain benchmarks (top annotations: median and min–max).\n'
-        f'b. Per-protein Spearman ρ vs wild-type sequence length across all 12 external thermostability sets (proteins with ≥ {MIN_PROT_N} mutations, n = {n_tot}); '
+        f"b. Per-protein Spearman's ρ vs wild-type sequence length across all 12 external thermostability sets (proteins with ≥ {MIN_PROT_N} mutations, n = {n_tot}); "
         f'retrained models use their combined/multi-mutant head (3-seed mean ρ); red-outlined points contain multi-mutants.\n'
     )
     ann_dir = out_supp / 'annotations'
@@ -550,8 +550,8 @@ def build_supp_ssym_antisymmetry_bias(B: int = 10_000) -> Path:
     Uses all 342 exact direct-reverse pairs in Ssym (index_rev = index_dir + 342; 684 variants across 15 WT proteins).
     - Panel a: Antisymmetry Pearson r(y_dir, y_rev) (ideal = -1.0).
     - Panel b: Bias <delta> = mean(y_dir + y_rev) / 2 (ideal = 0.0; Pucci et al. 2018 convention).
-    Shows WT-view (hatched) alongside Dual-view (solid) for ESM-MSR and ESM3-small-open, and canonical single-mutant
-    readout (solid) for the other 8 methods. No overall figure title.
+    Shows WT-view (hatched) alongside Dual-view (solid) for ESM-MSR, and canonical single-mutant
+    readout (solid) for the other 9 methods (including ESM3-small-open). No overall figure title.
     """
     from matplotlib.patches import Patch
     from scipy.stats import pearsonr
@@ -586,7 +586,7 @@ def build_supp_ssym_antisymmetry_bias(B: int = 10_000) -> Path:
         m = M.BY_NAME[name]
         is_leak = bool(lk.get((m.single, 'ssym'), False))
         lbl = f'{name}*' if is_leak else name
-        if name in ('ESM-MSR', 'ESM3-small-open'):
+        if name == 'ESM-MSR':
             views = [('wt', m.single), ('dual', m.multi)]
             lbl = f'{name}\n(WT / Dual-view)'
         else:
@@ -940,7 +940,7 @@ Statistical Test & Resampling Procedure:
   Paired nonparametric mutation-pair x seed bootstrap (B = {B:,}, deterministic seed).
   In each replicate, the 342 direct-reverse pairs are resampled with replacement via one shared Multinomial(342, 1/342) weight vector across all models, and 3-seed retrained models are resampled jointly over training seeds.
   One-sided Phipson & Smyth (2010) p-value: p = (1 + #{{b : delta^(b) <= 0}}) / (B + 1).
-  GeoDDG-3D (trained on S2648 with 50% direct mutation overlap with Ssym, and antisymmetric by construction) is flagged `excluded_training_overlap=True` and excluded from the m = 8 clean comparator family. ESM3dG predicts absolute dG(mut) - dG(wt) (structurally antisymmetric up to crystal structure differences) and is retained in the clean family (no direct mutation leak).
+  GeoDDG-3D (trained on S2648 with 50% direct mutation overlap with Ssym, and antisymmetric by construction) is flagged `excluded_training_overlap=True` and excluded from the m = 8 clean comparator family. ESM3ΔG predicts absolute dG(mut) - dG(wt) (structurally antisymmetric up to crystal structure differences) and is retained in the clean family (no direct mutation leak).
 """,
     )
     return out_path
@@ -1250,7 +1250,7 @@ def build_supp_thermostability_rmse(B: int = 10_000) -> Path:
 Figure: Supplementary Figure (_thermostability_rmse) — raw RMSE (kcal/mol; no recalibration) across all 9 main-text thermostability datasets (`MegaScale test`, `Ssym`, `S461`, `K2369`, `S783`, `S2648`, `Q3421`, `S8754`, `PTMUL`) for all 8 kcal/mol-scale main models (omitting uncalibrated log-odds ProSST and ProteinMPNN).
 
 Metric Tested:
-  Pooled raw RMSE (kcal/mol; lower is better), averaged over 3 training seeds for retrained transfer models; Spearman rho and Pearson r are included alongside.
+  Pooled raw RMSE (kcal/mol; lower is better), averaged over 3 training seeds for retrained transfer models; Spearman's rho and Pearson r are included alongside.
 
 Statistical Test & Resampling Procedure:
   Paired nonparametric bootstrap (B = {B:,}, deterministic seed): domain-cluster x seed bootstrap on MegaScale test (33 domains) and mutation x seed bootstrap on each of the 8 external thermostability benchmarks (matching Main Figures 1 & 3a).

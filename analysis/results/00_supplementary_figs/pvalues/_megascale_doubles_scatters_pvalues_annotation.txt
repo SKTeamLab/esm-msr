@@ -1,6 +1,7 @@
 Statistical Annotation: _megascale_doubles_scatters_pvalues.csv
 ==================================================
 Figure: Supplementary Figure (_megascale_doubles_scatters) — Homology-Restricted MegaScale test double mutants (n = 13,319, 13 domains).
+Primary ESM-MSR Panel: ESM-MSR (Dual-view, Tobit link) (paired comparison vs ESM-MSR (Dual-view, unlinked) also included as `tobit_link_vs_unlinked`).
 
 Metrics Tested:
   Pooled Spearman's rho, pooled Pearson's r, and pooled RMSE (kcal/mol) across all 13,319 variants, matching the seed-mean summary statistics shown in each scatter panel.
@@ -9,5 +10,5 @@ Statistical Test & Resampling Procedure:
   Paired nonparametric domain-cluster x training-seed bootstrap (B = 1,000, deterministic seed).
   All 13 test domains are resampled identically across models via shared Multinomial(13, 1/13) cluster weights, jointly with Multinomial(3, 1/3) seed weights for 3-seed retrained models.
   One-sided Phipson & Smyth (2010) p-value: p = (1 + #{b : delta_favoring_msr^(b) <= 0}) / (B + 1).
-  Bonferroni correction adjusts within each metric over all m = 8 clean comparator models.
+  Bonferroni correction adjusts within each metric over all m = 8 external comparator models (excluding ESM-MSR unlinked).
   `all_clean_IUT` gives Berger's (1982) Intersection-Union Test (p_IUT = max_j p_j).

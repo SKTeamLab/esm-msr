@@ -124,7 +124,7 @@ def run_reviewer_reference(B: int) -> None:
         leg_hs.append(plt.Line2D([0], [0], label=m, **kw_leg))
     ax.set_xticks(range(len(groups)))
     ax.set_xticklabels([g.replace(' (per-domain avg.)', '') for g in groups], rotation=30, ha='right')
-    ax.set_ylabel('Spearman ρ (published-paper evaluation)')
+    ax.set_ylabel("Spearman's ρ (published-paper evaluation)")
     ax.set_ylim(0.0, 1.03)
     ax.legend(handles=leg_hs, loc='upper right', ncol=4, fontsize=7.3, frameon=True, facecolor='white', edgecolor='#cccccc', framealpha=0.94)
     ax.set_title('Table 1.5: published-paper evaluation (hyperopt split, earlier models; compare within this table only)', loc='left', fontsize=9.5)
@@ -204,7 +204,7 @@ def _draw_best_partner(groups: dict[str, pd.DataFrame]) -> plt.Figure:
     a.text(ID_CUT + 0.003, 0.99, 'identity > 0.40', fontsize=8, color='#52514e', rotation=90, va='top', transform=a.get_xaxis_transform())
     b.text(TM_CUT + 0.003, 0.99, 'TM-score > 0.70', fontsize=8, color='#52514e', rotation=90, va='top', transform=b.get_xaxis_transform())
     a.set_xlabel('Sequence identity of best partner (BLOSUM62 local, shorter chain)')
-    b.set_xlabel('TM-score of best partner (shorter-chain normalised)')
+    b.set_xlabel('TM-score of best partner (shorter-chain normalized)')
     a.set_ylabel('−log10 E-value of best partner')
     a.text(0.0, 1.03, 'MMseqs2 E-value and identity (criteria 1 and 2)', transform=a.transAxes, fontsize=9.5, fontweight='bold', color='#444444')
     b.text(0.0, 1.03, 'Foldseek E-value and TM-score (criteria 3 and 4)', transform=b.transAxes, fontsize=9.5, fontweight='bold', color='#444444')
@@ -235,8 +235,8 @@ def run_20_split_construction() -> None:
     cuts = {'identity': 0.40, 'tm': 0.70}
     stems = {'identity': 'split_max_identity_heatmap', 'tm': 'split_max_tm_heatmap'}
     titles = {
-        'identity': 'Max sequence identity (MMseqs2, normalised by the shorter sequence)',
-        'tm': 'Max TM-score (Foldseek, shorter-chain normalised)',
+        'identity': 'Max sequence identity (MMseqs2, normalized by the shorter sequence)',
+        'tm': 'Max TM-score (Foldseek, shorter-chain normalized)',
     }
     for kind in ('identity', 'tm'):
         m = pd.read_csv(REFERENCE / f'split_set_overlap_{kind}.csv', index_col=0)
@@ -405,14 +405,14 @@ def build_supp_figure1(groups: dict[str, pd.DataFrame] | None = None) -> Path:
     cuts = {'identity': 0.40, 'tm': 0.70}
     cb_labels = {
         'identity': 'Max sequence identity (MMseqs2, shorter chain)',
-        'tm': 'Max TM-score (Foldseek, shorter-chain normalised)',
+        'tm': 'Max TM-score (Foldseek, shorter-chain normalized)',
     }
     hm_titles = {
         'identity': 'Pairwise maximum sequence identity',
         'tm': 'Pairwise maximum structural homology (TM-score)',
     }
 
-    fig = plt.figure(figsize=(16.0, 12.6), facecolor='white')
+    fig = plt.figure(figsize=(16.0, 11.8), facecolor='white')
 
     # --- Top row: Heatmaps a (sequence identity) & b (TM-score) ---
     gs_top = fig.add_gridspec(1, 2, left=0.075, right=0.955, top=0.945, bottom=0.495, wspace=0.30)
@@ -459,7 +459,7 @@ def build_supp_figure1(groups: dict[str, pd.DataFrame] | None = None) -> Path:
         cb.set_ticklabels([f'{t:.2f}'.rstrip('0').rstrip('.') if t != cuts[kind] else f'{t:.2f} (rule)' for t in tks])
 
     # --- Bottom row: Best cross-set partner scatters c (MMseqs2) & d (Foldseek) ---
-    gs_bot = fig.add_gridspec(1, 2, left=0.075, right=0.980, top=0.382, bottom=0.105, wspace=0.14)
+    gs_bot = fig.add_gridspec(1, 2, left=0.075, right=0.980, top=0.382, bottom=0.065, wspace=0.14)
     ax_c = fig.add_subplot(gs_bot[0, 0])
     ax_d = fig.add_subplot(gs_bot[0, 1], sharey=ax_c)
     ax_d.tick_params(axis='y', labelleft=False)
@@ -488,7 +488,7 @@ def build_supp_figure1(groups: dict[str, pd.DataFrame] | None = None) -> Path:
     ax_c.text(ID_CUT + 0.003, 0.98, 'identity > 0.40', fontsize=8.4, color='#52514e', rotation=90, va='top', transform=ax_c.get_xaxis_transform())
     ax_d.text(TM_CUT + 0.003, 0.98, 'TM-score > 0.70', fontsize=8.4, color='#52514e', rotation=90, va='top', transform=ax_d.get_xaxis_transform())
     ax_c.set_xlabel('Sequence identity of best partner (BLOSUM62 local, shorter chain)', fontsize=9.8)
-    ax_d.set_xlabel('TM-score of best partner (shorter-chain normalised)', fontsize=9.8)
+    ax_d.set_xlabel('TM-score of best partner (shorter-chain normalized)', fontsize=9.8)
     ax_c.set_ylabel('−log10 E-value of best partner', fontsize=9.8)
     ax_c.set_title('MMseqs2 E-value and identity (criteria 1 and 2)', fontsize=10.2, fontweight='bold', loc='left', pad=6)
     ax_d.set_title('Foldseek E-value and TM-score (criteria 3 and 4)', fontsize=10.2, fontweight='bold', loc='left', pad=6)
@@ -511,18 +511,22 @@ def build_supp_figure1(groups: dict[str, pd.DataFrame] | None = None) -> Path:
     fig.text(0.012, pc.y1 + 0.036, 'c', ha='left', va='top', fontsize=15, fontweight='bold')
     fig.text(pd_pos.x0 - 0.032, pc.y1 + 0.036, 'd', ha='left', va='top', fontsize=15, fontweight='bold')
 
+    from msr_analysis.paths import atomic_write_text
+
     note = (
-        'Homology-Restricted MegaScale split construction and four-criterion global homology bounds.  '
-        'a, b. Pairwise maximum sequence identity (MMseqs2, shorter-chain normalised; rule ≤ 0.40) and structural similarity (Foldseek TM-score, shorter-chain normalised; rule ≤ 0.70) across the Train/Validation/Test splits, external thermostability sets, and held-out benchmarks.\n'
+        'Supplementary Figure 1 — Homology-Restricted MegaScale split construction and four-criterion global homology bounds\n'
+        '===================================================================================================================\n\n'
+        'a, b. Pairwise maximum sequence identity (MMseqs2, shorter-chain normalized; rule ≤ 0.40) and structural similarity (Foldseek TM-score, shorter-chain normalized; rule ≤ 0.70) across the Train/Validation/Test splits, external thermostability sets, and held-out benchmarks.\n'
         '* Reduced, held-out benchmark sets after removing homologs to Train under the four-part rule: '
         'ProteinGym* (176/217 assays; 2,367,688/2,465,767 variants), '
         'Domainome* (436/522 domains; 451,569/540,265 variants), '
         'MGnify* (152,680/180,367 scaffolds; 612,406/705,864 scored variants), and '
         'Rocklin designs* (742/1,000 designs; 109,581/149,119 scored variants).\n'
-        'c, d. Best cross-set partner for every domain in the Homology-Restricted split (val → train, test → train, and train/val → external); every domain lies strictly inside all four global homology thresholds (MMseqs2 E-value > 10⁻³, identity ≤ 0.40, Foldseek E-value > 10⁻³, and TM-score ≤ 0.70).'
+        'c, d. Best cross-set partner for every domain in the Homology-Restricted split (val → train, test → train, and train/val → external); every domain lies strictly inside all four global homology thresholds (MMseqs2 E-value > 10⁻³, identity ≤ 0.40, Foldseek E-value > 10⁻³, and TM-score ≤ 0.70).\n'
     )
-    kw = dict(fontsize=7.8, color='#444444', linespacing=1.25)
-    fig.text(0.014, 0.008, style.wrap_to_px(fig, note, 0.972 * fig.bbox.width, **kw), ha='left', va='bottom', **kw)
+    ann_dir = out_supp / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
+    atomic_write_text(ann_dir / 'supp_figure1.txt', note)
 
     out_path = out_supp / 'supp_figure1'
     style.save(fig, out_path)
@@ -631,7 +635,7 @@ def run_mega_clean_vs_homologous(B: int) -> None:
     n1 = (sp['n_mut'] == 1).to_numpy()
     model_specs = [
         ('ESM-MSR', 'msrp0:wt', 'msrp0:comb', 'msrp0:epi', MODELS['msrp0:comb']['color'], False),
-        ('MutateEverything', 'me1', 'me2', 'me2:epi', MODELS['me2']['color'], False),
+        ('Mutate Everything', 'me1', 'me2', 'me2:epi', MODELS['me2']['color'], False),
         ('ThermoMPNN (retrain)', 'tmpnn', 'tmpnnd', 'tmpnnd:epi', MODELS['tmpnnd']['color'], False),
         ('ThermoMPNN (published)', 'tmpnnpub', 'tmpnndpub', 'tmpnndpub:epi', MODELS['tmpnnpub']['color'], True),
         ('SPURS (frozen adapter)', 'spurs', 'spursm', 'spursm:epi', MODELS['spurs']['color'], False),
@@ -753,7 +757,7 @@ def run_mega_clean_vs_homologous(B: int) -> None:
     ax_b.set_yticklabels(models_b, fontsize=8.2)
     ax_b.invert_yaxis()
     ax_b.set_xlim(0.45, 0.96)
-    ax_b.set_xlabel('Mean per-domain Spearman ρ (all variants)')
+    ax_b.set_xlabel("Mean per-domain Spearman's ρ (all variants)")
     ax_b.grid(axis='x', color=style.GRID, lw=0.6, zorder=0)
     ax_b.set_title('All-variant ΔΔG ranking: homologous vs clean test domains', loc='left', fontsize=9.4, fontweight='bold')
     _panel_label(ax_b, 'b', x=-0.06, y=1.04)
@@ -784,11 +788,11 @@ def run_mega_clean_vs_homologous(B: int) -> None:
     ax_c.set_yticklabels([] if models_c == models_b else models_c, fontsize=8.2)
     ax_c.invert_yaxis()
     ax_c.set_xlim(-0.10, 0.72)
-    ax_c.set_xlabel('Mean per-domain Spearman ρ (double-mutant ΔΔΔG)')
+    ax_c.set_xlabel("Mean per-domain Spearman's ρ (double-mutant δΔΔG)")
     ax_c.grid(axis='x', color=style.GRID, lw=0.6, zorder=0)
     n_hom_epi = int(sub_epi[sub_epi.stratum == 'homologous_16']['n_domains'].max())
     n_cln_epi = int(sub_epi[sub_epi.stratum == 'clean_12']['n_domains'].max())
-    ax_c.set_title(f'Epistasis ΔΔΔG ranking ({n_hom_epi} homologous vs {n_cln_epi} clean libraries)', loc='left', fontsize=9.4, fontweight='bold')
+    ax_c.set_title(f'Epistasis δΔΔG ranking ({n_hom_epi} homologous vs {n_cln_epi} clean libraries)', loc='left', fontsize=9.4, fontweight='bold')
     _panel_label(ax_c, 'c', x=-0.04, y=1.04)
 
     fig.legend(
@@ -799,14 +803,19 @@ def run_mega_clean_vs_homologous(B: int) -> None:
         loc='upper center', bbox_to_anchor=(0.66, 0.995), ncol=2, fontsize=8.2,
         frameon=True, facecolor='white', edgecolor='#cccccc',
     )
-    fig.text(
-        0.01, 0.01,
-        f'All retrained models in panels b–c were trained on mega_splits train (3 seeds each; published checkpoints carry overlap with test).  '
-        f'Whiskers: 95% joint domain × seed bootstrap (B = {B:,}).',
-        fontsize=7.8, color='#444444', ha='left', va='bottom',
-    )
-    fig.tight_layout(rect=(0.0, 0.045, 1.0, 0.93))
+    from msr_analysis.paths import atomic_write_text
+
+    fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.93))
     style.save(fig, out_sc / 'mega_clean_vs_homologous_test')
+    ann_dir = results_dir('supplementary_figs') / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
+    atomic_write_text(
+        ann_dir / 'mega_clean_vs_homologous_test.txt',
+        'Supplementary Figure — Full MegaScale (mega_splits) Test Domains: Homologous vs. Homology-Clean Strata\n'
+        '======================================================================================================\n\n'
+        f'All retrained models in panels b–c were trained on mega_splits train (3 seeds each; published checkpoints carry overlap with test). '
+        f'Whiskers: 95% joint domain × seed bootstrap (B = {B:,}).\n',
+    )
 
 
 def build_supp_table2() -> tuple[Path, Path, Path]:
@@ -832,7 +841,7 @@ def build_supp_table2() -> tuple[Path, Path, Path]:
     # --- Table 2b: Model x Benchmark leakage audit matrix (one canonical row per training inventory) ---
     model_rows = [
         ('ESM-MSR & capped retrains*', 'ESM-MSR (devel)'),
-        ('Zero-shot (ESM3 / ProteinMPNN / ProSST)', 'ProteinMPNN'),
+        ('Zero-shot (ESM3-small-open / ProteinMPNN / ProSST)', 'ProteinMPNN'),
         ('Rosetta (beta_nov16_cart)', 'Rosetta'),
         ('GeoDDG-3D', 'GeoDDG-3D'),
         ('ESM3ΔG', 'ESM3dG'),
@@ -906,7 +915,7 @@ def build_supp_table2() -> tuple[Path, Path, Path]:
         md_lines.append('| ' + ' | '.join(row_c) + ' |')
 
     legend_text = (
-        '* `ESM-MSR & capped retrains` covers ESM-MSR, MutateEverything, ThermoMPNN, and SPURS retrained on the Homology-Restricted MegaScale split (`splits_oct06_capped.pkl`). '
+        '* `ESM-MSR & capped retrains` covers ESM-MSR, Mutate Everything, ThermoMPNN, and SPURS retrained on the Homology-Restricted MegaScale split (`splits_oct06_capped.pkl`). '
         'Note that all held-out evaluations of Domainome (436/522 domains) and ProteinGym (176/217 assays) in the main text remove homologs to Train under the four-part rule; '
         'this table audits the full unfiltered benchmarks for completeness.\n'
         '**Overlap tier codes** (fraction of benchmark rows affected, e.g. `M.91` = 91%, `M1` = 100%): '
@@ -1023,7 +1032,7 @@ def build_supp_table2() -> tuple[Path, Path, Path]:
     fig_b.suptitle('Supplementary Table 2b — Model × Benchmark Training-Overlap Audit Matrix',
                    x=0.012, y=0.975, ha='left', fontsize=11.6, fontweight='bold')
     foot_b = (
-        '* ESM-MSR & capped retrains covers ESM-MSR, MutateEverything, ThermoMPNN, and SPURS retrained on splits_oct06_capped.pkl.  '
+        '* ESM-MSR & capped retrains covers ESM-MSR, Mutate Everything, ThermoMPNN, and SPURS retrained on splits_oct06_capped.pkl.  '
         'Domainome and ProteinGym columns audit the full unfiltered sets (main-text evaluations filter out Train homologs under the four-part rule).  '
         'Cell codes report fraction of benchmark rows affected (e.g. M.91 = 91%, M1 = 100%): '
         'M = exact mutation in train (# = test equals train; red); m = constituent single in train (coral); '

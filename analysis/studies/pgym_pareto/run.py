@@ -446,7 +446,7 @@ def _draw_2d_scatter(
             )
 
     msr_styles = {
-        'ESM-MSR (σ=0.0)': dict(color='#555555', marker='o', s=58, ec='#111111', lw=1.1, label='ESM3-small-open (σ = 0)'),
+        'ESM-MSR (σ=0.0)': dict(color='#555555', marker='o', s=58, ec='#111111', lw=1.1, label='ESM3-small-open'),
         'ESM-MSR (σ=0.5)': dict(color='#7a3eb1', marker='P', s=95, ec='#111111', lw=1.1, label='ESM-MSR σ = 0.5'),
         'ESM-MSR (σ=1.0)': dict(color='#c0262d', marker='*', s=165, ec='#111111', lw=0.9, label='ESM-MSR σ = 1.0'),
     }
@@ -479,7 +479,7 @@ def _draw_2d_scatter(
         dx, dy = offsets.get(nm, (5, 5))
         ha = 'left' if dx >= 0 else 'right'
         va = 'bottom' if dy >= 0 else 'top'
-        short_nm = nm.replace('ESM-MSR (σ=1.0)', 'ESM-MSR σ=1.0').replace('ESM-MSR (σ=0.5)', 'ESM-MSR σ=0.5').replace('ESM-MSR (σ=0.0)', 'σ=0 (ESM3)')
+        short_nm = nm.replace('ESM-MSR (σ=1.0)', 'ESM-MSR σ=1.0').replace('ESM-MSR (σ=0.5)', 'ESM-MSR σ=0.5').replace('ESM-MSR (σ=0.0)', 'ESM3-small-open')
         fw = 'bold' if nm.startswith('ESM-MSR') else 'normal'
         col_txt = '#7a0c10' if nm == 'ESM-MSR (σ=1.0)' else ('#551a8b' if nm == 'ESM-MSR (σ=0.5)' else '#222222')
         ax.annotate(
@@ -788,7 +788,7 @@ def main(argv: list[str] | None = None) -> int:
 
     _draw_2d_scatter(
         axa, plot_tab, 'Stability', 'Func3_macro',
-        xlabel='Held-out Stability mean Spearman ρ (n = 37 assays)',
+        xlabel="Held-out Stability mean Spearman's ρ (n = 37 assays)",
         ylabel='Held-out Functional-3 mean ρ\n(Activity, Binding, Org. fitness)',
         title='a   Stability vs Functional-3 Pareto frontier & convex hull',
         ci_map=ci_map176,
@@ -811,7 +811,7 @@ def main(argv: list[str] | None = None) -> int:
 
     _draw_2d_scatter(
         axb, plot_tab, 'Stability', 'NonStab_macro',
-        xlabel='Held-out Stability mean Spearman ρ (n = 37 assays)',
+        xlabel="Held-out Stability mean Spearman's ρ (n = 37 assays)",
         ylabel='Held-out Non-Stability 4-cat mean ρ\n(Expression, Activity, Binding, Org. fitness)',
         title='b   Stability vs Non-Stability 4-cat frontier (Expression pulls σ=0.5 inside hull)',
         ci_map=ci_map176,
@@ -838,7 +838,7 @@ def main(argv: list[str] | None = None) -> int:
         ('ProSST-4096', '#2171b5', 's', 0.95, 'ProSST-4096 [5D Hull]'),
         ('ProSST-2048', '#6baed6', 's', 0.85, 'ProSST-2048 [5D Pareto]'),
         ('S3F_MSA', '#b86e00', 'v', 0.90, 'S3F_MSA (MSA) [5D Hull]'),
-        ('ESM-MSR (σ=0.0)', '#666666', 'o', 0.70, 'ESM3-small-open (σ=0)'),
+        ('ESM-MSR (σ=0.0)', '#666666', 'o', 0.70, 'ESM3-small-open'),
         ('SPURS', '#2d8a4e', 'D', 0.75, 'SPURS (retrained)'),
     ]
     x_cats = np.arange(len(CATS))
@@ -855,7 +855,7 @@ def main(argv: list[str] | None = None) -> int:
     axc.set_xticks(x_cats)
     n_by_cat = held176['category'].value_counts()
     axc.set_xticklabels([f'{CAT_SHORT[c]}\n(n={int(n_by_cat[c])})' for c in CATS])
-    axc.set_ylabel('Mean per-assay Spearman ρ')
+    axc.set_ylabel("Mean per-assay Spearman's ρ")
     axc.set_ylim(0.24, 0.90)
     axc.grid(axis='y', color=style.GRID, lw=0.6)
     axc.legend(fontsize=7.3, loc='upper right', ncol=2, frameon=True, facecolor='white', edgecolor='#dddddd')
@@ -901,7 +901,7 @@ def main(argv: list[str] | None = None) -> int:
             'Held-out filter: four-part sequence + structure homology rule against the 172 MegaScale training libraries '
             '(MMseqs2 E ≤ 1e-3, BLOSUM62 identity > 0.40, Foldseek E ≤ 1e-3, or Foldseek TM > 0.70; 41/217 assays excluded, zero PG_DROP). '
             'ESM-MSR = FINAL_p0 seeds 1–3 averaged (deployed: Dual-view combined on 47 multi-mutant assays, WT-view on 129 singles assays). '
-            'All 7 stability baselines (SPURS, ThermoMPNN, MutateEverything, GeoDDG-3D, Rosetta, ESM3ΔG, ESMtherm; 176/176 held-out assays) are strictly dominated by ESM-MSR σ=1.0.'
+            'All 7 stability baselines (SPURS, ThermoMPNN, Mutate Everything, GeoDDG-3D, Rosetta, ESM3ΔG, ESMtherm; 176/176 held-out assays) are strictly dominated by ESM-MSR σ=1.0.'
         ),
         note_fontsize=7.5,
         top=0.935,
@@ -912,10 +912,10 @@ def main(argv: list[str] | None = None) -> int:
     # ==============================================================================================
     fig2, axes2 = plt.subplots(2, 2, figsize=(14.6, 10.6))
     pair_specs = [
-        ('Activity', 'Activity mean Spearman ρ (n = 38)', 'a   Stability vs Activity (both σ=1 & σ=0.5 on Pareto + Hull)', (0.14, 0.54)),
-        ('Binding', 'Binding mean Spearman ρ (n = 13)', 'b   Stability vs Binding (both σ=1 & σ=0.5 on Pareto + Hull)', (0.10, 0.53)),
-        ('OrganismalFitness', 'Organismal fitness mean Spearman ρ (n = 70)', 'c   Stability vs Organismal fitness (both on Pareto)', (0.12, 0.53)),
-        ('Expression', 'Expression mean Spearman ρ (n = 18)', 'd   Stability vs Expression (σ=1 dominates σ=0.5!)', (0.16, 0.59)),
+        ('Activity', "Activity mean Spearman's ρ (n = 38)", 'a   Stability vs Activity (both σ=1.0 & σ=0.5 on Pareto + Hull)', (0.14, 0.54)),
+        ('Binding', "Binding mean Spearman's ρ (n = 13)", 'b   Stability vs Binding (both σ=1.0 & σ=0.5 on Pareto + Hull)', (0.10, 0.53)),
+        ('OrganismalFitness', "Organismal fitness mean Spearman's ρ (n = 70)", 'c   Stability vs Organismal fitness (both on Pareto)', (0.12, 0.53)),
+        ('Expression', "Expression mean Spearman's ρ (n = 18)", 'd   Stability vs Expression (σ=1.0 dominates σ=0.5!)', (0.16, 0.59)),
     ]
     for idx_p, (ax, (ycol, ylab, ttl, ylim)) in enumerate(zip(axes2.ravel(), pair_specs)):
         lbls = ['ESM-MSR (σ=1.0)', 'ESM-MSR (σ=0.5)', 'ESM-MSR (σ=0.0)', 'VenusREM', 'ProSST-4096', 'ProSST-2048', 'S3F_MSA']
@@ -951,7 +951,7 @@ def main(argv: list[str] | None = None) -> int:
             }
         _draw_2d_scatter(
             ax, plot_tab, 'Stability', ycol,
-            xlabel='Held-out Stability mean Spearman ρ (n = 37 assays)',
+            xlabel="Held-out Stability mean Spearman's ρ (n = 37 assays)",
             ylabel=ylab,
             title=ttl,
             ci_map=ci_map176,
@@ -993,8 +993,11 @@ def main(argv: list[str] | None = None) -> int:
         ax3a.text(xi, ve + 0.012, f'{ve:.2f}', ha='center', va='bottom', fontsize=6.8, rotation=90)
         ax3a.text(xi + w, va + 0.012, f'{va:.2f}', ha='center', va='bottom', fontsize=6.8, rotation=90)
     ax3a.set_xticks(x_c)
-    ax3a.set_xticklabels([m.replace('ESM-MSR ', 'ESM-MSR\n') for m in comp_models], fontsize=8.0, rotation=20, ha='right')
-    ax3a.set_ylabel('Spearman ρ')
+    ax3a.set_xticklabels([
+        'ESM3-small-open' if m == 'ESM-MSR (σ=0.0)' else m.replace('ESM-MSR ', 'ESM-MSR\n')
+        for m in comp_models
+    ], fontsize=8.0, rotation=20, ha='right')
+    ax3a.set_ylabel("Spearman's ρ")
     ax3a.set_ylim(0, 0.99)
     ax3a.grid(axis='y', color=style.GRID, lw=0.6)
     ax3a.legend(fontsize=7.6, loc='upper right', frameon=True, facecolor='white', edgecolor='#dddddd')

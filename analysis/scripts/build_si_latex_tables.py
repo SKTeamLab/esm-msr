@@ -428,6 +428,7 @@ def sort_models(models: list[str], msr_first: str | None = None) -> list[str]:
 def clean_model_display(name: str, overlap: bool = False) -> str:
     mapping = {
         'ESM-MSR (σ=1)': 'ESM-MSR',
+        'ESM-MSR Dual-View (incl. singles)': 'ESM-MSR Dual-view (incl. singles)',
         'ESM-MSR σ=0.5': r'ESM-MSR ($\sigma$=0.5)',
         'ESM-MSR σ=0': r'ESM-MSR ($\sigma$=0)',
         'ESM-MSR σ=0 WT-view': r'ESM-MSR ($\sigma$=0, WT-view)',
@@ -1208,7 +1209,7 @@ def build_table_s1_ablations() -> list[Path]:
             r"ESM-MSR (Dual View always) applies the Dual-View readout to every mutation including singles; ESM-MSR (WT-view only) and ESM-MSR (MT-view only) evaluate each adapter alone; "
             r"ESM-MSR (context control) replaces the MT adapter with the WT adapter on reverse multi-mutant passes; ESM-MSR (indep.\ mask., eval only) evaluates the reference checkpoint with independent masking. "
             r"MegaScale test columns report per-domain mean $\rho$ (Overall and Singles: 33 domains; Doubles: 13 domains) and epistasis metrics "
-            r"(Beyond $\rho$: Spearman above global saturation curve; Cell mag.: pooled NaN-aware double-centred residual correlation). "
+            r"(Beyond $\rho$: Spearman above global saturation curve; Cell mag.: pooled NaN-aware double-centered residual correlation). "
             r"MGnify and Rocklin columns report pooled $\rho$ strictly on the 4-part homology-held-out sets defined against Homology-Restricted MegaScale train "
             r"(MGnify: 612,406 variants across 140,694 scaffolds; Rocklin de novo designs: 109,581 variants across 623 scaffolds). "
             r"Highest performing 3-seed Homology-Restricted models in each column are indicated in bold; the reference is also bolded if its mean $\pm$ SD range overlaps the highest average performance. "
@@ -1888,8 +1889,9 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
             if _old in _pan and _new not in _pan:
                 _pan[_new] = _pan.pop(_old)
     for _pan in (p_rm_all, p_rm_gt0):
-        if 'ProteinMPNN Dual-path' in _pan and 'ProteinMPNN' not in _pan:
-            _pan['ProteinMPNN'] = _pan.pop('ProteinMPNN Dual-path')
+        for _k in list(_pan):
+            if _k.startswith('ProteinMPNN ') and 'ProteinMPNN' not in _pan:
+                _pan['ProteinMPNN'] = _pan.pop(_k)
     _apply_tobit_overrides(p_mc_raw, msr_mc, tobit_df, 'epistasis_s3b_mcc', 'MegaScale_capped_test_epistasis', 'epistasis_sign_MCC_raw_dddG_gt0', dataset_key='tsu_capped_test', multi=True)
     _apply_tobit_overrides(p_mc_sat, msr_mc, tobit_df, 'epistasis_s3b_mcc', 'MegaScale_capped_test_epistasis', 'epistasis_sign_MCC_saturation_corrected_r_gt0', dataset_key='tsu_capped_test', multi=True)
 
@@ -2791,7 +2793,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
         ('esm_msr_capped', 'Capped Retrains'),
         ('rosetta_beta_nov16', 'Rosetta'),
         ('geoddg_s8754', 'GeoDDG-3D'),
-        ('esm3dg_mgnify', r'ESM3$\Delta$G'),
+        ('esm3dg_mgnify', r'ESM3$\Delta G$'),
     ]
     invs_supp = [
         ('esmtherm', 'ESMtherm'),
@@ -2935,7 +2937,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
         r'(e.g.\ M.50 = 50\%, M1 = 100\%, M$<$.001 = $<0.1\%$ but $\ge 1$ row); see Table~\ref{tab:si_leakage_code_definitions} '
         r'for definitions of every code and Table~\ref{tab:si_leakage_inventories} for training inventories and evidence tiers. '
         r'Zero-shot models (ProSST, ProteinMPNN, ESM3-small-open [pLDDT$=1$, no cal., indep.], and ESM3-small/medium/large) use unsupervised pretraining only and have no supervised overlap (--- across all rows; omitted). '
-        r'Capped Retrains covers ESM-MSR (all heads and $\sigma \in \{0, 0.5, 1.0\}$, including literal ESM-MSR [$\sigma=0$] whose calibration heads are trained on MegaScale), SPURS/SPURS-multi, MutateEverything Stage~1/2, and ThermoMPNN/ThermoMPNN-D, '
+        r'Capped Retrains covers ESM-MSR (all heads and $\sigma \in \{0, 0.5, 1.0\}$, including literal ESM-MSR [$\sigma=0$] whose calibration heads are trained on MegaScale), SPURS/SPURS-multi, Mutate Everything Stage~1/2, and ThermoMPNN/ThermoMPNN-D, '
         r'all trained on subsets of the same 172 Homology-Restricted MegaScale train domains (zero M/m/P/H overlap across all 12 external thermostability sets and MegaScale val/test). '
         r'Rosetta values report global calibration overlap (\texttt{beta\_nov16\_cart} 20 reference energies and 1/2.94 scale factor tuned with Kellogg-2011 ProTherm and Rocklin-2017 design stability). '
         r'$^\dagger$Canonical four-part sequence+structure holdout rows (Domainome 436 domains, ProteinGym 176 assays, MGnify 140,694 scored scaffolds, Rocklin \textit{de novo} 623 scored designs) '
@@ -2986,7 +2988,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
          r"Rows belonging to IFUM's merged 86-domain validation/test block (exact validation vs.\ test assignment unpublished).",
          r'Rank~7\newline Retains bold'),
         (r'\textbf{\#}\newline Test equals training set',
-         r"Benchmark is identical to or sourced from the model's training set (e.g.\ GeoDDG-3D on S8754; ESM3$\Delta$G on MGnify).",
+         r"Benchmark is identical to or sourced from the model's training set (e.g.\ GeoDDG-3D on S8754; ESM3$\Delta G$ on MGnify).",
          r'Rank~1 (always wins)\newline Not a test result'),
         (r'\textbf{---}\newline No supervised overlap',
          r'Zero benchmark rows trigger any overlap class (M/m/P/H/h/V/D/\#) under the row-level and homology audit.',
@@ -3028,7 +3030,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
 
     # Table S7d: Audited Model Training Inventories and Evidence Tiers (split into Main-Text & Supplementary-Only blocks)
     inv_main_rows = [
-        ('Capped Retrains', 'ESM-MSR, SPURS, MutateEverything, ThermoMPNN (all heads/stages)',
+        ('Capped Retrains', 'ESM-MSR, SPURS, Mutate Everything, ThermoMPNN (all heads/stages)',
          r'172 Homology-Restricted MegaScale train domains (221,338 unique variants); validated on 23 capped-val domains.',
          'Row-level verified'),
         ('Rosetta', r'Rosetta \texttt{cartesian\_ddg} (\texttt{beta\_nov16\_cart})',
@@ -3037,7 +3039,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
         ('GeoDDG-3D', 'GeoDDG-3D (FASPR)',
          r'Fine-tuned on S8754 (8,754 $\Delta\Delta G$ rows); encoder pretrained as GeoFitness on 74 DMS assays.',
          r'Row-level (S8754);\newline protein-level (DMS)'),
-        (r'ESM3$\Delta$G', r'ESM3$\Delta$G (MGnify fine-tune)',
+        (r'ESM3$\Delta G$', r'ESM3$\Delta G$ (MGnify fine-tune)',
          '960,216 MGnify Stability training sequences (60--80 aa; 0 identical sequences in external/MegaScale tests).',
          'Row-level verified'),
     ]

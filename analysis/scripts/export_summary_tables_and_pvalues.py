@@ -188,7 +188,7 @@ def export_figure1() -> None:
     sp = fr.spine
     best, _ = best_other(fr)
     name_map = {'best other ddG': BEST_LABEL[best]} if best else {}
-    cols_b = [c for c in main_columns(fr, best, 'unmasked') if c.get('draw', True)]
+    cols_b = [c for c in main_columns(fr, best) if c.get('draw', True)]
     cols_c = [c for c in pair_columns(fr, best) if c.get('draw', True)]
 
     mega_dir = results_dir('megascale', split='capped', create=False)
@@ -271,7 +271,7 @@ Statistical Test & Resampling Procedure:
   In each bootstrap replicate b = 1, ..., B:
     1. All N_domains = 33 test domains are resampled with replacement using a single shared
        Multinomial(33, [1/33, ..., 1/33]) weight vector applied identically to every model (exact pairing).
-    2. For 3-seed retrained models (ESM-MSR, MutateEverything, ThermoMPNN, SPURS), training seeds are
+    2. For 3-seed retrained models (ESM-MSR, Mutate Everything, ThermoMPNN, SPURS), training seeds are
        resampled jointly with Multinomial(3, [1/3, 1/3, 1/3]) weights so both domain-sampling and
        training-seed variance are propagated.
     3. Paired difference delta^(b) = rho_ESM-MSR^(b) - rho_X^(b) is recorded for each comparator X.
@@ -285,7 +285,7 @@ Hypotheses & One-Sided P-Value Formula:
 
 Multiple-Testing Correction (Bonferroni):
   Within each subset (overall, stabilizing, destabilizing), p_one_sided_bonferroni = min(1, m * p_one_sided_uncorrected)
-  over the m = 8 clean comparator models (ProSST, ProteinMPNN, ESM3-small-open, MutateEverything,
+  over the m = 8 clean comparator models (ProSST, ProteinMPNN, ESM3-small-open, Mutate Everything,
   ThermoMPNN, SPURS, GeoDDG-3D, Rosetta; none have MegaScale capped-test homology overlap).
 
 Summary Test Types Included:
@@ -516,7 +516,7 @@ Figure / Panel: Main-Text Figure 2, Panel e (Five-level pooled epistasis residua
 
 Metrics Tested:
   All 5 pooled epistasis levels in both regimes (all doubles, n = 12,455; unsaturated doubles dG_add > 0, n = 7,405):
-    1. naive_rho / naive_rho_gt0: raw Spearman rho between predicted and measured dddG.
+    1. naive_rho / naive_rho_gt0: raw Spearman rho between predicted and measured δΔΔG.
     2. beyond_rho / beyond_rho_gt0: saturation-subtracted residual rho (after removing global smooth E[dddG | dG_add]).
     3. pair_rho / pair_rho_gt0: Spearman rho of mean epistasis across position-pair matrices (>= 20 doubles).
     4. line_rho / line_rho_gt0: Spearman rho of row/column main effects within pair-centered matrices (>= 3 cells).
@@ -536,7 +536,7 @@ Hypotheses & One-Sided P-Value Formula:
 
 Multiple-Testing Correction (Bonferroni):
   Within each (level, regime), Bonferroni correction multiplies p_one_sided_uncorrected by m = 7 clean external
-  comparator models (ProteinMPNN, ESM3-small-open, MutateEverything Stage 2, ThermoMPNN-D, SPURS-multi,
+  comparator models (ProteinMPNN, ESM3-small-open, Mutate Everything Stage 2, ThermoMPNN-D, SPURS-multi,
   GeoDDG-3D, Rosetta). Internal controls (`ESM-MSR ctx ctrl` and `−dG_add (floor ceiling)`) are reported with
   their uncorrected one-sided p-values and marked `internal_control_or_variant = True`.
 
@@ -792,6 +792,52 @@ def export_figure3bc() -> None:
                 notes=('ESM3dG fine-tuned on MGnify stability data (train src); excluded from clean family.' if is_ov
                        else ('Internal LoRA-scale variant of ESM-MSR.' if is_int else '')),
             ))
+        # Also compute per-WT mean Spearman rho paired scaffold x seed p-values (matching Figure 3b directly)
+        cnt = np.bincount(code, minlength=n_uniq)
+        big = cnt >= p04.MIN_VARIANTS
+        n_big = int(big.sum())
+        scaf_counts_big = np.random.default_rng(3).multinomial(n_big, np.full(n_big, 1.0 / n_big), size=B_FAST).astype(float)
+        seed_w_big = np.random.default_rng(17).multinomial(3, np.full(3, 1.0 / 3.0), size=B_FAST).astype(float) / 3.0
+        pt_wt, rep_wt = {}, {}
+        for mn, (_, P_raw, _) in preds_mg.items():
+            if mn not in p05.INFERRED_MODEL:
+                continue
+            V = np.column_stack([p04._scaffold_rho_per_seed(code, n_uniq, p, y_mg)[big] for p in P_raw])
+            ok = np.isfinite(V).all(axis=1)
+            if not ok.any():
+                continue
+            V_use = np.where(ok[:, None], V, np.nan)
+            _, reps_s = boot_domain_seeds(V_use, B=B_FAST, counts=scaf_counts_big, seed_weights={3: seed_w_big} if V.shape[1] > 1 else None)
+            m_key = p05.INFERRED_MODEL[mn]
+            pt_wt[m_key] = float(np.nanmean(np.nanmean(V_use, axis=0)))
+            rep_wt[m_key] = reps_s
+        if 'ESM-MSR' in pt_wt:
+            comps_wt = []
+            for m in p05.MODEL_ORDER:
+                if m == 'ESM-MSR' or m not in pt_wt:
+                    continue
+                is_int = (m == 'ESM-MSR σ=0.5')
+                is_ov = (m == 'ESM3ΔG')
+                comps_wt.append(dict(
+                    name=m, point=pt_wt[m], reps=rep_wt[m],
+                    excluded_overlap=is_ov, internal_variant=is_int,
+                    notes=('ESM3dG fine-tuned on MGnify stability data (train src); excluded from clean family.' if is_ov
+                           else ('Internal LoRA-scale variant of ESM-MSR.' if is_int else '')),
+                ))
+            p_rows_3b += build_comparison_rows(
+                benchmark=f'{ds_name.replace(" ", "_")}_heldout_per_wt',
+                subset_or_metric='per_wt_mean_spearman_rho',
+                resampling_unit='scaffold_x_seed',
+                msr_label='ESM-MSR',
+                msr_point=pt_wt['ESM-MSR'],
+                msr_reps=rep_wt['ESM-MSR'],
+                comparators=comps_wt,
+                higher_is_better=True,
+                n_units=n_big,
+                n_variants=int(np.isin(code, np.flatnonzero(big)).sum()),
+                bonferroni_family=f'Figure3b_{ds_name.replace(" ", "_")}_per_wt_clean_models',
+            )
+
         p_rows_3b += build_comparison_rows(
             benchmark=f'{ds_name.replace(" ", "_")}_heldout_pooled',
             subset_or_metric='pooled_spearman_rho',
@@ -820,9 +866,9 @@ Metrics & Resampling Units (matching Figure 3b exactly):
      of the 5 functional categories (Stability: 37, Expression: 18, Activity: 36, Binding: 12, Org. fitness: 59),
      and then equally averaged across the 5 categories.
      Resampling unit: paired category-stratified (UniProt_ID, category) x training-seed bootstrap (B = {B_FAST:,}).
-     Zero length-based exclusions; models with partial coverage are averaged over their scored assays
-     (MutateEverything 174/176, GeoDDG-3D 174/176, Rosetta 174/176, ESM3dG 175/176).
-     ESM3dG is excluded from the clean family (H 2% training overlap); ESM-MSR sigma=0.5 is marked internal variant.
+     Zero length-based exclusions; every compared model has full 176/176 held-out ProteinGym coverage
+     (Mutate Everything, GeoDDG-3D, Rosetta, ESM3ΔG).
+     ESM3ΔG is excluded from the clean family (H 2% training overlap); ESM-MSR sigma=0.5 is marked internal variant.
   2. Domainome avg. (436 held-out domains): Mean per-domain Spearman's rho.
      Resampling unit: paired domain-cluster x replicate bootstrap (B = {B_FAST:,}).
      (Rosetta is not scored on Domainome; ESM-MSR sigma=0.5 is marked internal variant.)
@@ -833,7 +879,7 @@ Metrics & Resampling Units (matching Figure 3b exactly):
      uncalibrated zero-shot log-odds models unlinked.
      Resampling unit: paired mutation x replicate bootstrap (B = {B_MGNIFY_POOLED:,}) using shared
      mutation multinomial weights and replicate weights across all models (matching the pooled metric).
-     ESM3dG is excluded from the clean family (fine-tuned directly on MGnify stability data).
+     ESM3ΔG is excluded from the clean family (fine-tuned directly on MGnify stability data).
 
 Hypotheses & One-Sided P-Value Formula:
   H0: rho_ESM-MSR <= rho_X  vs  H1: rho_ESM-MSR > rho_X.
@@ -1276,7 +1322,7 @@ def export_supplementary() -> None:
     sp = fr.spine
     best, _ = best_other(fr)
     name_map = {'best other ddG': BEST_LABEL[best]} if best else {}
-    cols_s2 = [c for c in main_columns(fr, best, 'unmasked') if c.get('draw', True)]
+    cols_s2 = [c for c in main_columns(fr, best) if c.get('draw', True)]
     use = sp['use'].to_numpy()
     single = use & (sp['n_mut'] == 1).to_numpy()
     double = use & (sp['n_mut'] == 2).to_numpy()
@@ -1418,7 +1464,7 @@ Hypotheses & Multiple-Testing Correction:
 Figure: Supplementary Figure 3 (Doubles-trained vs singles-only versions evaluated on Homology-Restricted MegaScale test single mutants).
 
 Metrics Tested:
-  1. Between-model: ESM-MSR Dual-view vs MutateEverything Stage 2, ThermoMPNN-D, and SPURS-multi on single mutants (mean per-domain rho, 33 domains).
+  1. Between-model: ESM-MSR Dual-view vs Mutate Everything Stage 2, ThermoMPNN-D, and SPURS-multi on single mutants (mean per-domain rho, 33 domains).
   2. Within-model degradation: One-sided test that singles-only > doubles-trained (i.e., whether training on doubles hurts single-mutant accuracy).
 
 Statistical Test:

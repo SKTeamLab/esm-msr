@@ -35,7 +35,7 @@ from .paths import (
 )
 from .registry import DMS3, EXT12, PER_PROTEIN, TSU_CAPPED, TSU_MEGA
 
-CACHE_SCHEMA_VERSION = 6
+CACHE_SCHEMA_VERSION = 7
 TSU_SETS = frozenset(TSU_CAPPED) | frozenset(TSU_MEGA)
 NO_ESM3DG = frozenset(TSU_CAPPED) | frozenset(TSU_MEGA)
 
@@ -607,6 +607,10 @@ def add_esm3_masked(frame: Frame, ds: str) -> list[str]:
             if col in d:
                 frame.preds[key] = _align_id(ids, d['id'].astype(str).to_numpy(), d[col].to_numpy())[None, :]
                 added.append(key)
+    if 'esm3unm' in added and 'esm3unm:wt' in added:
+        frame.preds['esm3unm+'] = sum_singles(sp, frame.preds['esm3unm:wt'])
+        frame.preds['esm3unm:epi'] = frame.preds['esm3unm'] - frame.preds['esm3unm+']
+        added.extend(['esm3unm+', 'esm3unm:epi'])
     if 'esm3mm' in added:
         frame.preds['esm3mm+'] = sum_singles(sp, frame.preds['esm3mm'])
         frame.preds['esm3mm:epi'] = frame.preds['esm3mm'] - frame.preds['esm3mm+']

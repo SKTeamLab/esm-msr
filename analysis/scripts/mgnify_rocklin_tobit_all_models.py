@@ -35,7 +35,7 @@ for _p in (str(_REPO_ROOT / 'src'), str(_ANALYSIS_DIR)):
 
 from msr_analysis import models as M
 from msr_analysis import style
-from msr_analysis.paths import ESM3_ZS_CATALOG_CAL, atomic_to_csv, atomic_write_text, results_dir
+from msr_analysis.paths import atomic_to_csv, atomic_write_text, results_dir
 from msr_analysis.tobit import TOBIT, linked
 from pipelines.p04_mgnify_rocklin import (
     MIN_VARIANTS,
@@ -46,7 +46,7 @@ from pipelines.p04_mgnify_rocklin import (
 )
 
 # Models whose predictions are on kcal/mol ddG scale (plus uncalibrated zero-shot shown in Spearman panel)
-UNCAL_ZEROSHOT = {'ProSST', 'ProteinMPNN'}
+UNCAL_ZEROSHOT = {'ProSST', 'ProteinMPNN', 'ESM3-small-open'}
 MODEL_ORDER = [
     'ProSST',
     'ProteinMPNN',
@@ -63,24 +63,16 @@ MODEL_ORDER = [
 SHORT_LABEL = {
     'ProSST': 'ProSST*',
     'ProteinMPNN': 'ProteinMPNN*',
-    'ESM3-small-open': 'ESM3-small-open\n(σ=0, cal.)',
-    'ESM-MSR σ=0.5': 'ESM-MSR\nσ=0.5',
+    'ESM3-small-open': 'ESM3-small-open*',
+    'ESM-MSR σ=0.5': 'ESM-MSR\nσ = 0.5',
     'ESM-MSR': 'ESM-MSR',
-    'MutateEverything': 'Mutate-\nEverything',
+    'MutateEverything': 'Mutate\nEverything',
     'ThermoMPNN': 'Thermo-\nMPNN-D',
     'SPURS': 'SPURS-\nmulti',
     'GeoDDG-3D': 'GeoDDG-3D',
     'Rosetta': 'Rosetta',
     'ESM3ΔG': 'ESM3ΔG†',
 }
-
-
-def _load_esm3_cal_mgnify(ids: np.ndarray) -> np.ndarray | None:
-    f = ESM3_ZS_CATALOG_CAL / 'unmasked' / 'mgnify' / 'predictions.csv.gz'
-    if not f.exists():
-        return None
-    d = pd.read_csv(f, usecols=['uid', 'wt_lora_pred'], low_memory=False)
-    return d.drop_duplicates('uid').set_index('uid')['wt_lora_pred'].reindex(ids).to_numpy(float)
 
 
 def _rmse_boot(preds_list: list[np.ndarray], y: np.ndarray, code: np.ndarray, scaf_counts: np.ndarray | None, seed_w: np.ndarray, mut_seed: int = 19) -> tuple[float, float, float]:
@@ -124,10 +116,6 @@ def main(B: int = 100, workers: int = 8) -> None:
     for ds_name, cfg in sets_cfg.items():
         print(f'[tobit_all_models] Loading held-out {ds_name}...', flush=True)
         d, preds = _prepare_heldout_models(cfg)
-        # Ensure ESM3-small-open uses pLDDT=1 cal file if true-ZS mgnify not yet written
-        e3_cal = _load_esm3_cal_mgnify(d['id'].to_numpy())
-        if e3_cal is not None and np.isfinite(e3_cal).any():
-            preds['ESM3-small-open'] = ('WT head (sigma 0, cal.)', [e3_cal], [e3_cal])
         # Harmonize ESM3dG -> ESM3ΔG display name
         if 'ESM3dG' in preds:
             preds['ESM3ΔG'] = preds.pop('ESM3dG')
@@ -259,7 +247,7 @@ def main(B: int = 100, workers: int = 8) -> None:
         ax_r.axhline(null_rho, color='#555555', ls='--', lw=1.2, zorder=6)
         ax_r.set_xticks(xs)
         ax_r.set_xticklabels([SHORT_LABEL.get(m, m) for m in models_rho], fontsize=8.3, rotation=24, ha='right')
-        ax_r.set_ylabel(f"{ds_name}\nPooled Spearman ρ", fontsize=10.2)
+        ax_r.set_ylabel(f"{ds_name}\nPooled Spearman's ρ", fontsize=10.2)
         ax_r.set_ylim(0.0, 0.90 if ds_name == 'MGnify' else 0.72)
         ax_r.grid(axis='y', color=style.GRID, lw=0.6, zorder=0)
         ax_r.spines['top'].set_visible(False)
@@ -340,18 +328,18 @@ def main(B: int = 100, workers: int = 8) -> None:
     ann_txt = (
         f"Figure: Effect of Applying the Tobit Observation Link Across All Models on Held-Out MGnify and Rocklin de novo Designs\n"
         f"========================================================================================================================\n"
-        f"Panels a, b: 4-part held-out MGnify (cens == 0; pooled Spearman rho and pooled RMSE in kcal/mol).\n"
-        f"Panels c, d: 4-part held-out Rocklin de novo designs (cens == 0; pooled Spearman rho and pooled RMSE in kcal/mol).\n"
+        f"Panels a, b: 4-part held-out MGnify (cens == 0; pooled Spearman's rho and pooled RMSE in kcal/mol).\n"
+        f"Panels c, d: 4-part held-out Rocklin de novo designs (cens == 0; pooled Spearman's rho and pooled RMSE in kcal/mol).\n"
         f"Hatched bars: raw / unlinked model predictions. Solid bars: predictions passed through the fixed cDNA-proteolysis\n"
-        f"Tobit observation link h(dG_wt + ddG_hat) - dG_wt with (sigma_y=0.28, mu_f=-0.14, sigma_f=0.50) from msr_analysis/tobit.py.\n"
-        f"Dashed line: dG_wt-only floor baseline (constant ddG_hat = mean measured ddG passed through the Tobit link; zero mutation information).\n"
+        f"Tobit observation link h(ΔG_wt + ΔΔG_hat) - ΔG_wt with (sigma_y=0.28, mu_f=-0.14, sigma_f=0.50) from msr_analysis/tobit.py.\n"
+        f"Dashed line: ΔG_wt-only floor baseline (constant ΔΔG_hat = mean measured ΔΔG passed through the Tobit link; zero mutation information).\n"
         f"Whiskers: 95% joint mutation x seed bootstrap CIs (B = {B:,} replicates).\n"
         f"Notes:\n"
-        f"  * ProSST and ProteinMPNN output uncalibrated log-likelihood/log-odds rather than kcal/mol; they are included in Panels a, c\n"
+        f"  * ProSST, ProteinMPNN, and ESM3-small-open output uncalibrated log-likelihood/log-odds rather than kcal/mol; they are included in Panels a, c\n"
         f"    for completeness (applying a kcal/mol floor link to uncalibrated log-odds is not unit-consistent) and omitted from RMSE Panels b, d.\n"
-        f"  Rosetta Cartesian ddG (3 iterations, scaled by 1/2.94 REU -> kcal/mol) is scored across all 109,581 held-out Rocklin variants (not MGnify).\n"
-        f"  † ESM3dG has direct training overlap with MegaScale/cDNA proteolysis.\n"
-        f"  Within any single scaffold, dG_wt is constant and h is strictly monotone, so mean per-scaffold Spearman rho is identically unchanged\n"
+        f"  Rosetta Cartesian ΔΔG (3 iterations, scaled by 1/2.94 REU -> kcal/mol) is scored across all 109,581 held-out Rocklin variants (not MGnify).\n"
+        f"  † ESM3ΔG has direct training overlap with MegaScale/cDNA proteolysis.\n"
+        f"  Within any single scaffold, ΔG_wt is constant and h is strictly monotone, so mean per-scaffold Spearman's rho is identically unchanged\n"
         f"  (Delta rho = 0.000) for every model.\n"
     )
     atomic_write_text(ann_dir / '_mgnify_rocklin_tobit_all_models.txt', ann_txt)

@@ -24,7 +24,9 @@ BEST_LABEL = {'geoddg': 'GeoDDG-3D', 'ddgemb': 'DDGemb'}
 F_COMPOSITE = (
     'Every variant is scored by the version of its model that fits it: singles by the first, multi-mutants by the second '
     '(ESM-MSR WT-view / Dual-view, MutateEverything Stage 1 / Stage 2, ThermoMPNN / ThermoMPNN-D, SPURS / SPURS-multi, '
-    'ESM3-small-open WT-view / Dual-view; ProSST WT-view on mixed single+double pools and Dual-view on pure doubles).'
+    'ESM3-small-open (Masked singles on singles, Indep. masking on doubles); '
+    'ProteinMPNN (One-shot on singles, Two-shot on doubles; N decoding orders for N mutations across 3 replicate seeds); '
+    'ProSST WT-view on mixed single+double pools and Dual-view on pure doubles).'
 )
 IN_PER_UNIT = 12.5 / 11.85
 XPAD = (0.7, 0.75)
@@ -149,13 +151,13 @@ def best_other(fr: D.Frame, out_csv_path=None) -> tuple[str | None, dict[str, fl
     return best, sc
 
 
-def esm3_choice(fr: D.Frame, want: str = 'unmasked'):
+def esm3_choice(fr: D.Frame, want: str = 'independent'):
     p = fr.preds
     names = {
+        'independent': ('msrrel@0:comb', 'ESM3-small-open'),
         'unmasked': ('esm3unm', 'ESM3-small-open\nunmasked'),
         'average': ('esm3avg', 'ESM3-small-open\nindependent masking\n(WT, MT average)'),
         'marginal': ('esm3mm', 'ESM3-small-open\nmasked marginal'),
-        'independent': ('esm3ind', 'ESM3-small-open\nindependent masking\n(mutant pass)'),
     }
     have = [s for s in [want] + [k for k in names if k != want] if names[s][0] in p]
     if not have:
@@ -163,7 +165,7 @@ def esm3_choice(fr: D.Frame, want: str = 'unmasked'):
     return names[have[0]][0], names[have[0]][1], (names[have[1]] if len(have) > 1 else None)
 
 
-def roster_columns(fr: D.Frame, which: str, best: str | None, esm3_want: str = 'unmasked') -> list[dict]:
+def roster_columns(fr: D.Frame, which: str, best: str | None, esm3_want: str = 'independent') -> list[dict]:
     p = fr.preds
     cols = []
     for name in M.ZEROSHOT + M.TRANSFER + M.SUPERVISED:
@@ -185,13 +187,11 @@ def roster_columns(fr: D.Frame, which: str, best: str | None, esm3_want: str = '
             ek, el, _ = esm3_choice(fr, esm3_want)
             if ek is not None and ek != 'msrrel@0:comb':
                 c = dict(c, label=el, single=ek, double=ek)
-        if name == 'ESM3-small-open' and which == 'epi':
-            c = dict(c, label=c['label'] + '\n(unmasked)')
         cols.append(c)
     return [c for c in cols if all(c[k] is None or c[k] in p for k in ('single', 'double'))]
 
 
-def main_columns(fr: D.Frame, best: str | None, esm3_want: str = 'unmasked') -> list[dict]:
+def main_columns(fr: D.Frame, best: str | None, esm3_want: str = 'independent') -> list[dict]:
     cols = roster_columns(fr, 'all', best, esm3_want)
     _, _, alt = esm3_choice(fr, esm3_want)
     if alt:
@@ -219,8 +219,8 @@ def epi_columns(fr: D.Frame, best: str | None) -> list[dict]:
     p = fr.preds
     cols = roster_columns(fr, 'epi', best)
     es = M.column('ESM3-small-open', 'epi')
-    if 'esm3:epi' in p:
-        cols.append(dict(es, name='ESM3-small-open (independent masking)', label='ESM3-small-open', double='esm3:epi', draw=False))
+    if 'esm3unm:epi' in p:
+        cols.append(dict(es, name='ESM3-small-open (unmasked)', label='ESM3-small-open', double='esm3unm:epi', draw=False))
     if 'esm3mm:epi' in p:
         cols.append(dict(es, name='ESM3-small-open (masked marginal)', label='ESM3-small-open', double='esm3mm:epi', draw=False))
     return cols

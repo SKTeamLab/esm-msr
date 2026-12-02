@@ -51,15 +51,15 @@ SPECS = [
     dict(key='thermompnn_single', label='ThermoMPNN (SSM single)', color=BY_NAME['ThermoMPNN'].color, marker='p', hollow=True, ls='--', lw=1.9),
     dict(key='thermompnn_d', label='ThermoMPNN-D (SSM double)', color=BY_NAME['ThermoMPNN'].color, marker='p', hollow=False, ls='-', lw=2.0),
     dict(key='proteinmpnn', label='ProteinMPNN (zero-shot)', color=BY_NAME['ProteinMPNN'].color, marker='d', hollow=False, ls='-.', lw=2.0),
-    dict(key='me_st1', label='MutateEverything (Stage 1)', color=BY_NAME['MutateEverything'].color, marker='h', hollow=True, ls='--', lw=1.9),
-    dict(key='me_st2', label='MutateEverything (Stage 2)', color=BY_NAME['MutateEverything'].color, marker='h', hollow=False, ls='-', lw=2.0),
+    dict(key='me_st1', label='Mutate Everything (Stage 1)', color=BY_NAME['MutateEverything'].color, marker='h', hollow=True, ls='--', lw=1.9),
+    dict(key='me_st2', label='Mutate Everything (Stage 2)', color=BY_NAME['MutateEverything'].color, marker='h', hollow=False, ls='-', lw=2.0),
     dict(key='prosst', label='ProSST-2048 (zero-shot)', color=BY_NAME['ProSST'].color, marker='X', hollow=False, ls=':', lw=2.0),
 ]
 
 # Deduplicated model families for Panel A (models with identical B=1 VRAM merged into one curve)
 VRAM_FAMILIES = [
     dict(key='esm_msr_wt', label='ESM-MSR (all variants)', short='ESM-MSR (all)', color=C_ESM_BLACK, marker='D', ls='-', lw=2.4, z=6),
-    dict(key='me_st2', label='MutateEverything (St1 / St2)', short='MutateEverything', color=BY_NAME['MutateEverything'].color, marker='h', ls='-', lw=2.1, z=5),
+    dict(key='me_st2', label='Mutate Everything (St1 / St2)', short='Mutate Everything', color=BY_NAME['MutateEverything'].color, marker='h', ls='-', lw=2.1, z=5),
     dict(key='prosst', label='ProSST-2048', short='ProSST-2048', color=BY_NAME['ProSST'].color, marker='X', ls=':', lw=2.1, z=4),
     dict(key='spurs_single', label='SPURS (single / multi)', short='SPURS', color=BY_NAME['SPURS'].color, marker='s', ls='-', lw=2.1, z=4),
     dict(key='proteinmpnn', label='ProteinMPNN', short='ProteinMPNN', color=BY_NAME['ProteinMPNN'].color, marker='d', ls='-.', lw=2.1, z=4),
@@ -72,7 +72,7 @@ SINGLE_SPECS = [
     dict(key='esm_msr_indep', label='ESM-MSR (Indep. / Marginal)', color=C_ESM_DARK, marker='s', hollow=False, ls='-', lw=2.1, z=6),
     dict(key='esm_msr_wt_cpu', label='ESM-MSR (WT-view, 6-CPU)', color=C_ESM_MID, marker='o', hollow=True, ls=':', lw=2.1, z=6),
     dict(key='esm_msr_wt', label='ESM-MSR (WT-view, GPU)', color=C_ESM_BLACK, marker='D', hollow=True, ls='--', lw=2.2, z=6),
-    dict(key='me_st2', label='MutateEverything (St1 / St2)', color=BY_NAME['MutateEverything'].color, marker='h', hollow=False, ls='-', lw=2.0, z=4),
+    dict(key='me_st2', label='Mutate Everything (St1 / St2)', color=BY_NAME['MutateEverything'].color, marker='h', hollow=False, ls='-', lw=2.0, z=4),
     dict(key='prosst', label='ProSST-2048', color=BY_NAME['ProSST'].color, marker='X', hollow=False, ls=':', lw=2.0, z=4),
     dict(key='proteinmpnn', label='ProteinMPNN', color=BY_NAME['ProteinMPNN'].color, marker='d', hollow=False, ls='-.', lw=2.0, z=4),
     dict(key='spurs_single', label='SPURS (single)', color=BY_NAME['SPURS'].color, marker='s', hollow=True, ls='--', lw=2.0, z=4),
@@ -86,7 +86,7 @@ DOUBLE_SPECS = [
     dict(key='esm_msr_marg', label='ESM-MSR (Masked marginal)', color=C_ESM_LIGHT, marker='^', hollow=False, ls='-', lw=2.1, z=6),
     dict(key='proteinmpnn', label='ProteinMPNN', color=BY_NAME['ProteinMPNN'].color, marker='d', hollow=False, ls='-.', lw=2.0, z=4),
     dict(key='spurs_multi', label='SPURS-multi', color=BY_NAME['SPURS'].color, marker='s', hollow=False, ls='-', lw=2.0, z=4),
-    dict(key='me_st2', label='MutateEverything (St2)', color=BY_NAME['MutateEverything'].color, marker='h', hollow=False, ls='-', lw=2.0, z=4),
+    dict(key='me_st2', label='Mutate Everything (St2)', color=BY_NAME['MutateEverything'].color, marker='h', hollow=False, ls='-', lw=2.0, z=4),
     dict(key='thermompnn_d', label='ThermoMPNN-D (SSM double)', color=BY_NAME['ThermoMPNN'].color, marker='p', hollow=False, ls='-', lw=2.0, z=4),
 ]
 
@@ -381,7 +381,7 @@ def plot_scaling(
         Line2D([0], [0], color=BY_NAME['SPURS'].color, marker='s', ms=5.2, mfc=BY_NAME['SPURS'].color, mec=BY_NAME['SPURS'].color, ls='-', lw=2.0, label='SPURS-multi (hollow: single, b)'),
         Line2D([0], [0], color=BY_NAME['ThermoMPNN'].color, marker='p', ms=5.4, mfc=BY_NAME['ThermoMPNN'].color, mec=BY_NAME['ThermoMPNN'].color, ls='-', lw=2.0, label='ThermoMPNN-D (hollow: single SSM)'),
         Line2D([0], [0], color=BY_NAME['ProteinMPNN'].color, marker='d', ms=5.2, mfc=BY_NAME['ProteinMPNN'].color, mec=BY_NAME['ProteinMPNN'].color, ls='-.', lw=2.0, label='ProteinMPNN (zero-shot)'),
-        Line2D([0], [0], color=BY_NAME['MutateEverything'].color, marker='h', ms=5.4, mfc=BY_NAME['MutateEverything'].color, mec=BY_NAME['MutateEverything'].color, ls='-', lw=2.0, label='MutateEverything (St2; a–b: St1/St2)'),
+        Line2D([0], [0], color=BY_NAME['MutateEverything'].color, marker='h', ms=5.4, mfc=BY_NAME['MutateEverything'].color, mec=BY_NAME['MutateEverything'].color, ls='-', lw=2.0, label='Mutate Everything (St2; a–b: St1/St2)'),
         Line2D([0], [0], color=BY_NAME['ProSST'].color, marker='X', ms=5.4, mfc=BY_NAME['ProSST'].color, mec=BY_NAME['ProSST'].color, ls=':', lw=2.0, label='ProSST-2048 (zero-shot)'),
         Line2D([0], [0], color='#555555', ls='--', lw=1.4, label='Panel a: final-3-point quadratic fit to 40 GB'),
     ]

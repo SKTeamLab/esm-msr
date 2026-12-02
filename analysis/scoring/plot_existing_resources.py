@@ -45,8 +45,8 @@ style.setup()
 OUT_DIR = INFERENCE_RESOURCES_DIR
 TRACKED_ROOT = MSR_ROOT / 'resources_tracked'
 
-GROUPS = ['Megascale Test', 'External', 'Domainome', 'ProteinGym', 'Rocklin', 'MGnify']
-CORE_GROUPS = ['Megascale Test', 'External', 'Domainome', 'ProteinGym']
+GROUPS = ['MegaScale Test', 'External', 'Domainome', 'ProteinGym', 'Rocklin', 'MGnify']
+CORE_GROUPS = ['MegaScale Test', 'External', 'Domainome', 'ProteinGym']
 EXT_SETS = {'s571', 's783', 's2648', 's8754', 's669', 's461', 'ssym', 'q3421', 'k3822', 'k2369', 'ptmul', 'ptmuld'}
 
 ROCKLIN_ROWS = 209818
@@ -110,7 +110,7 @@ FIG1_MODELS = [
     dict(
         key='me_st2_s1',
         mgnify_dir='me_st2_s1_rocklin',
-        line='MutateEverything (St2)',
+        line='Mutate Everything (St2)',
         color=BY_NAME['MutateEverything'].color, marker='h', hollow=False, ls='-', lw=2.0, batched=False,
         mgnify_pending='MSAs',
     ),
@@ -144,7 +144,7 @@ FIG2_MODELS = [
     dict(key='prosst_a4500_full', line='ProSST-2048', color=BY_NAME['ProSST'].color, marker='X', hollow=False, ls=':', lw=2.0, batched=False, est_mode='oneshot'),
     dict(key='proteinmpnn', line='ProteinMPNN', color=BY_NAME['ProteinMPNN'].color, marker='d', hollow=False, ls='-.', lw=2.0, batched=True, est_mode=None),
     dict(key='thermompnn_s1', line='ThermoMPNN (+D)', color=BY_NAME['ThermoMPNN'].color, marker='p', hollow=False, ls='-', lw=2.0, batched=True, est_mode='linear_single'),
-    dict(key='me_st1_s1_a4500', line='MutateEverything (St1)', color=BY_NAME['MutateEverything'].color, marker='h', hollow=True, ls='--', lw=2.0, batched=False, est_mode='oneshot'),
+    dict(key='me_st1_s1_a4500', line='Mutate Everything (St1)', color=BY_NAME['MutateEverything'].color, marker='h', hollow=True, ls='--', lw=2.0, batched=False, est_mode='oneshot'),
     dict(key='esm_msr_final_p1_marg_s1_full', line='ESM-MSR (Masked marginal)', color='#8c8c8c', marker='^', hollow=False, ls='-', lw=2.0, batched=True, est_mode=None),
     dict(key='esm_msr_final_p1_s1_indep', line='ESM-MSR (Indep. masking)', color='#4d4d4d', marker='s', hollow=False, ls='-', lw=2.1, batched=True, est_mode=None),
     dict(key='esm_msr_final_p0_s1_full', fallback_key='esm_msr_devel_s1', line='ESM-MSR (Dual-view)', color=BY_NAME['ESM-MSR'].color, marker='D', hollow=False, ls='-', lw=2.5, batched=True, est_mode='linear'),
@@ -186,7 +186,7 @@ def _group_of_dataset(ds: str, pgym_names: set[str]) -> str | None:
         if d.startswith(pre):
             d = d[len(pre):]
     if d in ('tsuboyama_test', 'oct06_capped_allbl_test'):
-        return 'Megascale Test'
+        return 'MegaScale Test'
     if d in ('tsuboyama_val', 'oct06_capped_allbl_val', 'oct06_capped_allbl_testcomp'):
         return None  # excluded from Megascale Test
     if d in EXT_SETS:
@@ -455,10 +455,10 @@ def plot_fig1_overview(g_df: pd.DataFrame, m_df: pd.DataFrame) -> Path:
         fig, stem=stem, top=0.93,
         title='Fixed-Slot Inference Resource Benchmark Across Manuscript Datasets (1× RTX A4500 20 GB, 6 CPUs, 60 GB RAM)',
         note=(
-            'Measured on gpu4 (RTX A4500 20 GB fixed slot). Groups: Megascale Test (37 domains, 52k rows), 12 External sets, '
+            'Measured on gpu4 (RTX A4500 20 GB fixed slot). Groups: MegaScale Test (37 domains, 52k rows), 12 External sets, '
             'Domainome (522 domains), ProteinGym (217 assays), Rocklin (1,000 de novo designs, 210k rows), and MGnify (180,367 scaffolds, 767k rows); DMS excluded. '
-            'ESM-MSR Indep. masking (FINAL_p1) achieves an 8× speedup over unmasked Dual-view on Megascale Test and Domainome via single-site state deduplication. '
-            'Grey cells indicate runs currently queued on gpu4 (or pending ColabFold MSAs for MutateEverything on MGnify).'
+            'ESM-MSR Indep. masking achieves an 8× speedup over unmasked Dual-view on MegaScale Test and Domainome via single-site state deduplication. '
+            'Grey cells indicate runs currently queued on gpu4 (or pending ColabFold MSAs for Mutate Everything on MGnify).'
         ),
     )
     return stem
@@ -631,7 +631,7 @@ def plot_fig2_proteingym_scaling(pgym_seqlen: dict[str, float]) -> Path:
         title='Length Scaling Extracted From Existing ProteinGym Fixed-Slot Runs (RTX A4500 20 GB)',
         note=(
             'Per-protein scopes across the 217 ProteinGym assays (L = 37–2,832) on gpu4 (RTX A4500 20 GB). '
-            'MutateEverything St2 omitted (St1 shown); ProSST-2048, ESM-MSR Independent masking (FINAL_p1), and ESM-MSR Masked marginal (FINAL_p1_marg) included.'
+            'Mutate Everything St2 omitted (St1 shown); ProSST-2048, ESM-MSR Independent masking, and ESM-MSR Masked marginal included.'
         ),
     )
     return stem
