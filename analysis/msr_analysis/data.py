@@ -678,6 +678,14 @@ def _load_mega(frame: Frame, ds: str, out: dict, sources: list[Path]):
         a = np.vstack([_align_id(ids, k, x['SPURS_single_additive'].to_numpy()) for k, x in zip(u, d)])
         m = np.vstack([_align_id(ids, k, x['SPURS_multi'].to_numpy()) for k, x in zip(u, d)])
         out['spursu'], out['spursum'], out['spursum:epi'] = a, m, m - a
+    p_spurs_pub = MEGA_RAW / 'spurs_mega_public' / f'tsuboyama_{split}.csv'
+    if p_spurs_pub.exists():
+        sources.append(p_spurs_pub)
+        x = pd.read_csv(p_spurs_pub, low_memory=False)
+        u = x['uid'].astype(str).to_numpy(dtype=object)
+        a = _align_id(ids, u, x['SPURS_single_additive'].to_numpy())[None, :]
+        m = _align_id(ids, u, x['SPURS_multi'].to_numpy())[None, :]
+        out['spurspub'], out['spurspubm'], out['spurspubm:epi'] = a, m, m - a
     d = _opt(f'thermompnn_mega_public_ens{{seed}}/predictions_{split}.csv')
     if d is not None:
         k = [(x['code'].astype(str) + '_' + x['mut_type'].astype(str)).to_numpy(dtype=object) for x in d]

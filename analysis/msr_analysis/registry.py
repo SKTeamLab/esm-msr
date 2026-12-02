@@ -159,10 +159,13 @@ _reg('me2:epi', 'Mutate Everything Stage 2 − Stage 1', 'MutateEverything', fil
 _reg('tmpnnd:epi', 'ThermoMPNN-D − ThermoMPNN', 'ThermoMPNN', fill=True)
 _reg('spursm:epi', 'SPURS-multi − SPURS', 'SPURS', fill=True)
 
-# --- mega_splits variants (SPURS trained adapter, published ThermoMPNN checkpoints) ---
+# --- mega_splits variants (SPURS trained adapter, published SPURS & ThermoMPNN checkpoints) ---
 _reg('spursu', 'SPURS, trained adapter (retrain)', 'SPURS')
 _reg('spursum', 'SPURS-multi, trained adapter (retrain)', 'SPURS')
 _reg('spursum:epi', 'SPURS-multi, trained adapter (vs its singles)', 'SPURS', fill=True)
+_reg('spurspub', 'SPURS, published', 'SPURS', color=_R.tint(_R.color('SPURS'), 0.4))
+_reg('spurspubm', 'SPURS-multi, published', 'SPURS', color=_R.tint(_R.color('SPURS'), 0.4))
+_reg('spurspubm:epi', 'SPURS-multi, published (vs SPURS, published)', 'SPURS', fill=True, color=_R.tint(_R.color('SPURS'), 0.4))
 _reg('tmpnnpub', 'ThermoMPNN, published (3 ensemble members)', 'ThermoMPNN', color=_R.tint(_R.color('ThermoMPNN'), 0.4))
 _reg('tmpnndpub', 'ThermoMPNN-D, published (3 ensemble members)', 'ThermoMPNN', color=_R.tint(_R.color('ThermoMPNN'), 0.4))
 _reg('tmpnndpub:epi', 'ThermoMPNN-D, published (vs ThermoMPNN)', 'ThermoMPNN', fill=True, color=_R.tint(_R.color('ThermoMPNN'), 0.4))

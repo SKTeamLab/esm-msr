@@ -498,17 +498,23 @@ def compute_megascale_extras() -> list[dict]:
     use_ms = sp_ms['use'].to_numpy(bool)
     y_ms = sp_ms['y'].to_numpy(float)
     n_mut_ms = sp_ms['n_mut'].to_numpy(int)
-    extra_ms_s = [
-        ('SPURS published', 'spurspub'),
-        ('ThermoMPNN published*', 'tmpnnpub'),
-    ]
+    is_sng_ms = (n_mut_ms == 1)[None, :]
+    fr_ms.preds['_msrp0_dep'] = np.where(is_sng_ms, np.atleast_2d(fr_ms.preds['msrp0:wt']), np.atleast_2d(fr_ms.preds['msrp0:comb']))
+    extra_ms_s: list[tuple[str, str]] = []
+    for cname, ks, km, kdep in (
+        ('SPURS published', 'spurspub', 'spurspubm', '_spurspub_dep'),
+        ('ThermoMPNN published*', 'tmpnnpub', 'tmpnndpub', '_tmpnnpub_dep'),
+    ):
+        if ks in fr_ms.preds and km in fr_ms.preds:
+            fr_ms.preds[kdep] = np.where(is_sng_ms, np.atleast_2d(fr_ms.preds[ks]), np.atleast_2d(fr_ms.preds[km]))
+            extra_ms_s.append((cname, kdep))
     for sub_name, m_sub in [
         ('per_domain_mean_spearman_overall', use_ms),
         ('per_domain_mean_spearman_stabilizing', use_ms & (y_ms > 0)),
         ('per_domain_mean_spearman_destabilizing', use_ms & (y_ms <= 0)),
     ]:
         rows.extend(_domain_mean_boot(
-            fr_ms, 'msrp0:wt', extra_ms_s, m_sub, 'group',
+            fr_ms, '_msrp0_dep', extra_ms_s, m_sub, 'group',
             section='megascale_s2c', benchmark='MegaScale_mega_splits_test', subset=sub_name,
         ))
     extra_ms_dbl = [
