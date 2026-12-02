@@ -432,6 +432,7 @@ UNLINKED_ABLATION_ARMS = {'FINAL_p0_mse', 'FINAL_p0_naive', 'FINAL_p0_unlinked'}
 ARM_TOBIT_FLOORS: dict[str, tuple[float, float]] = {
     'FINAL_p0_deepfloor': (-1.0, 1.0),
     'FINAL_p0_floor0': (0.0, 0.5),
+    'FINAL_p0_bestabl': (0.0, 0.5),
 }
 
 
@@ -514,7 +515,8 @@ def _load_mgnify_rocklin_ablations() -> dict[str, dict[str, tuple[float, float]]
         'FINAL_p0', 'FINAL_p0_independent', 'FINAL_p1', 'FINAL_p1_unmasked', 'FINAL_p1_marg',
         'FINAL_p0_pw0', 'FINAL_p0_norank', 'FINAL_p0_rcthr0',
         'FINAL_p0_norange', 'FINAL_p0_mse', 'FINAL_p0_naive', 'FINAL_p0_deepfloor', 'FINAL_p0_floor0',
-        'FINAL_p0_noseqhwm', 'FINAL_p0_r2a4', 'FINAL_p0_mega',
+        'FINAL_p0_noseqhwm', 'FINAL_p0_r2a4', 'FINAL_p0_r1a2', 'FINAL_p0_last4', 'FINAL_p0_qkv_outproj',
+        'FINAL_p0_seqonly', 'FINAL_p0_plddt1', 'FINAL_p0_plddt_infer', 'FINAL_p0_bestabl', 'FINAL_p0_mega',
     ]
     tasks = []
     for run, src_name, colkey in (('all', 'mgnify', 'mgnify'), ('rdenovo', 'rocklin_denovo', 'rocklin')):
@@ -864,6 +866,13 @@ def build_table_s1_ablations() -> list[Path]:
         ('FINAL_p0_floor0', r'Tobit floor ($0, 0.5$) (Ret.)', 'cl_primary'),
         ('FINAL_p0_noseqhwm', 'No seq. head (Ret.)', 'cl_primary'),
         ('FINAL_p0_r2a4', 'MT LoRA rank 2 (Ret.)', 'cl_primary'),
+        ('FINAL_p0_r1a2', 'WT+MT LoRA rank 1 (Ret.)', 'cl_primary'),
+        ('FINAL_p0_last4', 'Last 4 layers LoRA (Ret.)', 'cl_primary'),
+        ('FINAL_p0_qkv_outproj', r'QKV + out\_proj LoRA (Ret.)', 'cl_primary'),
+        ('FINAL_p0_seqonly', 'Sequence only (Ret.)', 'cl_primary'),
+        ('FINAL_p0_plddt1', r'pLDDT $= 1.0$ (Ret.)', 'cl_primary'),
+        ('FINAL_p0_plddt_infer', 'Predicted AF2 pLDDT (Ret.)', 'cl_primary'),
+        ('FINAL_p0_bestabl', 'Combined ablations (Ret.)', 'cl_primary'),
         ('FINAL_p0_mega', r'Full MegaScale$^\dagger$ (Ret.)', 'cl_mega'),
     ])
 
@@ -1904,8 +1913,7 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
         'MutateEverything': 174,
         'GeoDDG-3D': 174,
         'Rosetta': 174,
-        'ESM3ΔG': 173,
-        'ESMtherm': 173,
+        'ESM3ΔG': 175,
     }
     specs = [
         ('ProteinGym_heldout_176_assays', 'category_weighted_mean_spearman_rho', 'proteingym_heldout', r'ProteinGym (176 held-out DMS assays; $n=2{,}367{,}688$; category-weighted macro average)', False),
@@ -1963,7 +1971,7 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
             r"Internal variant ESM-MSR ($\sigma=0.5$) is excluded from bolding of external comparators. "
             r"$^\dagger$Partial ProteinGym coverage (averaged over scored assays; zero length-based assay exclusions): "
             r"Mutate Everything (174/176; missing \texttt{BRCA2}, \texttt{SCN5A}), GeoDDG-3D (174/176; missing \texttt{BRCA2}, \texttt{POLG\_CXB3N}), "
-            r"Rosetta (174/176; missing \texttt{BRCA2}, \texttt{POLG\_HCVJF}), ESM3$\Delta G$ (173/176), and ESMtherm (173/176). "
+            r"Rosetta (174/176; missing \texttt{BRCA2}, \texttt{POLG\_HCVJF}), and ESM3$\Delta G$ (175/176; missing \texttt{POLG\_CXB3N}); ESMtherm covers all 176/176. "
             r"ProteinGym overlap codes for external models reflect the full ProteinGym audit (GeoDDG-3D's encoder was pretrained on GeoFitness, 74 DMS assays); "
             r"Domainome overlap codes reflect the held-out Domainome audit. "
             + HOMOLOGY_LEGEND
@@ -2678,7 +2686,25 @@ def build_table_s7_leakage_audit_summary() -> Path:
     return write_tex('table_S7_leakage_audit_summary.tex', '\n'.join(lines_main + lines_supp + lines_codes + lines_inv))
 
 
+# Uniform bootstrap replicate count for table captions (pre-pub default: 1,000;
+# MUST be re-run uniformly at --B 10000 across all pipelines & tables before final publication).
+B_REPORTED = 1000
+
+
+def _apply_b_caption(tex: str, B: int) -> str:
+    b_tex = f'{B:,}'.replace(',', '{,}')
+    tex = tex.replace(r'$B=10{,}000$ on ProteinGym and Domainome; $B=1{,}000$ on MGnify and Rocklin', f'$B={b_tex}$')
+    tex = tex.replace(r'$B=10{,}000$', f'$B={b_tex}$')
+    return tex
+
+
 def main() -> None:
+    global B_REPORTED
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--B', type=int, default=1000, help='Uniform bootstrap count B reflected in captions (10000 for final publication)')
+    args = ap.parse_args()
+    B_REPORTED = int(args.B)
     extra_df = _load_extra_df()
     tobit_df = _load_tobit_df()
     print(f'Loaded {len(extra_df)} extra-model rows from {EXTRA_CSV.name} and {len(tobit_df)} Tobit-linked override rows from {TOBIT_CSV.name}')
@@ -2716,6 +2742,9 @@ def main() -> None:
         old_p = OUT_DIR / old_f
         if old_p.exists():
             old_p.unlink()
+
+    for gp in generated:
+        gp.write_text(_apply_b_caption(gp.read_text(encoding='utf-8'), B_REPORTED), encoding='utf-8')
 
     combined_parts = [
         '% Copy-pastable SI LaTeX tables (requires \\usepackage{booktabs,longtable,float,graphicx,amsmath})\n'

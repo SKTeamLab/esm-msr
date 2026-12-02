@@ -1289,6 +1289,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     run_sequence_length(B=B)
+    build_supp_sequence_length_combined()
+    build_supp_ssym_antisymmetry_bias(B=B)
+    build_supp_thermostability_rmse(B=B)
     return 0
 
 

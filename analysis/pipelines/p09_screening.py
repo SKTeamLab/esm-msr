@@ -1474,7 +1474,7 @@ def run_pg_activity(specs: dict, B: int) -> dict[str, pd.DataFrame]:
                     if fam == 'msr':
                         continue
                     dv = (t - ref_s).dropna().to_numpy()
-                    boot = dv[np.random.default_rng(0).integers(0, len(dv), (max(B, 1000), len(dv)))].mean(axis=1)
+                    boot = dv[np.random.default_rng(0).integers(0, len(dv), (B, len(dv)))].mean(axis=1)
                     p_rows.append(dict(set=setname, definition=dkey, K=K, family=fam, n_assays=len(dv),
                                        diff=float(dv.mean()), lo=float(np.quantile(boot, 0.025)), hi=float(np.quantile(boot, 0.975))))
     atomic_to_csv(pd.DataFrame(p_rows), out / 'paired_vs_esm_msr.csv', index=False, float_format='%.4f')
@@ -2518,11 +2518,6 @@ def run(args=None) -> int:
         prop_csv = results_dir('property_gain', 'capped', create=False) / 'gain_asa_hydrophobicity_k96_allpicks.csv'
         asa_k96_df = pd.read_csv(prop_csv) if prop_csv.exists() else None
         fit_params, fit_curves = run_17_gain_fit(split='capped', specs=specs, B=B)
-        build_screening_gain_law_composite(
-            tables_08=tables_08, act_tables=act_tables,
-            fit_params=fit_params, fit_curves=fit_curves,
-            asa_k96_df=asa_k96_df, specs=specs, B=B,
-        )
         build_figure4(tables_08=tables_08, act_tables=act_tables, specs=specs, B=B)
         build_supp_property_gain_k24(B=B, split='capped')
         build_supp_figure7(D_all=tables_08['screening_per_protein_singles_all_models'], specs=specs, B=B)
@@ -2537,11 +2532,6 @@ def run(args=None) -> int:
         asa_k96_df = run_14_property_gain(split=split, B=B)
         act_tables = run_pg_activity(specs=specs, B=B)
         run_16_screening_overview(tables_08=tables_08, act_tables=act_tables, specs=specs, B=B)
-        build_screening_gain_law_composite(
-            tables_08=tables_08, act_tables=act_tables,
-            fit_params=fit_params, fit_curves=fit_curves,
-            asa_k96_df=asa_k96_df, specs=specs, B=B,
-        )
         build_figure4(tables_08=tables_08, act_tables=act_tables, specs=specs, B=B)
         build_supp_property_gain_k24(B=B, split='capped')
         build_supp_figure7(D_all=tables_08['screening_per_protein_singles_all_models'], specs=specs, B=B)

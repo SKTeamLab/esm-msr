@@ -237,7 +237,7 @@ def _run_lambda_scan_sets(scan_sets: list[tuple[str, str]], tag_lam: str, B: int
         ranks = [[eng.prepare((1 - l_v) * a + l_v * mm) for l_v in LAMBDAS] for a, mm in zip(A_p, M_p)]
         w1 = np.ones(n_l)
         pt = np.array([np.mean([red(eng.rho(ranks[s][i], w1)) for s in range(len(A_p))]) for i in range(len(LAMBDAS))])
-        b_lam = min(B, 200 if n_l < 20000 else 80)
+        b_lam = B
         rng = np.random.default_rng(1)
         reps_l = np.empty((b_lam, len(LAMBDAS)))
         for b_i in range(b_lam):
@@ -549,7 +549,7 @@ def run_publication_epistasis_bars(B: int, split: str = 'capped') -> tuple[pd.Da
     dd = sp['dddG_ML'].to_numpy()
     libs = sorted(np.unique(sp['group'].to_numpy()[use]))
     counts = make_domain_counts(libs, B=B, seed=5)
-    b_pool = min(B, 200)
+    b_pool = B
     best, _ = best_other(fr)
     name_map = {'best other ddG': BEST_LABEL[best]} if best else {}
     s_title = f'{split_title(split)} test'
@@ -780,7 +780,7 @@ def run_publication_epistasis_bars(B: int, split: str = 'capped') -> tuple[pd.Da
         ]
         ax_ms.legend(handles=h_ms, ncol=1, loc='upper left', fontsize=8.5, frameon=True, facecolor='white', edgecolor='#cccccc')
         fig_ms.tight_layout()
-        style.save(fig_ms, out_supp / 'masking_schemes')
+        plt.close(fig_ms)
         build_supp_figure4(df_bars_m=df_bars_m, df_pairs_m=df_pairs_m)
 
     return T3, p_spearman_ser
@@ -1658,9 +1658,8 @@ def run_hierarchy_and_composite(B: int, split: str = 'capped', procs: int = 6, T
             _hier_entry('Rosetta', 'Rosetta'),
             _hier_entry('ESM3ΔG', 'ESM3ΔG'),
         ]
-        _draw_hierarchy_figure(T_p0, 'test', out_supp / 'fig5a_epistasis_levels_bars_test_p0', p0_entries, LEVELS_MAIN, FOOT_HIER)
-
-        # Build masking slice
+        # Clean 2-row a/b fig5a comparison is emitted by build_fig5a_epistasis_definitions_compare();
+        # clean masking-ablation hierarchy is emitted by build_supp_figure5().
         mk_src = [STD_EPI_NAME] + ([STD_CTX_NAME] if have_ctx else []) + [P1_EPI_NAME, P1M_EPI_NAME, '−dG_add']
         mk_idx = [all_names.index(n) for n in mk_src]
         mk_disp = [p0_rename.get(n, n) for n in mk_src]
@@ -1670,13 +1669,6 @@ def run_hierarchy_and_composite(B: int, split: str = 'capped', procs: int = 6, T
         atomic_to_csv(T_mk, out_supp / 'fig5_epistasis_levels_masking_bootstrap_test.csv', index=False, float_format='%.5f')
         np.savez(out_supp / 'fig5_epistasis_levels_masking_reps_test.npz', reps=reps_mk, models=np.array(mk_disp), metrics=np.array(metric_names), B=B)
         atomic_to_csv(_slice_paired_tests(T_mk, reps_mk, mk_disp, metric_names, P0_EPI_NAME), out_supp / 'fig5_epistasis_levels_masking_paired_test.csv', index=False, float_format='%.5f')
-        mk_entries = [
-            _hier_entry(P0_EPI_NAME, 'ESM-MSR', 'ESM-MSR\n(unmasked)'),
-            _hier_entry(P0_CTX_NAME, 'ESM-MSR', 'ESM-MSR\nctx ctrl', M.VARIANT_COLOR['ESM-MSR ctx ctrl']),
-            _hier_entry(P1_EPI_NAME, 'ESM-MSR', 'ESM-MSR\n(independent masking)', M.VARIANT_COLOR['ESM-MSR independent masking']),
-            _hier_entry(P1M_EPI_NAME, 'ESM-MSR', 'ESM-MSR\n(masked marginal)', M.VARIANT_COLOR['ESM-MSR masked marginal']),
-        ]
-        _draw_hierarchy_figure(T_mk, 'test', out_supp / 'fig5a_epistasis_levels_bars_test_masking', mk_entries, LEVELS_MAIN, FOOT_HIER, title_desc='ESM-MSR masking ablations, epistasis level by level')
         build_supp_figure5(T_mk=T_mk)
 
 
@@ -2015,6 +2007,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.only in ('all', 'hierarchy'):
         t2 = time.perf_counter()
         run_hierarchy_and_composite(B=B, split=args.split, procs=args.procs, T3_df=T3_df, p_spearman_ser=p_ser)
+        if args.split == 'capped':
+            build_fig5a_epistasis_definitions_compare(B=B, procs=args.procs)
         print(f'  [p06:{args.split}] hierarchy_and_composite    B={B:4d}  {time.perf_counter() - t2:5.1f}s', flush=True)
     return 0
 

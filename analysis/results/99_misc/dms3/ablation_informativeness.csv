@@ -1,56 +1,56 @@
 column,head,n_families,spread,noise,snr,best,range
-GRB2_HUMAN_Faure_2021_binding_domain|multi,comb,12,0.0170,0.0064,4.6320,p1 MT marginal,0.0538
-GRB2_HUMAN_Faure_2021_binding_domain,comb,12,0.0169,0.0063,4.6158,p1 MT marginal,0.0535
-dms_multi_mean,comb,12,0.0082,0.0037,3.8049,no rank loss,0.0285
-dms_mean,comb,12,0.0079,0.0036,3.7666,no rank loss,0.0272
-DLG4_HUMAN_Faure_2021_binding_domain|singles,comb,12,0.0123,0.0080,2.6712,p1 masked,0.0404
-GRB2_HUMAN_Faure_2021_binding_domain|singles,comb,12,0.0114,0.0076,2.6099,p1 masked,0.0380
-DLG4_HUMAN_Faure_2021_binding_domain|multi,comb,12,0.0087,0.0068,2.2082,no rank loss,0.0317
-DLG4_HUMAN_Faure_2021_binding_domain,comb,12,0.0080,0.0064,2.1422,no rank loss,0.0286
-MYO_HUMAN_Kung_2025_display|singles,comb,12,0.0015,0.0018,1.4788,no seq. head,0.0052
-MYO_HUMAN_Kung_2025_display,comb,12,0.0015,0.0020,1.3106,no rank loss,0.0050
-MYO_HUMAN_Kung_2025_display|multi,comb,12,0.0016,0.0024,1.1501,no rank loss,0.0055
-GRB2_HUMAN_Faure_2021_binding_domain|multi,mt,12,0.0250,0.0112,3.8672,p1 MT marginal,0.0900
-GRB2_HUMAN_Faure_2021_binding_domain,mt,12,0.0249,0.0111,3.8664,p1 MT marginal,0.0894
-dms_mean,mt,12,0.0154,0.0083,3.2111,p1 MT marginal,0.0484
-dms_multi_mean,mt,12,0.0164,0.0092,3.0843,p1 MT marginal,0.0515
-DLG4_HUMAN_Faure_2021_binding_domain|singles,mt,12,0.0247,0.0145,2.9510,p1 masked,0.0928
-GRB2_HUMAN_Faure_2021_binding_domain|singles,mt,12,0.0187,0.0127,2.5437,p1 masked,0.0769
-MYO_HUMAN_Kung_2025_display|multi,mt,12,0.0070,0.0051,2.4094,p1 MT marginal,0.0248
-MYO_HUMAN_Kung_2025_display,mt,12,0.0055,0.0043,2.2200,p1 masked,0.0193
-DLG4_HUMAN_Faure_2021_binding_domain,mt,12,0.0203,0.0161,2.1796,no rank loss,0.0722
-DLG4_HUMAN_Faure_2021_binding_domain|multi,mt,12,0.0232,0.0190,2.1100,no rank loss,0.0849
-MYO_HUMAN_Kung_2025_display|singles,mt,12,0.0045,0.0037,2.0915,p1 masked,0.0162
-GRB2_HUMAN_Faure_2021_binding_domain|multi,primary,12,0.0170,0.0064,4.6320,p1 MT marginal,0.0538
-GRB2_HUMAN_Faure_2021_binding_domain,primary,12,0.0169,0.0063,4.6158,p1 MT marginal,0.0535
-dms_multi_mean,primary,12,0.0082,0.0037,3.8049,no rank loss,0.0285
-dms_mean,primary,12,0.0079,0.0036,3.7666,no rank loss,0.0272
-MYO_HUMAN_Kung_2025_display|singles,primary,12,0.0017,0.0011,2.5912,p1 masked,0.0056
-DLG4_HUMAN_Faure_2021_binding_domain|multi,primary,12,0.0087,0.0068,2.2082,no rank loss,0.0317
-DLG4_HUMAN_Faure_2021_binding_domain,primary,12,0.0080,0.0064,2.1422,no rank loss,0.0286
-GRB2_HUMAN_Faure_2021_binding_domain|singles,primary,12,0.0105,0.0098,1.8640,p1 MT marginal,0.0341
-DLG4_HUMAN_Faure_2021_binding_domain|singles,primary,12,0.0073,0.0078,1.6218,p1 MT marginal,0.0277
-MYO_HUMAN_Kung_2025_display,primary,12,0.0015,0.0020,1.3106,no rank loss,0.0050
-MYO_HUMAN_Kung_2025_display|multi,primary,12,0.0016,0.0024,1.1501,no rank loss,0.0055
-GRB2_HUMAN_Faure_2021_binding_domain|multi,wt,12,0.0143,0.0083,2.9883,p1 MT marginal,0.0445
-GRB2_HUMAN_Faure_2021_binding_domain,wt,12,0.0142,0.0083,2.9700,p1 MT marginal,0.0443
-dms_multi_mean,wt,12,0.0060,0.0035,2.9324,no rank loss,0.0192
-dms_mean,wt,12,0.0060,0.0036,2.8994,p1 MT marginal,0.0184
-MYO_HUMAN_Kung_2025_display|singles,wt,12,0.0017,0.0011,2.5912,p1 masked,0.0056
-DLG4_HUMAN_Faure_2021_binding_domain|multi,wt,12,0.0062,0.0050,2.1281,no rank loss,0.0212
-DLG4_HUMAN_Faure_2021_binding_domain,wt,12,0.0059,0.0050,2.0578,no rank loss,0.0210
-GRB2_HUMAN_Faure_2021_binding_domain|singles,wt,12,0.0105,0.0098,1.8640,p1 MT marginal,0.0341
-DLG4_HUMAN_Faure_2021_binding_domain|singles,wt,12,0.0073,0.0078,1.6218,p1 MT marginal,0.0277
-MYO_HUMAN_Kung_2025_display|multi,wt,12,0.0013,0.0018,1.2273,no rank loss,0.0041
-MYO_HUMAN_Kung_2025_display,wt,12,0.0008,0.0013,1.0033,no seq. head,0.0022
-GRB2_HUMAN_Faure_2021_binding_domain|multi,wt+,12,0.0144,0.0083,3.0088,p1 MT marginal,0.0448
-GRB2_HUMAN_Faure_2021_binding_domain,wt+,12,0.0143,0.0083,2.9899,p1 MT marginal,0.0445
-dms_multi_mean,wt+,12,0.0061,0.0036,2.9013,no rank loss,0.0197
-dms_mean,wt+,12,0.0060,0.0036,2.8809,no rank loss,0.0186
-MYO_HUMAN_Kung_2025_display|singles,wt+,12,0.0017,0.0011,2.5912,p1 masked,0.0056
-DLG4_HUMAN_Faure_2021_binding_domain|multi,wt+,12,0.0064,0.0051,2.1849,no rank loss,0.0223
-DLG4_HUMAN_Faure_2021_binding_domain,wt+,12,0.0061,0.0050,2.0956,no rank loss,0.0217
-GRB2_HUMAN_Faure_2021_binding_domain|singles,wt+,12,0.0105,0.0098,1.8640,p1 MT marginal,0.0341
-DLG4_HUMAN_Faure_2021_binding_domain|singles,wt+,12,0.0073,0.0078,1.6218,p1 MT marginal,0.0277
-MYO_HUMAN_Kung_2025_display|multi,wt+,12,0.0014,0.0018,1.3561,no rank loss,0.0046
-MYO_HUMAN_Kung_2025_display,wt+,12,0.0008,0.0013,1.0686,no seq. head,0.0024
+GRB2_HUMAN_Faure_2021_binding_domain|multi,comb,19,0.0175,0.0069,4.4008,p1 MT marginal,0.0651
+GRB2_HUMAN_Faure_2021_binding_domain,comb,19,0.0174,0.0069,4.3927,p1 MT marginal,0.0650
+dms_mean,comb,19,0.0074,0.0039,3.2683,no rank loss,0.0279
+GRB2_HUMAN_Faure_2021_binding_domain|singles,comb,19,0.0151,0.0081,3.2496,p1 masked,0.0704
+dms_multi_mean,comb,19,0.0076,0.0041,3.1891,no rank loss,0.0285
+DLG4_HUMAN_Faure_2021_binding_domain|singles,comb,19,0.0117,0.0076,2.6504,p1 masked,0.0475
+MYO_HUMAN_Kung_2025_display|singles,comb,19,0.0022,0.0017,2.1454,WT+MT LoRA r1/a2,0.0089
+DLG4_HUMAN_Faure_2021_binding_domain|multi,comb,19,0.0075,0.0070,1.8580,no rank loss,0.0325
+DLG4_HUMAN_Faure_2021_binding_domain,comb,19,0.0069,0.0064,1.8528,no rank loss,0.0294
+MYO_HUMAN_Kung_2025_display,comb,19,0.0017,0.0019,1.5418,WT+MT LoRA r1/a2,0.0059
+MYO_HUMAN_Kung_2025_display|multi,comb,19,0.0019,0.0024,1.4125,WT+MT LoRA r1/a2,0.0077
+GRB2_HUMAN_Faure_2021_binding_domain|multi,mt,19,0.0255,0.0122,3.6243,p1 MT marginal,0.0981
+GRB2_HUMAN_Faure_2021_binding_domain,mt,19,0.0255,0.0122,3.6185,p1 MT marginal,0.0978
+dms_mean,mt,19,0.0143,0.0082,3.0084,p1 MT marginal,0.0487
+DLG4_HUMAN_Faure_2021_binding_domain|singles,mt,19,0.0222,0.0131,2.9343,p1 masked,0.0960
+dms_multi_mean,mt,19,0.0151,0.0091,2.8636,p1 MT marginal,0.0531
+GRB2_HUMAN_Faure_2021_binding_domain|singles,mt,19,0.0234,0.0149,2.7108,p1 masked,0.1093
+DLG4_HUMAN_Faure_2021_binding_domain,mt,19,0.0196,0.0145,2.3396,no rank loss,0.0722
+DLG4_HUMAN_Faure_2021_binding_domain|multi,mt,19,0.0229,0.0171,2.3257,no rank loss,0.0849
+MYO_HUMAN_Kung_2025_display|singles,mt,19,0.0045,0.0034,2.3089,WT+MT LoRA r1/a2,0.0167
+MYO_HUMAN_Kung_2025_display,mt,19,0.0048,0.0041,2.0003,p1 masked,0.0193
+MYO_HUMAN_Kung_2025_display|multi,mt,19,0.0058,0.0053,1.9171,p1 MT marginal,0.0248
+GRB2_HUMAN_Faure_2021_binding_domain|multi,primary,19,0.0175,0.0069,4.4008,p1 MT marginal,0.0651
+GRB2_HUMAN_Faure_2021_binding_domain,primary,19,0.0174,0.0069,4.3927,p1 MT marginal,0.0650
+dms_mean,primary,19,0.0074,0.0039,3.2683,no rank loss,0.0279
+dms_multi_mean,primary,19,0.0076,0.0041,3.1891,no rank loss,0.0285
+GRB2_HUMAN_Faure_2021_binding_domain|singles,primary,19,0.0162,0.0091,3.0766,p1 MT marginal,0.0654
+MYO_HUMAN_Kung_2025_display|singles,primary,19,0.0022,0.0015,2.4976,p1 masked,0.0098
+DLG4_HUMAN_Faure_2021_binding_domain|singles,primary,19,0.0087,0.0071,2.1202,p1 MT marginal,0.0404
+DLG4_HUMAN_Faure_2021_binding_domain|multi,primary,19,0.0075,0.0070,1.8580,no rank loss,0.0325
+DLG4_HUMAN_Faure_2021_binding_domain,primary,19,0.0069,0.0064,1.8528,no rank loss,0.0294
+MYO_HUMAN_Kung_2025_display,primary,19,0.0017,0.0019,1.5418,WT+MT LoRA r1/a2,0.0059
+MYO_HUMAN_Kung_2025_display|multi,primary,19,0.0019,0.0024,1.4125,WT+MT LoRA r1/a2,0.0077
+GRB2_HUMAN_Faure_2021_binding_domain|multi,wt,19,0.0168,0.0085,3.4120,p1 MT marginal,0.0614
+GRB2_HUMAN_Faure_2021_binding_domain,wt,19,0.0167,0.0085,3.4109,p1 MT marginal,0.0614
+dms_mean,wt,19,0.0070,0.0039,3.1585,p1 MT marginal,0.0258
+dms_multi_mean,wt,19,0.0071,0.0039,3.1422,no rank loss,0.0263
+GRB2_HUMAN_Faure_2021_binding_domain|singles,wt,19,0.0162,0.0091,3.0766,p1 MT marginal,0.0654
+MYO_HUMAN_Kung_2025_display|singles,wt,19,0.0022,0.0015,2.4976,p1 masked,0.0098
+DLG4_HUMAN_Faure_2021_binding_domain|singles,wt,19,0.0087,0.0071,2.1202,p1 MT marginal,0.0404
+DLG4_HUMAN_Faure_2021_binding_domain,wt,19,0.0058,0.0050,2.0234,no rank loss,0.0223
+DLG4_HUMAN_Faure_2021_binding_domain|multi,wt,19,0.0060,0.0052,2.0202,no rank loss,0.0212
+MYO_HUMAN_Kung_2025_display|multi,wt,19,0.0017,0.0018,1.5788,no rank loss,0.0070
+MYO_HUMAN_Kung_2025_display,wt,19,0.0011,0.0014,1.4292,no seq. head,0.0050
+GRB2_HUMAN_Faure_2021_binding_domain|multi,wt+,19,0.0168,0.0085,3.4134,p1 MT marginal,0.0612
+GRB2_HUMAN_Faure_2021_binding_domain,wt+,19,0.0168,0.0085,3.4124,p1 MT marginal,0.0611
+dms_mean,wt+,19,0.0071,0.0039,3.1433,no rank loss,0.0260
+dms_multi_mean,wt+,19,0.0072,0.0040,3.1296,no rank loss,0.0269
+GRB2_HUMAN_Faure_2021_binding_domain|singles,wt+,19,0.0162,0.0091,3.0766,p1 MT marginal,0.0654
+MYO_HUMAN_Kung_2025_display|singles,wt+,19,0.0022,0.0015,2.4976,p1 masked,0.0098
+DLG4_HUMAN_Faure_2021_binding_domain|singles,wt+,19,0.0087,0.0071,2.1202,p1 MT marginal,0.0404
+DLG4_HUMAN_Faure_2021_binding_domain,wt+,19,0.0059,0.0050,2.0368,no rank loss,0.0229
+DLG4_HUMAN_Faure_2021_binding_domain|multi,wt+,19,0.0062,0.0053,2.0367,no rank loss,0.0223
+MYO_HUMAN_Kung_2025_display|multi,wt+,19,0.0019,0.0018,1.8393,no rank loss,0.0081
+MYO_HUMAN_Kung_2025_display,wt+,19,0.0012,0.0014,1.5908,no seq. head,0.0056

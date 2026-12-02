@@ -7,7 +7,7 @@ Metric Tested:
   (singles-only heads on single-mutant benchmarks; multi-mutant/doubles heads on PTMUL; 3-seed mean for retrained models).
 
 Statistical Test & Resampling Unit:
-  Paired nonparametric bootstrap with joint mutation x replicate resampling (`mutation_x_seed`, B = 10,000),
+  Paired nonparametric bootstrap with joint mutation x replicate resampling (`mutation_x_seed`, B = 1,000),
   matching Figure 3a's plotted 95% error bars and pooled variant-level metric granularity:
   individual mutations are resampled with replacement identically across all models, jointly resampling
   replicates via Multinomial(n_s, 1/n_s) for multi-replicate models (3-seed transfer models, 3-iter Rosetta,
@@ -17,7 +17,7 @@ Hypotheses & One-Sided P-Value Formula:
   H0: rho_ESM-MSR <= rho_X  vs  H1: rho_ESM-MSR > rho_X.
   Exact Monte Carlo one-sided p-value (Phipson & Smyth, 2010):
     p_one_sided_uncorrected = (1 + #{b : rho_ESM-MSR^(b) - rho_X^(b) <= 0}) / (B + 1),
-  minimum resolution 1 / (10,001) = 9.999e-05.
+  minimum resolution 1 / (1,001) = 0.000999.
 
 Training Overlap & Multiple-Testing Correction (Bonferroni):
   Models with documented training overlap from `leak_audit_matrix.csv` (GeoDDG-3D on all 8 sets; ESM3dG on

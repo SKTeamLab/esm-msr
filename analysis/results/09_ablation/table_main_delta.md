@@ -16,6 +16,15 @@
 | *Architecture* | | | | | | | | | | |
 | no seq. head | incl_sequence_head_wt/mt True -> False | 1,2,3 | −0.003 | −0.015 | −0.021 | −0.002 | +0.001 | −0.007 | **+0.005** | — |
 | MT LoRA r2 | lora_rank/alpha_mt 16/16 -> 2/4 | 1,2,3 | **−0.008** | −0.025 | −0.063 | −0.002 | −0.001 | −0.002 | **+0.002** | — |
+| WT+MT LoRA r1/a2 | lora_rank/alpha_wt & mt -> 1/2 | 1,2,3 | **−0.011** | −0.035 | −0.024 | −0.001 | +0.001 | +0.005 | +0.001 | — |
+| last 4 layers | LoRA applied only to last 4 transformer layers (last_n_layers_wt/mt = 4) | 1,2,3 | −0.008 | −0.030 | **−0.090** | +0.007 | −0.008 | −0.015 | **−0.011** | — |
+| QKV + out_proj only | LoRA targets restricted to attention QKV + out_proj (no MLP) | 1,2,3 | −0.004 | −0.022 | −0.017 | +0.007 | **−0.010** | −0.008 | **−0.005** | — |
+| *Input & structure* | | | | | | | | | | |
+| sequence only | sequence_only=True (structure coordinates/tokens omitted) | 1,2,3 | **−0.028** | **−0.058** | **−0.251** | −0.040 | **−0.034** | **−0.058** | **−0.018** | — |
+| pLDDT = 1.0 | default_plddt_one=True (per_res_plddt = 1.0) | 1,2,3 | +0.002 | +0.009 | −0.045 | −0.002 | +0.003 | −0.008 | +0.002 | — |
+| AF2 pLDDT (infer) | plddt_mode=infer (predicted AF2 per-residue pLDDT) | 1,2,3 | +0.001 | −0.002 | −0.041 | +0.013 | **−0.013** | **−0.036** | −0.005 | — |
+| *Combined* | | | | | | | | | | |
+| combined ablations | no range cells + floor (0, 0.5) + rank censor 0 + no pair loss + no seq. head | 1,2,3 | −0.002 | −0.009 | −0.064 | −0.005 | −0.005 | +0.002 | **+0.004** | — |
 | *Cross-masking (evaluation only)* | | | | | | | | | | |
 | p0, tested masked | FINAL_p0 checkpoint evaluated with independent masking | 1,2,3 | **−0.025** | **−0.073** | −0.048 | +0.019 | −0.006 | −0.020 | **+0.012** | — |
 | p1, tested unmasked | FINAL_p1 checkpoint evaluated unmasked | 1,2,3 | **−0.026** | **−0.048** | −0.021 | −0.029 | **−0.013** | −0.016 | **−0.018** | — |

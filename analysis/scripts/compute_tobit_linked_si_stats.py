@@ -37,8 +37,10 @@ from msr_analysis.heldout import excluded as heldout_excluded  # noqa: E402
 from msr_analysis.tobit import TOBIT  # noqa: E402
 
 H_LINK = tobit_link(**TOBIT)
-B_BOOT = 10000
-B_EPI_HIER = 2000
+# NOTE: Pre-publication default is B = 1,000; before final manuscript publication,
+# absolutely every bootstrapped table MUST be re-run with --B 10000.
+B_BOOT = 1000
+B_EPI_HIER = 1000
 
 # Arms trained directly on observed ddG (no Tobit observation model) must NEVER be Tobit-linked.
 UNLINKED_ABLATION_ARMS = {'FINAL_p0_mse', 'FINAL_p0_naive', 'FINAL_p0_unlinked'}
@@ -47,6 +49,7 @@ UNLINKED_ABLATION_ARMS = {'FINAL_p0_mse', 'FINAL_p0_naive', 'FINAL_p0_unlinked'}
 ARM_TOBIT_FLOORS: dict[str, tuple[float, float]] = {
     'FINAL_p0_deepfloor': (-1.0, 1.0),
     'FINAL_p0_floor0': (0.0, 0.5),
+    'FINAL_p0_bestabl': (0.0, 0.5),
 }
 
 
@@ -696,8 +699,8 @@ def compute_s4_ctx_ptmul() -> list[dict]:
         r_c = float(np.mean([safe_pearson(ctx_ok[s], y) for s in range(n_s)]))
         rm_c = float(np.mean([safe_rmse(ctx_ok[s], y) for s in range(n_s)]))
 
-        # Paired mutation x seed bootstrap (B=2000 for fast exact rank)
-        B_p = 2000
+        # Paired mutation x seed bootstrap (uses global B_BOOT for uniform bootstrap N)
+        B_p = B_BOOT
         rng = np.random.default_rng(202)
         n_v = len(y)
         diffs_mut = np.empty(B_p, dtype=float)
@@ -780,6 +783,13 @@ def compute_s6b_megascale_singles() -> list[dict]:
 
 
 def main() -> None:
+    global B_BOOT, B_EPI_HIER
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--B', type=int, default=1000, help='Bootstrap replicates (use 10000 for final publication)')
+    args = ap.parse_args()
+    B_BOOT = int(args.B)
+    B_EPI_HIER = int(args.B)
     rows: list[dict] = []
     rows.extend(compute_s2_megascale())
     rows.extend(compute_s3_epistasis())

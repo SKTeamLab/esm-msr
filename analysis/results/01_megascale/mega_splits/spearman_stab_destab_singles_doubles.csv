@@ -1,10 +1,10 @@
 column,key,subset,value,lo,hi,n_libraries,n_variants,panel
 ProSST,prosst,stabilizing,0.0416,-0.0076,0.0863,28,8122,singles
 ProSST,prosst,destabilizing,0.6330,0.5993,0.6664,28,22352,singles
-ProteinMPNN,pmpnn,stabilizing,0.0849,0.0323,0.1347,28,8122,singles
-ProteinMPNN,pmpnn,destabilizing,0.5571,0.5077,0.6029,28,22352,singles
-ESM3-small-open,msrrel@0:wt,stabilizing,-0.0129,-0.0673,0.0428,28,8122,singles
-ESM3-small-open,msrrel@0:wt,destabilizing,0.6155,0.5731,0.6550,28,22352,singles
+ProteinMPNN,pmpnn,stabilizing,0.0828,0.0292,0.1326,28,8122,singles
+ProteinMPNN,pmpnn,destabilizing,0.5566,0.5076,0.6030,28,22352,singles
+ESM3-small-open,msrrel@0:wt,stabilizing,-0.0134,-0.0672,0.0421,28,8122,singles
+ESM3-small-open,msrrel@0:wt,destabilizing,0.6159,0.5734,0.6554,28,22352,singles
 ESM-MSR,msrp0:wt,stabilizing,0.3013,0.2448,0.3570,28,8122,singles
 ESM-MSR,msrp0:wt,destabilizing,0.8116,0.7846,0.8373,28,22352,singles
 MutateEverything,me1,stabilizing,0.2313,0.1778,0.2829,28,8122,singles
@@ -15,23 +15,23 @@ SPURS,spurs,stabilizing,0.3136,0.2625,0.3606,28,8122,singles
 SPURS,spurs,destabilizing,0.7801,0.7526,0.8069,28,22352,singles
 best other ddG,geoddg,stabilizing,0.1506,0.1056,0.1950,28,8122,singles
 best other ddG,geoddg,destabilizing,0.5639,0.5094,0.6105,28,22352,singles
-Rosetta,rosetta,stabilizing,0.1106,0.0645,0.1584,28,8122,singles
-Rosetta,rosetta,destabilizing,0.6560,0.6276,0.6838,28,22352,singles
+Rosetta,rosetta,stabilizing,0.1095,0.0633,0.1559,28,8122,singles
+Rosetta,rosetta,destabilizing,0.6541,0.6258,0.6819,28,22352,singles
 ProSST,prosst,overall,0.6086,0.5663,0.6495,28,30474,singles
-ProteinMPNN,pmpnn,overall,0.5844,0.5258,0.6390,28,30474,singles
-ESM3-small-open,msrrel@0:wt,overall,0.5896,0.5444,0.6333,28,30474,singles
+ProteinMPNN,pmpnn,overall,0.5842,0.5258,0.6381,28,30474,singles
+ESM3-small-open,msrrel@0:wt,overall,0.5897,0.5444,0.6332,28,30474,singles
 ESM-MSR,msrp0:wt,overall,0.8215,0.7915,0.8483,28,30474,singles
 MutateEverything,me1,overall,0.7745,0.7435,0.8040,28,30474,singles
 ThermoMPNN,tmpnn,overall,0.7690,0.7407,0.7949,28,30474,singles
 SPURS,spurs,overall,0.7960,0.7650,0.8218,28,30474,singles
 best other ddG,geoddg,overall,0.5724,0.5140,0.6215,28,30474,singles
-Rosetta,rosetta,overall,0.6520,0.6280,0.6773,28,30474,singles
+Rosetta,rosetta,overall,0.6496,0.6259,0.6752,28,30474,singles
 ProSST,prosst:comb,stabilizing,0.1085,-0.1453,0.3492,7,645,doubles
 ProSST,prosst:comb,destabilizing,0.4086,0.2820,0.5414,20,17905,doubles
-ProteinMPNN,pmpnn,stabilizing,0.0239,-0.2097,0.3043,7,645,doubles
-ProteinMPNN,pmpnn,destabilizing,0.3051,0.1726,0.4382,20,17905,doubles
-ESM3-small-open,msrrel@0:comb,stabilizing,0.0430,-0.2100,0.3327,7,645,doubles
-ESM3-small-open,msrrel@0:comb,destabilizing,0.3644,0.2398,0.4870,20,17905,doubles
+ProteinMPNN,pmpnn,stabilizing,0.0191,-0.2189,0.2992,7,645,doubles
+ProteinMPNN,pmpnn,destabilizing,0.3023,0.1717,0.4361,20,17905,doubles
+ESM3-small-open,msrrel@0:comb,stabilizing,0.0531,-0.2107,0.3314,7,645,doubles
+ESM3-small-open,msrrel@0:comb,destabilizing,0.3588,0.2306,0.4854,20,17905,doubles
 ESM-MSR,msrp0:comb,stabilizing,0.1236,-0.0251,0.2688,7,645,doubles
 ESM-MSR,msrp0:comb,destabilizing,0.6667,0.5575,0.7658,20,17905,doubles
 MutateEverything,me2,stabilizing,0.1474,0.0093,0.3109,7,645,doubles
@@ -42,14 +42,14 @@ SPURS,spursm,stabilizing,0.1412,-0.0156,0.2816,7,645,doubles
 SPURS,spursm,destabilizing,0.6003,0.4687,0.7163,20,17905,doubles
 best other ddG,geoddg,stabilizing,0.0407,-0.1101,0.1997,7,645,doubles
 best other ddG,geoddg,destabilizing,0.5175,0.4322,0.6054,20,17905,doubles
-Rosetta,rosetta,stabilizing,-0.1658,-0.2597,-0.0728,7,645,doubles
-Rosetta,rosetta,destabilizing,0.4678,0.3536,0.5824,20,17905,doubles
+Rosetta,rosetta,stabilizing,-0.1633,-0.2594,-0.0719,7,645,doubles
+Rosetta,rosetta,destabilizing,0.4674,0.3536,0.5809,20,17905,doubles
 ProSST,prosst:comb,overall,0.3933,0.2673,0.5302,20,18574,doubles
-ProteinMPNN,pmpnn,overall,0.2874,0.1539,0.4234,20,18574,doubles
-ESM3-small-open,msrrel@0:comb,overall,0.3503,0.2247,0.4736,20,18574,doubles
+ProteinMPNN,pmpnn,overall,0.2846,0.1493,0.4216,20,18574,doubles
+ESM3-small-open,msrrel@0:comb,overall,0.3449,0.2192,0.4714,20,18574,doubles
 ESM-MSR,msrp0:comb,overall,0.6620,0.5543,0.7621,20,18574,doubles
 MutateEverything,me2,overall,0.5945,0.4997,0.6889,20,18574,doubles
 ThermoMPNN,tmpnnd,overall,0.6155,0.5053,0.7153,20,18574,doubles
 SPURS,spursm,overall,0.5981,0.4648,0.7152,20,18574,doubles
 best other ddG,geoddg,overall,0.5163,0.4286,0.6048,20,18574,doubles
-Rosetta,rosetta,overall,0.4594,0.3484,0.5700,20,18574,doubles
+Rosetta,rosetta,overall,0.4590,0.3484,0.5682,20,18574,doubles

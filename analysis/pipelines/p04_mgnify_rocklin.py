@@ -214,7 +214,7 @@ def _cell_stats(fr: Frame, mask: np.ndarray, label: str, B: int, seed: int, head
     code_p, uniq_p = pd.factorize(sp['cluster'].to_numpy()[idx_p])
     code_p = code_p.astype(np.int32)
     n_scaf_p = len(uniq_p)
-    b_pool = B if n_rows <= 100_000 else min(B, 200)
+    b_pool = B
     rng_p = np.random.default_rng(seed)
     scaf_counts_p = rng_p.multinomial(n_scaf_p, np.full(n_scaf_p, 1.0 / n_scaf_p), size=b_pool).astype(float)
     seed_w_p = rng_p.multinomial(3, np.full(3, 1.0 / 3.0), size=b_pool).astype(float) / 3.0
@@ -424,7 +424,7 @@ def run_esm_msr_strata(B: int, workers: int = 4) -> None:
             Line2D([0], [0], marker='o', color='#555555', mfc='white', ls='none', label='open: WT head'),
         ]
         fig.legend(handles=h_leg, loc='upper center', ncol=3, fontsize=8, handletextpad=0.3, columnspacing=1.6, bbox_to_anchor=(0.5, 1.0))
-        b_pool_note = f'{min(B, 200):,}' if ds_main == 'MGnify' else f'{B:,}'
+        b_pool_note = f'{B:,}'
         _finish_foot(
             fig,
             f'ESM-MSR, seed mean of FINAL_p0 s1-s3 on held-out {ds_main} (4-part training-homology rule; cens == 0). '
@@ -773,7 +773,7 @@ def run_all_models_and_mutcount(B: int, workers: int = 8) -> None:
         'MGnify': dict(run='all', src='mgnify'),
         'Rocklin designs': dict(run='rdenovo', src='rocklin_denovo'),
     }
-    b_pool = min(B, 200)
+    b_pool = B
     rows_s, rows_p, rows_mc = [], [], []
     mut_strata = [(1, '1 mutation'), (2, '2 mutations'), (3, '3+ mutations')]
     mc_order = M.ordered(['ESM-MSR', 'ESM3-small-open', 'SPURS', 'ThermoMPNN', 'ProteinMPNN', 'ProSST'])
@@ -1032,7 +1032,7 @@ def run_rocklin_rdenovo_stats(B: int, workers: int = 8) -> None:
     singles_uncens = np.zeros(len(b0), dtype=bool)
     singles_uncens[dbl.index[ok_unc]] = True
 
-    b_fast = min(B, 200)
+    b_fast = B
     ok = b0['ddG_ML'].notna().to_numpy()
     nm = b0['n_mut'].to_numpy()
     subsets = {'all': nm >= 1, 'n=1': nm == 1, 'n=2': nm == 2, 'n>=3': nm >= 3, 'multi(n>=2)': nm >= 2}
@@ -1287,7 +1287,7 @@ def run_beyond_epistasis(B: int, workers: int = 4) -> None:
         g: np.array([(E._rho(*E.beyond_global(_BEYOND_TABLES[(g, s)], 'epi')[::-1]), E.naive_rho(_BEYOND_TABLES[(g, s)], 'epi')) for s in (1, 2, 3)])
         for g in _BEYOND_GROUPS
     }
-    b_scaf = min(B, 200)
+    b_scaf = B
     tasks = [(g, 'mutation', i) for g in _BEYOND_GROUPS for i in range(B)] + [(g, 'scaffold', i) for g in _BEYOND_GROUPS for i in range(b_scaf)]
     with mp.get_context('fork').Pool(workers) as pool:
         res = pool.map(_beyond_draw_worker, tasks, chunksize=4)

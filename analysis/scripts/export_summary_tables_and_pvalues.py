@@ -62,7 +62,9 @@ from pipelines import p06_epistasis_hierarchy as p06
 from pipelines import p07_epistasis_mechanisms as p07
 from pipelines import p09_screening as p09
 
-B_FAST = 10000
+# NOTE: Pre-publication default is B = 1,000; before final manuscript publication,
+# absolutely every bootstrapped pipeline/table MUST be re-run with --B 10000.
+B_FAST = 1000
 B_MGNIFY_POOLED = 1000
 WORKERS = 8
 
@@ -819,7 +821,7 @@ Metrics & Resampling Units (matching Figure 3b exactly):
      and then equally averaged across the 5 categories.
      Resampling unit: paired category-stratified (UniProt_ID, category) x training-seed bootstrap (B = {B_FAST:,}).
      Zero length-based exclusions; models with partial coverage are averaged over their scored assays
-     (MutateEverything 174/176, GeoDDG-3D 174/176, Rosetta 174/176, ESM3dG 173/176).
+     (MutateEverything 174/176, GeoDDG-3D 174/176, Rosetta 174/176, ESM3dG 175/176).
      ESM3dG is excluded from the clean family (H 2% training overlap); ESM-MSR sigma=0.5 is marked internal variant.
   2. Domainome avg. (436 held-out domains): Mean per-domain Spearman's rho.
      Resampling unit: paired domain-cluster x replicate bootstrap (B = {B_FAST:,}).
@@ -1711,10 +1713,14 @@ Hypotheses & One-Sided P-Value Formula:
 
 
 def main() -> int:
+    global B_FAST, B_MGNIFY_POOLED
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument('--stages', nargs='+', default=['fig1', 'fig2', 'fig3a', 'fig3bc', 'fig4', 'supp'])
+    ap.add_argument('--B', type=int, default=1000, help='Bootstrap replicates for all panels (use 10000 for final publication)')
     args = ap.parse_args()
+    B_FAST = int(args.B)
+    B_MGNIFY_POOLED = int(args.B)
     st = set(args.stages)
     if 'fig1' in st:
         export_figure1()

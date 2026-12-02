@@ -12,12 +12,23 @@ no rank loss & lambda\_rank\_wt/mt 0.5 $\to$ 0 & $-$0.002 & $-$0.003 & $-$0.001 
 rank censor 0 & rank\_censor\_threshold -1 $\to$ 0 & \textbf{+0.003} & \textbf{+0.002} & +0.004 & $-$0.001 & $-$0.002 & \textbf{+0.001} & +0.001 \\
 no range-tagged cells & Tobit regression without the assay's range-tagged ($<$-1 / $>$5) cells & $-$0.002 & 0.000 & $-$0.003 & $-$0.001 & $-$0.013 & +0.003 & 0.000 \\
 MSE (no range-tagged) & Tobit NLL $\to$ plain MSE on ddG, range-tagged cells excluded & \textbf{$-$0.004} & \textbf{$-$0.003} & $-$0.005 & 0.000 & \textbf{$-$0.013} & $-$0.001 & $-$0.002 \\
-naive (MSE, measured TF) & plain MSE + measured teacher-forcing labels + range-tagged excluded + rank censor -1 & $-$0.004 & $-$0.003 & $-$0.006 & +0.001 & \textbf{$-$0.018} & 0.000 & -- \\
+naive (MSE, measured TF) & plain MSE + measured teacher-forcing labels + range-tagged excluded + rank censor -1 & $-$0.004 & $-$0.003 & $-$0.006 & +0.001 & \textbf{$-$0.018} & 0.000 & $-$0.001 \\
 deep floor (-1, 1) & Tobit floor mu\_f/sigma\_f -0.14/0.5 $\to$ -1.0/1.0 (also the posterior teacher-forcing label); sigma\_y unchanged & $-$0.002 & $-$0.001 & $-$0.004 & +0.001 & +0.002 & +0.001 & $-$0.001 \\
 flat floor (0, 0.5) & Tobit floor mu\_f/sigma\_f -0.14/0.5 $\to$ 0.0/0.5 (also the posterior teacher-forcing label); sigma\_y unchanged & 0.000 & 0.000 & $-$0.001 & +0.001 & +0.002 & 0.000 & 0.000 \\
 \midrule
 \multicolumn{9}{l}{\textit{Architecture}} \\
 no seq. head & incl\_sequence\_head\_wt/mt True $\to$ False & +0.001 & +0.001 & 0.000 & +0.001 & $-$0.018 & \textbf{+0.005} & 0.000 \\
+WT+MT LoRA r1/a2 & lora\_rank/alpha\_wt & mt $\to$ 1/2 & $-$0.004 & $-$0.003 & $-$0.005 & +0.001 & +0.003 & +0.001 & \textbf{$-$0.003} \\
+last 4 layers & LoRA applied only to last 4 transformer layers (last\_n\_layers\_wt/mt = 4) & +0.001 & $-$0.002 & +0.002 & $-$0.008 & $-$0.031 & \textbf{$-$0.011} & $-$0.005 \\
+QKV + out_proj only & LoRA targets restricted to attention QKV + out\_proj (no MLP) & $-$0.001 & 0.000 & $-$0.001 & \textbf{$-$0.010} & \textbf{$-$0.035} & \textbf{$-$0.005} & -- \\
+\midrule
+\multicolumn{9}{l}{\textit{Input & structure}} \\
+sequence only & sequence\_only=True (structure coordinates/tokens omitted) & \textbf{$-$0.029} & \textbf{$-$0.040} & $-$0.037 & \textbf{$-$0.034} & \textbf{$-$0.057} & \textbf{$-$0.018} & -- \\
+pLDDT = 1.0 & default\_plddt\_one=True (per\_res\_plddt = 1.0) & +0.004 & +0.004 & +0.006 & +0.003 & $-$0.019 & +0.002 & -- \\
+AF2 pLDDT (infer) & plddt\_mode=infer (predicted AF2 per-residue pLDDT) & $-$0.001 & 0.000 & $-$0.001 & \textbf{$-$0.013} & \textbf{$-$0.048} & $-$0.005 & -- \\
+\midrule
+\multicolumn{9}{l}{\textit{Combined}} \\
+combined ablations & no range cells + floor (0, 0.5) + rank censor 0 + no pair loss + no seq. head & $-$0.001 & $-$0.001 & $-$0.004 & $-$0.005 & $-$0.011 & \textbf{+0.004} & -- \\
 \midrule
 \multicolumn{9}{l}{\textit{Cross-masking (evaluation only)}} \\
 p0, tested masked & FINAL\_p0 checkpoint evaluated with independent masking & \textbf{$-$0.010} & \textbf{$-$0.009} & $-$0.028 & $-$0.006 & \textbf{$-$0.024} & \textbf{+0.012} & \textbf{$-$0.005} \\

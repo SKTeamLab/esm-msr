@@ -138,6 +138,8 @@ GROUP_LABEL = {
     'masking': 'Masking',
     'loss': 'Loss',
     'architecture': 'Architecture',
+    'input': 'Input & structure',
+    'combined': 'Combined',
     'data': 'Training data',
     'cross-mask': 'Cross-masking (evaluation only)',
 }
@@ -1421,8 +1423,8 @@ def build_dual_view_study(
             d_pt = np.nanmean(diff_u, axis=1)
             n_a = len(sub)
             n_u = len(uniq_keys)
-            picks = rng_pg.integers(0, n_u, size=(max(B, 5000), n_u))
-            sw = rng_pg.multinomial(3, [1 / 3] * 3, size=max(B, 5000)).astype(float) / 3.0
+            picks = rng_pg.integers(0, n_u, size=(B, n_u))
+            sw = rng_pg.multinomial(3, [1 / 3] * 3, size=B).astype(float) / 3.0
             d_seed_draw = np.einsum('bs,us->bu', sw, diff_u)
             m_draws = np.nanmean(np.take_along_axis(d_seed_draw, picks, axis=1), axis=1)
             lo, hi = ci(m_draws)
@@ -1497,7 +1499,7 @@ def draw_ablation_architecture_suite(
     gs = fig.add_gridspec(3, 2, height_ratios=[1.05, 1.05, 0.95], width_ratios=[1.0, 0.018], hspace=0.52, wspace=0.025)
 
     for panel_idx, (head, title_str) in enumerate([
-        ('wt', 'a   WT-view readout (wt_lora_pred): paired Δρ × 1000 vs ESM-MSR (FINAL_p0)'),
+        ('wt', 'a   WT-view readout (wt_lora_pred): paired Δρ × 1000 vs ESM-MSR'),
         ('comb', 'b   Dual-view / epistasis readout (½[MT + WT] & epistasis head): paired Δρ × 1000 vs ESM-MSR'),
     ]):
         ax = fig.add_subplot(gs[panel_idx, 0])
@@ -1595,11 +1597,11 @@ def draw_ablation_architecture_suite(
     fig.add_subplot(gs[2, 1]).axis('off')
 
     fig.suptitle(
-        f'ESM-MSR 10-ablation architecture, masking, and loss suite (B = {B:,} joint cluster/assay × 3-seed paired bootstrap)',
+        f'ESM-MSR {len(ABL_ARMS)}-ablation architecture, masking, and loss suite (B = {B:,} joint cluster/assay × 3-seed paired bootstrap)',
         x=0.012, ha='left', fontsize=10.8, fontweight='bold', y=0.985,
     )
     note_txt = (
-        f'Panels a–b: Δρ × 1000 = ρ(ablation) − ρ(FINAL_p0) on identical variants (+12 = +0.012; blue = gain, red = loss; '
+        f'Panels a–b: Δρ × 1000 = ρ(ablation) − ρ(ESM-MSR) on identical variants (+12 = +0.012; blue = gain, red = loss; '
         f'bold black frame = 95% joint [protein/site/assay × triplicate-seed] CI excludes 0, B = {B:,}; hatched = not applicable / not run). '
         'Panel c: 95% paired bootstrap intervals on headline benchmarks (filled marker = 95% CI excludes 0).'
     )

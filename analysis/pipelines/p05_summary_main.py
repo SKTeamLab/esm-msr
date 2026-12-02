@@ -166,7 +166,7 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
         t_all, Rp = sigma_cache
     else:
         t_held, per_seed_held = load_sigma_pgym(heldout=True, drop_large=False, include_fallback_small=True)
-        b_sig = max(B, 10000)
+        b_sig = B
         Rp = sigma_delta_pvalues(t_held, per_seed_dep=per_seed_held, B=b_sig, seed=3)
         t_all, _ = load_sigma_pgym(heldout=False, drop_large=False, include_fallback_small=True)
 
@@ -508,7 +508,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     out_main = out_dir('main_text_figs')
 
     t_held, per_seed_held = load_sigma_pgym(heldout=True, drop_large=False, include_fallback_small=True)
-    b_sig = max(B, 10000)
+    b_sig = B
     Rp_shared = sigma_delta_pvalues(t_held, per_seed_dep=per_seed_held, B=b_sig, seed=3)
     t_all_shared, _ = load_sigma_pgym(heldout=False, drop_large=False, include_fallback_small=True)
     sig_cache = (t_all_shared, Rp_shared)

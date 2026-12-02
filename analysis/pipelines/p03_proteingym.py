@@ -306,7 +306,7 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
     sig_dms_only = sig_with_dms[sig_with_dms['source'] != 'ProteinGym'].reset_index(drop=True)
     if len(sig_dms_only):
         atomic_to_csv(sig_dms_only, out_dms / 'per_assay_sigma_rho.csv', index=False, float_format='%.4f')
-    pvals_176 = PG.sigma_delta_pvalues(sig_176, per_seed_dep=seeds_176, B=max(B, 10000), seed=3)
+    pvals_176 = PG.sigma_delta_pvalues(sig_176, per_seed_dep=seeds_176, B=B, seed=3)
     atomic_to_csv(pvals_176, out / 'property_delta_pvalues.csv', index=False, float_format='%.4g')
 
     n_mm = int(sig_176['has_multi'].astype(bool).sum())

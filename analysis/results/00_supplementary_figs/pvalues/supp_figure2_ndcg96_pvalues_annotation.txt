@@ -7,7 +7,7 @@ Metric Tested:
   (singles and overall) and 8 doubles domains possessing >= 1 stabilizing double.
 
 Statistical Test & Resampling Procedure:
-  Paired nonparametric domain-cluster x replicate bootstrap (B = 10,000), resampling domains and multi-replicate
+  Paired nonparametric domain-cluster x replicate bootstrap (B = 1,000), resampling domains and multi-replicate
   runs jointly with shared multinomial weights.
 
 Hypotheses & Multiple-Testing Correction:

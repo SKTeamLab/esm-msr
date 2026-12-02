@@ -8,12 +8,12 @@ Metrics & Resampling Units (matching Figure 3b exactly):
      averaged across assays sharing (UniProt_ID, Selection Type), then averaged across unique units within each
      of the 5 functional categories (Stability: 37, Expression: 18, Activity: 36, Binding: 12, Org. fitness: 59),
      and then equally averaged across the 5 categories.
-     Resampling unit: paired category-stratified (UniProt_ID, category) x training-seed bootstrap (B = 10,000).
+     Resampling unit: paired category-stratified (UniProt_ID, category) x training-seed bootstrap (B = 1,000).
      Zero length-based exclusions; models with partial coverage are averaged over their scored assays
-     (MutateEverything 174/176, GeoDDG-3D 174/176, Rosetta 174/176, ESM3dG 173/176).
+     (MutateEverything 174/176, GeoDDG-3D 174/176, Rosetta 174/176, ESM3dG 175/176).
      ESM3dG is excluded from the clean family (H 2% training overlap); ESM-MSR sigma=0.5 is marked internal variant.
   2. Domainome avg. (436 held-out domains): Mean per-domain Spearman's rho.
-     Resampling unit: paired domain-cluster x replicate bootstrap (B = 10,000).
+     Resampling unit: paired domain-cluster x replicate bootstrap (B = 1,000).
      (Rosetta is not scored on Domainome; ESM-MSR sigma=0.5 is marked internal variant.)
   3. MGnify Pooled (612,406 variants across 140,694 held-out scaffolds) and Rocklin Designs Pooled
      (109,581 variants across 623 held-out scaffolds): One pooled Spearman's rho over all variants,

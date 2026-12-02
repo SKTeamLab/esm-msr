@@ -7,9 +7,16 @@
 | FINAL_p0_rcthr0 | Rank censor threshold 0 | 43 | 4 | 0 |
 | FINAL_p0_norange | Exclude range-tagged cells | 43 | 0 | 0 |
 | FINAL_p0_mse | Plain MSE (no Tobit NLL) | 43 | 1 | 8 |
-| FINAL_p0_naive | Naive (MSE, measured TF) | 42 | 0 | 4 |
+| FINAL_p0_naive | Naive (MSE, measured TF) | 43 | 0 | 4 |
 | FINAL_p0_deepfloor | Deep floor (−1, 1) | 43 | 0 | 0 |
 | FINAL_p0_floor0 | Flat floor (0, 0.5) | 43 | 0 | 0 |
 | FINAL_p0_noseqhwm | No sequence head | 43 | 2 | 2 |
 | FINAL_p0_r2a4 | MT LoRA rank 2 / alpha 4 | 43 | 2 | 7 |
+| FINAL_p0_r1a2 | WT+MT LoRA rank 1 / alpha 2 | 43 | 0 | 8 |
+| FINAL_p0_last4 | Last 4 layers LoRA | 43 | 0 | 8 |
+| FINAL_p0_qkv_outproj | QKV + out_proj LoRA only | 42 | 0 | 11 |
+| FINAL_p0_seqonly | Sequence only (no structure) | 42 | 0 | 30 |
+| FINAL_p0_plddt1 | pLDDT = 1.0 | 42 | 1 | 1 |
+| FINAL_p0_plddt_infer | Predicted AF2 pLDDT | 42 | 0 | 8 |
+| FINAL_p0_bestabl | Combined ablations | 42 | 2 | 0 |
 | FINAL_p0_mega | Full MegaScale split | 31 | 3 | 1 |

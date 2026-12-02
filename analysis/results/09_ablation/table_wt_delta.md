@@ -8,11 +8,20 @@
 | rank censor 0 | rank_censor_threshold -1 -> 0 | 1,2,3 | **+0.003** | **+0.002** | +0.004 | −0.001 | −0.002 | **+0.001** | +0.001 |
 | no range-tagged cells | Tobit regression without the assay's range-tagged (<-1 / >5) cells | 1,2,3 | −0.002 | 0.000 | −0.003 | −0.001 | −0.013 | +0.003 | 0.000 |
 | MSE (no range-tagged) | Tobit NLL -> plain MSE on ddG, range-tagged cells excluded | 1,2,3 | **−0.004** | **−0.003** | −0.005 | 0.000 | **−0.013** | −0.001 | −0.002 |
-| naive (MSE, measured TF) | plain MSE + measured teacher-forcing labels + range-tagged excluded + rank censor -1 | 1,2,3 | −0.004 | −0.003 | −0.006 | +0.001 | **−0.018** | 0.000 | — |
+| naive (MSE, measured TF) | plain MSE + measured teacher-forcing labels + range-tagged excluded + rank censor -1 | 1,2,3 | −0.004 | −0.003 | −0.006 | +0.001 | **−0.018** | 0.000 | −0.001 |
 | deep floor (-1, 1) | Tobit floor mu_f/sigma_f -0.14/0.5 -> -1.0/1.0 (also the posterior teacher-forcing label); sigma_y unchanged | 1,2,3 | −0.002 | −0.001 | −0.004 | +0.001 | +0.002 | +0.001 | −0.001 |
 | flat floor (0, 0.5) | Tobit floor mu_f/sigma_f -0.14/0.5 -> 0.0/0.5 (also the posterior teacher-forcing label); sigma_y unchanged | 1,2,3 | 0.000 | 0.000 | −0.001 | +0.001 | +0.002 | 0.000 | 0.000 |
 | *Architecture* | | | | | | | | | |
 | no seq. head | incl_sequence_head_wt/mt True -> False | 1,2,3 | +0.001 | +0.001 | 0.000 | +0.001 | −0.018 | **+0.005** | 0.000 |
+| WT+MT LoRA r1/a2 | lora_rank/alpha_wt & mt -> 1/2 | 1,2,3 | −0.004 | −0.003 | −0.005 | +0.001 | +0.003 | +0.001 | **−0.003** |
+| last 4 layers | LoRA applied only to last 4 transformer layers (last_n_layers_wt/mt = 4) | 1,2,3 | +0.001 | −0.002 | +0.002 | −0.008 | −0.031 | **−0.011** | −0.005 |
+| QKV + out_proj only | LoRA targets restricted to attention QKV + out_proj (no MLP) | 1,2,3 | −0.001 | 0.000 | −0.001 | **−0.010** | **−0.035** | **−0.005** | — |
+| *Input & structure* | | | | | | | | | |
+| sequence only | sequence_only=True (structure coordinates/tokens omitted) | 1,2,3 | **−0.029** | **−0.040** | −0.037 | **−0.034** | **−0.057** | **−0.018** | — |
+| pLDDT = 1.0 | default_plddt_one=True (per_res_plddt = 1.0) | 1,2,3 | +0.004 | +0.004 | +0.006 | +0.003 | −0.019 | +0.002 | — |
+| AF2 pLDDT (infer) | plddt_mode=infer (predicted AF2 per-residue pLDDT) | 1,2,3 | −0.001 | 0.000 | −0.001 | **−0.013** | **−0.048** | −0.005 | — |
+| *Combined* | | | | | | | | | |
+| combined ablations | no range cells + floor (0, 0.5) + rank censor 0 + no pair loss + no seq. head | 1,2,3 | −0.001 | −0.001 | −0.004 | −0.005 | −0.011 | **+0.004** | — |
 | *Cross-masking (evaluation only)* | | | | | | | | | |
 | p0, tested masked | FINAL_p0 checkpoint evaluated with independent masking | 1,2,3 | **−0.010** | **−0.009** | −0.028 | −0.006 | **−0.024** | **+0.012** | **−0.005** |
 | p1, tested unmasked | FINAL_p1 checkpoint evaluated unmasked | 1,2,3 | −0.005 | **−0.008** | −0.003 | **−0.013** | −0.008 | **−0.018** | **−0.004** |

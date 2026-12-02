@@ -1,13 +1,13 @@
 dataset,stratum,subset,unit,head,form,rho,lo,hi,n_rows,n_scaffolds,seeds
-MGnify,all,overall,pooled,wt,latent,0.6136,0.6113,0.6160,705864,167379,0.613/0.616/0.612
-MGnify,all,overall,pooled,wt,linked,0.6427,0.6409,0.6444,705864,167379,0.642/0.644/0.642
-MGnify,all,overall,pooled,wt,linked - latent,0.0291,0.0282,0.0300,705864,167379,p=0.00498
-MGnify,all,overall,pooled,comb,latent,0.6310,0.6287,0.6336,705864,167379,0.630/0.633/0.629
-MGnify,all,overall,pooled,comb,linked,0.6556,0.6537,0.6579,705864,167379,0.655/0.657/0.654
-MGnify,all,overall,pooled,comb,linked - latent,0.0246,0.0241,0.0252,705864,167379,p=0.00498
-MGnify,all,overall,pooled,mt,latent,0.6268,0.6250,0.6282,705864,167379,0.626/0.627/0.627
-MGnify,all,overall,pooled,mt,linked,0.6475,0.6459,0.6488,705864,167379,0.647/0.648/0.648
-MGnify,all,overall,pooled,mt,linked - latent,0.0207,0.0203,0.0212,705864,167379,p=0.00498
+MGnify,all,overall,pooled,wt,latent,0.6136,0.6111,0.6160,705864,167379,0.613/0.616/0.612
+MGnify,all,overall,pooled,wt,linked,0.6427,0.6408,0.6446,705864,167379,0.642/0.644/0.642
+MGnify,all,overall,pooled,wt,linked - latent,0.0291,0.0283,0.0300,705864,167379,p=0.000999
+MGnify,all,overall,pooled,comb,latent,0.6310,0.6284,0.6336,705864,167379,0.630/0.633/0.629
+MGnify,all,overall,pooled,comb,linked,0.6556,0.6533,0.6578,705864,167379,0.655/0.657/0.654
+MGnify,all,overall,pooled,comb,linked - latent,0.0246,0.0240,0.0252,705864,167379,p=0.000999
+MGnify,all,overall,pooled,mt,latent,0.6268,0.6248,0.6285,705864,167379,0.626/0.627/0.627
+MGnify,all,overall,pooled,mt,linked,0.6475,0.6457,0.6492,705864,167379,0.647/0.648/0.648
+MGnify,all,overall,pooled,mt,linked - latent,0.0207,0.0202,0.0213,705864,167379,p=0.000999
 MGnify,all,overall,per scaffold,wt,latent,0.6738,0.6673,0.6804,294670,6066,0.673/0.674/0.674
 MGnify,all,overall,per scaffold,wt,linked,0.6738,0.6673,0.6804,294670,6066,0.673/0.674/0.674
 MGnify,all,overall,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,294670,6066,identical (monotone within a scaffold)
@@ -18,14 +18,14 @@ MGnify,all,overall,per scaffold,mt,latent,0.6725,0.6652,0.6796,294670,6066,0.673
 MGnify,all,overall,per scaffold,mt,linked,0.6725,0.6652,0.6796,294670,6066,0.673/0.669/0.676
 MGnify,all,overall,per scaffold,mt,linked - latent,0.0000,0.0000,0.0000,294670,6066,identical (monotone within a scaffold)
 MGnify,all,singles,pooled,wt,latent,0.5926,0.5899,0.5954,565504,167375,0.591/0.595/0.592
-MGnify,all,singles,pooled,wt,linked,0.6255,0.6232,0.6279,565504,167375,0.624/0.627/0.625
-MGnify,all,singles,pooled,wt,linked - latent,0.0329,0.0318,0.0339,565504,167375,p=0.00498
-MGnify,all,singles,pooled,comb,latent,0.6117,0.6092,0.6144,565504,167375,0.611/0.614/0.611
-MGnify,all,singles,pooled,comb,linked,0.6398,0.6375,0.6423,565504,167375,0.639/0.641/0.639
-MGnify,all,singles,pooled,comb,linked - latent,0.0281,0.0274,0.0288,565504,167375,p=0.00498
-MGnify,all,singles,pooled,mt,latent,0.6105,0.6086,0.6123,565504,167375,0.610/0.611/0.611
-MGnify,all,singles,pooled,mt,linked,0.6343,0.6325,0.6360,565504,167375,0.634/0.634/0.635
-MGnify,all,singles,pooled,mt,linked - latent,0.0238,0.0233,0.0246,565504,167375,p=0.00498
+MGnify,all,singles,pooled,wt,linked,0.6255,0.6232,0.6277,565504,167375,0.624/0.627/0.625
+MGnify,all,singles,pooled,wt,linked - latent,0.0329,0.0318,0.0338,565504,167375,p=0.000999
+MGnify,all,singles,pooled,comb,latent,0.6117,0.6092,0.6143,565504,167375,0.611/0.614/0.611
+MGnify,all,singles,pooled,comb,linked,0.6398,0.6375,0.6421,565504,167375,0.639/0.641/0.639
+MGnify,all,singles,pooled,comb,linked - latent,0.0281,0.0273,0.0287,565504,167375,p=0.000999
+MGnify,all,singles,pooled,mt,latent,0.6105,0.6084,0.6125,565504,167375,0.610/0.611/0.611
+MGnify,all,singles,pooled,mt,linked,0.6343,0.6325,0.6361,565504,167375,0.634/0.634/0.635
+MGnify,all,singles,pooled,mt,linked - latent,0.0238,0.0232,0.0245,565504,167375,p=0.000999
 MGnify,all,singles,per scaffold,wt,latent,0.6543,0.6471,0.6610,154321,6065,0.654/0.655/0.654
 MGnify,all,singles,per scaffold,wt,linked,0.6543,0.6471,0.6610,154321,6065,0.654/0.655/0.654
 MGnify,all,singles,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,154321,6065,identical (monotone within a scaffold)
@@ -35,15 +35,15 @@ MGnify,all,singles,per scaffold,comb,linked - latent,0.0000,0.0000,0.0000,154321
 MGnify,all,singles,per scaffold,mt,latent,0.6547,0.6470,0.6617,154321,6065,0.655/0.652/0.657
 MGnify,all,singles,per scaffold,mt,linked,0.6547,0.6470,0.6617,154321,6065,0.655/0.652/0.657
 MGnify,all,singles,per scaffold,mt,linked - latent,0.0000,0.0000,0.0000,154321,6065,identical (monotone within a scaffold)
-MGnify,all,doubles,pooled,wt,latent,0.6471,0.6432,0.6511,140357,6017,0.646/0.650/0.646
-MGnify,all,doubles,pooled,wt,linked,0.6555,0.6517,0.6594,140357,6017,0.654/0.658/0.654
-MGnify,all,doubles,pooled,wt,linked - latent,0.0084,0.0078,0.0090,140357,6017,p=0.00498
-MGnify,all,doubles,pooled,comb,latent,0.6643,0.6601,0.6688,140357,6017,0.660/0.667/0.665
-MGnify,all,doubles,pooled,comb,linked,0.6708,0.6667,0.6752,140357,6017,0.667/0.673/0.672
-MGnify,all,doubles,pooled,comb,linked - latent,0.0065,0.0059,0.0071,140357,6017,p=0.00498
-MGnify,all,doubles,pooled,mt,latent,0.6546,0.6480,0.6611,140357,6017,0.648/0.654/0.661
-MGnify,all,doubles,pooled,mt,linked,0.6595,0.6532,0.6655,140357,6017,0.654/0.659/0.666
-MGnify,all,doubles,pooled,mt,linked - latent,0.0049,0.0043,0.0055,140357,6017,p=0.00498
+MGnify,all,doubles,pooled,wt,latent,0.6471,0.6431,0.6512,140357,6017,0.646/0.650/0.646
+MGnify,all,doubles,pooled,wt,linked,0.6555,0.6518,0.6596,140357,6017,0.654/0.658/0.654
+MGnify,all,doubles,pooled,wt,linked - latent,0.0084,0.0078,0.0090,140357,6017,p=0.000999
+MGnify,all,doubles,pooled,comb,latent,0.6643,0.6595,0.6686,140357,6017,0.660/0.667/0.665
+MGnify,all,doubles,pooled,comb,linked,0.6708,0.6663,0.6751,140357,6017,0.667/0.673/0.672
+MGnify,all,doubles,pooled,comb,linked - latent,0.0065,0.0060,0.0071,140357,6017,p=0.000999
+MGnify,all,doubles,pooled,mt,latent,0.6546,0.6483,0.6617,140357,6017,0.648/0.654/0.661
+MGnify,all,doubles,pooled,mt,linked,0.6595,0.6536,0.6663,140357,6017,0.654/0.659/0.666
+MGnify,all,doubles,pooled,mt,linked - latent,0.0049,0.0043,0.0056,140357,6017,p=0.000999
 MGnify,all,doubles,per scaffold,wt,latent,0.6627,0.6555,0.6688,140237,5991,0.663/0.663/0.662
 MGnify,all,doubles,per scaffold,wt,linked,0.6627,0.6555,0.6688,140237,5991,0.663/0.663/0.662
 MGnify,all,doubles,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,140237,5991,identical (monotone within a scaffold)
@@ -53,15 +53,15 @@ MGnify,all,doubles,per scaffold,comb,linked - latent,0.0000,0.0000,0.0000,140237
 MGnify,all,doubles,per scaffold,mt,latent,0.6604,0.6514,0.6684,140237,5991,0.662/0.654/0.665
 MGnify,all,doubles,per scaffold,mt,linked,0.6604,0.6514,0.6684,140237,5991,0.662/0.654/0.665
 MGnify,all,doubles,per scaffold,mt,linked - latent,0.0000,0.0000,0.0000,140237,5991,identical (monotone within a scaffold)
-MGnify,all,dG > 0,pooled,wt,latent,0.5850,0.5824,0.5876,664236,163277,0.585/0.587/0.583
-MGnify,all,dG > 0,pooled,wt,linked,0.6147,0.6127,0.6168,664236,163277,0.615/0.616/0.614
-MGnify,all,dG > 0,pooled,wt,linked - latent,0.0297,0.0287,0.0305,664236,163277,p=0.00498
-MGnify,all,dG > 0,pooled,comb,latent,0.6035,0.6010,0.6064,664236,163277,0.603/0.606/0.602
-MGnify,all,dG > 0,pooled,comb,linked,0.6283,0.6258,0.6311,664236,163277,0.628/0.630/0.626
-MGnify,all,dG > 0,pooled,comb,linked - latent,0.0248,0.0243,0.0254,664236,163277,p=0.00498
-MGnify,all,dG > 0,pooled,mt,latent,0.5995,0.5978,0.6017,664236,163277,0.599/0.600/0.600
-MGnify,all,dG > 0,pooled,mt,linked,0.6200,0.6184,0.6220,664236,163277,0.620/0.621/0.620
-MGnify,all,dG > 0,pooled,mt,linked - latent,0.0205,0.0198,0.0210,664236,163277,p=0.00498
+MGnify,all,dG > 0,pooled,wt,latent,0.5850,0.5825,0.5876,664236,163277,0.585/0.587/0.583
+MGnify,all,dG > 0,pooled,wt,linked,0.6147,0.6126,0.6167,664236,163277,0.615/0.616/0.614
+MGnify,all,dG > 0,pooled,wt,linked - latent,0.0297,0.0287,0.0305,664236,163277,p=0.000999
+MGnify,all,dG > 0,pooled,comb,latent,0.6035,0.6009,0.6062,664236,163277,0.603/0.606/0.602
+MGnify,all,dG > 0,pooled,comb,linked,0.6283,0.6258,0.6309,664236,163277,0.628/0.630/0.626
+MGnify,all,dG > 0,pooled,comb,linked - latent,0.0248,0.0243,0.0253,664236,163277,p=0.000999
+MGnify,all,dG > 0,pooled,mt,latent,0.5995,0.5977,0.6015,664236,163277,0.599/0.600/0.600
+MGnify,all,dG > 0,pooled,mt,linked,0.6200,0.6182,0.6219,664236,163277,0.620/0.621/0.620
+MGnify,all,dG > 0,pooled,mt,linked - latent,0.0205,0.0199,0.0210,664236,163277,p=0.000999
 MGnify,all,dG > 0,per scaffold,wt,latent,0.6506,0.6440,0.6571,278965,6062,0.650/0.651/0.651
 MGnify,all,dG > 0,per scaffold,wt,linked,0.6506,0.6440,0.6571,278965,6062,0.650/0.651/0.651
 MGnify,all,dG > 0,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,278965,6062,identical (monotone within a scaffold)
@@ -71,15 +71,15 @@ MGnify,all,dG > 0,per scaffold,comb,linked - latent,0.0000,0.0000,0.0000,278965,
 MGnify,all,dG > 0,per scaffold,mt,latent,0.6498,0.6429,0.6569,278965,6062,0.651/0.646/0.653
 MGnify,all,dG > 0,per scaffold,mt,linked,0.6498,0.6429,0.6569,278965,6062,0.651/0.646/0.653
 MGnify,all,dG > 0,per scaffold,mt,linked - latent,0.0000,0.0000,0.0000,278965,6062,identical (monotone within a scaffold)
-MGnify,all,stabilizing (ddG > 0),pooled,wt,latent,0.1376,0.1324,0.1438,208708,103662,0.134/0.141/0.138
-MGnify,all,stabilizing (ddG > 0),pooled,wt,linked,0.1583,0.1533,0.1640,208708,103662,0.155/0.161/0.158
-MGnify,all,stabilizing (ddG > 0),pooled,wt,linked - latent,0.0207,0.0193,0.0224,208708,103662,p=0.00498
-MGnify,all,stabilizing (ddG > 0),pooled,comb,latent,0.1699,0.1659,0.1744,208708,103662,0.171/0.169/0.170
-MGnify,all,stabilizing (ddG > 0),pooled,comb,linked,0.1884,0.1846,0.1931,208708,103662,0.189/0.187/0.189
-MGnify,all,stabilizing (ddG > 0),pooled,comb,linked - latent,0.0185,0.0173,0.0199,208708,103662,p=0.00498
-MGnify,all,stabilizing (ddG > 0),pooled,mt,latent,0.1848,0.1791,0.1912,208708,103662,0.188/0.178/0.188
-MGnify,all,stabilizing (ddG > 0),pooled,mt,linked,0.2004,0.1948,0.2066,208708,103662,0.203/0.194/0.204
-MGnify,all,stabilizing (ddG > 0),pooled,mt,linked - latent,0.0156,0.0145,0.0169,208708,103662,p=0.00498
+MGnify,all,stabilizing (ddG > 0),pooled,wt,latent,0.1376,0.1321,0.1433,208708,103662,0.134/0.141/0.138
+MGnify,all,stabilizing (ddG > 0),pooled,wt,linked,0.1583,0.1527,0.1637,208708,103662,0.155/0.161/0.158
+MGnify,all,stabilizing (ddG > 0),pooled,wt,linked - latent,0.0207,0.0191,0.0222,208708,103662,p=0.000999
+MGnify,all,stabilizing (ddG > 0),pooled,comb,latent,0.1699,0.1655,0.1744,208708,103662,0.171/0.169/0.170
+MGnify,all,stabilizing (ddG > 0),pooled,comb,linked,0.1884,0.1840,0.1930,208708,103662,0.189/0.187/0.189
+MGnify,all,stabilizing (ddG > 0),pooled,comb,linked - latent,0.0185,0.0171,0.0198,208708,103662,p=0.000999
+MGnify,all,stabilizing (ddG > 0),pooled,mt,latent,0.1848,0.1779,0.1911,208708,103662,0.188/0.178/0.188
+MGnify,all,stabilizing (ddG > 0),pooled,mt,linked,0.2004,0.1936,0.2067,208708,103662,0.203/0.194/0.204
+MGnify,all,stabilizing (ddG > 0),pooled,mt,linked - latent,0.0156,0.0144,0.0167,208708,103662,p=0.000999
 MGnify,all,stabilizing (ddG > 0),per scaffold,wt,latent,0.2092,0.1970,0.2224,44147,2519,0.206/0.211/0.211
 MGnify,all,stabilizing (ddG > 0),per scaffold,wt,linked,0.2092,0.1970,0.2224,44147,2519,0.206/0.211/0.211
 MGnify,all,stabilizing (ddG > 0),per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,44147,2519,identical (monotone within a scaffold)
@@ -89,15 +89,15 @@ MGnify,all,stabilizing (ddG > 0),per scaffold,comb,linked - latent,0.0000,0.0000
 MGnify,all,stabilizing (ddG > 0),per scaffold,mt,latent,0.2468,0.2330,0.2607,44147,2519,0.247/0.240/0.253
 MGnify,all,stabilizing (ddG > 0),per scaffold,mt,linked,0.2468,0.2330,0.2607,44147,2519,0.247/0.240/0.253
 MGnify,all,stabilizing (ddG > 0),per scaffold,mt,linked - latent,0.0000,0.0000,0.0000,44147,2519,identical (monotone within a scaffold)
-MGnify,all,destabilizing (ddG < 0),pooled,wt,latent,0.6066,0.6046,0.6088,497156,145550,0.607/0.608/0.606
-MGnify,all,destabilizing (ddG < 0),pooled,wt,linked,0.6352,0.6333,0.6373,497156,145550,0.635/0.636/0.635
-MGnify,all,destabilizing (ddG < 0),pooled,wt,linked - latent,0.0286,0.0277,0.0295,497156,145550,p=0.00498
+MGnify,all,destabilizing (ddG < 0),pooled,wt,latent,0.6066,0.6044,0.6088,497156,145550,0.607/0.608/0.606
+MGnify,all,destabilizing (ddG < 0),pooled,wt,linked,0.6352,0.6333,0.6372,497156,145550,0.635/0.636/0.635
+MGnify,all,destabilizing (ddG < 0),pooled,wt,linked - latent,0.0286,0.0277,0.0295,497156,145550,p=0.000999
 MGnify,all,destabilizing (ddG < 0),pooled,comb,latent,0.6128,0.6103,0.6155,497156,145550,0.611/0.615/0.612
-MGnify,all,destabilizing (ddG < 0),pooled,comb,linked,0.6377,0.6353,0.6401,497156,145550,0.636/0.639/0.637
-MGnify,all,destabilizing (ddG < 0),pooled,comb,linked - latent,0.0249,0.0241,0.0256,497156,145550,p=0.00498
-MGnify,all,destabilizing (ddG < 0),pooled,mt,latent,0.5978,0.5950,0.6007,497156,145550,0.595/0.599/0.600
-MGnify,all,destabilizing (ddG < 0),pooled,mt,linked,0.6190,0.6167,0.6216,497156,145550,0.617/0.619/0.621
-MGnify,all,destabilizing (ddG < 0),pooled,mt,linked - latent,0.0211,0.0203,0.0220,497156,145550,p=0.00498
+MGnify,all,destabilizing (ddG < 0),pooled,comb,linked,0.6377,0.6355,0.6400,497156,145550,0.636/0.639/0.637
+MGnify,all,destabilizing (ddG < 0),pooled,comb,linked - latent,0.0249,0.0242,0.0256,497156,145550,p=0.000999
+MGnify,all,destabilizing (ddG < 0),pooled,mt,latent,0.5978,0.5947,0.6008,497156,145550,0.595/0.599/0.600
+MGnify,all,destabilizing (ddG < 0),pooled,mt,linked,0.6190,0.6164,0.6215,497156,145550,0.617/0.619/0.621
+MGnify,all,destabilizing (ddG < 0),pooled,mt,linked - latent,0.0211,0.0204,0.0220,497156,145550,p=0.000999
 MGnify,all,destabilizing (ddG < 0),per scaffold,wt,latent,0.6641,0.6577,0.6712,232201,6005,0.664/0.664/0.664
 MGnify,all,destabilizing (ddG < 0),per scaffold,wt,linked,0.6641,0.6577,0.6712,232201,6005,0.664/0.664/0.664
 MGnify,all,destabilizing (ddG < 0),per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,232201,6005,identical (monotone within a scaffold)
@@ -125,108 +125,108 @@ MGnify,all,dG <= 0,per scaffold,comb,linked - latent,0.0000,0.0000,0.0000,2953,2
 MGnify,all,dG <= 0,per scaffold,mt,latent,0.2121,0.1729,0.2520,2953,238,0.212/0.200/0.224
 MGnify,all,dG <= 0,per scaffold,mt,linked,0.2121,0.1729,0.2520,2953,238,0.212/0.200/0.224
 MGnify,all,dG <= 0,per scaffold,mt,linked - latent,0.0000,0.0000,0.0000,2953,238,identical (monotone within a scaffold)
-MGnify,lowid,overall,pooled,wt,latent,0.6095,0.6069,0.6123,692708,163757,0.609/0.611/0.608
-MGnify,lowid,overall,pooled,wt,linked,0.6388,0.6368,0.6408,692708,163757,0.638/0.640/0.638
-MGnify,lowid,overall,pooled,wt,linked - latent,0.0293,0.0284,0.0303,692708,163757,p=0.00498
-MGnify,lowid,overall,pooled,comb,latent,0.6271,0.6243,0.6301,692708,163757,0.627/0.629/0.625
-MGnify,lowid,overall,pooled,comb,linked,0.6519,0.6494,0.6546,692708,163757,0.652/0.654/0.650
-MGnify,lowid,overall,pooled,comb,linked - latent,0.0248,0.0241,0.0254,692708,163757,p=0.00498
+MGnify,lowid,overall,pooled,wt,latent,0.6095,0.6071,0.6119,692708,163757,0.609/0.611/0.608
+MGnify,lowid,overall,pooled,wt,linked,0.6388,0.6368,0.6409,692708,163757,0.638/0.640/0.638
+MGnify,lowid,overall,pooled,wt,linked - latent,0.0293,0.0285,0.0302,692708,163757,p=0.000999
+MGnify,lowid,overall,pooled,comb,latent,0.6271,0.6246,0.6297,692708,163757,0.627/0.629/0.625
+MGnify,lowid,overall,pooled,comb,linked,0.6519,0.6496,0.6542,692708,163757,0.652/0.654/0.650
+MGnify,lowid,overall,pooled,comb,linked - latent,0.0248,0.0242,0.0254,692708,163757,p=0.000999
 MGnify,lowid,overall,per scaffold,wt,latent,0.6707,0.6637,0.6773,290498,5976,0.670/0.671/0.671
 MGnify,lowid,overall,per scaffold,wt,linked,0.6707,0.6637,0.6773,290498,5976,0.670/0.671/0.671
 MGnify,lowid,overall,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,290498,5976,identical (monotone within a scaffold)
 MGnify,lowid,overall,per scaffold,comb,latent,0.6830,0.6763,0.6898,290498,5976,0.683/0.683/0.683
 MGnify,lowid,overall,per scaffold,comb,linked,0.6830,0.6763,0.6898,290498,5976,0.683/0.683/0.683
 MGnify,lowid,overall,per scaffold,comb,linked - latent,0.0000,0.0000,0.0000,290498,5976,identical (monotone within a scaffold)
-MGnify,lowid,singles,pooled,wt,latent,0.5882,0.5857,0.5909,554283,163753,0.587/0.590/0.587
-MGnify,lowid,singles,pooled,wt,linked,0.6213,0.6192,0.6238,554283,163753,0.620/0.623/0.621
-MGnify,lowid,singles,pooled,wt,linked - latent,0.0331,0.0321,0.0340,554283,163753,p=0.00498
-MGnify,lowid,singles,pooled,comb,latent,0.6075,0.6051,0.6101,554283,163753,0.607/0.610/0.606
-MGnify,lowid,singles,pooled,comb,linked,0.6358,0.6337,0.6382,554283,163753,0.635/0.637/0.635
-MGnify,lowid,singles,pooled,comb,linked - latent,0.0283,0.0276,0.0290,554283,163753,p=0.00498
+MGnify,lowid,singles,pooled,wt,latent,0.5882,0.5855,0.5910,554283,163753,0.587/0.590/0.587
+MGnify,lowid,singles,pooled,wt,linked,0.6213,0.6189,0.6236,554283,163753,0.620/0.623/0.621
+MGnify,lowid,singles,pooled,wt,linked - latent,0.0331,0.0321,0.0341,554283,163753,p=0.000999
+MGnify,lowid,singles,pooled,comb,latent,0.6075,0.6048,0.6102,554283,163753,0.607/0.610/0.606
+MGnify,lowid,singles,pooled,comb,linked,0.6358,0.6333,0.6381,554283,163753,0.635/0.637/0.635
+MGnify,lowid,singles,pooled,comb,linked - latent,0.0283,0.0276,0.0290,554283,163753,p=0.000999
 MGnify,lowid,singles,per scaffold,wt,latent,0.6511,0.6445,0.6579,152084,5975,0.651/0.652/0.651
 MGnify,lowid,singles,per scaffold,wt,linked,0.6511,0.6445,0.6579,152084,5975,0.651/0.652/0.651
 MGnify,lowid,singles,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,152084,5975,identical (monotone within a scaffold)
 MGnify,lowid,singles,per scaffold,comb,latent,0.6637,0.6572,0.6705,152084,5975,0.664/0.664/0.663
 MGnify,lowid,singles,per scaffold,comb,linked,0.6637,0.6572,0.6705,152084,5975,0.664/0.664/0.663
 MGnify,lowid,singles,per scaffold,comb,linked - latent,0.0000,0.0000,0.0000,152084,5975,identical (monotone within a scaffold)
-MGnify,lowid,doubles,pooled,wt,latent,0.6434,0.6391,0.6475,138422,5927,0.642/0.646/0.642
-MGnify,lowid,doubles,pooled,wt,linked,0.6517,0.6476,0.6555,138422,5927,0.650/0.654/0.651
-MGnify,lowid,doubles,pooled,wt,linked - latent,0.0083,0.0078,0.0088,138422,5927,p=0.00498
-MGnify,lowid,doubles,pooled,comb,latent,0.6610,0.6567,0.6653,138422,5927,0.657/0.664/0.662
-MGnify,lowid,doubles,pooled,comb,linked,0.6674,0.6634,0.6716,138422,5927,0.664/0.670/0.668
-MGnify,lowid,doubles,pooled,comb,linked - latent,0.0064,0.0060,0.0069,138422,5927,p=0.00498
+MGnify,lowid,doubles,pooled,wt,latent,0.6434,0.6395,0.6476,138422,5927,0.642/0.646/0.642
+MGnify,lowid,doubles,pooled,wt,linked,0.6517,0.6477,0.6556,138422,5927,0.650/0.654/0.651
+MGnify,lowid,doubles,pooled,wt,linked - latent,0.0083,0.0077,0.0088,138422,5927,p=0.000999
+MGnify,lowid,doubles,pooled,comb,latent,0.6610,0.6562,0.6655,138422,5927,0.657/0.664/0.662
+MGnify,lowid,doubles,pooled,comb,linked,0.6674,0.6629,0.6717,138422,5927,0.664/0.670/0.668
+MGnify,lowid,doubles,pooled,comb,linked - latent,0.0064,0.0059,0.0069,138422,5927,p=0.000999
 MGnify,lowid,doubles,per scaffold,wt,latent,0.6600,0.6536,0.6671,138302,5901,0.660/0.660/0.660
 MGnify,lowid,doubles,per scaffold,wt,linked,0.6600,0.6536,0.6671,138302,5901,0.660/0.660/0.660
 MGnify,lowid,doubles,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,138302,5901,identical (monotone within a scaffold)
 MGnify,lowid,doubles,per scaffold,comb,latent,0.6733,0.6669,0.6803,138302,5901,0.674/0.672/0.674
 MGnify,lowid,doubles,per scaffold,comb,linked,0.6733,0.6669,0.6803,138302,5901,0.674/0.672/0.674
 MGnify,lowid,doubles,per scaffold,comb,linked - latent,0.0000,0.0000,0.0000,138302,5901,identical (monotone within a scaffold)
-MGnify,clean,overall,pooled,wt,latent,0.6082,0.6060,0.6105,666365,156635,0.608/0.610/0.607
-MGnify,clean,overall,pooled,wt,linked,0.6376,0.6356,0.6393,666365,156635,0.637/0.639/0.637
-MGnify,clean,overall,pooled,wt,linked - latent,0.0293,0.0284,0.0302,666365,156635,p=0.00498
-MGnify,clean,overall,pooled,comb,latent,0.6260,0.6235,0.6285,666365,156635,0.625/0.628/0.624
-MGnify,clean,overall,pooled,comb,linked,0.6508,0.6485,0.6530,666365,156635,0.650/0.653/0.649
-MGnify,clean,overall,pooled,comb,linked - latent,0.0248,0.0241,0.0254,666365,156635,p=0.00498
+MGnify,clean,overall,pooled,wt,latent,0.6082,0.6060,0.6107,666365,156635,0.608/0.610/0.607
+MGnify,clean,overall,pooled,wt,linked,0.6376,0.6357,0.6394,666365,156635,0.637/0.639/0.637
+MGnify,clean,overall,pooled,wt,linked - latent,0.0293,0.0284,0.0302,666365,156635,p=0.000999
+MGnify,clean,overall,pooled,comb,latent,0.6260,0.6235,0.6286,666365,156635,0.625/0.628/0.624
+MGnify,clean,overall,pooled,comb,linked,0.6508,0.6486,0.6530,666365,156635,0.650/0.653/0.649
+MGnify,clean,overall,pooled,comb,linked - latent,0.0248,0.0241,0.0254,666365,156635,p=0.000999
 MGnify,clean,overall,per scaffold,wt,latent,0.6693,0.6621,0.6764,281937,5798,0.669/0.670/0.669
 MGnify,clean,overall,per scaffold,wt,linked,0.6693,0.6621,0.6764,281937,5798,0.669/0.670/0.669
 MGnify,clean,overall,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,281937,5798,identical (monotone within a scaffold)
 MGnify,clean,overall,per scaffold,comb,latent,0.6816,0.6746,0.6888,281937,5798,0.682/0.681/0.682
 MGnify,clean,overall,per scaffold,comb,linked,0.6816,0.6746,0.6888,281937,5798,0.682/0.681/0.682
 MGnify,clean,overall,per scaffold,comb,linked - latent,0.0000,0.0000,0.0000,281937,5798,identical (monotone within a scaffold)
-MGnify,clean,singles,pooled,wt,latent,0.5866,0.5845,0.5893,532030,156631,0.585/0.589/0.586
-MGnify,clean,singles,pooled,wt,linked,0.6198,0.6180,0.6220,532030,156631,0.619/0.621/0.620
-MGnify,clean,singles,pooled,wt,linked - latent,0.0332,0.0322,0.0341,532030,156631,p=0.00498
-MGnify,clean,singles,pooled,comb,latent,0.6060,0.6037,0.6087,532030,156631,0.605/0.608/0.605
-MGnify,clean,singles,pooled,comb,linked,0.6344,0.6323,0.6367,532030,156631,0.634/0.636/0.633
-MGnify,clean,singles,pooled,comb,linked - latent,0.0283,0.0276,0.0288,532030,156631,p=0.00498
+MGnify,clean,singles,pooled,wt,latent,0.5866,0.5840,0.5893,532030,156631,0.585/0.589/0.586
+MGnify,clean,singles,pooled,wt,linked,0.6198,0.6177,0.6219,532030,156631,0.619/0.621/0.620
+MGnify,clean,singles,pooled,wt,linked - latent,0.0332,0.0322,0.0342,532030,156631,p=0.000999
+MGnify,clean,singles,pooled,comb,latent,0.6060,0.6036,0.6086,532030,156631,0.605/0.608/0.605
+MGnify,clean,singles,pooled,comb,linked,0.6344,0.6320,0.6365,532030,156631,0.634/0.636/0.633
+MGnify,clean,singles,pooled,comb,linked - latent,0.0283,0.0276,0.0291,532030,156631,p=0.000999
 MGnify,clean,singles,per scaffold,wt,latent,0.6499,0.6428,0.6567,147613,5797,0.650/0.650/0.650
 MGnify,clean,singles,per scaffold,wt,linked,0.6499,0.6428,0.6567,147613,5797,0.650/0.650/0.650
 MGnify,clean,singles,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,147613,5797,identical (monotone within a scaffold)
 MGnify,clean,singles,per scaffold,comb,latent,0.6625,0.6555,0.6691,147613,5797,0.663/0.662/0.662
 MGnify,clean,singles,per scaffold,comb,linked,0.6625,0.6555,0.6691,147613,5797,0.663/0.662/0.662
 MGnify,clean,singles,per scaffold,comb,linked - latent,0.0000,0.0000,0.0000,147613,5797,identical (monotone within a scaffold)
-MGnify,clean,doubles,pooled,wt,latent,0.6428,0.6386,0.6472,134332,5749,0.641/0.646/0.642
-MGnify,clean,doubles,pooled,wt,linked,0.6511,0.6467,0.6553,134332,5749,0.650/0.653/0.650
-MGnify,clean,doubles,pooled,wt,linked - latent,0.0082,0.0076,0.0089,134332,5749,p=0.00498
-MGnify,clean,doubles,pooled,comb,latent,0.6604,0.6557,0.6648,134332,5749,0.657/0.663/0.661
-MGnify,clean,doubles,pooled,comb,linked,0.6668,0.6623,0.6710,134332,5749,0.663/0.669/0.668
-MGnify,clean,doubles,pooled,comb,linked - latent,0.0064,0.0059,0.0070,134332,5749,p=0.00498
+MGnify,clean,doubles,pooled,wt,latent,0.6428,0.6385,0.6474,134332,5749,0.641/0.646/0.642
+MGnify,clean,doubles,pooled,wt,linked,0.6511,0.6470,0.6554,134332,5749,0.650/0.653/0.650
+MGnify,clean,doubles,pooled,wt,linked - latent,0.0082,0.0076,0.0089,134332,5749,p=0.000999
+MGnify,clean,doubles,pooled,comb,latent,0.6604,0.6558,0.6652,134332,5749,0.657/0.663/0.661
+MGnify,clean,doubles,pooled,comb,linked,0.6668,0.6624,0.6714,134332,5749,0.663/0.669/0.668
+MGnify,clean,doubles,pooled,comb,linked - latent,0.0064,0.0059,0.0070,134332,5749,p=0.000999
 MGnify,clean,doubles,per scaffold,wt,latent,0.6585,0.6508,0.6651,134220,5724,0.659/0.659/0.658
 MGnify,clean,doubles,per scaffold,wt,linked,0.6585,0.6508,0.6651,134220,5724,0.659/0.659/0.658
 MGnify,clean,doubles,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,134220,5724,identical (monotone within a scaffold)
 MGnify,clean,doubles,per scaffold,comb,latent,0.6718,0.6644,0.6784,134220,5724,0.673/0.671/0.672
 MGnify,clean,doubles,per scaffold,comb,linked,0.6718,0.6644,0.6784,134220,5724,0.673/0.671/0.672
 MGnify,clean,doubles,per scaffold,comb,linked - latent,0.0000,0.0000,0.0000,134220,5724,identical (monotone within a scaffold)
-MGnify,clean,dG > 0,pooled,wt,latent,0.5801,0.5777,0.5825,627382,152714,0.580/0.582/0.578
-MGnify,clean,dG > 0,pooled,wt,linked,0.6100,0.6079,0.6120,627382,152714,0.610/0.611/0.609
-MGnify,clean,dG > 0,pooled,wt,linked - latent,0.0299,0.0289,0.0306,627382,152714,p=0.00498
-MGnify,clean,dG > 0,pooled,comb,latent,0.5990,0.5964,0.6016,627382,152714,0.598/0.601/0.597
-MGnify,clean,dG > 0,pooled,comb,linked,0.6239,0.6212,0.6262,627382,152714,0.624/0.626/0.622
-MGnify,clean,dG > 0,pooled,comb,linked - latent,0.0249,0.0244,0.0254,627382,152714,p=0.00498
+MGnify,clean,dG > 0,pooled,wt,latent,0.5801,0.5775,0.5824,627382,152714,0.580/0.582/0.578
+MGnify,clean,dG > 0,pooled,wt,linked,0.6100,0.6077,0.6120,627382,152714,0.610/0.611/0.609
+MGnify,clean,dG > 0,pooled,wt,linked - latent,0.0299,0.0289,0.0306,627382,152714,p=0.000999
+MGnify,clean,dG > 0,pooled,comb,latent,0.5990,0.5962,0.6016,627382,152714,0.598/0.601/0.597
+MGnify,clean,dG > 0,pooled,comb,linked,0.6239,0.6213,0.6264,627382,152714,0.624/0.626/0.622
+MGnify,clean,dG > 0,pooled,comb,linked - latent,0.0249,0.0244,0.0255,627382,152714,p=0.000999
 MGnify,clean,dG > 0,per scaffold,wt,latent,0.6463,0.6399,0.6535,267264,5794,0.646/0.647/0.646
 MGnify,clean,dG > 0,per scaffold,wt,linked,0.6463,0.6399,0.6535,267264,5794,0.646/0.647/0.646
 MGnify,clean,dG > 0,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,267264,5794,identical (monotone within a scaffold)
 MGnify,clean,dG > 0,per scaffold,comb,latent,0.6601,0.6537,0.6673,267264,5794,0.660/0.660/0.660
 MGnify,clean,dG > 0,per scaffold,comb,linked,0.6601,0.6537,0.6673,267264,5794,0.660/0.660/0.660
 MGnify,clean,dG > 0,per scaffold,comb,linked - latent,0.0000,0.0000,0.0000,267264,5794,identical (monotone within a scaffold)
-MGnify,clean,stabilizing (ddG > 0),pooled,wt,latent,0.1362,0.1310,0.1411,198397,97690,0.133/0.140/0.136
-MGnify,clean,stabilizing (ddG > 0),pooled,wt,linked,0.1564,0.1507,0.1610,198397,97690,0.153/0.159/0.157
-MGnify,clean,stabilizing (ddG > 0),pooled,wt,linked - latent,0.0203,0.0187,0.0217,198397,97690,p=0.00498
-MGnify,clean,stabilizing (ddG > 0),pooled,comb,latent,0.1683,0.1624,0.1733,198397,97690,0.169/0.167/0.169
-MGnify,clean,stabilizing (ddG > 0),pooled,comb,linked,0.1864,0.1814,0.1910,198397,97690,0.187/0.185/0.187
-MGnify,clean,stabilizing (ddG > 0),pooled,comb,linked - latent,0.0180,0.0167,0.0195,198397,97690,p=0.00498
+MGnify,clean,stabilizing (ddG > 0),pooled,wt,latent,0.1362,0.1312,0.1418,198397,97690,0.133/0.140/0.136
+MGnify,clean,stabilizing (ddG > 0),pooled,wt,linked,0.1564,0.1511,0.1618,198397,97690,0.153/0.159/0.157
+MGnify,clean,stabilizing (ddG > 0),pooled,wt,linked - latent,0.0203,0.0187,0.0219,198397,97690,p=0.000999
+MGnify,clean,stabilizing (ddG > 0),pooled,comb,latent,0.1683,0.1640,0.1728,198397,97690,0.169/0.167/0.169
+MGnify,clean,stabilizing (ddG > 0),pooled,comb,linked,0.1864,0.1818,0.1910,198397,97690,0.187/0.185/0.187
+MGnify,clean,stabilizing (ddG > 0),pooled,comb,linked - latent,0.0180,0.0167,0.0194,198397,97690,p=0.000999
 MGnify,clean,stabilizing (ddG > 0),per scaffold,wt,latent,0.2077,0.1940,0.2208,42680,2432,0.204/0.209/0.210
 MGnify,clean,stabilizing (ddG > 0),per scaffold,wt,linked,0.2077,0.1940,0.2208,42680,2432,0.204/0.209/0.210
 MGnify,clean,stabilizing (ddG > 0),per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,42680,2432,identical (monotone within a scaffold)
 MGnify,clean,stabilizing (ddG > 0),per scaffold,comb,latent,0.2414,0.2286,0.2547,42680,2432,0.241/0.238/0.245
 MGnify,clean,stabilizing (ddG > 0),per scaffold,comb,linked,0.2414,0.2286,0.2547,42680,2432,0.241/0.238/0.245
 MGnify,clean,stabilizing (ddG > 0),per scaffold,comb,linked - latent,0.0000,0.0000,0.0000,42680,2432,identical (monotone within a scaffold)
-MGnify,clean,destabilizing (ddG < 0),pooled,wt,latent,0.6012,0.5991,0.6033,467968,135794,0.601/0.602/0.600
-MGnify,clean,destabilizing (ddG < 0),pooled,wt,linked,0.6299,0.6283,0.6317,467968,135794,0.630/0.631/0.630
-MGnify,clean,destabilizing (ddG < 0),pooled,wt,linked - latent,0.0288,0.0279,0.0296,467968,135794,p=0.00498
+MGnify,clean,destabilizing (ddG < 0),pooled,wt,latent,0.6012,0.5988,0.6033,467968,135794,0.601/0.602/0.600
+MGnify,clean,destabilizing (ddG < 0),pooled,wt,linked,0.6299,0.6279,0.6319,467968,135794,0.630/0.631/0.630
+MGnify,clean,destabilizing (ddG < 0),pooled,wt,linked - latent,0.0288,0.0279,0.0299,467968,135794,p=0.000999
 MGnify,clean,destabilizing (ddG < 0),pooled,comb,latent,0.6076,0.6050,0.6104,467968,135794,0.606/0.610/0.607
-MGnify,clean,destabilizing (ddG < 0),pooled,comb,linked,0.6326,0.6306,0.6351,467968,135794,0.631/0.634/0.632
-MGnify,clean,destabilizing (ddG < 0),pooled,comb,linked - latent,0.0250,0.0243,0.0257,467968,135794,p=0.00498
+MGnify,clean,destabilizing (ddG < 0),pooled,comb,linked,0.6326,0.6303,0.6350,467968,135794,0.631/0.634/0.632
+MGnify,clean,destabilizing (ddG < 0),pooled,comb,linked - latent,0.0250,0.0243,0.0258,467968,135794,p=0.000999
 MGnify,clean,destabilizing (ddG < 0),per scaffold,wt,latent,0.6594,0.6528,0.6660,221732,5740,0.660/0.660/0.659
 MGnify,clean,destabilizing (ddG < 0),per scaffold,wt,linked,0.6594,0.6528,0.6660,221732,5740,0.660/0.660/0.659
 MGnify,clean,destabilizing (ddG < 0),per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,221732,5740,identical (monotone within a scaffold)
@@ -305,15 +305,15 @@ MGnify,strong,doubles,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,1935,
 MGnify,strong,doubles,per scaffold,comb,latent,0.8410,0.8190,0.8624,1935,90,0.841/0.842/0.840
 MGnify,strong,doubles,per scaffold,comb,linked,0.8410,0.8190,0.8624,1935,90,0.841/0.842/0.840
 MGnify,strong,doubles,per scaffold,comb,linked - latent,0.0000,0.0000,0.0000,1935,90,identical (monotone within a scaffold)
-MGnify,heldout,overall,pooled,wt,latent,0.5983,0.5961,0.6006,612406,140694,0.598/0.600/0.597
-MGnify,heldout,overall,pooled,wt,linked,0.6300,0.6282,0.6317,612406,140694,0.630/0.631/0.629
-MGnify,heldout,overall,pooled,wt,linked - latent,0.0317,0.0307,0.0325,612406,140694,p=0.00498
-MGnify,heldout,overall,pooled,comb,latent,0.6170,0.6147,0.6198,612406,140694,0.617/0.619/0.615
-MGnify,heldout,overall,pooled,comb,linked,0.6438,0.6417,0.6461,612406,140694,0.643/0.645/0.642
-MGnify,heldout,overall,pooled,comb,linked - latent,0.0268,0.0262,0.0274,612406,140694,p=0.00498
-MGnify,heldout,overall,pooled,mt,latent,0.6141,0.6124,0.6163,612406,140694,0.613/0.614/0.615
+MGnify,heldout,overall,pooled,wt,latent,0.5983,0.5958,0.6008,612406,140694,0.598/0.600/0.597
+MGnify,heldout,overall,pooled,wt,linked,0.6300,0.6279,0.6318,612406,140694,0.630/0.631/0.629
+MGnify,heldout,overall,pooled,wt,linked - latent,0.0317,0.0307,0.0327,612406,140694,p=0.000999
+MGnify,heldout,overall,pooled,comb,latent,0.6170,0.6145,0.6195,612406,140694,0.617/0.619/0.615
+MGnify,heldout,overall,pooled,comb,linked,0.6438,0.6416,0.6459,612406,140694,0.643/0.645/0.642
+MGnify,heldout,overall,pooled,comb,linked - latent,0.0268,0.0261,0.0274,612406,140694,p=0.000999
+MGnify,heldout,overall,pooled,mt,latent,0.6141,0.6122,0.6160,612406,140694,0.613/0.614/0.615
 MGnify,heldout,overall,pooled,mt,linked,0.6366,0.6349,0.6384,612406,140694,0.636/0.637/0.637
-MGnify,heldout,overall,pooled,mt,linked - latent,0.0225,0.0220,0.0230,612406,140694,p=0.00498
+MGnify,heldout,overall,pooled,mt,linked - latent,0.0225,0.0220,0.0231,612406,140694,p=0.000999
 MGnify,heldout,overall,per scaffold,wt,latent,0.6647,0.6575,0.6721,268161,5505,0.664/0.665/0.665
 MGnify,heldout,overall,per scaffold,wt,linked,0.6647,0.6575,0.6721,268161,5505,0.664/0.665/0.665
 MGnify,heldout,overall,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,268161,5505,identical (monotone within a scaffold)
@@ -323,15 +323,15 @@ MGnify,heldout,overall,per scaffold,comb,linked - latent,0.0000,0.0000,0.0000,26
 MGnify,heldout,overall,per scaffold,mt,latent,0.6638,0.6564,0.6715,268161,5505,0.665/0.660/0.667
 MGnify,heldout,overall,per scaffold,mt,linked,0.6638,0.6564,0.6715,268161,5505,0.665/0.660/0.667
 MGnify,heldout,overall,per scaffold,mt,linked - latent,0.0000,0.0000,0.0000,268161,5505,identical (monotone within a scaffold)
-MGnify,heldout,singles,pooled,wt,latent,0.5738,0.5711,0.5764,484534,140690,0.572/0.576/0.573
-MGnify,heldout,singles,pooled,wt,linked,0.6100,0.6076,0.6124,484534,140690,0.609/0.611/0.610
-MGnify,heldout,singles,pooled,wt,linked - latent,0.0363,0.0351,0.0372,484534,140690,p=0.00498
-MGnify,heldout,singles,pooled,comb,latent,0.5943,0.5918,0.5969,484534,140690,0.593/0.596/0.593
-MGnify,heldout,singles,pooled,comb,linked,0.6253,0.6230,0.6275,484534,140690,0.625/0.627/0.624
-MGnify,heldout,singles,pooled,comb,linked - latent,0.0310,0.0302,0.0318,484534,140690,p=0.00498
-MGnify,heldout,singles,pooled,mt,latent,0.5947,0.5926,0.5965,484534,140690,0.594/0.595/0.595
-MGnify,heldout,singles,pooled,mt,linked,0.6209,0.6190,0.6228,484534,140690,0.621/0.621/0.621
-MGnify,heldout,singles,pooled,mt,linked - latent,0.0263,0.0257,0.0269,484534,140690,p=0.00498
+MGnify,heldout,singles,pooled,wt,latent,0.5738,0.5710,0.5765,484534,140690,0.572/0.576/0.573
+MGnify,heldout,singles,pooled,wt,linked,0.6100,0.6077,0.6124,484534,140690,0.609/0.611/0.610
+MGnify,heldout,singles,pooled,wt,linked - latent,0.0363,0.0351,0.0373,484534,140690,p=0.000999
+MGnify,heldout,singles,pooled,comb,latent,0.5943,0.5918,0.5970,484534,140690,0.593/0.596/0.593
+MGnify,heldout,singles,pooled,comb,linked,0.6253,0.6231,0.6277,484534,140690,0.625/0.627/0.624
+MGnify,heldout,singles,pooled,comb,linked - latent,0.0310,0.0302,0.0318,484534,140690,p=0.000999
+MGnify,heldout,singles,pooled,mt,latent,0.5947,0.5926,0.5968,484534,140690,0.594/0.595/0.595
+MGnify,heldout,singles,pooled,mt,linked,0.6209,0.6190,0.6230,484534,140690,0.621/0.621/0.621
+MGnify,heldout,singles,pooled,mt,linked - latent,0.0263,0.0255,0.0270,484534,140690,p=0.000999
 MGnify,heldout,singles,per scaffold,wt,latent,0.6452,0.6381,0.6527,140300,5504,0.645/0.646/0.645
 MGnify,heldout,singles,per scaffold,wt,linked,0.6452,0.6381,0.6527,140300,5504,0.645/0.646/0.645
 MGnify,heldout,singles,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,140300,5504,identical (monotone within a scaffold)
@@ -341,15 +341,15 @@ MGnify,heldout,singles,per scaffold,comb,linked - latent,0.0000,0.0000,0.0000,14
 MGnify,heldout,singles,per scaffold,mt,latent,0.6455,0.6378,0.6536,140300,5504,0.646/0.642/0.648
 MGnify,heldout,singles,per scaffold,mt,linked,0.6455,0.6378,0.6536,140300,5504,0.646/0.642/0.648
 MGnify,heldout,singles,per scaffold,mt,linked - latent,0.0000,0.0000,0.0000,140300,5504,identical (monotone within a scaffold)
-MGnify,heldout,doubles,pooled,wt,latent,0.6392,0.6347,0.6431,127869,5464,0.638/0.642/0.638
-MGnify,heldout,doubles,pooled,wt,linked,0.6467,0.6425,0.6505,127869,5464,0.645/0.649/0.646
-MGnify,heldout,doubles,pooled,wt,linked - latent,0.0075,0.0070,0.0080,127869,5464,p=0.00498
-MGnify,heldout,doubles,pooled,comb,latent,0.6570,0.6519,0.6612,127869,5464,0.653/0.660/0.658
-MGnify,heldout,doubles,pooled,comb,linked,0.6628,0.6579,0.6667,127869,5464,0.659/0.665/0.664
-MGnify,heldout,doubles,pooled,comb,linked - latent,0.0058,0.0053,0.0063,127869,5464,p=0.00498
-MGnify,heldout,doubles,pooled,mt,latent,0.6481,0.6411,0.6543,127869,5464,0.642/0.647/0.655
-MGnify,heldout,doubles,pooled,mt,linked,0.6524,0.6459,0.6584,127869,5464,0.647/0.651/0.659
-MGnify,heldout,doubles,pooled,mt,linked - latent,0.0043,0.0038,0.0049,127869,5464,p=0.00498
+MGnify,heldout,doubles,pooled,wt,latent,0.6392,0.6348,0.6436,127869,5464,0.638/0.642/0.638
+MGnify,heldout,doubles,pooled,wt,linked,0.6467,0.6424,0.6511,127869,5464,0.645/0.649/0.646
+MGnify,heldout,doubles,pooled,wt,linked - latent,0.0075,0.0070,0.0081,127869,5464,p=0.000999
+MGnify,heldout,doubles,pooled,comb,latent,0.6570,0.6520,0.6620,127869,5464,0.653/0.660/0.658
+MGnify,heldout,doubles,pooled,comb,linked,0.6628,0.6581,0.6676,127869,5464,0.659/0.665/0.664
+MGnify,heldout,doubles,pooled,comb,linked - latent,0.0058,0.0053,0.0063,127869,5464,p=0.000999
+MGnify,heldout,doubles,pooled,mt,latent,0.6481,0.6415,0.6547,127869,5464,0.642/0.647/0.655
+MGnify,heldout,doubles,pooled,mt,linked,0.6524,0.6462,0.6589,127869,5464,0.647/0.651/0.659
+MGnify,heldout,doubles,pooled,mt,linked - latent,0.0043,0.0038,0.0049,127869,5464,p=0.000999
 MGnify,heldout,doubles,per scaffold,wt,latent,0.6550,0.6477,0.6620,127758,5439,0.655/0.655/0.655
 MGnify,heldout,doubles,per scaffold,wt,linked,0.6550,0.6477,0.6620,127758,5439,0.655/0.655/0.655
 MGnify,heldout,doubles,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,127758,5439,identical (monotone within a scaffold)
@@ -359,15 +359,15 @@ MGnify,heldout,doubles,per scaffold,comb,linked - latent,0.0000,0.0000,0.0000,12
 MGnify,heldout,doubles,per scaffold,mt,latent,0.6532,0.6430,0.6619,127758,5439,0.656/0.646/0.658
 MGnify,heldout,doubles,per scaffold,mt,linked,0.6532,0.6430,0.6619,127758,5439,0.656/0.646/0.658
 MGnify,heldout,doubles,per scaffold,mt,linked - latent,0.0000,0.0000,0.0000,127758,5439,identical (monotone within a scaffold)
-MGnify,heldout,dG > 0,pooled,wt,latent,0.5702,0.5679,0.5728,575929,136846,0.570/0.572/0.569
-MGnify,heldout,dG > 0,pooled,wt,linked,0.6021,0.6002,0.6043,575929,136846,0.602/0.603/0.601
-MGnify,heldout,dG > 0,pooled,wt,linked - latent,0.0319,0.0309,0.0327,575929,136846,p=0.00498
-MGnify,heldout,dG > 0,pooled,comb,latent,0.5900,0.5874,0.5928,575929,136846,0.590/0.592/0.588
-MGnify,heldout,dG > 0,pooled,comb,linked,0.6167,0.6142,0.6193,575929,136846,0.617/0.619/0.615
-MGnify,heldout,dG > 0,pooled,comb,linked - latent,0.0267,0.0261,0.0271,575929,136846,p=0.00498
+MGnify,heldout,dG > 0,pooled,wt,latent,0.5702,0.5677,0.5729,575929,136846,0.570/0.572/0.569
+MGnify,heldout,dG > 0,pooled,wt,linked,0.6021,0.6000,0.6043,575929,136846,0.602/0.603/0.601
+MGnify,heldout,dG > 0,pooled,wt,linked - latent,0.0319,0.0309,0.0328,575929,136846,p=0.000999
+MGnify,heldout,dG > 0,pooled,comb,latent,0.5900,0.5874,0.5929,575929,136846,0.590/0.592/0.588
+MGnify,heldout,dG > 0,pooled,comb,linked,0.6167,0.6143,0.6194,575929,136846,0.617/0.619/0.615
+MGnify,heldout,dG > 0,pooled,comb,linked - latent,0.0267,0.0261,0.0272,575929,136846,p=0.000999
 MGnify,heldout,dG > 0,pooled,mt,latent,0.5874,0.5857,0.5894,575929,136846,0.587/0.588/0.588
-MGnify,heldout,dG > 0,pooled,mt,linked,0.6094,0.6076,0.6114,575929,136846,0.609/0.610/0.609
-MGnify,heldout,dG > 0,pooled,mt,linked - latent,0.0219,0.0213,0.0225,575929,136846,p=0.00498
+MGnify,heldout,dG > 0,pooled,mt,linked,0.6094,0.6076,0.6113,575929,136846,0.609/0.610/0.609
+MGnify,heldout,dG > 0,pooled,mt,linked - latent,0.0219,0.0213,0.0225,575929,136846,p=0.000999
 MGnify,heldout,dG > 0,per scaffold,wt,latent,0.6420,0.6352,0.6491,254583,5502,0.641/0.642/0.642
 MGnify,heldout,dG > 0,per scaffold,wt,linked,0.6420,0.6352,0.6491,254583,5502,0.641/0.642/0.642
 MGnify,heldout,dG > 0,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,254583,5502,identical (monotone within a scaffold)
@@ -377,15 +377,15 @@ MGnify,heldout,dG > 0,per scaffold,comb,linked - latent,0.0000,0.0000,0.0000,254
 MGnify,heldout,dG > 0,per scaffold,mt,latent,0.6417,0.6344,0.6495,254583,5502,0.642/0.638/0.645
 MGnify,heldout,dG > 0,per scaffold,mt,linked,0.6417,0.6344,0.6495,254583,5502,0.642/0.638/0.645
 MGnify,heldout,dG > 0,per scaffold,mt,linked - latent,0.0000,0.0000,0.0000,254583,5502,identical (monotone within a scaffold)
-MGnify,heldout,stabilizing (ddG > 0),pooled,wt,latent,0.1298,0.1235,0.1345,182643,88210,0.127/0.133/0.130
-MGnify,heldout,stabilizing (ddG > 0),pooled,wt,linked,0.1503,0.1449,0.1555,182643,88210,0.147/0.153/0.150
-MGnify,heldout,stabilizing (ddG > 0),pooled,wt,linked - latent,0.0205,0.0189,0.0225,182643,88210,p=0.00498
-MGnify,heldout,stabilizing (ddG > 0),pooled,comb,latent,0.1619,0.1568,0.1664,182643,88210,0.163/0.160/0.163
-MGnify,heldout,stabilizing (ddG > 0),pooled,comb,linked,0.1802,0.1749,0.1850,182643,88210,0.181/0.178/0.181
-MGnify,heldout,stabilizing (ddG > 0),pooled,comb,linked - latent,0.0183,0.0170,0.0199,182643,88210,p=0.00498
-MGnify,heldout,stabilizing (ddG > 0),pooled,mt,latent,0.1775,0.1700,0.1837,182643,88210,0.181/0.171/0.181
-MGnify,heldout,stabilizing (ddG > 0),pooled,mt,linked,0.1929,0.1849,0.1999,182643,88210,0.196/0.186/0.197
-MGnify,heldout,stabilizing (ddG > 0),pooled,mt,linked - latent,0.0155,0.0144,0.0168,182643,88210,p=0.00498
+MGnify,heldout,stabilizing (ddG > 0),pooled,wt,latent,0.1298,0.1241,0.1356,182643,88210,0.127/0.133/0.130
+MGnify,heldout,stabilizing (ddG > 0),pooled,wt,linked,0.1503,0.1449,0.1557,182643,88210,0.147/0.153/0.150
+MGnify,heldout,stabilizing (ddG > 0),pooled,wt,linked - latent,0.0205,0.0188,0.0223,182643,88210,p=0.000999
+MGnify,heldout,stabilizing (ddG > 0),pooled,comb,latent,0.1619,0.1569,0.1667,182643,88210,0.163/0.160/0.163
+MGnify,heldout,stabilizing (ddG > 0),pooled,comb,linked,0.1802,0.1752,0.1851,182643,88210,0.181/0.178/0.181
+MGnify,heldout,stabilizing (ddG > 0),pooled,comb,linked - latent,0.0183,0.0168,0.0199,182643,88210,p=0.000999
+MGnify,heldout,stabilizing (ddG > 0),pooled,mt,latent,0.1775,0.1698,0.1844,182643,88210,0.181/0.171/0.181
+MGnify,heldout,stabilizing (ddG > 0),pooled,mt,linked,0.1929,0.1856,0.2001,182643,88210,0.196/0.186/0.197
+MGnify,heldout,stabilizing (ddG > 0),pooled,mt,linked - latent,0.0155,0.0141,0.0167,182643,88210,p=0.000999
 MGnify,heldout,stabilizing (ddG > 0),per scaffold,wt,latent,0.2062,0.1930,0.2193,40922,2330,0.203/0.207/0.208
 MGnify,heldout,stabilizing (ddG > 0),per scaffold,wt,linked,0.2062,0.1930,0.2193,40922,2330,0.203/0.207/0.208
 MGnify,heldout,stabilizing (ddG > 0),per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,40922,2330,identical (monotone within a scaffold)
@@ -395,15 +395,15 @@ MGnify,heldout,stabilizing (ddG > 0),per scaffold,comb,linked - latent,0.0000,0.
 MGnify,heldout,stabilizing (ddG > 0),per scaffold,mt,latent,0.2429,0.2284,0.2578,40922,2330,0.243/0.236/0.249
 MGnify,heldout,stabilizing (ddG > 0),per scaffold,mt,linked,0.2429,0.2284,0.2578,40922,2330,0.243/0.236/0.249
 MGnify,heldout,stabilizing (ddG > 0),per scaffold,mt,linked - latent,0.0000,0.0000,0.0000,40922,2330,identical (monotone within a scaffold)
-MGnify,heldout,destabilizing (ddG < 0),pooled,wt,latent,0.5916,0.5890,0.5938,429763,121324,0.591/0.593/0.591
-MGnify,heldout,destabilizing (ddG < 0),pooled,wt,linked,0.6223,0.6201,0.6244,429763,121324,0.622/0.623/0.622
-MGnify,heldout,destabilizing (ddG < 0),pooled,wt,linked - latent,0.0307,0.0298,0.0317,429763,121324,p=0.00498
-MGnify,heldout,destabilizing (ddG < 0),pooled,comb,latent,0.5987,0.5961,0.6015,429763,121324,0.597/0.601/0.598
-MGnify,heldout,destabilizing (ddG < 0),pooled,comb,linked,0.6254,0.6228,0.6281,429763,121324,0.624/0.627/0.625
-MGnify,heldout,destabilizing (ddG < 0),pooled,comb,linked - latent,0.0267,0.0260,0.0274,429763,121324,p=0.00498
-MGnify,heldout,destabilizing (ddG < 0),pooled,mt,latent,0.5849,0.5815,0.5877,429763,121324,0.582/0.586/0.587
-MGnify,heldout,destabilizing (ddG < 0),pooled,mt,linked,0.6076,0.6048,0.6103,429763,121324,0.606/0.608/0.609
-MGnify,heldout,destabilizing (ddG < 0),pooled,mt,linked - latent,0.0226,0.0218,0.0236,429763,121324,p=0.00498
+MGnify,heldout,destabilizing (ddG < 0),pooled,wt,latent,0.5916,0.5891,0.5940,429763,121324,0.591/0.593/0.591
+MGnify,heldout,destabilizing (ddG < 0),pooled,wt,linked,0.6223,0.6201,0.6242,429763,121324,0.622/0.623/0.622
+MGnify,heldout,destabilizing (ddG < 0),pooled,wt,linked - latent,0.0307,0.0298,0.0317,429763,121324,p=0.000999
+MGnify,heldout,destabilizing (ddG < 0),pooled,comb,latent,0.5987,0.5960,0.6017,429763,121324,0.597/0.601/0.598
+MGnify,heldout,destabilizing (ddG < 0),pooled,comb,linked,0.6254,0.6230,0.6279,429763,121324,0.624/0.627/0.625
+MGnify,heldout,destabilizing (ddG < 0),pooled,comb,linked - latent,0.0267,0.0259,0.0275,429763,121324,p=0.000999
+MGnify,heldout,destabilizing (ddG < 0),pooled,mt,latent,0.5849,0.5818,0.5879,429763,121324,0.582/0.586/0.587
+MGnify,heldout,destabilizing (ddG < 0),pooled,mt,linked,0.6076,0.6049,0.6101,429763,121324,0.606/0.608/0.609
+MGnify,heldout,destabilizing (ddG < 0),pooled,mt,linked - latent,0.0226,0.0218,0.0235,429763,121324,p=0.000999
 MGnify,heldout,destabilizing (ddG < 0),per scaffold,wt,latent,0.6550,0.6479,0.6623,210768,5452,0.655/0.655/0.655
 MGnify,heldout,destabilizing (ddG < 0),per scaffold,wt,linked,0.6550,0.6479,0.6623,210768,5452,0.655/0.655/0.655
 MGnify,heldout,destabilizing (ddG < 0),per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,210768,5452,identical (monotone within a scaffold)
@@ -539,15 +539,15 @@ Tsuboyama capped test,all,destabilizing (ddG < 0),per scaffold,comb,linked - lat
 Tsuboyama capped test,all,destabilizing (ddG < 0),per scaffold,mt,latent,0.7759,0.7332,0.8108,41323,33,0.774/0.775/0.778
 Tsuboyama capped test,all,destabilizing (ddG < 0),per scaffold,mt,linked,0.7759,0.7332,0.8108,41323,33,0.774/0.775/0.778
 Tsuboyama capped test,all,destabilizing (ddG < 0),per scaffold,mt,linked - latent,0.0000,0.0000,0.0000,41323,33,identical (monotone within a scaffold)
-Rocklin designs,heldout,overall,pooled,wt,latent,0.2767,0.2681,0.2844,109581,623,0.270/0.282/0.278
-Rocklin designs,heldout,overall,pooled,wt,linked,0.4510,0.4452,0.4568,109581,623,0.449/0.454/0.450
-Rocklin designs,heldout,overall,pooled,wt,linked - latent,0.1743,0.1686,0.1809,109581,623,p=0.00498
-Rocklin designs,heldout,overall,pooled,comb,latent,0.2925,0.2850,0.2993,109581,623,0.288/0.297/0.292
-Rocklin designs,heldout,overall,pooled,comb,linked,0.4539,0.4473,0.4601,109581,623,0.451/0.459/0.452
-Rocklin designs,heldout,overall,pooled,comb,linked - latent,0.1614,0.1566,0.1663,109581,623,p=0.00498
-Rocklin designs,heldout,overall,pooled,mt,latent,0.2890,0.2820,0.2941,109581,623,0.287/0.291/0.289
-Rocklin designs,heldout,overall,pooled,mt,linked,0.4361,0.4266,0.4450,109581,623,0.431/0.446/0.431
-Rocklin designs,heldout,overall,pooled,mt,linked - latent,0.1471,0.1402,0.1548,109581,623,p=0.00498
+Rocklin designs,heldout,overall,pooled,wt,latent,0.2767,0.2683,0.2844,109581,623,0.270/0.282/0.278
+Rocklin designs,heldout,overall,pooled,wt,linked,0.4510,0.4452,0.4566,109581,623,0.449/0.454/0.450
+Rocklin designs,heldout,overall,pooled,wt,linked - latent,0.1743,0.1681,0.1807,109581,623,p=0.000999
+Rocklin designs,heldout,overall,pooled,comb,latent,0.2925,0.2855,0.2997,109581,623,0.288/0.297/0.292
+Rocklin designs,heldout,overall,pooled,comb,linked,0.4539,0.4473,0.4608,109581,623,0.451/0.459/0.452
+Rocklin designs,heldout,overall,pooled,comb,linked - latent,0.1614,0.1566,0.1661,109581,623,p=0.000999
+Rocklin designs,heldout,overall,pooled,mt,latent,0.2890,0.2829,0.2953,109581,623,0.287/0.291/0.289
+Rocklin designs,heldout,overall,pooled,mt,linked,0.4361,0.4273,0.4457,109581,623,0.431/0.446/0.431
+Rocklin designs,heldout,overall,pooled,mt,linked - latent,0.1471,0.1407,0.1549,109581,623,p=0.000999
 Rocklin designs,heldout,overall,per scaffold,wt,latent,0.2639,0.2456,0.2822,109552,618,0.260/0.268/0.264
 Rocklin designs,heldout,overall,per scaffold,wt,linked,0.2639,0.2456,0.2822,109552,618,0.260/0.268/0.264
 Rocklin designs,heldout,overall,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,109552,618,identical (monotone within a scaffold)
@@ -665,15 +665,15 @@ Rocklin designs,heldout,destabilizing (ddG < 0),per scaffold,comb,linked - laten
 Rocklin designs,heldout,destabilizing (ddG < 0),per scaffold,mt,latent,0.1715,0.1500,0.1931,62183,591,0.164/0.185/0.165
 Rocklin designs,heldout,destabilizing (ddG < 0),per scaffold,mt,linked,0.1715,0.1500,0.1931,62183,591,0.164/0.185/0.165
 Rocklin designs,heldout,destabilizing (ddG < 0),per scaffold,mt,linked - latent,0.0000,0.0000,0.0000,62183,591,identical (monotone within a scaffold)
-Rocklin designs,all,overall,pooled,wt,latent,0.2974,0.2914,0.3037,149119,848,0.291/0.302/0.299
-Rocklin designs,all,overall,pooled,wt,linked,0.4554,0.4500,0.4597,149119,848,0.453/0.458/0.455
-Rocklin designs,all,overall,pooled,wt,linked - latent,0.1581,0.1534,0.1625,149119,848,p=0.00498
-Rocklin designs,all,overall,pooled,comb,latent,0.3129,0.3074,0.3186,149119,848,0.309/0.317/0.313
-Rocklin designs,all,overall,pooled,comb,linked,0.4589,0.4534,0.4643,149119,848,0.456/0.464/0.457
-Rocklin designs,all,overall,pooled,comb,linked - latent,0.1460,0.1425,0.1496,149119,848,p=0.00498
-Rocklin designs,all,overall,pooled,mt,latent,0.3089,0.3039,0.3139,149119,848,0.306/0.311/0.310
-Rocklin designs,all,overall,pooled,mt,linked,0.4420,0.4344,0.4511,149119,848,0.436/0.452/0.438
-Rocklin designs,all,overall,pooled,mt,linked - latent,0.1331,0.1271,0.1391,149119,848,p=0.00498
+Rocklin designs,all,overall,pooled,wt,latent,0.2974,0.2905,0.3041,149119,848,0.291/0.302/0.299
+Rocklin designs,all,overall,pooled,wt,linked,0.4554,0.4507,0.4602,149119,848,0.453/0.458/0.455
+Rocklin designs,all,overall,pooled,wt,linked - latent,0.1581,0.1530,0.1628,149119,848,p=0.000999
+Rocklin designs,all,overall,pooled,comb,latent,0.3129,0.3070,0.3189,149119,848,0.309/0.317/0.313
+Rocklin designs,all,overall,pooled,comb,linked,0.4589,0.4535,0.4648,149119,848,0.456/0.464/0.457
+Rocklin designs,all,overall,pooled,comb,linked - latent,0.1460,0.1425,0.1495,149119,848,p=0.000999
+Rocklin designs,all,overall,pooled,mt,latent,0.3089,0.3040,0.3140,149119,848,0.306/0.311/0.310
+Rocklin designs,all,overall,pooled,mt,linked,0.4420,0.4345,0.4515,149119,848,0.436/0.452/0.438
+Rocklin designs,all,overall,pooled,mt,linked - latent,0.1331,0.1275,0.1406,149119,848,p=0.000999
 Rocklin designs,all,overall,per scaffold,wt,latent,0.2853,0.2681,0.3024,149090,843,0.282/0.289/0.285
 Rocklin designs,all,overall,per scaffold,wt,linked,0.2853,0.2681,0.3024,149090,843,0.282/0.289/0.285
 Rocklin designs,all,overall,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,149090,843,identical (monotone within a scaffold)
@@ -719,15 +719,15 @@ Rocklin designs,all,doubles,per scaffold,comb,linked - latent,0.0000,0.0000,0.00
 Rocklin designs,all,doubles,per scaffold,mt,latent,0.2744,0.2542,0.2948,33295,817,0.270/0.278/0.276
 Rocklin designs,all,doubles,per scaffold,mt,linked,0.2744,0.2542,0.2948,33295,817,0.270/0.278/0.276
 Rocklin designs,all,doubles,per scaffold,mt,linked - latent,0.0000,0.0000,0.0000,33295,817,identical (monotone within a scaffold)
-Rocklin designs,all,3 mutations,pooled,wt,latent,0.3004,0.2918,0.3075,107436,844,0.294/0.305/0.302
-Rocklin designs,all,3 mutations,pooled,wt,linked,0.4660,0.4601,0.4710,107436,844,0.464/0.468/0.466
-Rocklin designs,all,3 mutations,pooled,wt,linked - latent,0.1656,0.1600,0.1712,107436,844,p=0.00498
-Rocklin designs,all,3 mutations,pooled,comb,latent,0.3163,0.3091,0.3224,107436,844,0.312/0.320/0.316
-Rocklin designs,all,3 mutations,pooled,comb,linked,0.4691,0.4630,0.4749,107436,844,0.466/0.474/0.468
-Rocklin designs,all,3 mutations,pooled,comb,linked - latent,0.1528,0.1486,0.1568,107436,844,p=0.00498
-Rocklin designs,all,3 mutations,pooled,mt,latent,0.3124,0.3064,0.3176,107436,844,0.310/0.313/0.314
-Rocklin designs,all,3 mutations,pooled,mt,linked,0.4509,0.4426,0.4594,107436,844,0.446/0.460/0.447
-Rocklin designs,all,3 mutations,pooled,mt,linked - latent,0.1385,0.1320,0.1459,107436,844,p=0.00498
+Rocklin designs,all,3 mutations,pooled,wt,latent,0.3004,0.2930,0.3074,107436,844,0.294/0.305/0.302
+Rocklin designs,all,3 mutations,pooled,wt,linked,0.4660,0.4603,0.4715,107436,844,0.464/0.468/0.466
+Rocklin designs,all,3 mutations,pooled,wt,linked - latent,0.1656,0.1600,0.1713,107436,844,p=0.000999
+Rocklin designs,all,3 mutations,pooled,comb,latent,0.3163,0.3096,0.3228,107436,844,0.312/0.320/0.316
+Rocklin designs,all,3 mutations,pooled,comb,linked,0.4691,0.4627,0.4752,107436,844,0.466/0.474/0.468
+Rocklin designs,all,3 mutations,pooled,comb,linked - latent,0.1528,0.1484,0.1572,107436,844,p=0.000999
+Rocklin designs,all,3 mutations,pooled,mt,latent,0.3124,0.3065,0.3183,107436,844,0.310/0.313/0.314
+Rocklin designs,all,3 mutations,pooled,mt,linked,0.4509,0.4423,0.4599,107436,844,0.446/0.460/0.447
+Rocklin designs,all,3 mutations,pooled,mt,linked - latent,0.1385,0.1313,0.1472,107436,844,p=0.000999
 Rocklin designs,all,3 mutations,per scaffold,wt,latent,0.2796,0.2617,0.2987,107419,840,0.277/0.283/0.279
 Rocklin designs,all,3 mutations,per scaffold,wt,linked,0.2796,0.2617,0.2987,107419,840,0.277/0.283/0.279
 Rocklin designs,all,3 mutations,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,107419,840,identical (monotone within a scaffold)
@@ -737,15 +737,15 @@ Rocklin designs,all,3 mutations,per scaffold,comb,linked - latent,0.0000,0.0000,
 Rocklin designs,all,3 mutations,per scaffold,mt,latent,0.2815,0.2633,0.3006,107419,840,0.276/0.288/0.280
 Rocklin designs,all,3 mutations,per scaffold,mt,linked,0.2815,0.2633,0.3006,107419,840,0.276/0.288/0.280
 Rocklin designs,all,3 mutations,per scaffold,mt,linked - latent,0.0000,0.0000,0.0000,107419,840,identical (monotone within a scaffold)
-Rocklin designs,all,dG > 0,pooled,wt,latent,0.2928,0.2848,0.3007,109721,845,0.286/0.297/0.295
-Rocklin designs,all,dG > 0,pooled,wt,linked,0.5460,0.5397,0.5516,109721,845,0.550/0.547/0.542
-Rocklin designs,all,dG > 0,pooled,wt,linked - latent,0.2531,0.2454,0.2630,109721,845,p=0.00498
-Rocklin designs,all,dG > 0,pooled,comb,latent,0.3123,0.3045,0.3184,109721,845,0.309/0.315/0.313
-Rocklin designs,all,dG > 0,pooled,comb,linked,0.5305,0.5220,0.5387,109721,845,0.531/0.539/0.522
-Rocklin designs,all,dG > 0,pooled,comb,linked - latent,0.2182,0.2113,0.2257,109721,845,p=0.00498
-Rocklin designs,all,dG > 0,pooled,mt,latent,0.3120,0.3057,0.3172,109721,845,0.311/0.310/0.314
-Rocklin designs,all,dG > 0,pooled,mt,linked,0.4938,0.4817,0.5072,109721,845,0.491/0.509/0.482
-Rocklin designs,all,dG > 0,pooled,mt,linked - latent,0.1818,0.1699,0.1971,109721,845,p=0.00498
+Rocklin designs,all,dG > 0,pooled,wt,latent,0.2928,0.2846,0.3002,109721,845,0.286/0.297/0.295
+Rocklin designs,all,dG > 0,pooled,wt,linked,0.5460,0.5399,0.5518,109721,845,0.550/0.547/0.542
+Rocklin designs,all,dG > 0,pooled,wt,linked - latent,0.2531,0.2449,0.2633,109721,845,p=0.000999
+Rocklin designs,all,dG > 0,pooled,comb,latent,0.3123,0.3057,0.3185,109721,845,0.309/0.315/0.313
+Rocklin designs,all,dG > 0,pooled,comb,linked,0.5305,0.5221,0.5387,109721,845,0.531/0.539/0.522
+Rocklin designs,all,dG > 0,pooled,comb,linked - latent,0.2182,0.2098,0.2252,109721,845,p=0.000999
+Rocklin designs,all,dG > 0,pooled,mt,latent,0.3120,0.3061,0.3178,109721,845,0.311/0.310/0.314
+Rocklin designs,all,dG > 0,pooled,mt,linked,0.4938,0.4818,0.5075,109721,845,0.491/0.509/0.482
+Rocklin designs,all,dG > 0,pooled,mt,linked - latent,0.1818,0.1685,0.1970,109721,845,p=0.000999
 Rocklin designs,all,dG > 0,per scaffold,wt,latent,0.2249,0.2078,0.2426,109662,834,0.221/0.229/0.225
 Rocklin designs,all,dG > 0,per scaffold,wt,linked,0.2249,0.2078,0.2426,109662,834,0.221/0.229/0.225
 Rocklin designs,all,dG > 0,per scaffold,wt,linked - latent,0.0000,0.0000,0.0000,109662,834,identical (monotone within a scaffold)

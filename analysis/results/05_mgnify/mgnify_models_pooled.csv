@@ -1,25 +1,25 @@
 dataset,model,readout,rho,sd_seeds,n_seeds,lo,hi,n_variants,n_set,coverage,overlap
-MGnify,ESM-MSR,"combined (latent), Tobit-linked",0.6438,0.0015,3,0.6418,0.6458,612406,612406,1.0000,False
-MGnify,ESM-MSR σ=0.5,"combined (latent), Tobit-linked",0.5763,0.0023,3,0.5740,0.5789,612406,612406,1.0000,False
-MGnify,SPURS,"SPURS-multi, Tobit-linked",0.6099,0.0064,3,0.6041,0.6148,612406,612406,1.0000,False
-MGnify,ThermoMPNN,"ThermoMPNN-D, Tobit-linked",0.5804,0.0044,3,0.5759,0.5849,612406,612406,1.0000,False
-MGnify,ProteinMPNN,direct,0.3876,0.0001,3,0.3857,0.3898,612406,612406,1.0000,False
-MGnify,ProSST,direct,0.4033,,1,0.4012,0.4056,612406,612406,1.0000,False
-MGnify,GeoDDG-3D,"direct, Tobit-linked",0.4625,,1,0.4602,0.4649,612406,612406,1.0000,False
-MGnify,ESM3dG,"direct, Tobit-linked",0.6971,,1,0.6955,0.6985,612406,612406,1.0000,True
-MGnify,ESMtherm,"direct, Tobit-linked",0.4526,,1,0.4506,0.4549,612406,612406,1.0000,False
-MGnify,IFUM,"direct, Tobit-linked",0.4971,,1,0.4950,0.4990,612406,612406,1.0000,False
-MGnify,ESM3-small-open,WT head (sigma 0),0.3887,,1,0.3866,0.3909,612406,612406,1.0000,False
-Rocklin designs,ESM-MSR,"combined (latent), Tobit-linked",0.4539,0.0046,3,0.4462,0.4612,109581,109581,1.0000,False
-Rocklin designs,ESM-MSR σ=0.5,"combined (latent), Tobit-linked",0.4166,0.0004,3,0.4111,0.4221,109581,109581,1.0000,False
-Rocklin designs,SPURS,"SPURS-multi, Tobit-linked",0.4402,0.0135,3,0.4271,0.4527,109581,109581,1.0000,False
-Rocklin designs,ThermoMPNN,"ThermoMPNN-D, Tobit-linked",0.3972,0.0026,3,0.3914,0.4038,109581,109581,1.0000,False
-Rocklin designs,ProteinMPNN,direct,0.1140,0.0005,3,0.1080,0.1192,109581,109581,1.0000,False
-Rocklin designs,ProSST,Dual-view,0.1289,,1,0.1232,0.1345,109581,109581,1.0000,False
-Rocklin designs,MutateEverything,"stage 2, every variant, Tobit-linked",0.4331,0.0053,3,0.4267,0.4401,109581,109581,1.0000,False
-Rocklin designs,Rosetta,"Cartesian ddG (3 iter., 1/2.94), Tobit-linked",0.3455,0.0014,3,0.3387,0.3518,109581,109581,1.0000,False
-Rocklin designs,GeoDDG-3D,"direct, Tobit-linked",0.3450,,1,0.3398,0.3505,109581,109581,1.0000,False
-Rocklin designs,ESM3dG,"direct, Tobit-linked",0.5096,,1,0.5038,0.5148,109581,109581,1.0000,True
-Rocklin designs,ESMtherm,"direct, Tobit-linked",0.4931,,1,0.4889,0.4982,109581,109581,1.0000,False
-Rocklin designs,IFUM,"direct, Tobit-linked",0.4200,,1,0.4152,0.4244,109581,109581,1.0000,False
-Rocklin designs,ESM3-small-open,WT head (sigma 0),0.1126,,1,0.1070,0.1180,109581,109581,1.0000,False
+MGnify,ESM-MSR,"combined (latent), Tobit-linked",0.6438,0.0015,3,0.6415,0.6459,612406,612406,1.0000,False
+MGnify,ESM-MSR σ=0.5,"combined (latent), Tobit-linked",0.5763,0.0023,3,0.5735,0.5792,612406,612406,1.0000,False
+MGnify,SPURS,"SPURS-multi, Tobit-linked",0.6099,0.0064,3,0.6037,0.6152,612406,612406,1.0000,False
+MGnify,ThermoMPNN,"ThermoMPNN-D, Tobit-linked",0.5804,0.0044,3,0.5763,0.5846,612406,612406,1.0000,False
+MGnify,ProteinMPNN,direct,0.3876,0.0001,3,0.3855,0.3898,612406,612406,1.0000,False
+MGnify,ProSST,direct,0.4033,,1,0.4009,0.4055,612406,612406,1.0000,False
+MGnify,GeoDDG-3D,"direct, Tobit-linked",0.4625,,1,0.4602,0.4647,612406,612406,1.0000,False
+MGnify,ESM3dG,"direct, Tobit-linked",0.6971,,1,0.6955,0.6987,612406,612406,1.0000,True
+MGnify,ESMtherm,"direct, Tobit-linked",0.4526,,1,0.4506,0.4548,612406,612406,1.0000,False
+MGnify,IFUM,"direct, Tobit-linked",0.4971,,1,0.4949,0.4990,612406,612406,1.0000,False
+MGnify,ESM3-small-open,WT head (sigma 0),0.3887,,1,0.3865,0.3909,612406,612406,1.0000,False
+Rocklin designs,ESM-MSR,"combined (latent), Tobit-linked",0.4539,0.0046,3,0.4474,0.4608,109581,109581,1.0000,False
+Rocklin designs,ESM-MSR σ=0.5,"combined (latent), Tobit-linked",0.4166,0.0004,3,0.4110,0.4218,109581,109581,1.0000,False
+Rocklin designs,SPURS,"SPURS-multi, Tobit-linked",0.4402,0.0135,3,0.4270,0.4535,109581,109581,1.0000,False
+Rocklin designs,ThermoMPNN,"ThermoMPNN-D, Tobit-linked",0.3972,0.0026,3,0.3911,0.4028,109581,109581,1.0000,False
+Rocklin designs,ProteinMPNN,direct,0.1140,0.0005,3,0.1081,0.1199,109581,109581,1.0000,False
+Rocklin designs,ProSST,Dual-view,0.1289,,1,0.1233,0.1351,109581,109581,1.0000,False
+Rocklin designs,MutateEverything,"stage 2, every variant, Tobit-linked",0.4331,0.0053,3,0.4265,0.4405,109581,109581,1.0000,False
+Rocklin designs,Rosetta,"Cartesian ddG (3 iter., 1/2.94), Tobit-linked",0.3455,0.0014,3,0.3398,0.3511,109581,109581,1.0000,False
+Rocklin designs,GeoDDG-3D,"direct, Tobit-linked",0.3450,,1,0.3395,0.3505,109581,109581,1.0000,False
+Rocklin designs,ESM3dG,"direct, Tobit-linked",0.5096,,1,0.5045,0.5144,109581,109581,1.0000,True
+Rocklin designs,ESMtherm,"direct, Tobit-linked",0.4931,,1,0.4884,0.4981,109581,109581,1.0000,False
+Rocklin designs,IFUM,"direct, Tobit-linked",0.4200,,1,0.4148,0.4251,109581,109581,1.0000,False
+Rocklin designs,ESM3-small-open,WT head (sigma 0),0.1126,,1,0.1070,0.1184,109581,109581,1.0000,False

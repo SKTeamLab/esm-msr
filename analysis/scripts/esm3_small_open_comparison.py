@@ -132,7 +132,7 @@ VARIANTS = [
         id='cal_p1_unmasked',
         label='ESM3-small-open (Cal., pLDDT=1, unmasked)',
         short='Cal. σ=0 (pLDDT=1, unmasked)',
-        regime='Calibrated (FINAL_p0/s1)',
+        regime='Calibrated (ESM-MSR seed 1)',
         plddt='1.0',
         masking='unmasked',
         calibrated=True,
@@ -141,7 +141,7 @@ VARIANTS = [
         id='cal_p1_independent',
         label='ESM3-small-open (Cal., pLDDT=1, independent)',
         short='Cal. σ=0 (pLDDT=1, independent)',
-        regime='Calibrated (FINAL_p0/s1)',
+        regime='Calibrated (ESM-MSR seed 1)',
         plddt='1.0',
         masking='independent',
         calibrated=True,
@@ -150,7 +150,7 @@ VARIANTS = [
         id='cal_p1_marginal',
         label='ESM3-small-open (Cal., pLDDT=1, marginal)',
         short='Cal. σ=0 (pLDDT=1, marginal)',
-        regime='Calibrated (FINAL_p0/s1)',
+        regime='Calibrated (ESM-MSR seed 1)',
         plddt='1.0',
         masking='marginal',
         calibrated=True,
@@ -1489,13 +1489,13 @@ This folder provides a comprehensive, publication-ready comparison of all `ESM3-
    - `pLDDT = 0.0` (`no_plddt`: legacy ESM3 zero-filled default `per_res_plddt = None`)
 2. **Calibration Heads**:
    - **True ZS (`nocal`)**: `--sigma 0 --disable_calibration --plddt_mode one` (raw ESM3 log-odds, identical to official `ESM3_sm_open_v0.logits()`, zero MegaScale-fitted parameters)
-   - **Calibrated (`cal`)**: `--sigma 0` with `FINAL_p0/s1` affine calibration heads active (`cal_wt` scale ≈ 0.315, `cal_mt` scale ≈ 0.199, skewing Dual-view WT/MT weighting from 50/50 to ~61/39 and shifting kcal/mol RMSE)
+   - **Calibrated (`cal`)**: `--sigma 0` with ESM-MSR (seed 1) affine calibration heads active (`cal_wt` scale ≈ 0.315, `cal_mt` scale ≈ 0.199, skewing Dual-view WT/MT weighting from 50/50 to ~61/39 and shifting kcal/mol RMSE)
 3. **Masking Strategy**:
    - **Unmasked** (WT-view and Dual-view / MT-view)
    - **Independent** (single-site masked marginal; WT-view and Dual-view / MT-view)
    - **Marginal** (joint masked marginal over all mutated sites simultaneously)
 
-Reference anchor rows are included for **Published ProteinGym ESM3** (on ProteinGym) and **ESM-MSR (`FINAL_p0`, $\sigma = 1$, 3-seed mean, Tobit-linked on cDNA proteolysis benchmarks)**.
+Reference anchor rows are included for **Published ProteinGym ESM3** (on ProteinGym) and **ESM-MSR ($\sigma = 1$, 3-seed mean, Tobit-linked on cDNA proteolysis benchmarks)**.
 
 ## Table Directory (each table provided in `.csv`, `.md`, and `.tex`)
 

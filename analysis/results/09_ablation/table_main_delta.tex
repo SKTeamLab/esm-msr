@@ -21,6 +21,17 @@ flat floor (0, 0.5) & Tobit floor mu\_f/sigma\_f -0.14/0.5 $\to$ 0.0/0.5 (also t
 \multicolumn{10}{l}{\textit{Architecture}} \\
 no seq. head & incl\_sequence\_head\_wt/mt True $\to$ False & $-$0.003 & $-$0.015 & $-$0.021 & $-$0.002 & +0.001 & $-$0.007 & \textbf{+0.005} & -- \\
 MT LoRA r2 & lora\_rank/alpha\_mt 16/16 $\to$ 2/4 & \textbf{$-$0.008} & $-$0.025 & $-$0.063 & $-$0.002 & $-$0.001 & $-$0.002 & \textbf{+0.002} & -- \\
+WT+MT LoRA r1/a2 & lora\_rank/alpha\_wt & mt $\to$ 1/2 & \textbf{$-$0.011} & $-$0.035 & $-$0.024 & $-$0.001 & +0.001 & +0.005 & +0.001 & -- \\
+last 4 layers & LoRA applied only to last 4 transformer layers (last\_n\_layers\_wt/mt = 4) & $-$0.008 & $-$0.030 & \textbf{$-$0.090} & +0.007 & $-$0.008 & $-$0.015 & \textbf{$-$0.011} & -- \\
+QKV + out_proj only & LoRA targets restricted to attention QKV + out\_proj (no MLP) & $-$0.004 & $-$0.022 & $-$0.017 & +0.007 & \textbf{$-$0.010} & $-$0.008 & \textbf{$-$0.005} & -- \\
+\midrule
+\multicolumn{10}{l}{\textit{Input & structure}} \\
+sequence only & sequence\_only=True (structure coordinates/tokens omitted) & \textbf{$-$0.028} & \textbf{$-$0.058} & \textbf{$-$0.251} & $-$0.040 & \textbf{$-$0.034} & \textbf{$-$0.058} & \textbf{$-$0.018} & -- \\
+pLDDT = 1.0 & default\_plddt\_one=True (per\_res\_plddt = 1.0) & +0.002 & +0.009 & $-$0.045 & $-$0.002 & +0.003 & $-$0.008 & +0.002 & -- \\
+AF2 pLDDT (infer) & plddt\_mode=infer (predicted AF2 per-residue pLDDT) & +0.001 & $-$0.002 & $-$0.041 & +0.013 & \textbf{$-$0.013} & \textbf{$-$0.036} & $-$0.005 & -- \\
+\midrule
+\multicolumn{10}{l}{\textit{Combined}} \\
+combined ablations & no range cells + floor (0, 0.5) + rank censor 0 + no pair loss + no seq. head & $-$0.002 & $-$0.009 & $-$0.064 & $-$0.005 & $-$0.005 & +0.002 & \textbf{+0.004} & -- \\
 \midrule
 \multicolumn{10}{l}{\textit{Cross-masking (evaluation only)}} \\
 p0, tested masked & FINAL\_p0 checkpoint evaluated with independent masking & \textbf{$-$0.025} & \textbf{$-$0.073} & $-$0.048 & +0.019 & $-$0.006 & $-$0.020 & \textbf{+0.012} & -- \\

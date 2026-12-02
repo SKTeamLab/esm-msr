@@ -501,11 +501,14 @@ def _draw_2d_scatter(
         ax.legend(fontsize=7.3, loc='lower left', frameon=True, facecolor='white', edgecolor='#dddddd', ncol=1)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument('--B', type=int, default=10000, help='Bootstrap replicates')
+    ap.add_argument('--B', type=int, default=1000, help='Bootstrap replicates (use 10000 for final publication)')
+    ap.add_argument('--fast', action='store_true', help='Fast smoke mode (sets B=100)')
     ap.add_argument('--refresh', action='store_true', help='Recompute caches')
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
+    if args.fast:
+        args.B = 100
 
     t0 = time.time()
     out = results_dir('99_misc/pgym_pareto', create=True)

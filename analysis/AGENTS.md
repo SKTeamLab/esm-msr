@@ -61,11 +61,11 @@ Always arrange models in this exact group order (and use the immutable colors/ma
 - **Git worktree discipline**: perform edits, commits, and tests in a dedicated `git worktree` on a feature branch rather than editing the primary checkout directly unless explicitly requested.
 
 ## 8. Three-Tier Context-Aware Bootstrap Policy
-Unless the user explicitly specifies a bootstrap count `B`, choose `B` according to workflow context:
+There must always be **one single uniform bootstrap replicate count `B`** across every bootstrapped figure, pipeline, p-value table, and SI table within a build (never mix `B = 200`, `B = 1,000`, and `B = 10,000` across panels or datasets). Unless the user explicitly specifies `B`, choose `B` according to workflow context:
 - **Draft (`B = 100`, `--fast`, `compute_pvals=False` on scatter grids)**: whenever iterating on figure layouts, model definitions, or building a narrative.
 - **Pre-publication (`B = 1,000`)**: whenever updating established figures (not iterating) or finalizing a branch for merge.
-- **Publication (`B = 10,000`)**: **never** run unless the user explicitly requests final publication bootstraps.
-- Ensure every CLI `--only` substage respects `--fast` / `--B` rather than overriding with hardcoded `max(B, 10_000)`.
+- **Publication (`B = 10,000`)**: **mandatory before final manuscript publication — absolutely every bootstrapped pipeline, figure, p-value table, and SI table MUST be run uniformly at `B = 10,000` before publishing** (never run `B = 10,000` during routine iteration unless explicitly requested by the user).
+- Ensure every CLI `--only` substage and standalone script respects `--fast` / `--B` without hidden `min(B, ...)` / `max(B, ...)` overrides.
 
 ## 9. Clean Main & Supplementary Figures + Separate Text Annotation Files
 - **Never embed figure titles or caption/footnote text** (`fig.suptitle`, panel subtitle banners, or bottom figure footnotes) inside main-text (`analysis/results/00_main_text_figs/`) or supplementary (`analysis/results/00_supplementary_figs/`) figure images. Keep only bold panel letters (`a`, `b`, …), axis labels, legends, and compact in-panel plot statistics.

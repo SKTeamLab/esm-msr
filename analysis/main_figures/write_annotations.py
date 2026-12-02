@@ -91,7 +91,7 @@ ANNOTATIONS: dict[str, str] = {
         "predictions, hatched bars) against epistatic scoring (direct double-mutant model prediction, solid bars). "
         "Retrained models average 3 training seeds; error bars show 95% domain x seed "
         "bootstrap confidence intervals. Brackets report paired one-sided domain x seed bootstrap p-values "
-        "(B = 10,000) testing H1: rho_epistatic > rho_additive.\n"
+        "(B = 1,000) testing H1: rho_epistatic > rho_additive.\n"
     ),
 
     # -------------------------------------------------------------------------
@@ -179,7 +179,7 @@ ANNOTATIONS: dict[str, str] = {
         "shorter sequence, Foldseek E-value <= 1e-3, or Foldseek TM-score > 0.70; excluding 41 homologous ProteinGym "
         "assays, 86 Domainome domains, and homologous MGnify/Rocklin scaffolds; zero length-based assay exclusions). "
         "Models unable to score all 176 ProteinGym assays are averaged over their scored assays (MutateEverything 174/176, "
-        "GeoDDG-3D 174/176, Rosetta 174/176, ESM3dG 173/176). Replicates are averaged for 3-seed retrained transfer "
+        "GeoDDG-3D 174/176, Rosetta 174/176, ESM3dG 175/176). Replicates are averaged for 3-seed retrained transfer "
         "models, 3-iteration Rosetta Cartesian ddG, and 3-run stochastic-decoding ProteinMPNN. Singles versions score "
         "singles assays and Domainome (hollow markers on Domainome for two-version models); doubles/multi-mutant "
         "versions score ProteinGym multi-mutant assays and MGnify/Rocklin sets (ESM-MSR Dual-view combined head, "
@@ -221,7 +221,7 @@ ANNOTATIONS: dict[str, str] = {
         "(23; VenusREM and S3F_MSA annotated). All 7 stability baselines with full ProteinGym coverage are explicitly "
         "labeled directly on the plot using their canonical manuscript colors and markers (and omitted from the "
         "legend): SPURS (176/176), MutateEverything (174/176), ThermoMPNN (176/176), GeoDDG-3D (174/176), Rosetta "
-        "(174/176), ESM3dG (173/176), and ESMtherm* (173/176); red open rings denote documented training overlap "
+        "(174/176), ESM3dG (175/176), and ESMtherm* (176/176); red open rings denote documented training overlap "
         "(ESM3dG, ESMtherm*). ESM-MSR variants are plotted in canonical manuscript greyscale connected by the dotted "
         "sigma trajectory (ESM3-small-open [sigma = 0, per_res_plddt = 1.0, unmasked] -> ESM-MSR sigma = 0.5 -> "
         "ESM-MSR sigma = 1.0), with 95% joint category-stratified (UniProt_ID, Selection Type) x replicate bootstrap "

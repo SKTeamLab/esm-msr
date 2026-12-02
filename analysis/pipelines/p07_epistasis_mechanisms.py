@@ -743,12 +743,7 @@ def run_link_and_floor_composite(split: str, latent_types: tuple, exploratory: b
     for ax_i, ltr in zip((ax_a, ax_b, ax_c, ax_d), ('a', 'b', 'c', 'd')):
         ax_i.text(-0.08, 1.07, ltr, transform=ax_i.transAxes, fontsize=14, fontweight='bold', va='top', ha='right')
 
-    fig.suptitle(
-        'Unfolded-state floor saturation in MegaScale cDNA proteolysis generates apparent positive epistasis unless accounted for via Tobit / residual modelling',
-        fontsize=11.0, fontweight='bold', x=0.012, ha='left', y=0.992,
-    )
-    fig.tight_layout(rect=(0, 0, 1, 0.965))
-    style.save(fig, out_supp / 'floor_saturation_mechanism')
+    plt.close(fig)
 
     # Standalone 2-panel Tobit floor-link figure (a/b split out with default ESM-MSR Tobit mapping + explanatory caption)
     build_tobit_floor_link_figure(
@@ -2344,6 +2339,10 @@ def main(argv: list[str] | None = None) -> int:
         run_pair_heatmaps_and_dddg_tables(split=args.split, pair_pngs=args.pair_pngs, per_model_pngs=args.per_model_pngs)
     if args.only in ('all', 'rosetta') and args.split == 'capped':
         run_rosetta_multi_vs_additive(B=B, workers=args.workers)
+    if args.only == 'all' and args.split == 'capped':
+        run_tobit_floor_link_only(split=args.split)
+        build_supp_epistasis_mcc_figure(split=args.split, B=B)
+        build_supp_megascale_scatter_trio(split=args.split, B=B, compute_pvals=(not args.fast))
     return 0
 
 

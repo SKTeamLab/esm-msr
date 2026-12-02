@@ -18,15 +18,15 @@
 | **Domainome** | | | | | | |
 | Domainome (held-out domains) | mean per-domain rho | 436 | 0.540  [0.526, 0.553] | 0.501  [0.484, 0.519] | +0.038  [+0.026, +0.051] | P.005 H.22 h.51 |
 | **ProteinGym (held-out assays)** | | | | | | |
-| PG average | mean per-assay rho | 173 | 0.508  [0.474, 0.540] | 0.374  [0.333, 0.415] | +0.134  [+0.110, +0.160] | P.003 H.02 h.33 |
-| Stability | mean per-assay rho | 37 | 0.827  [0.785, 0.865] | 0.788  [0.732, 0.835] | +0.039  [+0.017, +0.066] | P.003 H.02 h.33 |
-| Expression | mean per-assay rho | 18 | 0.519  [0.439, 0.584] | 0.320  [0.228, 0.399] | +0.199  [+0.139, +0.264] | – |
-| Activity | mean per-assay rho | 38 | 0.442  [0.388, 0.496] | 0.304  [0.252, 0.360] | +0.138  [+0.104, +0.175] | – |
-| Binding | mean per-assay rho | 13 | 0.350  [0.223, 0.458] | 0.188  [0.027, 0.332] | +0.162  [+0.075, +0.250] | – |
-| OrganismalFitness | mean per-assay rho | 67 | 0.403  [0.361, 0.448] | 0.272  [0.211, 0.329] | +0.131  [+0.095, +0.170] | – |
+| PG average | mean per-assay rho | 175 | 0.508  [0.475, 0.540] | 0.372  [0.329, 0.412] | +0.135  [+0.109, +0.160] | P.003 H.02 h.33 |
+| Stability | mean per-assay rho | 37 | 0.827  [0.783, 0.864] | 0.788  [0.731, 0.837] | +0.039  [+0.018, +0.065] | P.003 H.02 h.33 |
+| Expression | mean per-assay rho | 18 | 0.519  [0.439, 0.585] | 0.320  [0.228, 0.399] | +0.199  [+0.138, +0.265] | – |
+| Activity | mean per-assay rho | 38 | 0.442  [0.387, 0.495] | 0.304  [0.252, 0.360] | +0.138  [+0.105, +0.176] | – |
+| Binding | mean per-assay rho | 13 | 0.350  [0.221, 0.457] | 0.188  [0.027, 0.332] | +0.162  [+0.076, +0.249] | – |
+| OrganismalFitness | mean per-assay rho | 69 | 0.399  [0.357, 0.442] | 0.261  [0.201, 0.317] | +0.138  [+0.100, +0.178] | – |
 | **MGnify / Rocklin (not held out for ESM3ΔG)** | | | | | | |
-| MGnify | pooled rho | 612,406 | 0.644  [0.642, 0.646] | 0.697  [0.696, 0.699] | -0.053  (separate intervals) | same source |
-| Rocklin designs | pooled rho | 109,581 | 0.454  [0.446, 0.461] | 0.510  [0.504, 0.515] | -0.056  (separate intervals) | same source |
+| MGnify | pooled rho | 612,406 | 0.644  [0.641, 0.646] | 0.697  [0.696, 0.699] | -0.053  (separate intervals) | same source |
+| Rocklin designs | pooled rho | 109,581 | 0.454  [0.447, 0.461] | 0.510  [0.504, 0.514] | -0.056  (separate intervals) | same source |
 | MGnify | mean per-scaffold rho | 5,505 | 0.677  [0.670, 0.684] | 0.731  [0.725, 0.737] | -0.054  (separate intervals) | same source |
 | Rocklin designs | mean per-scaffold rho | 618 | 0.273  [0.253, 0.294] | 0.362  [0.342, 0.384] | -0.089  (separate intervals) | same source |
 

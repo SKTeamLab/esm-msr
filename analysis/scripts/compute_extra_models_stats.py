@@ -39,7 +39,9 @@ from msr_analysis.registry import LABEL  # noqa: E402
 from pipelines import p04_mgnify_rocklin as p04  # noqa: E402
 from pipelines._tsu_common import MIN_N, load_tsu_test_frame  # noqa: E402
 
-B_FAST = 10000
+# NOTE: Pre-publication default is B = 1,000; before final manuscript publication,
+# absolutely every bootstrapped table MUST be re-run with --B 10000.
+B_FAST = 1000
 B_MGNIFY = 1000
 
 
@@ -1025,6 +1027,13 @@ def compute_s6_dualview_extras() -> list[dict]:
 
 
 def main() -> None:
+    global B_FAST, B_MGNIFY
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--B', type=int, default=1000, help='Bootstrap replicates (use 10000 for final publication)')
+    args = ap.parse_args()
+    B_FAST = int(args.B)
+    B_MGNIFY = int(args.B)
     all_rows: list[dict] = []
     all_rows.extend(compute_thermostability_extras())
     all_rows.extend(compute_megascale_extras())

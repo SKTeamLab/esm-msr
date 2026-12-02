@@ -2,7 +2,7 @@
 
 | set | subset | variants | designs | pooled ρ, latent | pooled ρ, Tobit-linked | per-design ρ | designs (per-design) | RMSE latent | RMSE linked |
 |---|---|---|---|---|---|---|---|---|---|
-| Rocklin designs (held-out) | overall | 109,581 | 623 | 0.292 [0.285, 0.299] | 0.454 [0.447, 0.460] | 0.273 [0.253, 0.293] | 618 | 1.248 | 0.748 |
+| Rocklin designs (held-out) | overall | 109,581 | 623 | 0.292 [0.285, 0.300] | 0.454 [0.447, 0.461] | 0.273 [0.253, 0.293] | 618 | 1.248 | 0.748 |
 | Rocklin designs (held-out) | singles | 5,926 | 621 | 0.238 [0.211, 0.264] | 0.376 [0.352, 0.400] | 0.265 [0.232, 0.302] | 400 | 0.765 | 0.598 |
 | Rocklin designs (held-out) | doubles | 24,645 | 620 | 0.280 [0.267, 0.291] | 0.432 [0.420, 0.443] | 0.258 [0.234, 0.282] | 598 | 1.066 | 0.702 |
 | Rocklin designs (held-out) | 3 mutations | 79,010 | 619 | 0.298 [0.290, 0.306] | 0.464 [0.458, 0.471] | 0.268 [0.247, 0.289] | 615 | 1.327 | 0.771 |
@@ -23,7 +23,7 @@
 
 | set | subset | variants | designs | pooled ρ, latent | pooled ρ, Tobit-linked | per-design ρ | designs (per-design) | RMSE latent | RMSE linked |
 |---|---|---|---|---|---|---|---|---|---|
-| Rocklin designs (held-out) | overall | 109,581 | 623 | 0.289 [0.282, 0.294] | 0.436 [0.427, 0.445] | 0.265 [0.245, 0.285] | 618 | – | – |
+| Rocklin designs (held-out) | overall | 109,581 | 623 | 0.289 [0.283, 0.295] | 0.436 [0.427, 0.446] | 0.265 [0.245, 0.285] | 618 | – | – |
 | Rocklin designs (held-out) | singles | 5,926 | 621 | 0.230 [0.203, 0.255] | 0.361 [0.337, 0.385] | 0.257 [0.225, 0.294] | 400 | – | – |
 | Rocklin designs (held-out) | doubles | 24,645 | 620 | 0.273 [0.261, 0.284] | 0.415 [0.401, 0.428] | 0.249 [0.225, 0.274] | 598 | – | – |
 | Rocklin designs (held-out) | 3 mutations | 79,010 | 619 | 0.295 [0.288, 0.301] | 0.446 [0.437, 0.456] | 0.260 [0.239, 0.281] | 615 | – | – |

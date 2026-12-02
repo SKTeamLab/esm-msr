@@ -279,8 +279,8 @@ def run_publication_bars(B: int, split: str = 'capped') -> None:
     y = sp['y'].to_numpy()
     libs = sorted(np.unique(sp['group'].to_numpy()[use]))
     counts = make_domain_counts(libs, B=B, seed=5)
-    B_mut = min(B, 200)
-    B_pool = min(B, 200)
+    B_mut = B
+    B_pool = B
 
     best, _ = best_other(fr, out_csv_path=(out / 'best_other_ddg_model.csv') if split == 'capped' else None)
     name_map = {'best other ddG': BEST_LABEL[best]} if best else {}
@@ -320,14 +320,12 @@ def run_publication_bars(B: int, split: str = 'capped') -> None:
     fig1.tight_layout(pad=0.5)
     if split == 'capped':
         out_supp = results_dir('supplementary_figs')
-        fig1.savefig(out_supp / 'ndcg96_singles_doubles.png', dpi=300, bbox_inches=None)
-        fig1.savefig(out_supp / 'ndcg96_singles_doubles.pdf', bbox_inches=None)
         fig1.savefig(out_supp / 'supp_figure2.png', dpi=300, bbox_inches=None)
         fig1.savefig(out_supp / 'supp_figure2.pdf', bbox_inches=None)
         plt.close(fig1)
         vals_piv = pd.concat([T1, ov1]).pivot(index='column', columns='subset', values='value').round(3).reset_index()
         atomic_to_csv(vals_piv, out_supp / 'ndcg96_singles_doubles_values.csv', index=False)
-        for stale in ('_ndcg96_rectified_singles_doubles', '_ndcg96_singles_doubles'):
+        for stale in ('_ndcg96_rectified_singles_doubles', '_ndcg96_singles_doubles', 'ndcg96_singles_doubles'):
             for ext in ('.png', '.pdf'):
                 p_stale = out_supp / f'{stale}{ext}'
                 if p_stale.exists():
@@ -1578,17 +1576,15 @@ def build_supp_ndcg96_combined(split: str = 'capped', B: int = 10_000) -> Path:
     fig.tight_layout(pad=0.5)
 
     supp_dir = results_dir('supplementary_figs')
-    out_path = supp_dir / 'ndcg96_singles_doubles'
-    fig.savefig(supp_dir / 'ndcg96_singles_doubles.png', dpi=300, bbox_inches=None)
-    fig.savefig(supp_dir / 'ndcg96_singles_doubles.pdf', bbox_inches=None)
+    out_path = supp_dir / 'supp_figure2'
     fig.savefig(supp_dir / 'supp_figure2.png', dpi=300, bbox_inches=None)
     fig.savefig(supp_dir / 'supp_figure2.pdf', bbox_inches=None)
     plt.close(fig)
     vals_piv = pd.concat([T_rect, ov_rect]).pivot(index='column', columns='subset', values='value').round(3).reset_index()
     atomic_to_csv(vals_piv, supp_dir / 'ndcg96_singles_doubles_values.csv', index=False)
 
-    # Remove legacy Shifted / combined duplicate figures if present
-    for stale in ('_ndcg96_rectified_singles_doubles', '_ndcg96_singles_doubles'):
+    # Remove legacy Shifted / combined / duplicate figures if present
+    for stale in ('_ndcg96_rectified_singles_doubles', '_ndcg96_singles_doubles', 'ndcg96_singles_doubles'):
         for ext in ('.png', '.pdf'):
             dup = supp_dir / f'{stale}{ext}'
             if dup.exists():
@@ -1715,6 +1711,8 @@ def main(argv: list[str] | None = None) -> int:
         run_publication_bars(B=B, split='capped')
         run_doubles_vs_singles_on_singles(B=B)
         run_overall_vs_transfer(B=B)
+        build_supp_backbone_and_origin_figure(split='capped', B=B)
+        build_supp_ndcg96_combined(split='capped', B=B)
         if args.compare_splits:
             run_mega_splits(B=B)
     else:

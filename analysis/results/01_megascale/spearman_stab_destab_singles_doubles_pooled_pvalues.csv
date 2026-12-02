@@ -1,55 +1,55 @@
 comparison,model_a,model_b,value_a,value_b,delta,lo,hi,p,n_libraries,bootstrap,statistic,panel,p_bonf
-stabilizing,ESM-MSR,ProSST,0.3193,0.04674,0.2726,0.229,0.3162,0.004975,33,domains,pooled over domains,singles,0.04478
-stabilizing,ESM-MSR,ProteinMPNN,0.3193,0.08383,0.2355,0.2009,0.2754,0.004975,33,domains,pooled over domains,singles,0.04478
-stabilizing,ESM-MSR,ESM3-small-open,0.3193,0.02153,0.2978,0.2433,0.3598,0.004975,33,domains,pooled over domains,singles,0.04478
-stabilizing,ESM-MSR,MutateEverything,0.3193,0.1744,0.145,0.1028,0.1883,0.004975,33,domains,pooled over domains,singles,0.04478
-stabilizing,ESM-MSR,ThermoMPNN,0.3193,0.2352,0.08415,0.04229,0.123,0.004975,33,domains,pooled over domains,singles,0.04478
-stabilizing,ESM-MSR,SPURS,0.3193,0.2842,0.03515,-0.003115,0.06318,0.07,33,domains,pooled over domains,singles,0.63
-stabilizing,ESM-MSR,GeoDDG-3D,0.3193,0.2053,0.114,0.06563,0.1732,0.004975,33,domains,pooled over domains,singles,0.04478
-stabilizing,ESM-MSR,Rosetta,0.3193,0.1225,0.1969,0.1541,0.2386,0.004975,33,domains,pooled over domains,singles,0.04478
-stabilizing,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.3193,0.02999,0.2893,0.2369,0.3441,0.004975,33,domains,pooled over domains,singles,0.04478
-destabilizing,ESM-MSR,ProSST,0.7704,0.5854,0.185,0.1506,0.2281,0.004975,33,domains,pooled over domains,singles,0.04478
-destabilizing,ESM-MSR,ProteinMPNN,0.7704,0.5237,0.2467,0.2117,0.2897,0.004975,33,domains,pooled over domains,singles,0.04478
-destabilizing,ESM-MSR,ESM3-small-open,0.7704,0.5854,0.1851,0.1474,0.2284,0.004975,33,domains,pooled over domains,singles,0.04478
-destabilizing,ESM-MSR,MutateEverything,0.7704,0.749,0.02146,-0.01176,0.0451,0.17,33,domains,pooled over domains,singles,1
-destabilizing,ESM-MSR,ThermoMPNN,0.7704,0.7229,0.04757,0.03028,0.06466,0.004975,33,domains,pooled over domains,singles,0.04478
-destabilizing,ESM-MSR,SPURS,0.7704,0.7416,0.02885,0.002708,0.05505,0.04,33,domains,pooled over domains,singles,0.36
-destabilizing,ESM-MSR,GeoDDG-3D,0.7704,0.5324,0.2381,0.1724,0.3147,0.004975,33,domains,pooled over domains,singles,0.04478
-destabilizing,ESM-MSR,Rosetta,0.7704,0.6193,0.1511,0.1181,0.1821,0.004975,33,domains,pooled over domains,singles,0.04478
-destabilizing,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.7704,0.5918,0.1786,0.1414,0.2197,0.004975,33,domains,pooled over domains,singles,0.04478
-overall,ESM-MSR,ProSST,0.8072,0.592,0.2152,0.1848,0.2523,0.004975,33,domains,pooled over domains,singles,0.04478
-overall,ESM-MSR,ProteinMPNN,0.8072,0.5685,0.2387,0.2078,0.2774,0.004975,33,domains,pooled over domains,singles,0.04478
-overall,ESM-MSR,ESM3-small-open,0.8072,0.5864,0.2208,0.1813,0.2645,0.004975,33,domains,pooled over domains,singles,0.04478
-overall,ESM-MSR,MutateEverything,0.8072,0.7658,0.04139,0.01689,0.06034,0.004975,33,domains,pooled over domains,singles,0.04478
-overall,ESM-MSR,ThermoMPNN,0.8072,0.7578,0.04943,0.03534,0.06265,0.004975,33,domains,pooled over domains,singles,0.04478
-overall,ESM-MSR,SPURS,0.8072,0.7821,0.02509,0.002808,0.04612,0.03,33,domains,pooled over domains,singles,0.27
-overall,ESM-MSR,GeoDDG-3D,0.8072,0.575,0.2322,0.1729,0.3022,0.004975,33,domains,pooled over domains,singles,0.04478
-overall,ESM-MSR,Rosetta,0.8072,0.6387,0.1685,0.1455,0.1918,0.004975,33,domains,pooled over domains,singles,0.04478
-overall,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.8072,0.5944,0.2128,0.1748,0.2542,0.004975,33,domains,pooled over domains,singles,0.04478
-stabilizing,ESM-MSR,ProSST,0.1946,-0.01843,0.213,-0.02074,0.4242,0.07,8,domains,pooled over domains,doubles,0.63
-stabilizing,ESM-MSR,ProteinMPNN,0.1946,-0.1272,0.3219,0.09762,0.5579,0.01,8,domains,pooled over domains,doubles,0.09
-stabilizing,ESM-MSR,ESM3-small-open,0.1946,-0.005788,0.2004,-0.0626,0.4316,0.1,8,domains,pooled over domains,doubles,0.9
-stabilizing,ESM-MSR,MutateEverything,0.1946,0.4415,-0.2469,-0.3885,-0.05482,0.01,8,domains,pooled over domains,doubles,0.09
-stabilizing,ESM-MSR,ThermoMPNN,0.1946,0.3512,-0.1566,-0.3618,0.1019,0.27,8,domains,pooled over domains,doubles,1
-stabilizing,ESM-MSR,SPURS,0.1946,0.3089,-0.1143,-0.2799,0.04435,0.2,8,domains,pooled over domains,doubles,1
-stabilizing,ESM-MSR,GeoDDG-3D,0.1946,0.1715,0.02313,-0.1355,0.2673,0.72,8,domains,pooled over domains,doubles,1
-stabilizing,ESM-MSR,Rosetta,0.1946,-0.1511,0.3457,0.07019,0.7228,0.03,8,domains,pooled over domains,doubles,0.27
-stabilizing,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.1946,-0.01919,0.2138,-0.03584,0.4156,0.06,8,domains,pooled over domains,doubles,0.54
-destabilizing,ESM-MSR,ProSST,0.4912,0.202,0.2892,0.1537,0.4754,0.004975,13,domains,pooled over domains,doubles,0.04478
-destabilizing,ESM-MSR,ProteinMPNN,0.4912,0.2562,0.2349,0.09512,0.4964,0.004975,13,domains,pooled over domains,doubles,0.04478
-destabilizing,ESM-MSR,ESM3-small-open,0.4912,0.2089,0.2823,0.1991,0.4466,0.004975,13,domains,pooled over domains,doubles,0.04478
-destabilizing,ESM-MSR,MutateEverything,0.4912,0.5543,-0.06308,-0.172,0.1042,0.57,13,domains,pooled over domains,doubles,1
-destabilizing,ESM-MSR,ThermoMPNN,0.4912,0.5218,-0.03062,-0.1801,0.1698,0.75,13,domains,pooled over domains,doubles,1
-destabilizing,ESM-MSR,SPURS,0.4912,0.5245,-0.03332,-0.1687,0.1335,0.73,13,domains,pooled over domains,doubles,1
-destabilizing,ESM-MSR,GeoDDG-3D,0.4912,0.4003,0.09093,-0.2527,0.5166,0.71,13,domains,pooled over domains,doubles,1
-destabilizing,ESM-MSR,Rosetta,0.4912,0.537,-0.04578,-0.1718,0.2922,0.7,13,domains,pooled over domains,doubles,1
-destabilizing,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.4912,0.2177,0.2735,0.1886,0.4313,0.004975,13,domains,pooled over domains,doubles,0.04478
-overall,ESM-MSR,ProSST,0.5185,0.2329,0.2856,0.1584,0.4607,0.004975,13,domains,pooled over domains,doubles,0.04478
-overall,ESM-MSR,ProteinMPNN,0.5185,0.28,0.2385,0.112,0.4808,0.004975,13,domains,pooled over domains,doubles,0.04478
-overall,ESM-MSR,ESM3-small-open,0.5185,0.2317,0.2868,0.2062,0.4194,0.004975,13,domains,pooled over domains,doubles,0.04478
-overall,ESM-MSR,MutateEverything,0.5185,0.58,-0.0615,-0.1624,0.1007,0.57,13,domains,pooled over domains,doubles,1
-overall,ESM-MSR,ThermoMPNN,0.5185,0.5412,-0.02269,-0.1599,0.1669,0.8,13,domains,pooled over domains,doubles,1
-overall,ESM-MSR,SPURS,0.5185,0.5478,-0.02932,-0.1545,0.1315,0.75,13,domains,pooled over domains,doubles,1
-overall,ESM-MSR,GeoDDG-3D,0.5185,0.422,0.09653,-0.239,0.5018,0.67,13,domains,pooled over domains,doubles,1
-overall,ESM-MSR,Rosetta,0.5185,0.5509,-0.03236,-0.148,0.2942,0.77,13,domains,pooled over domains,doubles,1
-overall,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.5185,0.239,0.2795,0.1924,0.4217,0.004975,13,domains,pooled over domains,doubles,0.04478
+stabilizing,ESM-MSR,ProSST,0.3193,0.04674,0.2726,0.2199,0.3183,0.000999,33,domains,pooled over domains,singles,0.008991
+stabilizing,ESM-MSR,ProteinMPNN,0.3193,0.08383,0.2355,0.1919,0.2814,0.000999,33,domains,pooled over domains,singles,0.008991
+stabilizing,ESM-MSR,ESM3-small-open,0.3193,0.02153,0.2978,0.2175,0.3645,0.000999,33,domains,pooled over domains,singles,0.008991
+stabilizing,ESM-MSR,MutateEverything,0.3193,0.1744,0.145,0.09639,0.1886,0.000999,33,domains,pooled over domains,singles,0.008991
+stabilizing,ESM-MSR,ThermoMPNN,0.3193,0.2352,0.08415,0.03776,0.1233,0.000999,33,domains,pooled over domains,singles,0.008991
+stabilizing,ESM-MSR,SPURS,0.3193,0.2842,0.03515,0.0009531,0.06857,0.044,33,domains,pooled over domains,singles,0.396
+stabilizing,ESM-MSR,GeoDDG-3D,0.3193,0.2053,0.114,0.05074,0.17,0.002,33,domains,pooled over domains,singles,0.018
+stabilizing,ESM-MSR,Rosetta,0.3193,0.1225,0.1969,0.1487,0.2386,0.000999,33,domains,pooled over domains,singles,0.008991
+stabilizing,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.3193,0.02999,0.2893,0.2114,0.355,0.000999,33,domains,pooled over domains,singles,0.008991
+destabilizing,ESM-MSR,ProSST,0.7704,0.5854,0.185,0.1491,0.2278,0.000999,33,domains,pooled over domains,singles,0.008991
+destabilizing,ESM-MSR,ProteinMPNN,0.7704,0.5237,0.2467,0.2127,0.2904,0.000999,33,domains,pooled over domains,singles,0.008991
+destabilizing,ESM-MSR,ESM3-small-open,0.7704,0.5854,0.1851,0.147,0.2304,0.000999,33,domains,pooled over domains,singles,0.008991
+destabilizing,ESM-MSR,MutateEverything,0.7704,0.749,0.02146,-0.01054,0.04662,0.142,33,domains,pooled over domains,singles,1
+destabilizing,ESM-MSR,ThermoMPNN,0.7704,0.7229,0.04757,0.02844,0.06313,0.000999,33,domains,pooled over domains,singles,0.008991
+destabilizing,ESM-MSR,SPURS,0.7704,0.7416,0.02885,0.001702,0.05351,0.04,33,domains,pooled over domains,singles,0.36
+destabilizing,ESM-MSR,GeoDDG-3D,0.7704,0.5324,0.2381,0.1703,0.322,0.000999,33,domains,pooled over domains,singles,0.008991
+destabilizing,ESM-MSR,Rosetta,0.7704,0.6193,0.1511,0.1202,0.1835,0.000999,33,domains,pooled over domains,singles,0.008991
+destabilizing,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.7704,0.5918,0.1786,0.1419,0.223,0.000999,33,domains,pooled over domains,singles,0.008991
+overall,ESM-MSR,ProSST,0.8072,0.592,0.2152,0.1848,0.2523,0.000999,33,domains,pooled over domains,singles,0.008991
+overall,ESM-MSR,ProteinMPNN,0.8072,0.5685,0.2387,0.2071,0.2784,0.000999,33,domains,pooled over domains,singles,0.008991
+overall,ESM-MSR,ESM3-small-open,0.8072,0.5864,0.2208,0.1841,0.2677,0.000999,33,domains,pooled over domains,singles,0.008991
+overall,ESM-MSR,MutateEverything,0.8072,0.7658,0.04139,0.01721,0.06273,0.004,33,domains,pooled over domains,singles,0.036
+overall,ESM-MSR,ThermoMPNN,0.8072,0.7578,0.04943,0.03481,0.06237,0.000999,33,domains,pooled over domains,singles,0.008991
+overall,ESM-MSR,SPURS,0.8072,0.7821,0.02509,0.002813,0.04399,0.026,33,domains,pooled over domains,singles,0.234
+overall,ESM-MSR,GeoDDG-3D,0.8072,0.575,0.2322,0.1714,0.3094,0.000999,33,domains,pooled over domains,singles,0.008991
+overall,ESM-MSR,Rosetta,0.8072,0.6387,0.1685,0.1443,0.194,0.000999,33,domains,pooled over domains,singles,0.008991
+overall,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.8072,0.5944,0.2128,0.1766,0.2578,0.000999,33,domains,pooled over domains,singles,0.008991
+stabilizing,ESM-MSR,ProSST,0.1946,-0.01843,0.213,-0.03526,0.4421,0.06807,8,domains,pooled over domains,doubles,0.6126
+stabilizing,ESM-MSR,ProteinMPNN,0.1946,-0.1272,0.3219,0.06423,0.6181,0.02402,8,domains,pooled over domains,doubles,0.2162
+stabilizing,ESM-MSR,ESM3-small-open,0.1946,-0.005788,0.2004,-0.1194,0.4008,0.1461,8,domains,pooled over domains,doubles,1
+stabilizing,ESM-MSR,MutateEverything,0.1946,0.4415,-0.2469,-0.4042,-0.05933,0.006006,8,domains,pooled over domains,doubles,0.05405
+stabilizing,ESM-MSR,ThermoMPNN,0.1946,0.3512,-0.1566,-0.3729,0.1183,0.3003,8,domains,pooled over domains,doubles,1
+stabilizing,ESM-MSR,SPURS,0.1946,0.3089,-0.1143,-0.3614,0.03754,0.1922,8,domains,pooled over domains,doubles,1
+stabilizing,ESM-MSR,GeoDDG-3D,0.1946,0.1715,0.02313,-0.1944,0.2659,0.7127,8,domains,pooled over domains,doubles,1
+stabilizing,ESM-MSR,Rosetta,0.1946,-0.1511,0.3457,0.005368,0.714,0.04404,8,domains,pooled over domains,doubles,0.3964
+stabilizing,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.1946,-0.01919,0.2138,-0.05177,0.4433,0.08208,8,domains,pooled over domains,doubles,0.7387
+destabilizing,ESM-MSR,ProSST,0.4912,0.202,0.2892,0.1348,0.5091,0.000999,13,domains,pooled over domains,doubles,0.008991
+destabilizing,ESM-MSR,ProteinMPNN,0.4912,0.2562,0.2349,0.08769,0.5143,0.000999,13,domains,pooled over domains,doubles,0.008991
+destabilizing,ESM-MSR,ESM3-small-open,0.4912,0.2089,0.2823,0.1888,0.4547,0.000999,13,domains,pooled over domains,doubles,0.008991
+destabilizing,ESM-MSR,MutateEverything,0.4912,0.5543,-0.06308,-0.1656,0.1135,0.732,13,domains,pooled over domains,doubles,1
+destabilizing,ESM-MSR,ThermoMPNN,0.4912,0.5218,-0.03062,-0.163,0.1882,0.912,13,domains,pooled over domains,doubles,1
+destabilizing,ESM-MSR,SPURS,0.4912,0.5245,-0.03332,-0.1625,0.1388,0.856,13,domains,pooled over domains,doubles,1
+destabilizing,ESM-MSR,GeoDDG-3D,0.4912,0.4003,0.09093,-0.2369,0.5171,0.592,13,domains,pooled over domains,doubles,1
+destabilizing,ESM-MSR,Rosetta,0.4912,0.537,-0.04578,-0.1533,0.2922,0.84,13,domains,pooled over domains,doubles,1
+destabilizing,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.4912,0.2177,0.2735,0.1754,0.4357,0.000999,13,domains,pooled over domains,doubles,0.008991
+overall,ESM-MSR,ProSST,0.5185,0.2329,0.2856,0.1442,0.4904,0.000999,13,domains,pooled over domains,doubles,0.008991
+overall,ESM-MSR,ProteinMPNN,0.5185,0.28,0.2385,0.1039,0.497,0.000999,13,domains,pooled over domains,doubles,0.008991
+overall,ESM-MSR,ESM3-small-open,0.5185,0.2317,0.2868,0.1997,0.4403,0.000999,13,domains,pooled over domains,doubles,0.008991
+overall,ESM-MSR,MutateEverything,0.5185,0.58,-0.0615,-0.1622,0.1085,0.732,13,domains,pooled over domains,doubles,1
+overall,ESM-MSR,ThermoMPNN,0.5185,0.5412,-0.02269,-0.1527,0.1855,0.948,13,domains,pooled over domains,doubles,1
+overall,ESM-MSR,SPURS,0.5185,0.5478,-0.02932,-0.1539,0.1391,0.88,13,domains,pooled over domains,doubles,1
+overall,ESM-MSR,GeoDDG-3D,0.5185,0.422,0.09653,-0.2173,0.5074,0.556,13,domains,pooled over domains,doubles,1
+overall,ESM-MSR,Rosetta,0.5185,0.5509,-0.03236,-0.1333,0.2942,0.912,13,domains,pooled over domains,doubles,1
+overall,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.5185,0.239,0.2795,0.1851,0.4276,0.000999,13,domains,pooled over domains,doubles,0.008991
