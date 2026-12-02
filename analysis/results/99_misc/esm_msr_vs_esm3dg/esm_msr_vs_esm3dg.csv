@@ -13,12 +13,12 @@ DMS sets,DLG4 bind.,pooled rho,8251,0.7342,0.7220,0.7468,0.7658,0.7577,0.7736,-0
 DMS sets,GRB2 bind.,pooled rho,33441,0.6314,0.6240,0.6387,0.6457,0.6386,0.6521,-0.0143,-0.0192,-0.0093,0.0010,True,–
 DMS sets,MYO,pooled rho,5905,0.6381,0.6198,0.6560,0.5940,0.5748,0.6121,0.0442,0.0342,0.0536,0.0010,True,h1
 Domainome,Domainome (held-out domains),mean per-domain rho,436,0.5395,0.5263,0.5530,0.5014,0.4840,0.5185,0.0381,0.0262,0.0507,0.0010,True,P.005 H.22 h.51
-ProteinGym (held-out assays),PG average,mean per-assay rho,175,0.5075,0.4753,0.5401,0.3724,0.3288,0.4124,0.1352,0.1087,0.1599,0.0010,True,P.003 H.02 h.33
-ProteinGym (held-out assays),Stability,mean per-assay rho,37,0.8269,0.7827,0.8643,0.7884,0.7306,0.8372,0.0386,0.0177,0.0652,0.0010,True,P.003 H.02 h.33
-ProteinGym (held-out assays),Expression,mean per-assay rho,18,0.5192,0.4389,0.5846,0.3201,0.2277,0.3988,0.1991,0.1378,0.2645,0.0010,True,
-ProteinGym (held-out assays),Activity,mean per-assay rho,38,0.4421,0.3867,0.4951,0.3038,0.2524,0.3602,0.1383,0.1045,0.1760,0.0010,True,
-ProteinGym (held-out assays),Binding,mean per-assay rho,13,0.3504,0.2209,0.4567,0.1880,0.0266,0.3324,0.1623,0.0759,0.2491,0.0010,True,
-ProteinGym (held-out assays),OrganismalFitness,mean per-assay rho,69,0.3989,0.3566,0.4416,0.2614,0.2005,0.3173,0.1375,0.0997,0.1785,0.0010,True,
+ProteinGym (held-out assays),PG average,mean per-assay rho,176,0.5071,0.4723,0.5405,0.3719,0.3327,0.4118,0.1352,0.1106,0.1591,0.0010,True,P.003 H.02 h.33
+ProteinGym (held-out assays),Stability,mean per-assay rho,37,0.8269,0.7857,0.8649,0.7884,0.7318,0.8372,0.0386,0.0177,0.0634,0.0010,True,P.003 H.02 h.33
+ProteinGym (held-out assays),Expression,mean per-assay rho,18,0.5192,0.4391,0.5850,0.3201,0.2277,0.3988,0.1991,0.1378,0.2639,0.0010,True,
+ProteinGym (held-out assays),Activity,mean per-assay rho,38,0.4421,0.3871,0.4947,0.3038,0.2524,0.3602,0.1383,0.1037,0.1756,0.0010,True,
+ProteinGym (held-out assays),Binding,mean per-assay rho,13,0.3504,0.2204,0.4555,0.1880,0.0266,0.3324,0.1623,0.0757,0.2491,0.0010,True,
+ProteinGym (held-out assays),OrganismalFitness,mean per-assay rho,70,0.3967,0.3511,0.4407,0.2592,0.2028,0.3129,0.1375,0.1005,0.1729,0.0010,True,
 MGnify / Rocklin (not held out for ESM3ΔG),MGnify,pooled rho,612406,0.6438,0.6415,0.6459,0.6971,0.6955,0.6987,-0.0533,,,,False,same source
 MGnify / Rocklin (not held out for ESM3ΔG),Rocklin designs,pooled rho,109581,0.4539,0.4474,0.4608,0.5096,0.5045,0.5144,-0.0557,,,,False,same source
 MGnify / Rocklin (not held out for ESM3ΔG),MGnify,mean per-scaffold rho,5505,0.6770,0.6697,0.6841,0.7312,0.7251,0.7373,-0.0542,,,,False,same source

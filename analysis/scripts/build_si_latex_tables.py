@@ -1907,14 +1907,6 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
 def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> tuple[Path, Path]:
     """Vertical multi-section longtable for all 4 Held-Out OOD benchmarks with ALL models & per-dataset homology notes."""
     df = pd.read_csv(MAIN_PVAL / 'figure3b_heldout_benchmarks_pvalues.csv')
-    # Models with partial (<176) held-out ProteinGym coverage (averaged over scored assays; zero length-based exclusion)
-    pg_partial_n = {
-        'Mutate Everything': 174,
-        'MutateEverything': 174,
-        'GeoDDG-3D': 174,
-        'Rosetta': 174,
-        'ESM3ΔG': 175,
-    }
     specs = [
         ('ProteinGym_heldout_176_assays', 'category_weighted_mean_spearman_rho', 'proteingym_heldout', r'ProteinGym (176 held-out DMS assays; $n=2{,}367{,}688$; category-weighted macro average)', False),
         ('Domainome_heldout_436_domains', 'per_domain_mean_spearman_rho', 'domainome_heldout', r'Domainome (436 held-out domains; $n=451{,}569$; per-domain mean)', True),
@@ -1944,8 +1936,6 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
         for m in models:
             d = pan[m]
             disp_m = clean_model_display(m, overlap=d['overlap'])
-            if bm == 'ProteinGym_heldout_176_assays' and m in pg_partial_n:
-                disp_m = disp_m + r'$^\dagger$'
             cells = [
                 disp_m,
                 fmt_num(d['val'], 3, bold=(m in b_rho)),
@@ -1969,9 +1959,7 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
             r"and mutation $\times$ replicate on pooled MGnify and Rocklin; "
             r"$B=10{,}000$ on ProteinGym and Domainome; $B=1{,}000$ on MGnify and Rocklin; uncorrected). "
             r"Internal variant ESM-MSR ($\sigma=0.5$) is excluded from bolding of external comparators. "
-            r"$^\dagger$Partial ProteinGym coverage (averaged over scored assays; zero length-based assay exclusions): "
-            r"Mutate Everything (174/176; missing \texttt{BRCA2}, \texttt{SCN5A}), GeoDDG-3D (174/176; missing \texttt{BRCA2}, \texttt{POLG\_CXB3N}), "
-            r"Rosetta (174/176; missing \texttt{BRCA2}, \texttt{POLG\_HCVJF}), and ESM3$\Delta G$ (175/176; missing \texttt{POLG\_CXB3N}); ESMtherm covers all 176/176. "
+            r"Every compared model has full 176/176 held-out ProteinGym coverage (zero length-based assay exclusions). "
             r"ProteinGym overlap codes for external models reflect the full ProteinGym audit (GeoDDG-3D's encoder was pretrained on GeoFitness, 74 DMS assays); "
             r"Domainome overlap codes reflect the held-out Domainome audit. "
             + HOMOLOGY_LEGEND
@@ -2537,7 +2525,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
         r'$^\dagger$Canonical four-part sequence+structure holdout rows (Domainome 436 domains, ProteinGym 176 assays, MGnify 140,694 scored scaffolds, Rocklin \textit{de novo} 623 scored designs) '
         r'remove every protein matching any of the 172 capped-train libraries at MMseqs2 $E \le 10^{-3}$, BLOSUM62 shorter-chain identity $>0.40$, Foldseek $E \le 10^{-3}$, or $\mathrm{TM}_{\max} > 0.70$, '
         r'yielding zero overlap (---) for Capped Retrains (removing 27,687/180,367 MGnify scaffolds [100,365/766,790 rows; H/h.13] and 258/1,000 Rocklin designs [52,642/209,818 rows; H/h.25]). '
-        r'$^\ddagger$GeoDDG-3D was not scored on ProteinGym; its GeoFitness encoder was pretrained on 74 DMS fitness assays overlapping ProteinGym at the protein level (P).'
+        r'$^\ddagger$GeoDDG-3D\textquotesingle{}s GeoFitness encoder was pretrained on 74 DMS fitness assays overlapping ProteinGym at the protein level (P).'
     )
 
     cap_supp = (

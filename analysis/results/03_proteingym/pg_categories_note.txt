@@ -1,2 +1,2 @@
-* Four-part training-homology filter leaves 176 of 217 ProteinGym assays and 436 of 522 Domainome domains (zero length-based exclusions; models with partial coverage averaged over scored assays).
+* Four-part training-homology filter leaves 176 of 217 ProteinGym assays and 436 of 522 Domainome domains (zero length-based exclusions; full 176/176 ProteinGym coverage across all models).
 Joint [assay × triplicate-seed] bootstrap (B = 1,000).

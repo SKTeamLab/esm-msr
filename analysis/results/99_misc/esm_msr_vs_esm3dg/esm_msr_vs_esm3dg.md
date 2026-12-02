@@ -18,12 +18,12 @@
 | **Domainome** | | | | | | |
 | Domainome (held-out domains) | mean per-domain rho | 436 | 0.540  [0.526, 0.553] | 0.501  [0.484, 0.519] | +0.038  [+0.026, +0.051] | P.005 H.22 h.51 |
 | **ProteinGym (held-out assays)** | | | | | | |
-| PG average | mean per-assay rho | 175 | 0.508  [0.475, 0.540] | 0.372  [0.329, 0.412] | +0.135  [+0.109, +0.160] | P.003 H.02 h.33 |
-| Stability | mean per-assay rho | 37 | 0.827  [0.783, 0.864] | 0.788  [0.731, 0.837] | +0.039  [+0.018, +0.065] | P.003 H.02 h.33 |
-| Expression | mean per-assay rho | 18 | 0.519  [0.439, 0.585] | 0.320  [0.228, 0.399] | +0.199  [+0.138, +0.265] | – |
-| Activity | mean per-assay rho | 38 | 0.442  [0.387, 0.495] | 0.304  [0.252, 0.360] | +0.138  [+0.105, +0.176] | – |
-| Binding | mean per-assay rho | 13 | 0.350  [0.221, 0.457] | 0.188  [0.027, 0.332] | +0.162  [+0.076, +0.249] | – |
-| OrganismalFitness | mean per-assay rho | 69 | 0.399  [0.357, 0.442] | 0.261  [0.201, 0.317] | +0.138  [+0.100, +0.178] | – |
+| PG average | mean per-assay rho | 176 | 0.507  [0.472, 0.541] | 0.372  [0.333, 0.412] | +0.135  [+0.111, +0.159] | P.003 H.02 h.33 |
+| Stability | mean per-assay rho | 37 | 0.827  [0.786, 0.865] | 0.788  [0.732, 0.837] | +0.039  [+0.018, +0.063] | P.003 H.02 h.33 |
+| Expression | mean per-assay rho | 18 | 0.519  [0.439, 0.585] | 0.320  [0.228, 0.399] | +0.199  [+0.138, +0.264] | – |
+| Activity | mean per-assay rho | 38 | 0.442  [0.387, 0.495] | 0.304  [0.252, 0.360] | +0.138  [+0.104, +0.176] | – |
+| Binding | mean per-assay rho | 13 | 0.350  [0.220, 0.455] | 0.188  [0.027, 0.332] | +0.162  [+0.076, +0.249] | – |
+| OrganismalFitness | mean per-assay rho | 70 | 0.397  [0.351, 0.441] | 0.259  [0.203, 0.313] | +0.137  [+0.100, +0.173] | – |
 | **MGnify / Rocklin (not held out for ESM3ΔG)** | | | | | | |
 | MGnify | pooled rho | 612,406 | 0.644  [0.641, 0.646] | 0.697  [0.696, 0.699] | -0.053  (separate intervals) | same source |
 | Rocklin designs | pooled rho | 109,581 | 0.454  [0.447, 0.461] | 0.510  [0.504, 0.514] | -0.056  (separate intervals) | same source |

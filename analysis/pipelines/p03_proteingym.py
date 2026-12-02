@@ -843,7 +843,7 @@ def main(argv: list[str] | None = None) -> int:
     atomic_write_text(
         out_pg / 'pg_categories_note.txt',
         f'* Four-part training-homology filter leaves {len(Tf_173)} of {len(T_213)} ProteinGym assays and '
-        f'{dom["ESM-MSR"][3]} of 522 Domainome domains (zero length-based exclusions; models with partial coverage averaged over scored assays).\n'
+        f'{dom["ESM-MSR"][3]} of 522 Domainome domains (zero length-based exclusions; full 176/176 ProteinGym coverage across all models).\n'
         f'Joint [assay × triplicate-seed] bootstrap (B = {B:,}).\n',
     )
 

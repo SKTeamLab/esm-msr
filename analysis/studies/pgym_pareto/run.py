@@ -901,7 +901,7 @@ def main(argv: list[str] | None = None) -> int:
             'Held-out filter: four-part sequence + structure homology rule against the 172 MegaScale training libraries '
             '(MMseqs2 E ≤ 1e-3, BLOSUM62 identity > 0.40, Foldseek E ≤ 1e-3, or Foldseek TM > 0.70; 41/217 assays excluded, zero PG_DROP). '
             'ESM-MSR = FINAL_p0 seeds 1–3 averaged (deployed: Dual-view combined on 47 multi-mutant assays, WT-view on 129 singles assays). '
-            'Clean stability baselines (SPURS & ThermoMPNN 176/176; MutateEverything [missing BRCA2, SCN5A], GeoDDG-3D [BRCA2, POLG_CXB3N], Rosetta [BRCA2, POLG_HCVJF] 174/176) are all strictly dominated by ESM-MSR σ=1.0.'
+            'All 7 stability baselines (SPURS, ThermoMPNN, MutateEverything, GeoDDG-3D, Rosetta, ESM3ΔG, ESMtherm; 176/176 held-out assays) are strictly dominated by ESM-MSR σ=1.0.'
         ),
         note_fontsize=7.5,
         top=0.935,
