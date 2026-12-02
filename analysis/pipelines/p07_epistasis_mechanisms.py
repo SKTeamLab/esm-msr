@@ -1920,11 +1920,15 @@ def _attach_tobit_msr_preds(fr: Frame, ds: str) -> dict[str, np.ndarray]:
 
 
 def build_supp_dg_additive_vs_dddg(split: str = 'capped', fr: Frame | None = None) -> list[Path]:
-    """Build 2x3 supplementary scatter figure comparing additive dG against measured/predicted dddG:
-      Row 1: Ground Truth, ESM-MSR (latent), ESM-MSR (Tobit link)
-      Row 2: MutateEverything Stage 2, ThermoMPNN-D, SPURS-multi
-    Saves clean publication figure + annotation + source data to 00_supplementary_figs/_dG_additive_vs_dddG
-    and also updates 01_megascale/epistasis/dG_additive_vs_pred_dddG/esm_msr_models_dG_additive_vs_pred_dddG.
+    """Build 3x4 supplementary scatter figure comparing additive dG against measured/predicted δΔΔG
+    across Ground Truth and all 10 epistasis models in canonical order (with Tobit-linked and
+    unlinked ESM-MSR side-by-side):
+      Row 1: Ground Truth, ProSST, ProteinMPNN, ESM3-small-open
+      Row 2: ESM-MSR (Tobit link), ESM-MSR (unlinked), Mutate Everything, ThermoMPNN
+      Row 3: SPURS, GeoDDG-3D, Rosetta
+    Saves clean publication figure + annotation + source data to
+    00_supplementary_figs/_megascale_dG_additive_vs_dddG and also updates
+    01_megascale/epistasis/dG_additive_vs_pred_dddG/esm_msr_models_dG_additive_vs_pred_dddG.
     """
     ds = tsu_datasets(split)[1]
     if fr is None:
@@ -1937,18 +1941,24 @@ def build_supp_dg_additive_vs_dddg(split: str = 'capped', fr: Frame | None = Non
     groups_all = sp['group'].astype(str).to_numpy()
 
     panel_specs = [
-        ('Ground Truth', 'Measured', y_epi[None, :]),
-        ('ESM-MSR (latent)', 'Retrained', preds_map.get('msrp0:epi')),
-        ('ESM-MSR (Tobit link)', 'Retrained', preds_map.get('msrp0:epi:tobit')),
-        ('Mutate Everything (Stage 2)', 'Retrained', preds_map.get('me2:epi')),
-        ('ThermoMPNN-D', 'Retrained', preds_map.get('tmpnnd:epi')),
-        ('SPURS-multi', 'Retrained', preds_map.get('spursm:epi')),
+        ('Ground Truth', 'Measured', 'measured', 'measured δΔΔG (kcal/mol)', y_epi[None, :]),
+        ('ProSST (Dual-view doubles v. singles)', 'Zero-shot', 'prosst:epi', 'predicted δΔΔG (log-likelihood)', preds_map.get('prosst:epi')),
+        ('ProteinMPNN (Two-shot v. One-shot)', 'Zero-shot', 'pmpnn:epi', 'predicted δΔΔG (log-odds)', preds_map.get('pmpnn:epi')),
+        ('ESM3-small-open (Indep. masking v. Masked singles)', 'Zero-shot', 'msrrel@0:epi', 'predicted δΔΔG (log-odds)', preds_map.get('msrrel@0:epi')),
+        ('ESM-MSR (Dual-view v. WT, Tobit link)', 'Retrained', 'msrp0:epi:tobit', 'predicted δΔΔG (kcal/mol)', preds_map.get('msrp0:epi:tobit')),
+        ('ESM-MSR (Dual-view v. WT, unlinked)', 'Retrained', 'msrp0:epi', 'predicted δΔΔG (kcal/mol)', preds_map.get('msrp0:epi')),
+        ('Mutate Everything (Stage 2 v. 1)', 'Retrained', 'me2:epi', 'predicted δΔΔG (kcal/mol)', preds_map.get('me2:epi')),
+        ('ThermoMPNN (-D v. singles)', 'Retrained', 'tmpnnd:epi', 'predicted δΔΔG (kcal/mol)', preds_map.get('tmpnnd:epi')),
+        ('SPURS (-multi v. singles)', 'Retrained', 'spursm:epi', 'predicted δΔΔG (kcal/mol)', preds_map.get('spursm:epi')),
+        ('GeoDDG-3D', 'Supervised', 'geoddg:epi', 'predicted δΔΔG (kcal/mol)', preds_map.get('geoddg:epi')),
+        ('Rosetta', 'Supervised', 'rosetta:epi', 'predicted δΔΔG (kcal/mol)', preds_map.get('rosetta:epi')),
     ]
-    if any(arr is None for _, _, arr in panel_specs):
+    panel_specs = [ps for ps in panel_specs if ps[4] is not None]
+    if not panel_specs:
         return []
 
     ok = fit & np.isfinite(dG_add) & np.isfinite(y_epi)
-    for _, _, arr in panel_specs:
+    for _, _, _, _, arr in panel_specs:
         ok &= np.isfinite(arr).all(axis=0)
     xv_1d = dG_add[ok]
     n_var = int(len(xv_1d))
@@ -1958,21 +1968,34 @@ def build_supp_dg_additive_vs_dddg(split: str = 'capped', fr: Frame | None = Non
     padx = 0.055 * (limx[1] - limx[0])
     xlim_c = (float(limx[0] - padx), float(limx[1] + padx))
 
-    all_y = np.concatenate([arr[:, ok].ravel() for _, _, arr in panel_specs])
-    limy = np.percentile(all_y, [0.3, 99.7])
-    pady = 0.055 * (limy[1] - limy[0])
-    ylim_c = (float(limy[0] - pady), float(limy[1] + pady))
+    # Reference kcal/mol y-limits from Ground Truth (0.2–99.8 pct + 5.5% padding)
+    gt_lo, gt_hi = np.percentile(y_epi[ok], [0.2, 99.8])
+    gt_pad = 0.055 * (gt_hi - gt_lo)
+    ylim_base = (float(gt_lo - gt_pad), float(gt_hi + gt_pad))
 
+    ncols = 4
+    nrows = int(np.ceil(len(panel_specs) / ncols))
     cm = plt.get_cmap('plasma')
-    fig, axes = plt.subplots(2, 3, figsize=(15.0, 10.6), sharex=True, sharey=True, facecolor='white')
+    fig, axes = plt.subplots(
+        nrows, ncols,
+        figsize=(19.2, 14.4),
+        sharex=True, sharey=False, squeeze=False,
+        facecolor='white',
+    )
     flat_axes = axes.ravel()
     sum_rows = []
+    seed_rows = []
 
-    for idx, (ax, (label, grp, arr)) in enumerate(zip(flat_axes, panel_specs)):
+    for idx, (ax, (label, grp, key, ylab, arr)) in enumerate(zip(flat_axes, panel_specs)):
         y_ok = arr[:, ok]
         ns = y_ok.shape[0]
         xv = np.tile(xv_1d, ns)
         yv = y_ok.ravel()
+
+        # Per-panel y-limits covering at least [ylim_base[0], ylim_base[1]] and [0.3, 99.7] pct
+        y_q0, y_q1 = np.percentile(yv, [0.3, 99.7])
+        y_pad = 0.055 * max(y_q1 - y_q0, 1e-3)
+        ylim_p = (float(min(y_q0 - y_pad, ylim_base[0])), float(max(y_q1 + y_pad, ylim_base[1])))
 
         z = _kde_density_2d(xv, yv)
         o = np.argsort(z)
@@ -1984,17 +2007,18 @@ def build_supp_dg_additive_vs_dddg(split: str = 'capped', fr: Frame | None = Non
         ax.scatter(xv[o], yv[o], c=col[o], s=6.5, edgecolors='none', rasterized=True, zorder=2)
         ax.plot(xlim_c, [-xlim_c[0], -xlim_c[1]], color='#c0392b', ls='--', lw=1.5, zorder=4, clip_on=True)
         ax.set_xlim(xlim_c)
-        ax.set_ylim(ylim_c)
+        ax.set_ylim(ylim_p)
         ax.set_box_aspect(1)
         ax.spines['top'].set_visible(False)
         ax.spines['right'].set_visible(False)
 
-        row_i, col_i = divmod(idx, 3)
-        if row_i == 1:
-            ax.set_xlabel(X_DG_ADD_LABEL, fontsize=10.5)
-        if col_i == 0:
-            ax.set_ylabel('δΔΔG (kcal/mol)', fontsize=11.5)
-        ax.tick_params(axis='both', labelsize=9.8)
+        row_i, col_i = divmod(idx, ncols)
+        is_bottom_in_col = (idx + ncols >= len(panel_specs))
+        if is_bottom_in_col:
+            ax.set_xlabel(X_DG_ADD_LABEL, fontsize=9.6)
+            ax.tick_params(axis='x', labelbottom=True)
+        ax.set_ylabel(ylab, fontsize=9.8)
+        ax.tick_params(axis='both', labelsize=9.2)
 
         rhos = [float(spearmanr(xv_1d, y_ok[s])[0]) for s in range(ns)]
         rs = [float(pearsonr(xv_1d, y_ok[s])[0]) for s in range(ns)]
@@ -2003,13 +2027,13 @@ def build_supp_dg_additive_vs_dddg(split: str = 'capped', fr: Frame | None = Non
         n_str = f'n = {n_var:,} (×{ns})' if ns > 1 else f'n = {n_var:,}'
         ax.text(
             0.04, 0.96, f'ρ = {rho_m:.2f}\nr = {r_m:.2f}\n{n_str}',
-            transform=ax.transAxes, va='top', ha='left', fontsize=9.8, zorder=10,
-            bbox=dict(boxstyle='round,pad=0.28', fc='white', ec='#cccccc', alpha=0.92),
+            transform=ax.transAxes, va='top', ha='left', fontsize=9.4, zorder=10,
+            bbox=dict(boxstyle='round,pad=0.26', fc='white', ec='#cccccc', alpha=0.92),
         )
         ax.text(
             0.96, 0.04, grp,
-            transform=ax.transAxes, ha='right', va='bottom', fontsize=9.2, color='#555555', zorder=10,
-            bbox=dict(boxstyle='round,pad=0.22', fc='white', ec='none', alpha=0.78),
+            transform=ax.transAxes, ha='right', va='bottom', fontsize=8.8, color='#555555', zorder=10,
+            bbox=dict(boxstyle='round,pad=0.20', fc='white', ec='none', alpha=0.78),
         )
         if idx == 0:
             ax.legend(
@@ -2017,19 +2041,28 @@ def build_supp_dg_additive_vs_dddg(split: str = 'capped', fr: Frame | None = Non
                     Line2D([0], [0], color='#c0392b', ls='--', lw=1.5, label='y = −x: ΔG_AB = 0'),
                     Line2D([0], [0], color='#555555', ls=':', lw=1.1, label='y = 0: no epistasis'),
                 ],
-                loc='lower left', fontsize=9.0, framealpha=0.92, edgecolor='#cccccc',
+                loc='lower left', fontsize=8.8, framealpha=0.92, edgecolor='#cccccc',
             )
-        ax.set_title(label, fontsize=12.0, fontweight='bold', pad=7)
+        title_fs = 9.4 if len(label) > 42 else (10.4 if len(label) > 33 else (11.0 if len(label) > 26 else 11.6))
+        ax.set_title(label, fontsize=title_fs, fontweight='bold', pad=7)
 
         sum_rows.append(dict(
-            panel=label, group=grp, n_seeds=ns, n_variants=n_var, n_domains=n_dom,
+            panel=label, group=grp, key=key, n_seeds=ns, n_variants=n_var, n_domains=n_dom,
             spearman_rho=rho_m,
             spearman_rho_sd=float(np.std(rhos, ddof=1)) if ns > 1 else np.nan,
             pearson_r=r_m,
             pearson_r_sd=float(np.std(rs, ddof=1)) if ns > 1 else np.nan,
         ))
+        for s in range(ns):
+            seed_rows.append(dict(
+                panel=label, group=grp, key=key, seed=s + 1, n_variants=n_var, n_domains=n_dom,
+                spearman_rho=rhos[s], pearson_r=rs[s],
+            ))
 
-    fig.subplots_adjust(left=0.058, right=0.992, top=0.962, bottom=0.068, hspace=0.20, wspace=0.10)
+    for ax in flat_axes[len(panel_specs):]:
+        ax.set_visible(False)
+
+    fig.subplots_adjust(left=0.048, right=0.992, top=0.972, bottom=0.048, hspace=0.26, wspace=0.24)
 
     saved: list[Path] = []
     out_dgadd = out_dir('epistasis', split=split) / 'dG_additive_vs_pred_dddG'
@@ -2044,19 +2077,22 @@ def build_supp_dg_additive_vs_dddg(split: str = 'capped', fr: Frame | None = Non
         src_dir = supp_dir / 'source_data'
         ann_dir.mkdir(parents=True, exist_ok=True)
         src_dir.mkdir(parents=True, exist_ok=True)
-        supp_out = supp_dir / '_dG_additive_vs_dddG'
+        supp_out = supp_dir / '_megascale_dG_additive_vs_dddG'
         style.save(fig, supp_out)
         saved.append(supp_out)
-        atomic_to_csv(pd.DataFrame(sum_rows), src_dir / '_dG_additive_vs_dddG_summary_sourcedata.csv', index=False, float_format='%.6g')
+        atomic_to_csv(pd.DataFrame(sum_rows), src_dir / '_megascale_dG_additive_vs_dddG_summary_sourcedata.csv', index=False, float_format='%.6g')
+        atomic_to_csv(pd.DataFrame(seed_rows), src_dir / '_megascale_dG_additive_vs_dddG_per_seed_sourcedata.csv', index=False, float_format='%.6g')
         ann_txt = (
             f'Homology-Restricted MegaScale test double mutants with both singles measured (n = {n_var:,}, {n_dom} domains).\n'
             f'Each panel plots additive stability expectation ΔG_additive = ΔG_wt + ΔΔG_A + ΔΔG_B (x-axis) against measured or predicted epistasis δΔΔG (y-axis).\n'
-            f'Top row: Ground Truth measured δΔΔG, ESM-MSR (latent, unlinked), and ESM-MSR (Tobit link, σ_y={TOBIT["sigma_y"]}, μ_f={TOBIT["mu_f"]}, σ_f={TOBIT["sigma_f"]}).\n'
-            f'Bottom row: Mutate Everything (Stage 2) (Stage 2 − Stage 1 singles), ThermoMPNN-D (native epistatic head), and SPURS-multi (SPURS-multi − SPURS singles).\n'
-            f'Retrained models show 3 triplicate seeds integrated without ensemble averaging; stats are seed means.\n'
+            f'Panel order: Ground Truth followed by all 10 epistasis models in canonical order — Zero-shot (ProSST, ProteinMPNN, ESM3-small-open), '
+            f'Retrained (ESM-MSR Tobit-linked [σ_y={TOBIT["sigma_y"]}, μ_f={TOBIT["mu_f"]}, σ_f={TOBIT["sigma_f"]}], ESM-MSR unlinked, Mutate Everything, ThermoMPNN, SPURS), '
+            f'and Supervised (GeoDDG-3D, Rosetta).\n'
+            f'Retrained models, ProteinMPNN (3 stochastic decoding-order replicate seeds), and Rosetta (3 Cartesian iterations) show 3 replicates integrated without ensemble averaging; stats are seed means.\n'
+            f'All panels share the ΔG_additive x-axis while y-axes cover at least the measured δΔΔG range and expand where needed for uncalibrated log-likelihood/log-odds or wider-scale predictions.\n'
             f'Red dashed line marks the unfolded floor boundary y = −x (ΔG_AB = 0); grey dotted line marks y = 0 (no epistasis).\n'
         )
-        atomic_write_text(ann_dir / '_dG_additive_vs_dddG.txt', ann_txt)
+        atomic_write_text(ann_dir / '_megascale_dG_additive_vs_dddG.txt', ann_txt)
     return saved
 
 
@@ -2067,7 +2103,7 @@ def build_supp_megascale_scatter_trio(split: str = 'capped', B: int = 10_000, co
       2. _megascale_doubles_scatters.{png,pdf}       (double mutants)
       3. _megascale_epistasis_scatters.{png,pdf}     (all epistasis)
       4. _megascale_epistasis_scatters_gt0.{png,pdf} (unsaturated epistasis, dG_add > 0)
-    Also builds the 2x3 _dG_additive_vs_dddG.{png,pdf} figure.
+    Also builds the 3x4 _megascale_dG_additive_vs_dddG.{png,pdf} figure (Ground Truth + all 10 epistasis models).
     """
     from msr_analysis.boot import SpearmanEngine, ci as boot_ci
     from msr_analysis.stats import make_domain_seed_draws
@@ -2323,7 +2359,7 @@ def build_supp_megascale_scatter_trio(split: str = 'capped', B: int = 10_000, co
                 if cfg['leg_bbox'] is not None:
                     leg_kw['bbox_to_anchor'] = cfg['leg_bbox']
                 ax.legend(**leg_kw)
-            title_fs = 10.2 if len(m_label) > 33 else (10.8 if len(m_label) > 26 else 11.4)
+            title_fs = 9.0 if len(m_label) > 42 else (10.2 if len(m_label) > 33 else (10.8 if len(m_label) > 26 else 11.4))
             ax.set_title(m_label, fontsize=title_fs, fontweight='bold', pad=7)
 
         for ax in flat_axes[len(entries):]:

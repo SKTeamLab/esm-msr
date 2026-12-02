@@ -1,0 +1,6 @@
+Homology-Restricted MegaScale test double mutants with both singles measured (n = 12,455, 13 domains).
+Each panel plots additive stability expectation ΔG_additive = ΔG_wt + ΔΔG_A + ΔΔG_B (x-axis) against measured or predicted epistasis δΔΔG (y-axis).
+Panel order: Ground Truth followed by all 10 epistasis models in canonical order — Zero-shot (ProSST, ProteinMPNN, ESM3-small-open), Retrained (ESM-MSR Tobit-linked [σ_y=0.28, μ_f=-0.14, σ_f=0.5], ESM-MSR unlinked, Mutate Everything, ThermoMPNN, SPURS), and Supervised (GeoDDG-3D, Rosetta).
+Retrained models, ProteinMPNN (3 stochastic decoding-order replicate seeds), and Rosetta (3 Cartesian iterations) show 3 replicates integrated without ensemble averaging; stats are seed means.
+All panels share the ΔG_additive x-axis while y-axes cover at least the measured δΔΔG range and expand where needed for uncalibrated log-likelihood/log-odds or wider-scale predictions.
+Red dashed line marks the unfolded floor boundary y = −x (ΔG_AB = 0); grey dotted line marks y = 0 (no epistasis).

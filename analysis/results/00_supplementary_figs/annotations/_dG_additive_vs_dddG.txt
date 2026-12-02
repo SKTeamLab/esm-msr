@@ -1,6 +1,0 @@
-Homology-Restricted MegaScale test double mutants with both singles measured (n = 12,455, 13 domains).
-Each panel plots additive stability expectation ΔG_additive = ΔG_wt + ΔΔG_A + ΔΔG_B (x-axis) against measured or predicted epistasis δΔΔG = dddG (y-axis).
-Top row: Ground Truth measured δΔΔG, ESM-MSR (latent, unlinked), and ESM-MSR (Tobit link, σ_y=0.28, μ_f=-0.14, σ_f=0.5).
-Bottom row: MutateEverything (Stage 2) (Stage 2 − Stage 1 singles), ThermoMPNN-D (native epistatic head), and SPURS-multi (SPURS-multi − SPURS singles).
-Retrained models show 3 triplicate seeds integrated without ensemble averaging; stats are seed means.
-Red dashed line marks the unfolded floor boundary y = −x (ΔG_AB = 0); grey dotted line marks y = 0 (no epistasis).
