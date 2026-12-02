@@ -1647,8 +1647,8 @@ def run_hierarchy_and_composite(B: int, split: str = 'capped', procs: int = 6, T
 
         p0_entries = [
             _hier_entry('ProSST', 'ProSST'),
-            _hier_entry('ProteinMPNN', 'ProteinMPNN', 'ProteinMPNN Dual-path'),
-            _hier_entry('ESM3-small-open', 'ESM3-small-open'),
+            _hier_entry('ProteinMPNN', 'ProteinMPNN', 'ProteinMPNN Two-shot'),
+            _hier_entry('ESM3-small-open', 'ESM3-small-open', 'ESM3-small-open (Indep. masking)'),
             _hier_entry(P0_EPI_NAME, 'ESM-MSR'),
             _hier_entry(P0_CTX_NAME, 'ESM-MSR', 'ESM-MSR ctx ctrl', M.VARIANT_COLOR['ESM-MSR ctx ctrl']),
             _hier_entry('ME stage 2', 'MutateEverything'),

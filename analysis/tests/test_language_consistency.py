@@ -1,7 +1,7 @@
 """Regression tests enforcing manuscript figure & table language consistency (analysis/AGENTS.md Section 11).
 
-Checks both runtime display metadata (models.ROSTER / registry.MODELS / style) and static
-source patterns across active figure/table generators and `_assets/` schematics.
+Checks both runtime display metadata (models.ROSTER / registry.MODELS / Figure 1, 2e, 4 labels) and
+static source patterns across active figure/table generators and `_assets/` schematics.
 """
 from __future__ import annotations
 
@@ -65,18 +65,31 @@ def test_runtime_model_display_labels():
     assert registry.MODELS['me1']['label'] == 'Mutate Everything Stage 1'
     assert registry.MODELS['me2']['label'] == 'Mutate Everything Stage 2'
 
-    # ESM3-small-open always appears verbatim (never missing 3, never sigma=0 / indep.)
+    # ESM3-small-open: never WT-view / Dual-view, never missing 3, never sigma=0
     e3 = models.BY_NAME['ESM3-small-open']
     assert e3.label == 'ESM3-small-open'
-    assert e3.label_all.startswith('ESM3-small-open')
-    assert models.version_label('ESM3-small-open', 0) == 'ESM3-small-open WT-view'
-    assert models.version_label('ESM3-small-open', 1) == 'ESM3-small-open Dual-view'
+    assert e3.label_all == 'ESM3-small-open\n(Indep. masking)'
+    assert e3.label_pair == 'ESM3-small-open\nMasked Singles → Indep. masking'
+    assert models.version_label('ESM3-small-open', 0) == 'ESM3-small-open Masked singles'
+    assert models.version_label('ESM3-small-open', 1) == 'ESM3-small-open Indep. masking'
     for txt in (e3.label_all, e3.label_pair, e3.label_epi):
         assert 'ESM-small-open' not in txt
-        assert 'σ' not in txt and 'sigma' not in txt.lower() and 'indep.' not in txt
+        assert 'WT-view' not in txt and 'Dual-view' not in txt
+        assert 'σ' not in txt and 'sigma' not in txt.lower()
     assert registry.MODELS['ESM3-small-open']['label'] == 'ESM3-small-open'
-    assert registry.MODELS['msrrel@0:wt']['label'] == 'ESM3-small-open WT-view'
-    assert registry.MODELS['msrrel@0:comb']['label'] == 'ESM3-small-open Dual-view'
+    assert registry.MODELS['msrrel@0:wt']['label'] == 'ESM3-small-open Masked singles'
+    assert registry.MODELS['msrrel@0:comb']['label'] == 'ESM3-small-open Indep. masking'
+    assert 'WT-view' not in registry.MODELS['msrrel@0:wt+']['label']
+    assert 'comb_AB' not in registry.MODELS['msrrel@0:epi']['label']
+
+    # ProteinMPNN: One-shot / Two-shot (never Dual-path), two_versions stays False for marker fill rules
+    pm = models.BY_NAME['ProteinMPNN']
+    assert not pm.two_versions
+    assert pm.label_all == 'ProteinMPNN\nOne-shot (& Two-shot)'
+    assert pm.label_pair == 'ProteinMPNN\nOne-shot → Two-shot'
+    assert 'Dual-path' not in pm.label_epi
+    assert 'Dual-path' not in registry.MODELS['pmpnn:epi']['label']
+    assert 'One-shot' in registry.MODELS['pmpnn+']['label']
 
     # Global check across every registered display label and group title
     for title in models.GROUP_TITLE.values():
@@ -90,8 +103,35 @@ def test_runtime_model_display_labels():
         assert 'Megascale' not in lbl, (key, lbl)
         assert 'EsmTherm' not in lbl, (key, lbl)
         assert 'Dual-View' not in lbl and 'WT-View' not in lbl, (key, lbl)
+        assert 'Dual-path' not in lbl, (key, lbl)
         assert 'ΔΔΔG' not in lbl, (key, lbl)
         assert not re.search(r'σ\s*=\s*0(?![.0-9])', lbl), (key, lbl)
+
+
+def test_figure2e_and_figure4_zero_shot_labels():
+    """Verify Figure 2e (and Supp Fig 5a) and Figure 4 labels for ESM3-small-open and ProteinMPNN."""
+    from matplotlib.mathtext import MathTextParser
+    from pipelines import p06_epistasis_hierarchy as p06
+    from pipelines import p09_screening as p09
+
+    parser = MathTextParser('agg')
+
+    # Figure 2e / Supp Fig 5a labels must parse cleanly in matplotlib mathtext and avoid WT/Dual on ESM3/ProteinMPNN
+    dep = {row[0]: row[3] for row in p06.hier_entries_deployed()}
+    sc = {row[0]: row[3] for row in p06.hier_entries_self_consistent()}
+    assert 'Two-shot' in dep['ProteinMPNN'] and 'One-shot' in dep['ProteinMPNN']
+    assert 'Dual' not in dep['ProteinMPNN'] and 'WT' not in dep['ProteinMPNN']
+    assert 'Indep.' in dep['ESM3-small-open'] and 'Masked' in dep['ESM3-small-open']
+    assert 'Dual' not in dep['ESM3-small-open'] and 'WT' not in dep['ESM3-small-open']
+    assert 'Two-shot' in sc['ProteinMPNN'] and 'One-shot' in sc['ProteinMPNN']
+    assert 'Indep.' in sc['ESM3-small-open'] and 'Dual' not in sc['ESM3-small-open']
+    for lbl in (*dep.values(), *sc.values()):
+        parser.parse(lbl)  # raises ValueError on invalid matplotlib mathtext
+
+    # Figure 4 single-mutant screening legend labels must specify One-shot / Masked singles
+    specs = p09.build_family_specs('capped')
+    assert specs['fam_label_singles']['pmpnn'] == 'ProteinMPNN One-shot'
+    assert specs['fam_label_singles']['esm3'] == 'ESM3-small-open Masked singles'
 
 
 def test_no_uppercase_dddg_in_active_generators_and_svgs():
@@ -105,15 +145,20 @@ def test_no_uppercase_dddg_in_active_generators_and_svgs():
     assert not hits, 'Uppercase ΔΔΔG found:\n' + '\n'.join(hits)
 
 
-def test_no_missing_3_or_sigma0_on_esm3_small_open():
-    """ESM3-small-open must never drop the '3' or append σ=0 in display generators."""
+def test_no_missing_3_or_sigma0_or_wt_dual_view_on_esm3_small_open():
+    """ESM3-small-open must never drop '3', append σ=0, or carry WT-view/Dual-view in active generators."""
     rx_no3 = re.compile(r'ESM-small-open')
     rx_sig0 = re.compile(r'ESM3-small-open\s*\(?\s*(?:σ|sigma|\\sigma)\s*=\s*0')
+    rx_view = re.compile(r'ESM3-small-open\s*\(?\s*(?:WT-view|Dual-view|WT / Dual-view)')
+    rx_dualpath = re.compile(r'ProteinMPNN\s+Dual-path')
     # Legacy CSV-reader compatibility lines and historical reference table key
     allow_sig0_files = {
         'analysis/pipelines/p12_manifest.py',
         'analysis/scripts/build_si_latex_tables.py',
         'analysis/scripts/enrich_tables_r_rmse_n.py',
+    }
+    allow_view_files = {
+        'analysis/scripts/build_si_latex_tables.py',  # legacy CSV key alias 'ESM3-small-open WT-view' -> 'ESM3-small-open'
     }
     hits = []
     for p in _iter_active_files(('.py', '.svg')):
@@ -122,11 +167,14 @@ def test_no_missing_3_or_sigma0_on_esm3_small_open():
             stripped = line.lstrip()
             if rx_no3.search(line):
                 hits.append(f'[missing-3] {rel}:{i}: {line.strip()}')
+            if rx_dualpath.search(line):
+                hits.append(f'[dual-path] {rel}:{i}: {line.strip()}')
+            if rel not in allow_view_files and not stripped.startswith('#') and rx_view.search(line):
+                hits.append(f'[esm3-view] {rel}:{i}: {line.strip()}')
             if rel not in allow_sig0_files and not stripped.startswith('#') and rx_sig0.search(line):
-                # Allow module docstrings describing the script's scope
                 if not stripped.startswith(('"""', 'Compares the full', 'Load complete 217-assay')):
                     hits.append(f'[sigma=0]   {rel}:{i}: {line.strip()}')
-    assert not hits, 'Non-canonical ESM3-small-open label found:\n' + '\n'.join(hits)
+    assert not hits, 'Non-canonical ESM3-small-open or ProteinMPNN label found:\n' + '\n'.join(hits)
 
 
 def test_mutate_everything_has_space_in_display_files_and_svgs():

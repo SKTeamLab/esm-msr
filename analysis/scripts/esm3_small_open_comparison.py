@@ -1460,7 +1460,7 @@ def main():
             'median_rho': 'Median ρ',
         },
         tex=True,
-        caption='ESM3-small-open WT-view vs Dual-view / direct scoring on ProteinGym multi-mutant assays.',
+        caption='ESM3-small-open single-site additive vs multi-mutant direct scoring on ProteinGym multi-mutant assays.',
         label='tab:esm3_s0_pgym_multi',
     )
     atomic_to_csv(df_pg_per_assay, OUT_DIR / 'S8_proteingym_per_assay_217.csv', index=False, float_format='%.5f')

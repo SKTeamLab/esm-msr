@@ -171,9 +171,9 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
         t_all, _ = load_sigma_pgym(heldout=False, drop_large=False, include_fallback_small=True)
 
     mm_note = (
-        f'ESM-MSR σ = 1.0, σ = 0.5 and ESM3-small-open (the same architecture with the adapters off) are read as deployed: '
-        f'the combined prediction on the {n_mm} ProteinGym assays with multi-mutants, the WT head on the others '
-        '(Domainome has no multi-mutants, so its models with two versions are the hollow singles versions). '
+        f'ESM-MSR σ = 1.0 and σ = 0.5 are read as deployed (Dual-view on the {n_mm} ProteinGym assays with multi-mutants, WT-view on singles assays); '
+        'ESM3-small-open uses independent-masked true zero-shot scoring (Masked singles on singles assays, Indep. masking on multi-mutant assays; '
+        'Domainome has no multi-mutants, so two-version models use their hollow singles versions). '
         'Right panel: the same readout per ProteinGym assay (one dot per assay; grey thin x = assays homologous to the training set, '
         'drawn but left out of the box, median, mean, header counts, and p-values; box = IQR, thick line = median with its value, thin line = UniProt-grouped mean; '
         'p under the ticks: two-sided bootstrap over UniProt units & seeds that mean Δρ = 0, Bonferroni-adjusted over the 10 category × σ comparisons).'
