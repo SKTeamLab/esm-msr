@@ -1,4 +1,4 @@
 Figure 2, Panel c — Distribution of measured epistasis types across additive stability bins
 ===========================================================================================
 
-Top: share of measured pairwise epistasis types across bins of label additive stability expectation dG_add = dG_wt + ddG_A + ddG_B (kcal/mol; n = 12,455 doubles). Hatched segments indicate floor-influenced doubles (dG_add < 0; 41% overall), where the unfolded-state assay floor shapes the observed epistasis. Bottom: log-scale variant counts per bin split by the sign of the summed single-mutant effects (singles' sum ddG < 0 vs > 0).
+Top: share of measured pairwise epistasis types across bins of label additive stability expectation ΔG_add = ΔG_wt + ΔΔG_A + ΔΔG_B (kcal/mol; n = 12,455 doubles). Hatched segments indicate floor-influenced doubles (ΔG_add < 0; 41% overall), where the unfolded-state assay floor shapes the observed epistasis. Bottom: log-scale variant counts per bin split by the sign of the summed single-mutant effects (singles' sum ΔΔG < 0 vs > 0).

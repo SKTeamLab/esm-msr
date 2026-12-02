@@ -253,13 +253,17 @@ def enrich_megascale_tables() -> None:
                 for si in range(df_r.shape[1]):
                     dom_1c[(mode, disp, dom, si + 1)] = (float(df_r.loc[dom].iloc[si]), float(df_rm.loc[dom].iloc[si]), int(s_n.loc[dom]))
 
-    p_s1c = MAIN_SRC / 'figure1_panel_c_summary_sourcedata.csv'
+    p_s1c = MAIN_SRC / 'figure1_panel_d_summary_sourcedata.csv'
+    if not p_s1c.exists():
+        p_s1c = MAIN_SRC / 'figure1_panel_c_summary_sourcedata.csv'
     df_s1c = pd.read_csv(p_s1c)
     df_s1c['pearson_r'] = [stats_1c.get((r.subset, r.column), (np.nan,) * 4)[0] for r in df_s1c.itertuples()]
     df_s1c['rmse'] = [stats_1c.get((r.subset, r.column), (np.nan,) * 4)[1] for r in df_s1c.itertuples()]
     atomic_to_csv(df_s1c, p_s1c, index=False, float_format='%.6g')
 
-    p_d1c = MAIN_SRC / 'figure1_panel_c_per_domain_sourcedata.csv'
+    p_d1c = MAIN_SRC / 'figure1_panel_d_per_domain_sourcedata.csv'
+    if not p_d1c.exists():
+        p_d1c = MAIN_SRC / 'figure1_panel_c_per_domain_sourcedata.csv'
     df_d1c = pd.read_csv(p_d1c)
     df_d1c['pearson_r'] = [dom_1c.get((r.mode, r.model, r.domain, int(r.seed)), (np.nan, np.nan, np.nan))[0] for r in df_d1c.itertuples()]
     df_d1c['rmse'] = [dom_1c.get((r.mode, r.model, r.domain, int(r.seed)), (np.nan, np.nan, np.nan))[1] for r in df_d1c.itertuples()]
@@ -280,9 +284,14 @@ def enrich_megascale_tables() -> None:
             return rm_m, rm_c, rms_m, rms_c
         return rm_m, np.nan, rms_m, np.nan
 
-    _attach_companion_cols_to_pval(MAIN_PVAL / 'figure1c_doubles_add_vs_epi_pvalues.csv', _lk_1c)
+    p_1d_pval = MAIN_PVAL / 'figure1d_doubles_add_vs_epi_pvalues.csv'
+    p_1d_ann = MAIN_PVAL / 'figure1d_doubles_add_vs_epi_pvalues_annotation.txt'
+    if not p_1d_pval.exists():
+        p_1d_pval = MAIN_PVAL / 'figure1c_doubles_add_vs_epi_pvalues.csv'
+        p_1d_ann = MAIN_PVAL / 'figure1c_doubles_add_vs_epi_pvalues_annotation.txt'
+    _attach_companion_cols_to_pval(p_1d_pval, _lk_1c)
     _append_note_once(
-        MAIN_PVAL / 'figure1c_doubles_add_vs_epi_pvalues_annotation.txt',
+        p_1d_ann,
         '  Columns `pearson_r_msr`, `pearson_r_comparator`, `rmse_msr`, and `rmse_comparator` report mean\n'
         '  per-domain Pearson r and RMSE (kcal/mol) across the 13 doubles domains (n_variants = 13,319).',
     )
@@ -305,18 +314,26 @@ def enrich_megascale_tables() -> None:
                 for si in range(df_r.shape[1]):
                     dom_s2[(sub_name, disp, dom, si + 1)] = (float(df_r.loc[dom].iloc[si]), float(df_rm.loc[dom].iloc[si]), int(s_n.loc[dom]))
 
-    p_ss2 = SUPP_SRC / 'supp_figure2_ndcg96_summary_sourcedata.csv'
-    df_ss2 = pd.read_csv(p_ss2)
-    df_ss2['pearson_r'] = [stats_s2.get((r.subset, r.column), (np.nan,) * 4)[0] for r in df_ss2.itertuples()]
-    df_ss2['rmse'] = [stats_s2.get((r.subset, r.column), (np.nan,) * 4)[1] for r in df_ss2.itertuples()]
-    atomic_to_csv(df_ss2, p_ss2, index=False, float_format='%.6g')
+    for p_ss2 in (
+        MAIN_SRC / 'figure1_panel_c_ndcg96_summary_sourcedata.csv',
+        SUPP_SRC / 'supp_figure2_ndcg96_summary_sourcedata.csv',
+    ):
+        if p_ss2.exists():
+            df_ss2 = pd.read_csv(p_ss2)
+            df_ss2['pearson_r'] = [stats_s2.get((r.subset, r.column), (np.nan,) * 4)[0] for r in df_ss2.itertuples()]
+            df_ss2['rmse'] = [stats_s2.get((r.subset, r.column), (np.nan,) * 4)[1] for r in df_ss2.itertuples()]
+            atomic_to_csv(df_ss2, p_ss2, index=False, float_format='%.6g')
 
-    p_ds2 = SUPP_SRC / 'supp_figure2_ndcg96_per_domain_sourcedata.csv'
-    df_ds2 = pd.read_csv(p_ds2)
-    df_ds2['pearson_r'] = [dom_s2.get((r.subset, r.model, r.domain, int(r.seed)), (np.nan,) * 3)[0] for r in df_ds2.itertuples()]
-    df_ds2['rmse'] = [dom_s2.get((r.subset, r.model, r.domain, int(r.seed)), (np.nan,) * 3)[1] for r in df_ds2.itertuples()]
-    df_ds2['n_variants'] = [dom_s2.get((r.subset, r.model, r.domain, int(r.seed)), (np.nan,) * 3)[2] for r in df_ds2.itertuples()]
-    atomic_to_csv(df_ds2, p_ds2, index=False, float_format='%.6g')
+    for p_ds2 in (
+        MAIN_SRC / 'figure1_panel_c_ndcg96_per_domain_sourcedata.csv',
+        SUPP_SRC / 'supp_figure2_ndcg96_per_domain_sourcedata.csv',
+    ):
+        if p_ds2.exists():
+            df_ds2 = pd.read_csv(p_ds2)
+            df_ds2['pearson_r'] = [dom_s2.get((r.subset, r.model, r.domain, int(r.seed)), (np.nan,) * 3)[0] for r in df_ds2.itertuples()]
+            df_ds2['rmse'] = [dom_s2.get((r.subset, r.model, r.domain, int(r.seed)), (np.nan,) * 3)[1] for r in df_ds2.itertuples()]
+            df_ds2['n_variants'] = [dom_s2.get((r.subset, r.model, r.domain, int(r.seed)), (np.nan,) * 3)[2] for r in df_ds2.itertuples()]
+            atomic_to_csv(df_ds2, p_ds2, index=False, float_format='%.6g')
 
     def _lk_s2(row):
         sub = str(row.subset_or_metric).replace('rectified_NDCG96_', '')
@@ -326,9 +343,16 @@ def enrich_megascale_tables() -> None:
             return rm_m, rm_c, rms_m, rms_c
         return rm_m, np.nan, rms_m, np.nan
 
-    _attach_companion_cols_to_pval(SUPP_PVAL / 'supp_figure2_ndcg96_pvalues.csv', _lk_s2)
+    for p_pv2 in (
+        MAIN_PVAL / 'figure1c_ndcg96_singles_doubles_pvalues.csv',
+        SUPP_PVAL / 'supp_figure2_ndcg96_pvalues.csv',
+    ):
+        if p_pv2.exists():
+            _attach_companion_cols_to_pval(p_pv2, _lk_s2)
 
     # --- Supp Fig 3 (doubles-trained vs singles-only on singles) ---
+    if not (SUPP_SRC / 'supp_figure3_doubles_vs_singles_summary_sourcedata.csv').exists():
+        return
     pairs_s3 = [
         ('ESM-MSR', 'msrp0:wt', 'msrp0:comb'),
         ('MutateEverything', 'me1', 'me2'),

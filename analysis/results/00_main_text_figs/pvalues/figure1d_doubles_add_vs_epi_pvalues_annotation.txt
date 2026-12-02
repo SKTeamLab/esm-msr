@@ -1,13 +1,13 @@
-Statistical Annotation: figure1c_doubles_add_vs_epi_pvalues.csv
+Statistical Annotation: figure1d_doubles_add_vs_epi_pvalues.csv
 =================================================================
-Figure / Panel: Main-Text Figure 1, Panel c (Homology-Restricted MegaScale test double mutants: additive vs epistatic ranking).
+Figure / Panel: Main-Text Figure 1, Panel d (Homology-Restricted MegaScale test double mutants: additive vs epistatic ranking).
 
 Metrics Tested:
   1. Between-model comparisons (per_domain_mean_spearman_epistatic and per_domain_mean_spearman_additive):
      Mean per-domain Spearman's rho across the 13 test domains with >= 10 double mutants (13,319 doubles).
   2. Within-model comparisons (within_model_epistatic_minus_additive):
      Whether scoring the double mutant directly (epistatic) improves over summing singles predictions (additive)
-     for each non-additive model (reproducing the bracket tests in Figure 1c).
+     for each non-additive model (reproducing the bracket tests in Figure 1d).
 
 Statistical Test & Resampling Procedure:
   Paired nonparametric domain-cluster x seed bootstrap (B = 1,000).

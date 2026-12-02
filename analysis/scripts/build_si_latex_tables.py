@@ -1566,7 +1566,8 @@ def build_table_s2a_megascale_overall(extra_df: pd.DataFrame, tobit_df: pd.DataF
 
 
 def build_table_s2b_megascale_doubles(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> Path:
-    df = pd.read_csv(MAIN_PVAL / 'figure1c_doubles_add_vs_epi_pvalues.csv')
+    p_dbl = MAIN_PVAL / 'figure1d_doubles_add_vs_epi_pvalues.csv'
+    df = pd.read_csv(p_dbl if p_dbl.exists() else MAIN_PVAL / 'figure1c_doubles_add_vs_epi_pvalues.csv')
     specs = [
         ('MegaScale_capped_test_doubles', 'per_domain_mean_spearman_epistatic', r'Epistatic Readout ($n$=13,319)'),
         ('MegaScale_capped_test_doubles', 'per_domain_mean_spearman_additive', r'Additive Readout ($n$=13,319)'),

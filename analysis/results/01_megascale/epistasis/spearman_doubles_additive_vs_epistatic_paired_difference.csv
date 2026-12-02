@@ -1,7 +1,7 @@
 column,delta,lo,hi,n_libraries
 ProSST,0.0027,-0.0570,0.0609,13
 ProteinMPNN,-0.0180,-0.0524,0.0166,13
-ESM3-small-open,-0.0208,-0.0559,0.0110,13
+ESM3-small-open,-0.0071,-0.0356,0.0206,13
 ESM-MSR,0.0541,0.0271,0.0790,13
 MutateEverything,0.0350,-0.0124,0.0860,13
 ThermoMPNN,-0.0048,-0.0641,0.0395,13

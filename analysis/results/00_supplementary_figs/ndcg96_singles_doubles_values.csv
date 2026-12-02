@@ -1,6 +1,6 @@
 column,doubles,overall,singles
 ESM-MSR,0.714,0.562,0.589
-ESM3-small-open,0.427,0.314,0.328
+ESM3-small-open,0.434,0.326,0.338
 MutateEverything,0.506,0.395,0.406
 ProSST,0.407,0.333,0.341
 ProteinMPNN,0.502,0.33,0.341

@@ -1,28 +1,28 @@
 comparison,model_a,model_b,value_a,value_b,delta,lo,hi,p,n_libraries,bootstrap,statistic,p_bonf
 stabilizing,ESM-MSR,ProSST,0.3191,0.01693,0.3022,0.2775,0.3266,0.000999,33,mutations,pooled over domains,0.008991
 stabilizing,ESM-MSR,ProteinMPNN,0.3191,0.06086,0.2582,0.2326,0.2838,0.000999,33,mutations,pooled over domains,0.008991
-stabilizing,ESM-MSR,ESM3-small-open,0.3191,0.01373,0.3053,0.2819,0.3283,0.000999,33,mutations,pooled over domains,0.008991
+stabilizing,ESM-MSR,ESM3-small-open,0.3191,0.01862,0.3005,0.2766,0.3235,0.000999,33,mutations,pooled over domains,0.008991
 stabilizing,ESM-MSR,MutateEverything,0.3191,0.193,0.1261,0.09728,0.1536,0.000999,33,mutations,pooled over domains,0.008991
 stabilizing,ESM-MSR,ThermoMPNN,0.3191,0.2288,0.09025,0.06757,0.1102,0.000999,33,mutations,pooled over domains,0.008991
 stabilizing,ESM-MSR,SPURS,0.3191,0.257,0.06209,0.03803,0.08351,0.000999,33,mutations,pooled over domains,0.008991
 stabilizing,ESM-MSR,GeoDDG-3D,0.3191,0.1959,0.1232,0.09647,0.1487,0.000999,33,mutations,pooled over domains,0.008991
 stabilizing,ESM-MSR,Rosetta,0.3191,0.1053,0.2138,0.1898,0.2389,0.000999,33,mutations,pooled over domains,0.008991
-stabilizing,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.3191,0.01858,0.3005,0.2767,0.3235,0.000999,33,mutations,pooled over domains,0.008991
+stabilizing,ESM-MSR,ESM3-small-open unmasked,0.3191,0.02653,0.2925,0.2685,0.3157,0.000999,33,mutations,pooled over domains,0.008991
 destabilizing,ESM-MSR,ProSST,0.6819,0.6555,0.0264,0.01649,0.03513,0.000999,33,mutations,pooled over domains,0.008991
 destabilizing,ESM-MSR,ProteinMPNN,0.6819,0.5726,0.1093,0.09808,0.1195,0.000999,33,mutations,pooled over domains,0.008991
-destabilizing,ESM-MSR,ESM3-small-open,0.6819,0.5266,0.1553,0.1465,0.1632,0.000999,33,mutations,pooled over domains,0.008991
+destabilizing,ESM-MSR,ESM3-small-open,0.6819,0.5636,0.1183,0.1095,0.1265,0.000999,33,mutations,pooled over domains,0.008991
 destabilizing,ESM-MSR,MutateEverything,0.6819,0.7267,-0.0448,-0.05536,-0.03604,0.000999,33,mutations,pooled over domains,0.008991
 destabilizing,ESM-MSR,ThermoMPNN,0.6819,0.6967,-0.01481,-0.02154,-0.008264,0.000999,33,mutations,pooled over domains,0.008991
 destabilizing,ESM-MSR,SPURS,0.6819,0.7256,-0.04377,-0.07031,-0.01688,0.008,33,mutations,pooled over domains,0.072
 destabilizing,ESM-MSR,GeoDDG-3D,0.6819,0.5834,0.09842,0.08763,0.1088,0.000999,33,mutations,pooled over domains,0.008991
 destabilizing,ESM-MSR,Rosetta,0.6819,0.6379,0.04398,0.03372,0.05331,0.000999,33,mutations,pooled over domains,0.008991
-destabilizing,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.6819,0.5636,0.1183,0.1095,0.1265,0.000999,33,mutations,pooled over domains,0.008991
+destabilizing,ESM-MSR,ESM3-small-open unmasked,0.6819,0.5603,0.1215,0.1127,0.1297,0.000999,33,mutations,pooled over domains,0.008991
 overall,ESM-MSR,ProSST,0.7478,0.6844,0.0634,0.05544,0.07106,0.000999,33,mutations,pooled over domains,0.008991
 overall,ESM-MSR,ProteinMPNN,0.7478,0.6259,0.1219,0.1128,0.1303,0.000999,33,mutations,pooled over domains,0.008991
-overall,ESM-MSR,ESM3-small-open,0.7478,0.568,0.1798,0.1721,0.1868,0.000999,33,mutations,pooled over domains,0.008991
+overall,ESM-MSR,ESM3-small-open,0.7478,0.6031,0.1447,0.1368,0.1516,0.000999,33,mutations,pooled over domains,0.008991
 overall,ESM-MSR,MutateEverything,0.7478,0.7684,-0.02057,-0.02965,-0.0124,0.000999,33,mutations,pooled over domains,0.008991
 overall,ESM-MSR,ThermoMPNN,0.7478,0.7465,0.001268,-0.00469,0.00806,0.686,33,mutations,pooled over domains,1
 overall,ESM-MSR,SPURS,0.7478,0.7824,-0.03465,-0.05487,-0.002899,0.01,33,mutations,pooled over domains,0.09
 overall,ESM-MSR,GeoDDG-3D,0.7478,0.6313,0.1164,0.1078,0.1252,0.000999,33,mutations,pooled over domains,0.008991
 overall,ESM-MSR,Rosetta,0.7478,0.6723,0.07543,0.06714,0.08346,0.000999,33,mutations,pooled over domains,0.008991
-overall,ESM-MSR,"ESM3-small-open independent masking (WT, MT average)",0.7478,0.6031,0.1447,0.1368,0.1516,0.000999,33,mutations,pooled over domains,0.008991
+overall,ESM-MSR,ESM3-small-open unmasked,0.7478,0.6019,0.1458,0.1382,0.1531,0.000999,33,mutations,pooled over domains,0.008991

@@ -1,31 +1,31 @@
 comparison,model_a,model_b,value_a,value_b,delta,lo,hi,p,n_libraries,bootstrap,statistic,p_bonf
 positive,ESM-MSR,ProSST,0.4322,0.1719,0.2603,0.09643,0.401,0.000999,13,domains,pooled over domains,0.00999
 positive,ESM-MSR,ProteinMPNN,0.4322,0.2355,0.1966,0.004063,0.4905,0.042,13,domains,pooled over domains,0.42
-positive,ESM-MSR,ESM3-small-open,0.4322,0.3746,0.05759,-0.03698,0.1488,0.21,13,domains,pooled over domains,1
+positive,ESM-MSR,ESM3-small-open,0.4322,0.2796,0.1525,0.02053,0.302,0.022,13,domains,pooled over domains,0.22
 positive,ESM-MSR,MutateEverything,0.4322,0.4872,-0.05505,-0.2073,0.2902,0.776,13,domains,pooled over domains,1
 positive,ESM-MSR,ThermoMPNN,0.4322,0.1058,0.3263,0.1433,0.6482,0.000999,13,domains,pooled over domains,0.00999
 positive,ESM-MSR,SPURS,0.4322,0.3893,0.04284,-0.06694,0.2668,0.522,13,domains,pooled over domains,1
 positive,ESM-MSR,GeoDDG-3D,0.4322,0.05221,0.38,0.2217,0.6424,0.000999,13,domains,pooled over domains,0.00999
 positive,ESM-MSR,Rosetta,0.4322,0.3413,0.09087,-0.1264,0.3992,0.462,13,domains,pooled over domains,1
-positive,ESM-MSR,ESM3-small-open (independent masking),0.4322,0.2796,0.1525,0.02053,0.302,0.022,13,domains,pooled over domains,0.22
+positive,ESM-MSR,ESM3-small-open (unmasked),0.4322,0.3746,0.05759,-0.03698,0.1488,0.21,13,domains,pooled over domains,1
 positive,ESM-MSR,ESM3-small-open (masked marginal),0.4322,0.2462,0.186,-0.01887,0.4765,0.084,13,domains,pooled over domains,0.84
 negative,ESM-MSR,ProSST,-0.07784,0.1244,-0.2023,-0.3098,0.05361,0.134,13,domains,pooled over domains,1
 negative,ESM-MSR,ProteinMPNN,-0.07784,0.1223,-0.2002,-0.2868,0.08879,0.216,13,domains,pooled over domains,1
-negative,ESM-MSR,ESM3-small-open,-0.07784,-0.06663,-0.0112,-0.08349,0.1962,0.992,13,domains,pooled over domains,1
+negative,ESM-MSR,ESM3-small-open,-0.07784,0.04119,-0.119,-0.2115,0.08068,0.256,13,domains,pooled over domains,1
 negative,ESM-MSR,MutateEverything,-0.07784,-0.2527,0.1749,-0.07931,0.3993,0.202,13,domains,pooled over domains,1
 negative,ESM-MSR,ThermoMPNN,-0.07784,-0.2007,0.1229,-0.05035,0.2706,0.162,13,domains,pooled over domains,1
 negative,ESM-MSR,SPURS,-0.07784,-0.0135,-0.06434,-0.2649,0.3785,0.834,13,domains,pooled over domains,1
 negative,ESM-MSR,GeoDDG-3D,-0.07784,-0.04322,-0.03462,-0.1429,0.1699,0.676,13,domains,pooled over domains,1
 negative,ESM-MSR,Rosetta,-0.07784,-0.008952,-0.06889,-0.2366,0.1377,0.418,13,domains,pooled over domains,1
-negative,ESM-MSR,ESM3-small-open (independent masking),-0.07784,0.04119,-0.119,-0.2115,0.08068,0.256,13,domains,pooled over domains,1
+negative,ESM-MSR,ESM3-small-open (unmasked),-0.07784,-0.06663,-0.0112,-0.08349,0.1962,0.992,13,domains,pooled over domains,1
 negative,ESM-MSR,ESM3-small-open (masked marginal),-0.07784,0.03252,-0.1104,-0.1966,0.1016,0.286,13,domains,pooled over domains,1
 overall,ESM-MSR,ProSST,0.4791,0.2565,0.2226,0.0921,0.3525,0.000999,13,domains,pooled over domains,0.00999
 overall,ESM-MSR,ProteinMPNN,0.4791,0.311,0.1681,0.008686,0.3798,0.032,13,domains,pooled over domains,0.32
-overall,ESM-MSR,ESM3-small-open,0.4791,0.3986,0.08052,-0.01381,0.1694,0.094,13,domains,pooled over domains,0.94
+overall,ESM-MSR,ESM3-small-open,0.4791,0.3452,0.1338,0.02832,0.2279,0.014,13,domains,pooled over domains,0.14
 overall,ESM-MSR,MutateEverything,0.4791,0.4093,0.06978,-0.05808,0.4044,0.32,13,domains,pooled over domains,1
 overall,ESM-MSR,ThermoMPNN,0.4791,0.07628,0.4028,0.2443,0.6719,0.000999,13,domains,pooled over domains,0.00999
 overall,ESM-MSR,SPURS,0.4791,0.3714,0.1077,-0.01437,0.3391,0.096,13,domains,pooled over domains,0.96
 overall,ESM-MSR,GeoDDG-3D,0.4791,0.05536,0.4237,0.283,0.648,0.000999,13,domains,pooled over domains,0.00999
 overall,ESM-MSR,Rosetta,0.4791,0.3509,0.1282,-0.05774,0.3864,0.208,13,domains,pooled over domains,1
-overall,ESM-MSR,ESM3-small-open (independent masking),0.4791,0.3452,0.1338,0.02832,0.2279,0.014,13,domains,pooled over domains,0.14
+overall,ESM-MSR,ESM3-small-open (unmasked),0.4791,0.3986,0.08052,-0.01381,0.1694,0.094,13,domains,pooled over domains,0.94
 overall,ESM-MSR,ESM3-small-open (masked marginal),0.4791,0.2803,0.1988,0.01985,0.4276,0.028,13,domains,pooled over domains,0.28

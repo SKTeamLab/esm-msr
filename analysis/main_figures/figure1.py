@@ -5,7 +5,8 @@ Layout:
   - Panel a (full left side): Vertical ESM-MSR architecture schematic (`_assets/esm_msr_vertical.svg`,
     rendered without its standalone label so 'a' is placed consistently in the combined figure).
   - Panel b (top right): Stabilizing vs destabilizing MegaScale test-set Spearman's rho (`spearman_stab_destab.csv`).
-  - Panel c (bottom right): Additive vs epistatic double-mutant Spearman's rho (`spearman_doubles_additive_vs_epistatic.csv`)
+  - Panel c (middle right): Rectified NDCG@96, singles vs doubles (`ndcg96_singles_doubles.csv`).
+  - Panel d (bottom right): Additive vs epistatic double-mutant Spearman's rho (`spearman_doubles_additive_vs_epistatic.csv`)
     with paired one-sided bootstrap p-value brackets (`epistatic_vs_additive_pvalues.csv`).
 
 Usage:
@@ -39,6 +40,7 @@ from msr_analysis.paths import REPO_ROOT, atomic_to_csv, atomic_write_text, resu
 from msr_analysis.stats import bonferroni, boot_domain_seeds, boot_pvalue, fmt_p, make_domain_seed_draws
 from pipelines._tsu_common import (
     BEST_LABEL,
+    K_NDCG,
     MIN_N,
     best_other,
     boot_reps,
@@ -49,6 +51,7 @@ from pipelines._tsu_common import (
     load_tsu_test_frame,
     main_columns,
     make_domain_counts,
+    ndcg96_rectified,
     pair_columns,
     per_library,
     rho_fn,
@@ -99,21 +102,22 @@ def _draw_pair_brackets(
         if name not in p_series.index or not all(len(q) for q in r):
             continue
         hi = max(float(q.iloc[0]['hi']) for q in r)
-        y = hi + 0.135
+        y = hi + 0.155
         x0, x1 = x - 0.16, x + 0.16
-        h = 0.014
+        h = 0.015
         ax.plot([x0, x0, x1, x1], [y - h, y, y, y - h], color='#333333', lw=1.0, solid_capstyle='butt', clip_on=False, zorder=9)
         ax.text(
-            (x0 + x1) / 2, y + 0.008, fmt_p(float(p_series[name]), B=B_p, prefix='p = '),
+            (x0 + x1) / 2, y + 0.009, fmt_p(float(p_series[name]), B=B_p, prefix='p = '),
             ha='center', va='bottom', fontsize=8.0, color='#333333', zorder=9,
         )
-        top = max(top, y + 0.075)
+        top = max(top, y + 0.085)
     return top
 
 
 def build_figure1(
     *,
     split: str = 'capped',
+    t1: pd.DataFrame | None = None,
     t2: pd.DataFrame | None = None,
     t3: pd.DataFrame | None = None,
     p_spearman_ser: pd.Series | None = None,
@@ -130,6 +134,8 @@ def build_figure1(
     mega_dir = results_dir('megascale', split=split, create=False)
     epi_dir = results_dir('epistasis', split=split, create=False)
 
+    if t1 is None:
+        t1 = pd.read_csv(mega_dir / 'ndcg96_singles_doubles.csv')
     if t2 is None:
         t2 = pd.read_csv(mega_dir / 'spearman_stab_destab.csv')
     if t3 is None:
@@ -142,24 +148,34 @@ def build_figure1(
             if B_p is None and 'B' in p_df.columns and len(p_df):
                 B_p = int(p_df['B'].iloc[0])
 
+    T1_nd = t1[t1['subset'] != 'overall']
+    ov1_nd = t1[t1['subset'] == 'overall']
+    d1_diff = (ov1_nd.set_index('column')['value'] - T1_nd[T1_nd['subset'] == 'singles'].set_index('column')['value']).dropna()
+    d1_diff = d1_diff[[c['name'] for c in cols2 if c.get('draw', True) and c['name'] in d1_diff.index]]
+    draw_ov1 = int((d1_diff.abs() <= 0.01).sum()) < 0.9 * len(d1_diff)
+
     T2_st = t2[t2['subset'] != 'overall']
     ov2_st = t2[t2['subset'] == 'overall']
 
     # Render vertical architecture schematic without its standalone 'a' label
     img_a = _render_vertical_schematic_image(scale=schematic_scale)
 
-    fig = plt.figure(figsize=(22.4, 12.6), facecolor='white')
+    fig = plt.figure(figsize=(23.8, 14.6), facecolor='white')
 
-    # Left panel (a): full-height vertical architecture schematic
-    gs_left = fig.add_gridspec(1, 1, left=0.018, right=0.454, top=0.985, bottom=0.015)
+    # Left panel (a): full-height vertical architecture schematic (1020 x 1246, aspect 0.819)
+    gs_left = fig.add_gridspec(1, 1, left=0.014, right=0.498, top=0.985, bottom=0.015)
     ax_a = fig.add_subplot(gs_left[0, 0])
     ax_a.imshow(img_a, interpolation='lanczos')
     ax_a.set_axis_off()
 
-    # Right panels (b stacked above c): MegaScale stabilizing/destabilizing + additive/epistatic doubles
-    gs_right = fig.add_gridspec(2, 1, left=0.508, right=0.992, top=0.955, bottom=0.105, hspace=0.42)
-    ax_b = fig.add_subplot(gs_right[0, 0])
-    ax_c = fig.add_subplot(gs_right[1, 0])
+    # Right panels stacked vertically:
+    #   b (top): Stabilizing vs destabilizing Spearman's rho (shares exact cols2 x-axis with c below)
+    #   c (middle): Rectified NDCG@96, singles vs doubles (displays cols2 x-axis labels)
+    #   d (bottom): Additive vs epistatic double-mutant Spearman's rho (displays cols3 x-axis labels)
+    rx0, rx1 = 0.546, 0.992
+    ax_b = fig.add_axes([rx0, 0.700, rx1 - rx0, 0.250])
+    ax_c = fig.add_axes([rx0, 0.422, rx1 - rx0, 0.246])
+    ax_d = fig.add_axes([rx0, 0.084, rx1 - rx0, 0.246])
 
     style.bar_panel(
         ax_b, cols2, T2_st, ('stabilizing', 'destabilizing'),
@@ -167,38 +183,54 @@ def build_figure1(
             count_text(T2_st, 'stabilizing', 'stabilizing, ΔΔG > 0'),
             count_text(T2_st, 'destabilizing', 'destabilizing, ΔΔG < 0'),
         ),
-        "Spearman's ρ (mean over test domains)", (-0.2, 1.12),
+        "Spearman's ρ\n(mean over test domains)", (-0.2, 1.15),
         overall_df=ov2_st, overall_label=f'overall (n = {int(ov2_st.n_variants.max()):,})',
-        zero_line=True, tick_fs=8.5,
+        headers=True, zero_line=True, tick_fs=8.4,
     )
+    ax_b.set_xticklabels([])
+
     style.bar_panel(
-        ax_c, cols3, t3, ('additive', 'epistatic'),
+        ax_c, cols2, T1_nd, ('singles', 'doubles'),
+        (
+            count_text(T1_nd, 'singles', 'singles'),
+            count_text(T1_nd, 'doubles', 'doubles'),
+        ),
+        f'Rectified NDCG@{K_NDCG}\n(mean over test domains)', (0.0, 1.16),
+        overall_df=ov1_nd if draw_ov1 else None,
+        overall_label=f'overall (n = {int(ov1_nd.n_variants.max()):,})',
+        headers=False, tick_fs=8.4,
+    )
+
+    style.bar_panel(
+        ax_d, cols3, t3, ('additive', 'epistatic'),
         (
             count_text(t3, 'additive', 'additive: singles model summed'),
             count_text(t3, 'epistatic', 'epistatic: model scores the double'),
         ),
-        "Spearman's ρ, double mutants", (0.0, 1.12),
-        tick_fs=8.5,
+        "Spearman's ρ,\ndouble mutants", (0.0, 1.18),
+        headers=False, tick_fs=8.4,
     )
     if p_spearman_ser is not None:
-        top_y = _draw_pair_brackets(ax_c, cols3, t3, p_spearman_ser, p_name_map=name_map, B_p=B_p)
-        if top_y > 1.12:
-            ax_c.set_ylim(0.0, top_y)
+        top_y = _draw_pair_brackets(ax_d, cols3, t3, p_spearman_ser, p_name_map=name_map, B_p=B_p)
+        if top_y > 1.18:
+            ax_d.set_ylim(0.0, top_y)
 
-    for ax_s in (ax_b, ax_c):
+    for ax_s in (ax_b, ax_c, ax_d):
         for txt in ax_s.texts:
-            if txt.get_fontsize() < 8.0:
-                txt.set_fontsize(8.0)
+            if txt.get_fontsize() < 7.8:
+                txt.set_fontsize(7.8)
 
-    # Nature-style bold lowercase sans-serif sub-figure annotations: a (left), b (top right), c (bottom right)
+    # Nature-style bold lowercase sans-serif sub-figure annotations: a (left), b/c/d (right stack)
     fig.canvas.draw()
     pa = ax_a.get_position()
     pb = ax_b.get_position()
     pc = ax_c.get_position()
-    y_top_lbl = max(pa.y1, pb.y1 + 0.032)
+    pd_ = ax_d.get_position()
+    y_top_lbl = max(pa.y1, pb.y1 + 0.028)
     fig.text(0.008, y_top_lbl, 'a', ha='left', va='top', fontsize=16, fontweight='bold')
-    fig.text(pb.x0 - 0.042, y_top_lbl, 'b', ha='left', va='top', fontsize=16, fontweight='bold')
-    fig.text(pc.x0 - 0.042, pc.y1 + 0.032, 'c', ha='left', va='top', fontsize=16, fontweight='bold')
+    fig.text(pb.x0 - 0.044, y_top_lbl, 'b', ha='left', va='top', fontsize=16, fontweight='bold')
+    fig.text(pc.x0 - 0.044, pc.y1 + 0.018, 'c', ha='left', va='top', fontsize=16, fontweight='bold')
+    fig.text(pd_.x0 - 0.044, pd_.y1 + 0.018, 'd', ha='left', va='top', fontsize=16, fontweight='bold')
 
     out_path = results_dir('main_text_figs') / 'figure1'
     style.save(fig, out_path)
@@ -284,7 +316,7 @@ def _compute_epi_vs_add_pvalues(fr, cols_pair: list[dict], double_mask: np.ndarr
 
 
 def build_supp_mega_splits_figure1(*, B: int = 10_000, refresh: bool = True) -> Path:
-    """Build Supplementary Figure 1 reproduction on full MegaScale (`mega_splits`), without Panel a or suptitle."""
+    """Build Supplementary Figure 1 reproduction on full MegaScale (`mega_splits`), 3 stacked panels (a: stab/destab, b: rectified NDCG@96, c: doubles add vs epi)."""
     from msr_analysis import data as D
 
     if refresh:
@@ -294,6 +326,7 @@ def build_supp_mega_splits_figure1(*, B: int = 10_000, refresh: bool = True) -> 
     use = sp['use'].to_numpy()
     y = sp['y'].to_numpy(float)
     n_mut = sp['n_mut'].to_numpy()
+    single = use & (n_mut == 1)
     double = use & (n_mut == 2)
     libs = sorted(np.unique(sp['group'].to_numpy()[use]))
     counts = make_domain_counts(libs, B=B, seed=5)
@@ -310,17 +343,26 @@ def build_supp_mega_splits_figure1(*, B: int = 10_000, refresh: bool = True) -> 
     ov_a_st = table_grouped(fr, drawn_a, {'overall': (use, 'all')}, rho_fn, 3, counts, libs)
     t_a_all = pd.concat([t_a_st, ov_a_st], ignore_index=True)
 
+    cells_nd = {'singles': (single, 'singles'), 'doubles': (double, 'doubles')}
+    t_nd_sd = table_grouped(fr, drawn_a, cells_nd, ndcg96_rectified, 1, counts, libs)
+    ov_nd_sd = table_grouped(fr, drawn_a, {'overall': (use, 'all')}, ndcg96_rectified, 1, counts, libs)
+    t_nd_all = pd.concat([t_nd_sd, ov_nd_sd], ignore_index=True)
+    d_nd = (ov_nd_sd.set_index('column')['value'] - t_nd_sd[t_nd_sd['subset'] == 'singles'].set_index('column')['value']).dropna()
+    d_nd = d_nd[[c['name'] for c in drawn_a if c['name'] in d_nd.index]]
+    draw_ov_nd = int((d_nd.abs() <= 0.01).sum()) < 0.9 * len(d_nd)
+
     cells_b = {'additive': (double, 'singles'), 'epistatic': (double, 'doubles')}
     t_b = table_grouped(fr, drawn_b, cells_b, rho_fn, MIN_N, counts, libs)
     p_epi_df = _compute_epi_vs_add_pvalues(fr, drawn_b, double, B=B)
     p_epi_ser = p_epi_df.set_index('model')['p_one'] if len(p_epi_df) else pd.Series(dtype=float)
 
     cats_mega = dict(M.GROUP_TITLE, transfer='Retrained on Full MegaScale (mega_splits)')
-    w_fig = max(11.6, fig_width(drawn_a))
-    fig = plt.figure(figsize=(w_fig, 10.8), facecolor='white')
-    gs = fig.add_gridspec(2, 1, left=0.075, right=0.985, top=0.955, bottom=0.115, hspace=0.44)
-    ax_a = fig.add_subplot(gs[0, 0])
-    ax_b = fig.add_subplot(gs[1, 0])
+    w_fig = max(11.8, fig_width(drawn_a))
+    fig = plt.figure(figsize=(w_fig, 14.4), facecolor='white')
+    rx0, rx1 = 0.088, 0.988
+    ax_a = fig.add_axes([rx0, 0.700, rx1 - rx0, 0.250])
+    ax_nd = fig.add_axes([rx0, 0.422, rx1 - rx0, 0.246])
+    ax_b = fig.add_axes([rx0, 0.084, rx1 - rx0, 0.246])
 
     style.bar_panel(
         ax_a, drawn_a, t_a_st, ('stabilizing', 'destabilizing'),
@@ -328,34 +370,50 @@ def build_supp_mega_splits_figure1(*, B: int = 10_000, refresh: bool = True) -> 
             count_text(t_a_st, 'stabilizing', 'stabilizing, ΔΔG > 0'),
             count_text(t_a_st, 'destabilizing', 'destabilizing, ΔΔG < 0'),
         ),
-        "Spearman's ρ (mean over test domains)", (-0.2, 1.12),
+        "Spearman's ρ\n(mean over test domains)", (-0.2, 1.15),
         overall_df=ov_a_st, overall_label=f'overall (n = {int(ov_a_st.n_variants.max()):,})',
-        zero_line=True, tick_fs=8.5, cats=cats_mega,
+        headers=True, zero_line=True, tick_fs=8.4, cats=cats_mega,
     )
+    ax_a.set_xticklabels([])
+
+    style.bar_panel(
+        ax_nd, drawn_a, t_nd_sd, ('singles', 'doubles'),
+        (
+            count_text(t_nd_sd, 'singles', 'singles'),
+            count_text(t_nd_sd, 'doubles', 'doubles'),
+        ),
+        f'Rectified NDCG@{K_NDCG}\n(mean over test domains)', (0.0, 1.16),
+        overall_df=ov_nd_sd if draw_ov_nd else None,
+        overall_label=f'overall (n = {int(ov_nd_sd.n_variants.max()):,})',
+        headers=False, tick_fs=8.4, cats=cats_mega,
+    )
+
     style.bar_panel(
         ax_b, drawn_b, t_b, ('additive', 'epistatic'),
         (
             count_text(t_b, 'additive', 'additive: singles model summed'),
             count_text(t_b, 'epistatic', 'epistatic: model scores the double'),
         ),
-        "Spearman's ρ, double mutants", (0.0, 1.12),
-        tick_fs=8.5, cats=cats_mega,
+        "Spearman's ρ,\ndouble mutants", (0.0, 1.18),
+        headers=False, tick_fs=8.4, cats=cats_mega,
     )
     if len(p_epi_ser):
         top_y = _draw_pair_brackets(ax_b, drawn_b, t_b, p_epi_ser, p_name_map={}, B_p=B)
-        if top_y > 1.12:
+        if top_y > 1.18:
             ax_b.set_ylim(0.0, top_y)
 
-    for ax_s in (ax_a, ax_b):
+    for ax_s in (ax_a, ax_nd, ax_b):
         for txt in ax_s.texts:
-            if txt.get_fontsize() < 8.0:
-                txt.set_fontsize(8.0)
+            if txt.get_fontsize() < 7.8:
+                txt.set_fontsize(7.8)
 
     fig.canvas.draw()
     pa = ax_a.get_position()
+    pnd = ax_nd.get_position()
     pb = ax_b.get_position()
-    fig.text(0.012, pa.y1 + 0.030, 'a', ha='left', va='top', fontsize=16, fontweight='bold')
-    fig.text(0.012, pb.y1 + 0.030, 'b', ha='left', va='top', fontsize=16, fontweight='bold')
+    fig.text(0.012, pa.y1 + 0.028, 'a', ha='left', va='top', fontsize=16, fontweight='bold')
+    fig.text(0.012, pnd.y1 + 0.018, 'b', ha='left', va='top', fontsize=16, fontweight='bold')
+    fig.text(0.012, pb.y1 + 0.018, 'c', ha='left', va='top', fontsize=16, fontweight='bold')
 
     supp_dir = results_dir('supplementary_figs')
     out_path = supp_dir / '_mega_splits_fig1'
@@ -370,8 +428,15 @@ def build_supp_mega_splits_figure1(*, B: int = 10_000, refresh: bool = True) -> 
     cells_a_full = {'stabilizing': (use & (y > 0), 'all'), 'destabilizing': (use & (y < 0), 'all'), 'overall': (use, 'all')}
     min_n_a = {'stabilizing': MIN_N, 'destabilizing': MIN_N, 'overall': 3}
     t_a_enriched = _enrich_summary_table(fr, t_a_all, cells_a_full, min_n_a, name_map)
+    t_nd_enriched = _enrich_summary_table(
+        fr, t_nd_all,
+        {'singles': (single, 'singles'), 'doubles': (double, 'doubles'), 'overall': (use, 'all')},
+        {'singles': 1, 'doubles': 1, 'overall': 1},
+        name_map,
+    )
     t_b_enriched = _enrich_summary_table(fr, t_b, cells_b, {'additive': MIN_N, 'epistatic': MIN_N}, name_map)
     atomic_to_csv(t_a_enriched, src_dir / '_mega_splits_fig1_panel_a_summary_sourcedata.csv', index=False, float_format='%.4f')
+    atomic_to_csv(t_nd_enriched, src_dir / '_mega_splits_fig1_ndcg96_summary_sourcedata.csv', index=False, float_format='%.4f')
     atomic_to_csv(t_b_enriched, src_dir / '_mega_splits_fig1_panel_b_summary_sourcedata.csv', index=False, float_format='%.4f')
     if len(p_epi_df):
         p_epi_out = p_epi_df.copy()

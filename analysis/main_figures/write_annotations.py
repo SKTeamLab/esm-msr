@@ -54,7 +54,7 @@ def _pareto_frontier_clause() -> str:
 
 ANNOTATIONS: dict[str, str] = {
     # -------------------------------------------------------------------------
-    # Main-Text Figure 1 (a, b, c)
+    # Main-Text Figure 1 (a, b, c, d)
     # -------------------------------------------------------------------------
     'figure1_panel_a.txt': (
         "Figure 1, Panel a — ESM-MSR dual-view architecture, calibration, and supervision\n"
@@ -86,7 +86,20 @@ ANNOTATIONS: dict[str, str] = {
         "ThermoMPNN (& ThermoMPNN-D), and SPURS (& SPURS-multi).\n"
     ),
     'figure1_panel_c.txt': (
-        "Figure 1, Panel c — Homology-Restricted MegaScale double mutants: additive vs epistatic scoring\n"
+        "Figure 1, Panel c — Homology-Restricted MegaScale test set: rectified NDCG@96 (singles vs doubles)\n"
+        "==================================================================================================\n\n"
+        "Mean per-domain rectified NDCG@96 (relevance = max(ΔΔG, 0), rewarding only stabilizing variants) across "
+        "Homology-Restricted MegaScale test domains, split into single mutants (n = 35,421 across 33 domains; "
+        "hatched bars) and double mutants (n = 10,586 across 8 domains with >= 1 stabilizing double; solid bars), "
+        "with horizontal black ticks denoting overall rectified NDCG@96 across all test variants (n = 48,740, "
+        "33 domains). Models use deployed single/double readouts matching Panel b (ProSST WT-view & Dual-view, "
+        "ProteinMPNN One-shot & Two-shot, ESM3-small-open independent masking, ESM-MSR WT-view & Dual-view, "
+        "Mutate Everything Stage 1 & Stage 2, ThermoMPNN & ThermoMPNN-D, SPURS & SPURS-multi, GeoDDG-3D, Rosetta). "
+        "Retrained transfer models average 3 training seeds (and ProteinMPNN averages 3 stochastic decoding-order "
+        "replicate seeds); error bars show 95% paired domain x seed bootstrap confidence intervals (B = 1,000).\n"
+    ),
+    'figure1_panel_d.txt': (
+        "Figure 1, Panel d — Homology-Restricted MegaScale double mutants: additive vs epistatic scoring\n"
         "===============================================================================================\n\n"
         "Mean per-domain Spearman's rho on double mutants from the Homology-Restricted MegaScale test set "
         "(n = 13,319 double mutants across 13 test domains), comparing additive scoring (sum of single-mutant "

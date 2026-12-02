@@ -11,5 +11,5 @@ Statistical Test & Resampling Procedure:
   Paired nonparametric cluster x seed bootstrap (B = 1,000, deterministic seed).
   In each replicate, units (libraries in Panel a; domains in Panel b) are resampled with replacement using one shared Multinomial weight vector across all 9 models, and 3-seed retrained models are resampled jointly across seeds.
   One-sided Phipson & Smyth (2010) p-value: p = (1 + #{b : delta^(b) <= 0}) / (B + 1).
-  Bonferroni adjusts within each subset over m = 8 clean comparators (ProSST, ProteinMPNN, ESM3-small-open, MutateEverything, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta).
+  Bonferroni adjusts within each subset over m = 8 clean comparators (ProSST, ProteinMPNN, ESM3-small-open, Mutate Everything, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta).
   `all_clean_IUT` gives Berger's (1982) Intersection-Union Test (p_IUT = max_j p_j); `all_clean_joint_max` evaluates min_j(rho_ESM-MSR^(b) - rho_j^(b)) per draw.

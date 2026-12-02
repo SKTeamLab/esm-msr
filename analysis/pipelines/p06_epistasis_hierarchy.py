@@ -688,9 +688,18 @@ def run_publication_epistasis_bars(B: int, split: str = 'capped') -> tuple[pd.Da
         if m_key == 'spearman':
             p_spearman_ser = df_11l.set_index('model')['p_one']
 
-    # Main-text Figure 1 (vertical architecture schematic 'a' + stacked b/c panels)
-    f2_csv = results_dir('megascale', split=split, create=False) / 'spearman_stab_destab.csv'
-    cols2 = main_columns(fr, best, 'unmasked')
+    # Main-text Figure 1 (vertical architecture schematic 'a' + stacked b/c/d panels)
+    mega_dir = results_dir('megascale', split=split, create=False)
+    f1_csv = mega_dir / 'ndcg96_singles_doubles.csv'
+    f2_csv = mega_dir / 'spearman_stab_destab.csv'
+    cols2 = main_columns(fr, best)
+    if f1_csv.exists():
+        t1 = pd.read_csv(f1_csv)
+    else:
+        single = use & (sp['n_mut'].to_numpy() == 1)
+        T1_tmp = table_grouped(fr, cols2, {'singles': (single, 'singles'), 'doubles': (double, 'doubles')}, ndcg96_rectified, 1, counts, libs)
+        ov1_tmp = table_grouped(fr, cols2, {'overall': (use, 'all')}, ndcg96_rectified, 1, counts, libs)
+        t1 = pd.concat([T1_tmp, ov1_tmp], ignore_index=True)
     if f2_csv.exists():
         t2 = pd.read_csv(f2_csv)
     else:
@@ -700,7 +709,7 @@ def run_publication_epistasis_bars(B: int, split: str = 'capped') -> tuple[pd.Da
         t2 = pd.concat([T2_tmp, ov2_tmp], ignore_index=True)
     try:
         from analysis.main_figures.figure1 import build_figure1
-        build_figure1(split=split, t2=t2, t3=T3, p_spearman_ser=p_spearman_ser, B_p=b_11l)
+        build_figure1(split=split, t1=t1, t2=t2, t3=T3, p_spearman_ser=p_spearman_ser, B_p=b_11l)
     except Exception as exc:
         print(f'[p06] Skipping figure1 composite: {exc}')
 

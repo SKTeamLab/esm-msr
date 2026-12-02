@@ -1,0 +1,15 @@
+Statistical Annotation: figure1c_ndcg96_singles_doubles_pvalues.csv
+===================================================================
+Figure / Panel: Main-Text Figure 1, Panel c (Homology-Restricted MegaScale test set: rectified NDCG@96 on singles, doubles, and overall).
+
+Metric Tested:
+  Mean per-domain rectified NDCG@96 (relevance = max(ddG, 0) per domain and subset) across all 33 domains
+  (singles and overall) and 8 doubles domains possessing >= 1 stabilizing double.
+
+Statistical Test & Resampling Procedure:
+  Paired nonparametric domain-cluster x replicate bootstrap (B = 1,000), resampling domains and multi-replicate
+  runs jointly with shared multinomial weights.
+
+Hypotheses & Multiple-Testing Correction:
+  H0: NDCG_ESM-MSR <= NDCG_X vs H1: NDCG_ESM-MSR > NDCG_X; p = (1 + #{b: delta^(b) <= 0}) / (B + 1).
+  Bonferroni correction over m = 8 clean comparators within each subset (singles, doubles, overall).

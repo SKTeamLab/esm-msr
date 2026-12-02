@@ -1,7 +1,7 @@
 comparison,model_a,model_b,value_a,value_b,delta,lo,hi,p,n_libraries,bootstrap,statistic,p_bonf
 additive,ESM-MSR,ProSST,0.7231,0.4204,0.3027,0.2283,0.3702,0.000999,13,domains,mean over domains,0.007992
 additive,ESM-MSR,ProteinMPNN,0.7231,0.3468,0.3763,0.2854,0.4616,0.000999,13,domains,mean over domains,0.007992
-additive,ESM-MSR,ESM3-small-open,0.7231,0.4285,0.2946,0.2493,0.3347,0.000999,13,domains,mean over domains,0.007992
+additive,ESM-MSR,ESM3-small-open,0.7231,0.4211,0.302,0.2472,0.3519,0.000999,13,domains,mean over domains,0.007992
 additive,ESM-MSR,MutateEverything,0.7231,0.6171,0.106,0.03661,0.1771,0.000999,13,domains,mean over domains,0.007992
 additive,ESM-MSR,ThermoMPNN,0.7231,0.6726,0.05048,-0.03,0.1269,0.19,13,domains,mean over domains,1
 additive,ESM-MSR,SPURS,0.7231,0.6937,0.02945,-0.01176,0.06909,0.14,13,domains,mean over domains,1
@@ -9,7 +9,7 @@ additive,ESM-MSR,GeoDDG-3D,0.7231,0.4562,0.2669,0.1288,0.4174,0.000999,13,domain
 additive,ESM-MSR,Rosetta,0.7231,0.473,0.2501,0.1627,0.3484,0.000999,13,domains,mean over domains,0.007992
 epistatic,ESM-MSR,ProSST,0.7772,0.423,0.3542,0.2774,0.4354,0.000999,13,domains,mean over domains,0.007992
 epistatic,ESM-MSR,ProteinMPNN,0.7772,0.3287,0.4485,0.3407,0.5487,0.000999,13,domains,mean over domains,0.007992
-epistatic,ESM-MSR,ESM3-small-open,0.7772,0.4077,0.3695,0.3068,0.4288,0.000999,13,domains,mean over domains,0.007992
+epistatic,ESM-MSR,ESM3-small-open,0.7772,0.414,0.3633,0.2989,0.4302,0.000999,13,domains,mean over domains,0.007992
 epistatic,ESM-MSR,MutateEverything,0.7772,0.6521,0.1251,0.05081,0.2123,0.000999,13,domains,mean over domains,0.007992
 epistatic,ESM-MSR,ThermoMPNN,0.7772,0.6678,0.1094,0.03452,0.1787,0.006,13,domains,mean over domains,0.048
 epistatic,ESM-MSR,SPURS,0.7772,0.7031,0.07414,0.01318,0.1406,0.024,13,domains,mean over domains,0.192
@@ -17,7 +17,7 @@ epistatic,ESM-MSR,GeoDDG-3D,0.7772,0.456,0.3212,0.1926,0.4557,0.000999,13,domain
 epistatic,ESM-MSR,Rosetta,0.7772,0.4966,0.2806,0.206,0.3616,0.000999,13,domains,mean over domains,0.007992
 gain (epistatic - additive),ESM-MSR,ProSST,0.0541,0.002674,0.05142,-0.0004318,0.1019,0.052,13,domains,mean over domains,0.416
 gain (epistatic - additive),ESM-MSR,ProteinMPNN,0.0541,-0.01804,0.07214,0.02376,0.1196,0.002,13,domains,mean over domains,0.016
-gain (epistatic - additive),ESM-MSR,ESM3-small-open,0.0541,-0.02079,0.07488,0.03567,0.1136,0.002,13,domains,mean over domains,0.016
+gain (epistatic - additive),ESM-MSR,ESM3-small-open,0.0541,-0.007128,0.06123,0.02671,0.09969,0.000999,13,domains,mean over domains,0.007992
 gain (epistatic - additive),ESM-MSR,MutateEverything,0.0541,0.03496,0.01914,-0.03317,0.06718,0.458,13,domains,mean over domains,1
 gain (epistatic - additive),ESM-MSR,ThermoMPNN,0.0541,-0.004803,0.0589,0.01488,0.1184,0.006,13,domains,mean over domains,0.048
 gain (epistatic - additive),ESM-MSR,SPURS,0.0541,0.009404,0.04469,-0.009926,0.09416,0.084,13,domains,mean over domains,0.672
@@ -25,7 +25,7 @@ gain (epistatic - additive),ESM-MSR,GeoDDG-3D,0.0541,-0.0001989,0.0543,0.002353,
 gain (epistatic - additive),ESM-MSR,Rosetta,0.0541,0.02358,0.03052,-0.007706,0.07575,0.128,13,domains,mean over domains,1
 own gain,ProSST (epistatic),ProSST (additive),0.423,0.4204,0.002674,-0.05696,0.06092,0.908,13,domains,mean over domains,0.908
 own gain,ProteinMPNN (epistatic),ProteinMPNN (additive),0.3287,0.3468,-0.01804,-0.05243,0.01658,0.334,13,domains,mean over domains,0.334
-own gain,ESM3-small-open (epistatic),ESM3-small-open (additive),0.4077,0.4285,-0.02079,-0.05594,0.01096,0.24,13,domains,mean over domains,0.24
+own gain,ESM3-small-open (epistatic),ESM3-small-open (additive),0.414,0.4211,-0.007128,-0.03562,0.02064,0.646,13,domains,mean over domains,0.646
 own gain,ESM-MSR (epistatic),ESM-MSR (additive),0.7772,0.7231,0.0541,0.0271,0.07896,0.000999,13,domains,mean over domains,0.000999
 own gain,MutateEverything (epistatic),MutateEverything (additive),0.6521,0.6171,0.03496,-0.01239,0.08599,0.15,13,domains,mean over domains,0.15
 own gain,ThermoMPNN (epistatic),ThermoMPNN (additive),0.6678,0.6726,-0.004803,-0.06414,0.03955,0.946,13,domains,mean over domains,0.946

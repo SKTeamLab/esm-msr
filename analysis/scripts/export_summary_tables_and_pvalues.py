@@ -194,14 +194,16 @@ def export_figure1() -> None:
     mega_dir = results_dir('megascale', split='capped', create=False)
     epi_dir = results_dir('epistasis', split='capped', create=False)
 
-    # Source data: summary tables directly used to draw Fig 1b & 1c
+    # Source data: summary tables directly used to draw Fig 1b, 1c (NDCG@96), & 1d (doubles)
     _copy_as_sourcedata(mega_dir / 'spearman_stab_destab.csv', MAIN_SRC / 'figure1_panel_b_summary_sourcedata.csv')
-    _copy_as_sourcedata(epi_dir / 'spearman_doubles_additive_vs_epistatic.csv', MAIN_SRC / 'figure1_panel_c_summary_sourcedata.csv')
+    _copy_as_sourcedata(mega_dir / 'ndcg96_singles_doubles.csv', MAIN_SRC / 'figure1_panel_c_ndcg96_summary_sourcedata.csv')
+    _copy_as_sourcedata(epi_dir / 'spearman_doubles_additive_vs_epistatic.csv', MAIN_SRC / 'figure1_panel_d_summary_sourcedata.csv')
     if (epi_dir / 'epistatic_vs_additive_pvalues.csv').exists():
-        _copy_as_sourcedata(epi_dir / 'epistatic_vs_additive_pvalues.csv', MAIN_SRC / 'figure1_panel_c_brackets_sourcedata.csv')
+        _copy_as_sourcedata(epi_dir / 'epistatic_vs_additive_pvalues.csv', MAIN_SRC / 'figure1_panel_d_brackets_sourcedata.csv')
 
     use = sp['use'].to_numpy()
     y = sp['y'].to_numpy(float)
+    single = use & (sp['n_mut'] == 1).to_numpy()
     double = use & (sp['n_mut'] == 2).to_numpy()
 
     # --- Panel b per-domain source data + B=10,000 paired domain x seed bootstrap ---
@@ -299,7 +301,65 @@ Key Assumptions & Limitations:
 """,
     )
 
-    # --- Panel c per-domain source data + B=10,000 paired domain x seed bootstrap ---
+    # --- Panel c (Rectified NDCG@96, singles vs doubles & overall) per-domain source data + paired bootstrap ---
+    p_rows_1c = []
+    per_dom_1c_rows = []
+    for sub_name, m_sub, which in (('singles', single, 'singles'), ('doubles', double, 'doubles'), ('overall', use, 'all')):
+        vmap = {}
+        for c in cols_b:
+            k = key_for(c, which)
+            if k is None or k not in fr.preds:
+                continue
+            disp = name_map.get(c['name'], c['name'])
+            df_v = per_library(fr, k, m_sub, ndcg96_rectified, 1)
+            vmap[disp] = df_v
+            for dom, row in df_v.iterrows():
+                for si, val in enumerate(row.values):
+                    per_dom_1c_rows.append(dict(subset=sub_name, model=disp, key=k, domain=dom, seed=si + 1, rectified_ndcg96=float(val)))
+        models_here = [name_map.get(c['name'], c['name']) for c in cols_b if name_map.get(c['name'], c['name']) in vmap]
+        common_d = sorted(set.intersection(*(set(vmap[m].index) for m in models_here)))
+        d_cnt_nd, s_w_nd = make_domain_seed_draws(len(common_d), B=B_FAST, seed=502 + len(p_rows_1c), seed_counts=(3,))
+        pts_nd, rps_nd = {}, {}
+        for m in models_here:
+            arr = vmap[m].reindex(common_d).to_numpy(float)
+            pts_nd[m], rps_nd[m] = boot_domain_seeds(arr, B=B_FAST, counts=d_cnt_nd, seed_weights=s_w_nd if arr.shape[1] > 1 else None)
+        comps_nd = [dict(name=m, point=pts_nd[m], reps=rps_nd[m]) for m in models_here if m != 'ESM-MSR']
+        p_rows_1c += build_comparison_rows(
+            benchmark='MegaScale_capped_test',
+            subset_or_metric=f'rectified_NDCG96_{sub_name}',
+            resampling_unit='domain_cluster_x_seed',
+            msr_label='ESM-MSR',
+            msr_point=pts_nd['ESM-MSR'],
+            msr_reps=rps_nd['ESM-MSR'],
+            comparators=comps_nd,
+            higher_is_better=True,
+            n_units=len(common_d),
+            n_variants=int((m_sub & np.isfinite(y)).sum()),
+            bonferroni_family=f'Figure1c_NDCG96_{sub_name}_8_comparators',
+        )
+    atomic_to_csv(pd.DataFrame(per_dom_1c_rows), MAIN_SRC / 'figure1_panel_c_ndcg96_per_domain_sourcedata.csv', index=False, float_format='%.6f')
+    save_table_and_annotation(
+        pd.DataFrame(p_rows_1c),
+        MAIN_PVAL / 'figure1c_ndcg96_singles_doubles_pvalues.csv',
+        f"""Statistical Annotation: figure1c_ndcg96_singles_doubles_pvalues.csv
+===================================================================
+Figure / Panel: Main-Text Figure 1, Panel c (Homology-Restricted MegaScale test set: rectified NDCG@96 on singles, doubles, and overall).
+
+Metric Tested:
+  Mean per-domain rectified NDCG@96 (relevance = max(ddG, 0) per domain and subset) across all 33 domains
+  (singles and overall) and 8 doubles domains possessing >= 1 stabilizing double.
+
+Statistical Test & Resampling Procedure:
+  Paired nonparametric domain-cluster x replicate bootstrap (B = {B_FAST:,}), resampling domains and multi-replicate
+  runs jointly with shared multinomial weights.
+
+Hypotheses & Multiple-Testing Correction:
+  H0: NDCG_ESM-MSR <= NDCG_X vs H1: NDCG_ESM-MSR > NDCG_X; p = (1 + #{{b: delta^(b) <= 0}}) / (B + 1).
+  Bonferroni correction over m = 8 clean comparators within each subset (singles, doubles, overall).
+""",
+    )
+
+    # --- Panel d (doubles additive vs epistatic) per-domain source data + paired domain x seed bootstrap ---
     subsets_c = {'additive': (double, 'singles'), 'epistatic': (double, 'doubles')}
     per_dom_c_rows = []
     vals_c: dict[tuple[str, str], pd.DataFrame] = {}
@@ -315,7 +375,7 @@ Key Assumptions & Limitations:
             for dom, row in df_v.iterrows():
                 for s_i, val in enumerate(row.values):
                     per_dom_c_rows.append(dict(mode=sub_name, model=disp, key=k, domain=dom, seed=s_i + 1, spearman_rho=float(val)))
-    atomic_to_csv(pd.DataFrame(per_dom_c_rows), MAIN_SRC / 'figure1_panel_c_per_domain_sourcedata.csv', index=False, float_format='%.6f')
+    atomic_to_csv(pd.DataFrame(per_dom_c_rows), MAIN_SRC / 'figure1_panel_d_per_domain_sourcedata.csv', index=False, float_format='%.6f')
 
     models_c = [name_map.get(c['name'], c['name']) for c in cols_c if ('epistatic', name_map.get(c['name'], c['name'])) in vals_c]
     common_doms_c = sorted(set.intersection(*(set(vals_c[('epistatic', m)].index) for m in models_c)))
@@ -381,17 +441,17 @@ Key Assumptions & Limitations:
 
     save_table_and_annotation(
         pd.DataFrame(p_rows_c),
-        MAIN_PVAL / 'figure1c_doubles_add_vs_epi_pvalues.csv',
-        f"""Statistical Annotation: figure1c_doubles_add_vs_epi_pvalues.csv
+        MAIN_PVAL / 'figure1d_doubles_add_vs_epi_pvalues.csv',
+        f"""Statistical Annotation: figure1d_doubles_add_vs_epi_pvalues.csv
 =================================================================
-Figure / Panel: Main-Text Figure 1, Panel c (Homology-Restricted MegaScale test double mutants: additive vs epistatic ranking).
+Figure / Panel: Main-Text Figure 1, Panel d (Homology-Restricted MegaScale test double mutants: additive vs epistatic ranking).
 
 Metrics Tested:
   1. Between-model comparisons (per_domain_mean_spearman_epistatic and per_domain_mean_spearman_additive):
      Mean per-domain Spearman's rho across the 13 test domains with >= {MIN_N} double mutants ({n_var_c:,} doubles).
   2. Within-model comparisons (within_model_epistatic_minus_additive):
      Whether scoring the double mutant directly (epistatic) improves over summing singles predictions (additive)
-     for each non-additive model (reproducing the bracket tests in Figure 1c).
+     for each non-additive model (reproducing the bracket tests in Figure 1d).
 
 Statistical Test & Resampling Procedure:
   Paired nonparametric domain-cluster x seed bootstrap (B = {B_FAST:,}).

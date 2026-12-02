@@ -1,7 +1,7 @@
 model,additive,epistatic,n_domains,n_seeds,rho_additive,rho_epistatic,delta,lo,hi,domains_higher,p_one,p_two,B,p_one_bonf
 ProSST,prosst,prosst:comb,13,1,0.42037,0.42304,0.0026737,-0.050537,0.053966,8,0.484,0.968,1000,1
 ProteinMPNN,pmpnn+,pmpnn,13,3,0.34677,0.32873,-0.018041,-0.058606,0.017633,7,0.84,0.32,1000,1
-ESM3-small-open,msrrel@0:wt+,msrrel@0:comb,13,1,0.42853,0.40774,-0.020785,-0.059031,0.010814,3,0.908,0.184,1000,1
+ESM3-small-open,msrrel@0:wt+,msrrel@0:comb,13,1,0.42108,0.41395,-0.0071283,-0.035714,0.020102,6,0.708,0.584,1000,1
 ESM-MSR,msrp0:wt+,msrp0:comb,13,3,0.72311,0.77721,0.054098,0.028712,0.07801,12,0.000999,0.000999,1000,0.008991
 MutateEverything,me1,me2,13,3,0.61715,0.65211,0.034961,-0.0078006,0.083497,7,0.065,0.13,1000,0.585
 ThermoMPNN,tmpnn,tmpnnd,13,3,0.67263,0.66782,-0.0048035,-0.056508,0.038401,5,0.563,0.874,1000,1

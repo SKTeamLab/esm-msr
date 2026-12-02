@@ -1,6 +1,6 @@
 Supplementary Figure 4 — Masking strategies on MegaScale test double mutants
 ============================================================================
 
-Homology-Restricted MegaScale test double mutants (mean per-domain Spearman rho across 13 test domains; 3 seeds averaged for ESM-MSR). Whiskers show 95% joint domain x seed bootstrap CIs (B = 1,000); brackets show two-sided paired bootstrap p-values.
+Homology-Restricted MegaScale test double mutants (mean per-domain Spearman's ρ across 13 test domains; 3 seeds averaged for ESM-MSR). Whiskers show 95% joint domain x seed bootstrap CIs (B = 1,000); brackets show two-sided paired bootstrap p-values.
 a. Zero-shot ESM3-small-open (per_res_plddt = 1.0) across unmasked, one-at-a-time masking, and masked marginal.
 b. Fine-tuned ESM-MSR across unmasked, one-at-a-time masking, and masked marginal.
