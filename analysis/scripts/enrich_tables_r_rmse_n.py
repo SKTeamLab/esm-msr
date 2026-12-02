@@ -984,7 +984,7 @@ def enrich_figure3bc() -> None:
     def _lk_3c(row):
         cat = str(row.subset_or_metric).split(':')[0]
         c = cat_3c.get(cat, {})
-        m_map = {'ESM3-small-open (σ=0)': 'r0', 'ESM-MSR (σ=0.5)': 'r05', 'ESM-MSR (σ=1.0)': 'r1'}
+        m_map = {'ESM3-small-open': 'r0', 'ESM3-small-open (σ=0)': 'r0', 'ESM-MSR (σ=0.5)': 'r05', 'ESM-MSR (σ=1.0)': 'r1'}
         return c.get(m_map.get(str(row.msr_model), ''), np.nan), c.get(m_map.get(str(row.comparator), ''), np.nan), np.nan, np.nan
 
     def _nv_3c(row):

@@ -50,7 +50,7 @@ from . import base_parser, resolve_b
 STAGE = 'epistasis_mechanisms'
 DESCRIPTION = 'Assay floor saturation, Tobit link, mutant-backbone & 3D proximity mechanisms, and pair heatmaps'
 
-Y_DDD_LABEL = 'measured δΔΔG = dddG (kcal/mol)'
+Y_DDD_LABEL = 'measured δΔΔG (kcal/mol)'
 X_DG_ADD_LABEL = 'ΔG additive = ΔG_wt + ΔΔG_A + ΔΔG_B (kcal/mol)'
 SCATTER_FONT = dict(
     label_fontsize=13.5,
@@ -66,7 +66,7 @@ SCATTER_FONT = dict(
 LO_F, TAU_F, EPS_F, CLIP_F = 0.0, 0.59, 0.05, -1.0
 D_THR, S_THR, U_THR = 0.5, 1.0, 2.0
 EPI_TYPES = ['implausible epistasis', 'compensation / positive sign', 'weak positive', 'near-neutral', 'weak negative', 'clash / negative sign']
-EPI_RANGES = [f'ε > {U_THR:g}', f'{S_THR:g} < ε ≤ {U_THR:g}', f'{D_THR:g} < ε ≤ {S_THR:g}', f'|ε| ≤ {D_THR:g}', f'−{S_THR:g} ≤ ε < −{D_THR:g}', f'ε < −{S_THR:g}']
+EPI_RANGES = [f'δΔΔG > {U_THR:g}', f'{S_THR:g} < δΔΔG ≤ {U_THR:g}', f'{D_THR:g} < δΔΔG ≤ {S_THR:g}', f'|δΔΔG| ≤ {D_THR:g}', f'−{S_THR:g} ≤ δΔΔG < −{D_THR:g}', f'δΔΔG < −{S_THR:g}']
 EPI_COLOURS = ['#000000', '#2166ac', '#92c5de', '#d9d9d9', '#f4a582', '#b2182b']
 HATCH_EC = ['white', 'black', 'black', 'black', 'black', 'black']
 DISTANT_A = 8.0
@@ -74,11 +74,11 @@ DISTANT_A = 8.0
 PAIR_AA = list('KRHDESTNQYCAVILMFWPG')
 PAIR_IDX = {a: i for i, a in enumerate(PAIR_AA)}
 HEATMAP_MODELS = [
-    ('ProSST', ('key', 'prosst:epi'), 'prosst:comb+', 'prosst:comb'),
-    ('ProteinMPNN Dual-path', ('diff', 'pmpnn', 'pmpnn+'), 'pmpnn+', 'pmpnn'),
-    ('ESM3-small-open', ('key', 'msrrel@0:epi'), 'msrrel@0:wt+', 'msrrel@0:wt'),
+    ('ProSST Dual-view', ('key', 'prosst:epi'), 'prosst:comb+', 'prosst:comb'),
+    ('ProteinMPNN Two-shot', ('diff', 'pmpnn', 'pmpnn+'), 'pmpnn+', 'pmpnn'),
+    ('ESM3-small-open (Indep. masking)', ('key', 'msrrel@0:epi'), 'msrrel@0:wt+', 'msrrel@0:wt'),
     ('ESM-MSR', ('key', 'msrp0:epi'), 'msrp0:wt+', 'msrp0:wt'),
-    ('MutateEverything Stage 2', ('key', 'me2:epi'), 'me1', 'me1'),
+    ('Mutate Everything Stage 2', ('key', 'me2:epi'), 'me1', 'me1'),
     ('ThermoMPNN-D', ('key', 'tmpnnd:epi'), 'tmpnn', 'tmpnn'),
     ('SPURS-multi', ('key', 'spursm:epi'), 'spurs', 'spurs'),
     ('GeoDDG-3D', ('diff', 'geoddg', 'geoddg+'), 'geoddg+', 'geoddg'),
@@ -94,11 +94,11 @@ HEATMAP_MODELS = [
 # 1. Fig 6 scatters & Fig 7 epistasis types (11c + 11f)
 # ----------------------------------------------------------------------------------------------
 MAIN_DDD_GRID_MODELS = [
-    ('ProSST', 'Zero-shot'),
-    ('ProteinMPNN Dual-path', 'Zero-shot'),
-    ('ESM3-small-open', 'Zero-shot'),
+    ('ProSST Dual-view', 'Zero-shot'),
+    ('ProteinMPNN Two-shot', 'Zero-shot'),
+    ('ESM3-small-open (Indep. masking)', 'Zero-shot'),
     ('ESM-MSR', 'Retrained'),
-    ('MutateEverything Stage 2', 'Retrained'),
+    ('Mutate Everything Stage 2', 'Retrained'),
     ('ThermoMPNN-D', 'Retrained'),
     ('SPURS-multi', 'Retrained'),
     ('GeoDDG-3D', 'Supervised'),
@@ -162,7 +162,7 @@ def _main_models_dddg_grid(out_dddg, split: str, fit: np.ndarray, y_raw: np.ndar
             if col_i == 0:
                 ax.set_ylabel(Y_DDD_LABEL, fontsize=12.0)
             if row == nrows - 1:
-                ax.set_xlabel('predicted δΔΔG = dddG (kcal/mol)', fontsize=12.0)
+                ax.set_xlabel('predicted δΔΔG (kcal/mol)', fontsize=12.0)
             ax.tick_params(axis='both', labelsize=10.5)
 
             rho_v = float(np.mean([spearmanr(p_ok[s], yv_1d)[0] for s in range(n_seeds)]))
@@ -186,13 +186,30 @@ def _main_models_dddg_grid(out_dddg, split: str, fit: np.ndarray, y_raw: np.ndar
         for ax in flat_axes[len(entries):]:
             ax.set_visible(False)
 
-        fig.tight_layout(rect=[0.0, 0.025, 1.0, 0.995])
-        fig.text(
-            0.01, 0.005,
-            f'{sp_lbl} with both singles measured ({subset_title}, n = {n_var:,}). Retrained models show 3 triplicate seeds integrated without ensemble averaging; stats are seed means.',
-            fontsize=9.5, va='bottom', ha='left', color='#444444',
+        also_supp = (split == 'capped' and cut == 0.0)
+        foot_txt = (
+            f'{sp_lbl} with both singles measured ({subset_title}, n = {n_var:,}). '
+            'Retrained models show 3 triplicate seeds integrated without ensemble averaging; stats are seed means.'
         )
-        style.save(fig, out_dddg / fname)
+        if also_supp:
+            fig.tight_layout()
+            supp_dir = out_dir('supplementary_figs')
+            style.save(fig, supp_dir / '_epi_rmse', close=False)
+            ann_dir = supp_dir / 'annotations'
+            ann_dir.mkdir(parents=True, exist_ok=True)
+            atomic_write_text(
+                ann_dir / '_epi_rmse.txt',
+                'Supplementary Figure — Predicted vs. Measured Epistasis δΔΔG on Unsaturated MegaScale Test Doubles\n'
+                '==================================================================================================\n\n'
+                + foot_txt + '\n',
+            )
+            fig.tight_layout(rect=[0.0, 0.025, 1.0, 0.995])
+            fig.text(0.01, 0.005, foot_txt, fontsize=9.5, va='bottom', ha='left', color='#444444')
+            style.save(fig, out_dddg / fname, close=True)
+        else:
+            fig.tight_layout(rect=[0.0, 0.025, 1.0, 0.995])
+            fig.text(0.01, 0.005, foot_txt, fontsize=9.5, va='bottom', ha='left', color='#444444')
+            style.save(fig, out_dddg / fname, close=True)
 
 
 def _main_models_dddg_rmse_bars(out_dddg, split: str, fr: Frame, fit: np.ndarray, dG_add: np.ndarray, B: int = 1000) -> None:
@@ -253,7 +270,7 @@ def _main_models_dddg_rmse_bars(out_dddg, split: str, fr: Frame, fit: np.ndarray
         ylim=(0.0, ymax),
         zero_line=False,
     )
-    ax.set_xlabel('predicted epistasis (1/2(MT_AB+WT_AB) − WT_A − WT_B for ESM-MSR / ESM3; direct − sum of singles for others)', fontsize=8.3)
+    ax.set_xlabel('predicted epistasis (1/2(MT_AB+WT_AB) − WT_A − WT_B for ESM-MSR; Indep. masking − Masked singles for ESM3-small-open; Two-shot − One-shot for ProteinMPNN; direct − sum of singles for others)', fontsize=8.0)
     fig.tight_layout(rect=[0.0, 0.0, 1.0, 0.94])
     style.save(fig, out_dddg / 'main_models_dddG_rmse_bars', close=(split != 'capped'))
     if split == 'capped':
@@ -302,7 +319,7 @@ def _compare_models_scatters(out_path, title_str: str, m: np.ndarray, y: np.ndar
             ax.set_xlim(lim)
             ax.set_ylim(lim)
             ax.set_aspect('equal', adjustable='box')
-            ax.set_xlabel(f'{m_label} predicted δΔΔG = dddG (kcal/mol)', fontsize=SCATTER_FONT['label_fontsize'])
+            ax.set_xlabel(f'{m_label} predicted δΔΔG (kcal/mol)', fontsize=SCATTER_FONT['label_fontsize'])
             if idx == 0:
                 ax.set_ylabel(Y_DDD_LABEL, fontsize=SCATTER_FONT['label_fontsize'])
             ax.tick_params(axis='both', labelsize=SCATTER_FONT['tick_fontsize'])
@@ -337,9 +354,9 @@ def run_fig6_scatters(split: str = 'capped', exploratory: bool = False) -> None:
 
     rows = []
     jobs = [
-        ('dG_additive_vs_dddG', dG_add, X_DG_ADD_LABEL, dict(ref='neg', ref_label='y = −x: dG_AB = 0,\nwhere the unfolded doubles pile up')),
-        ('esm_msr_dddG_pred_vs_true', pred_msr, 'ESM-MSR predicted δΔΔG = dddG (kcal/mol)', dict(ref='xy', rmse=True)),
-        ('esm_msr_dddG_pred_vs_true_dG_additive_lt0', pred_msr, 'ESM-MSR predicted δΔΔG = dddG (kcal/mol)', dict(ref='xy', rmse=True, highlight=dG_add < 0, highlight_label='ΔG additive < 0')),
+        ('dG_additive_vs_dddG', dG_add, X_DG_ADD_LABEL, dict(ref='neg', ref_label='y = −x: ΔG_AB = 0,\nwhere the unfolded doubles pile up')),
+        ('esm_msr_dddG_pred_vs_true', pred_msr, 'ESM-MSR predicted δΔΔG (kcal/mol)', dict(ref='xy', rmse=True)),
+        ('esm_msr_dddG_pred_vs_true_dG_additive_lt0', pred_msr, 'ESM-MSR predicted δΔΔG (kcal/mol)', dict(ref='xy', rmse=True, highlight=dG_add < 0, highlight_label='ΔG additive < 0')),
     ]
     for name, x, xl, kw in jobs:
         if x.ndim == 2:
@@ -380,7 +397,7 @@ def run_fig6_scatters(split: str = 'capped', exploratory: bool = False) -> None:
 
     _compare_models_scatters(
         out, title_str, m, y, dG_add,
-        [('ESM-MSR', pred_msr), ('MutateEverything Stage 2', fr.preds['me2:epi']), ('ThermoMPNN-D', fr.preds['tmpnnd:epi']), ('SPURS-multi', fr.preds['spursm:epi'])],
+        [('ESM-MSR', pred_msr), ('Mutate Everything Stage 2', fr.preds['me2:epi']), ('ThermoMPNN-D', fr.preds['tmpnnd:epi']), ('SPURS-multi', fr.preds['spursm:epi'])],
     )
 
     # Unsaturated doubles (dG_add > 0)
@@ -464,7 +481,7 @@ def _draw_exploratory_fig6f(out, title_str: str, sp: pd.DataFrame, m: np.ndarray
     fig.suptitle(f'{title_str}: measured epistasis over the plane of the two singles', fontsize=10, x=0.01, ha='left')
     fig.tight_layout(rect=(0, 0, 0.93, 0.95))
     cax = fig.add_axes([0.945, 0.12, 0.014, 0.74])
-    fig.colorbar(sc, cax=cax).set_label('measured dddG (kcal/mol); blue positive, red negative')
+    fig.colorbar(sc, cax=cax).set_label('measured δΔΔG (kcal/mol); blue positive, red negative')
     style.save(fig, out / 'option_A_scatter_black_added')
 
 
@@ -569,7 +586,7 @@ def run_fig7_epistasis_types(B: int, split: str = 'capped') -> tuple[dict, list[
         an.legend(loc='upper right', fontsize=10.0, frameon=False, handlelength=1.3)
         an.set_xticks(range(nb))
         an.set_xticklabels(labels_bin, rotation=45, fontsize=11.0)
-        an.set_xlabel('additive expected dG: latent z (kcal/mol)' if x_kind == 'latent' else 'additive dG = dG_wt + ΔΔG_A + ΔΔG_B (kcal/mol)', fontsize=12.0)
+        an.set_xlabel('additive expected ΔG: latent z (kcal/mol)' if x_kind == 'latent' else 'additive ΔG = ΔG_wt + ΔΔG_A + ΔΔG_B (kcal/mol)', fontsize=12.0)
         fig.suptitle(
             f'MegaScale test doubles with both singles measured (n = {len(cat):,}):\n'
             'kinds of epistasis as the additive expectation falls into the assay floor (hatched: floor decides)',
@@ -832,7 +849,7 @@ def _draw_one_pair_png(out_dir_hm, split: str, mode: str, pair: tuple, sub: pd.D
     for k, (label, M_p, top_p, right_p, rho_p) in enumerate(panels):
         ax = axes.ravel()[k]
         ax.axis('on')
-        ttl = ('Measured dddG' + (' − E[dddG | additive]' if mode == 'saturation_corrected' else '')) if k == 0 else f'{label}  (ρ = {rho_p:.2f})'
+        ttl = ('Measured δΔΔG' + (' − E[δΔΔG | additive]' if mode == 'saturation_corrected' else '')) if k == 0 else f'{label}  (ρ = {rho_p:.2f})'
         cm = plt.get_cmap('RdBu').copy()
         cm.set_bad('white')
         im = ax.imshow(np.ma.masked_invalid(M_p), origin='lower', interpolation='nearest', cmap=cm, vmin=-vmax, vmax=vmax, aspect='equal')
@@ -872,9 +889,9 @@ def _draw_one_pair_png(out_dir_hm, split: str, mode: str, pair: tuple, sub: pd.D
     )
     if im is not None:
         cax = info.inset_axes([0.04, 0.10, 0.92, 0.045])
-        fig.colorbar(im, cax=cax, orientation='horizontal').set_label(f'dddG (kcal/mol); clipped at ±{vmax:.2f}', fontsize=7.6)
+        fig.colorbar(im, cax=cax, orientation='horizontal').set_label(f'δΔΔG (kcal/mol); clipped at ±{vmax:.2f}', fontsize=7.6)
     sp_lbl = 'mega_splits test' if split == 'mega' else 'Homology-Restricted MegaScale test'
-    fig.suptitle(f'{code} {wt1}{pos1} × {wt2}{pos2}: pair epistasis dddG ({mode}, {sp_lbl})', fontsize=12, y=0.995)
+    fig.suptitle(f'{code} {wt1}{pos1} × {wt2}{pos2}: pair epistasis δΔΔG ({mode}, {sp_lbl})', fontsize=12, y=0.995)
     fig.subplots_adjust(hspace=0.42, wspace=0.42, left=0.05, right=0.985, top=0.95, bottom=0.03)
     folder = out_dir_hm / mode / code
     folder.mkdir(parents=True, exist_ok=True)
@@ -975,7 +992,7 @@ def run_pair_heatmaps_and_dddg_tables(split: str = 'capped', pair_pngs: bool = F
                 folder = out_dddg / ver
                 folder.mkdir(parents=True, exist_ok=True)
                 xs_in = x_seeds[:, ok] if n_seeds > 1 else x_seeds[0, ok]
-                fig_pm = style.density_scatter_plain(xs_in, y_raw[ok], f'{label} predicted dddG (kcal/mol)', Y_DDD_LABEL, ref='xy', rmse=True, title=None, foot=f'{label}: {desc} (n = {int(ok.sum()):,})', **SCATTER_FONT)
+                fig_pm = style.density_scatter_plain(xs_in, y_raw[ok], f'{label} predicted δΔΔG (kcal/mol)', Y_DDD_LABEL, ref='xy', rmse=True, title=None, foot=f'{label}: {desc} (n = {int(ok.sum()):,})', **SCATTER_FONT)
                 style.save(fig_pm, folder / slug_fn(label))
 
         ok_dg = fit & np.isfinite(dG_add) & np.isfinite(x_seeds).all(axis=0)
@@ -994,7 +1011,7 @@ def run_pair_heatmaps_and_dddg_tables(split: str = 'capped', pair_pngs: bool = F
     _main_models_dddg_grid(out_dddg, split, fit, y_raw, dG_add, model)
     _main_models_dddg_rmse_bars(out_dddg, split, fr, fit, dG_add)
 
-    # 2x3 dG_additive vs dddG figure (Ground Truth, ESM-MSR latent, ESM-MSR Tobit link, ME2, ThermoMPNN-D, SPURS-multi)
+    # 2x3 dG_additive vs dddG figure (Ground Truth, ESM-MSR latent, ESM-MSR Tobit link, Mutate Everything Stage 2, ThermoMPNN-D, SPURS-multi)
     build_supp_dg_additive_vs_dddg(split=split, fr=fr)
 
 
@@ -1113,7 +1130,7 @@ def run_rosetta_multi_vs_additive(B: int, workers: int = 4) -> None:
 
     axes[0].set_yticks(ys)
     axes[0].set_yticklabels([f'{u[3]} (n = {int(R[(R["dataset"] == u[0]) & (R["subset"] == u[1]) & (R["unit"] == u[2])]["n_rows"].iloc[0]):,})' for u in use_plot])
-    axes[0].set_xlabel(r'Spearman $\rho$')
+    axes[0].set_xlabel(r"Spearman's $\rho$")
     axes[0].set_title('A  filled: multi-mutant scored directly; hollow: singles summed', loc='left', fontsize=9.5)
     axes[1].axvline(0, color='#999999', lw=0.8)
     axes[1].set_xlim(-0.06, 0.31)
@@ -1164,7 +1181,7 @@ def build_tobit_floor_link_figure(
     xlim, ylim_a, ylim_b = (-4.8, 4.8), (-1.25, 5.0), (-1.6, 4.9)
     c_tobit, c_u0s1, c_deep, c_soft, c_emp = '#000000', '#009e73', '#e07b00', '#1f77b4', '#9b1c1c'
 
-    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(13.8, 6.4), facecolor='white')
+    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(13.8, 5.4), facecolor='white')
 
     # --- Panel a: Distant pairs (Cbeta-Cbeta > 8 A) ---
     ax_a.hexbin(x_plot, y_plot, gridsize=40, extent=(*xlim, *ylim_a), mincnt=1, bins='log', cmap='Blues', linewidths=0.1, edgecolors='none')
@@ -1226,28 +1243,29 @@ def build_tobit_floor_link_figure(
     ax_b.spines['top'].set_visible(False)
     ax_b.spines['right'].set_visible(False)
 
-    # Nature-style sub-figure annotations 'a' and 'b'
-    fig.subplots_adjust(left=0.062, right=0.985, top=0.915, bottom=0.255, wspace=0.19)
+    # Nature-style sub-figure annotations 'a' and 'b' (no embedded footnote; written to separate annotations/*.txt)
+    fig.subplots_adjust(left=0.062, right=0.985, top=0.905, bottom=0.125, wspace=0.19)
     fig.canvas.draw()
     pa, pb = ax_a.get_position(), ax_b.get_position()
     fig.text(0.010, 0.975, 'a', ha='left', va='top', fontsize=14, fontweight='bold')
     fig.text(pb.x0 - 0.052, 0.975, 'b', ha='left', va='top', fontsize=14, fontweight='bold')
 
-    # Self-contained explanatory figure text
+    # Self-contained explanatory figure text saved alongside figure in annotations/
     far_desc = far_lbl.replace('distant doubles ', '')
     note = (
-        f'Unfolded-state floor saturation in MegaScale cDNA proteolysis and the default ESM-MSR Tobit observation link.  '
+        f'Unfolded-state floor saturation in MegaScale cDNA proteolysis and the default ESM-MSR Tobit observation link.\n'
         f'a. Structurally distant double mutants {far_desc}, where direct residue–residue physical coupling is minimal, isolate the assay measurement floor: '
         f'observed ΔG_AB follows y = x for folded variants (ΔG_add > 1 kcal/mol) but flattens onto a noisy unfolded floor as ΔG_add drops below 0. '
         f'Under ESM-MSR\'s default noisy-floor Tobit likelihood Y = max(X, F) with X ~ N(z, σ_y²), F ~ N(μ_f, σ_f²) and chosen parameters '
         f'σ_y = {sigma_y:.2f}, μ_f = {mu_f:.2f}, σ_f = {sigma_f:.2f} kcal/mol (θ = √(σ_y² + σ_f²) = {theta:.3f}), the closed-form expected-reading map '
         f'h_Tobit(z) = z Φ(a) + μ_f Φ(−a) + θ φ(a) [a = (z − μ_f) / θ] (solid black) reproduces the empirical median (dark red) across the entire transition with no extra fitted parameters '
-        f'(alternative Tobit floors μ_f = 0, σ_f = 1 in teal and μ_f = −1, σ_f = 1 in orange, plus analytical softplus in blue shown for comparison).  '
+        f'(alternative Tobit floors μ_f = 0, σ_f = 1 in teal and μ_f = −1, σ_f = 1 in orange, plus analytical softplus in blue shown for comparison).\n'
         f'b. Across all {len(Y):,} {split_desc} doubles, subtracting ΔG_add converts this measurement floor into large apparent positive epistasis '
-        f'(δΔΔG ≈ −ΔG_add for ΔG_add < 0), closely tracked by h_Tobit(x) − x. Supervising ESM-MSR with the Tobit NLL trains the model in unsaturated latent space without conflating floor saturation with true biophysical coupling.'
+        f'(δΔΔG ≈ −ΔG_add for ΔG_add < 0), closely tracked by h_Tobit(x) − x. Supervising ESM-MSR with the Tobit NLL trains the model in unsaturated latent space without conflating floor saturation with true biophysical coupling.\n'
     )
-    kw = dict(fontsize=8.0, color='#333333', linespacing=1.28)
-    fig.text(0.014, 0.014, style.wrap_to_px(fig, note, 0.972 * fig.bbox.width, **kw), ha='left', va='bottom', **kw)
+    ann_dir = out_path.parent / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
+    atomic_write_text(ann_dir / f'{out_path.name}.txt', note)
 
     style.save(fig, out_path)
     return out_path
@@ -1770,7 +1788,7 @@ def build_supp_epistasis_mcc_figure(split: str = 'capped', B: int = 10_000) -> P
         pval_dir / '_epi_mcc_pvalues_annotation.txt',
         f"""Statistical Annotation: _epi_mcc_pvalues.csv
 ============================================
-Figure / Panel: Supplementary Figure (_epi_mcc), Panel a (raw epistasis sign classification, threshold = 0 on both measured dddG and predicted dddG) and Panel b (saturation-corrected epistasis sign classification, threshold = 0 on both measured residual r = dddG - E[dddG | dG_add] and predicted residual r' = dddG' - E[dddG' | dG_add']).
+Figure / Panel: Supplementary Figure (_epi_mcc), Panel a (raw epistasis sign classification, threshold = 0 on both measured δΔΔG and predicted δΔΔG) and Panel b (saturation-corrected epistasis sign classification, threshold = 0 on both measured residual r = δΔΔG - E[δΔΔG | ΔG_add] and predicted residual r' = δΔΔG' - E[δΔΔG' | ΔG_add']).
 
 Metric Tested:
   Pooled Matthews Correlation Coefficient (MCC) across all {n_var_by_panel['raw']:,} usable Homology-Restricted MegaScale test doubles with both constituent singles measured ({n_libs} test domains; 3-seed average for retrained transfer models). ProSST epistasis uses Dual-view direct minus sum of Dual-view singles (cancelling unmasked single-site self-bias).
@@ -1922,7 +1940,7 @@ def build_supp_dg_additive_vs_dddg(split: str = 'capped', fr: Frame | None = Non
         ('Ground Truth', 'Measured', y_epi[None, :]),
         ('ESM-MSR (latent)', 'Retrained', preds_map.get('msrp0:epi')),
         ('ESM-MSR (Tobit link)', 'Retrained', preds_map.get('msrp0:epi:tobit')),
-        ('MutateEverything (Stage 2)', 'Retrained', preds_map.get('me2:epi')),
+        ('Mutate Everything (Stage 2)', 'Retrained', preds_map.get('me2:epi')),
         ('ThermoMPNN-D', 'Retrained', preds_map.get('tmpnnd:epi')),
         ('SPURS-multi', 'Retrained', preds_map.get('spursm:epi')),
     ]
@@ -1975,7 +1993,7 @@ def build_supp_dg_additive_vs_dddg(split: str = 'capped', fr: Frame | None = Non
         if row_i == 1:
             ax.set_xlabel(X_DG_ADD_LABEL, fontsize=10.5)
         if col_i == 0:
-            ax.set_ylabel('δΔΔG = dddG (kcal/mol)', fontsize=11.5)
+            ax.set_ylabel('δΔΔG (kcal/mol)', fontsize=11.5)
         ax.tick_params(axis='both', labelsize=9.8)
 
         rhos = [float(spearmanr(xv_1d, y_ok[s])[0]) for s in range(ns)]
@@ -2032,9 +2050,9 @@ def build_supp_dg_additive_vs_dddg(split: str = 'capped', fr: Frame | None = Non
         atomic_to_csv(pd.DataFrame(sum_rows), src_dir / '_dG_additive_vs_dddG_summary_sourcedata.csv', index=False, float_format='%.6g')
         ann_txt = (
             f'Homology-Restricted MegaScale test double mutants with both singles measured (n = {n_var:,}, {n_dom} domains).\n'
-            f'Each panel plots additive stability expectation ΔG_additive = ΔG_wt + ΔΔG_A + ΔΔG_B (x-axis) against measured or predicted epistasis δΔΔG = dddG (y-axis).\n'
+            f'Each panel plots additive stability expectation ΔG_additive = ΔG_wt + ΔΔG_A + ΔΔG_B (x-axis) against measured or predicted epistasis δΔΔG (y-axis).\n'
             f'Top row: Ground Truth measured δΔΔG, ESM-MSR (latent, unlinked), and ESM-MSR (Tobit link, σ_y={TOBIT["sigma_y"]}, μ_f={TOBIT["mu_f"]}, σ_f={TOBIT["sigma_f"]}).\n'
-            f'Bottom row: MutateEverything (Stage 2) (Stage 2 − Stage 1 singles), ThermoMPNN-D (native epistatic head), and SPURS-multi (SPURS-multi − SPURS singles).\n'
+            f'Bottom row: Mutate Everything (Stage 2) (Stage 2 − Stage 1 singles), ThermoMPNN-D (native epistatic head), and SPURS-multi (SPURS-multi − SPURS singles).\n'
             f'Retrained models show 3 triplicate seeds integrated without ensemble averaging; stats are seed means.\n'
             f'Red dashed line marks the unfolded floor boundary y = −x (ΔG_AB = 0); grey dotted line marks y = 0 (no epistasis).\n'
         )
@@ -2072,15 +2090,15 @@ def build_supp_megascale_scatter_trio(split: str = 'capped', B: int = 10_000, co
     )
     epi_models = [
         ('ProSST (Dual-view doubles v. singles)', 'prosst:epi', 'Zero-shot', 'predicted δΔΔG (log-likelihood)'),
-        ('ProteinMPNN (two-shot v. one-shot)', 'pmpnn:epi', 'Zero-shot', 'predicted δΔΔG (log-odds)'),
-        ('ESM3-small-open (Dual-view v. WT)', 'msrrel@0:epi', 'Zero-shot', 'predicted δΔΔG (log-odds)'),
-        ('ESM-MSR (Dual-view v. WT, Tobit link)', 'msrp0:epi:tobit', 'Retrained', 'predicted δΔΔG = dddG (kcal/mol)'),
-        ('ESM-MSR (Dual-view v. WT, unlinked)', 'msrp0:epi', 'Retrained', 'predicted δΔΔG = dddG (kcal/mol)'),
-        ('MutateEverything (Stage 2 v. 1)', 'me2:epi', 'Retrained', 'predicted δΔΔG = dddG (kcal/mol)'),
-        ('ThermoMPNN (-D v. singles)', 'tmpnnd:epi', 'Retrained', 'predicted δΔΔG = dddG (kcal/mol)'),
-        ('SPURS (-multi v. singles)', 'spursm:epi', 'Retrained', 'predicted δΔΔG = dddG (kcal/mol)'),
-        ('GeoDDG-3D', 'geoddg:epi', 'Supervised', 'predicted δΔΔG = dddG (kcal/mol)'),
-        ('Rosetta', 'rosetta:epi', 'Supervised', 'predicted δΔΔG = dddG (kcal/mol)'),
+        ('ProteinMPNN (Two-shot v. One-shot)', 'pmpnn:epi', 'Zero-shot', 'predicted δΔΔG (log-odds)'),
+        ('ESM3-small-open (Indep. masking v. Masked singles)', 'msrrel@0:epi', 'Zero-shot', 'predicted δΔΔG (log-odds)'),
+        ('ESM-MSR (Dual-view v. WT, Tobit link)', 'msrp0:epi:tobit', 'Retrained', 'predicted δΔΔG (kcal/mol)'),
+        ('ESM-MSR (Dual-view v. WT, unlinked)', 'msrp0:epi', 'Retrained', 'predicted δΔΔG (kcal/mol)'),
+        ('Mutate Everything (Stage 2 v. 1)', 'me2:epi', 'Retrained', 'predicted δΔΔG (kcal/mol)'),
+        ('ThermoMPNN (-D v. singles)', 'tmpnnd:epi', 'Retrained', 'predicted δΔΔG (kcal/mol)'),
+        ('SPURS (-multi v. singles)', 'spursm:epi', 'Retrained', 'predicted δΔΔG (kcal/mol)'),
+        ('GeoDDG-3D', 'geoddg:epi', 'Supervised', 'predicted δΔΔG (kcal/mol)'),
+        ('Rosetta', 'rosetta:epi', 'Supervised', 'predicted δΔΔG (kcal/mol)'),
     ]
 
     configs = [
@@ -2101,17 +2119,17 @@ def build_supp_megascale_scatter_trio(split: str = 'capped', B: int = 10_000, co
             msr_unlinked_name='ESM-MSR (WT-view, unlinked)',
             models=[
                 ('ProSST (WT-view)', 'prosst', 'Zero-shot', 'predicted score (log-likelihood)'),
-                ('ProteinMPNN (one-shot)', 'pmpnn', 'Zero-shot', 'predicted score (log-odds)'),
-                ('ESM3-small-open (WT-view)', 'msrrel@0:wt', 'Zero-shot', 'predicted score (log-odds)'),
+                ('ProteinMPNN (One-shot)', 'pmpnn', 'Zero-shot', 'predicted score (log-odds)'),
+                ('ESM3-small-open (Masked singles)', 'msrrel@0:wt', 'Zero-shot', 'predicted score (log-odds)'),
                 ('ESM-MSR (WT-view, Tobit link)', 'msrp0:wt:tobit', 'Retrained', 'predicted ΔΔG (kcal/mol)'),
                 ('ESM-MSR (WT-view, unlinked)', 'msrp0:wt', 'Retrained', 'predicted ΔΔG (kcal/mol)'),
-                ('MutateEverything (Stage 1)', 'me1', 'Retrained', 'predicted ΔΔG (kcal/mol)'),
+                ('Mutate Everything (Stage 1)', 'me1', 'Retrained', 'predicted ΔΔG (kcal/mol)'),
                 ('ThermoMPNN', 'tmpnn', 'Retrained', 'predicted ΔΔG (kcal/mol)'),
                 ('SPURS', 'spurs', 'Retrained', 'predicted ΔΔG (kcal/mol)'),
                 ('GeoDDG-3D', 'geoddg', 'Supervised', 'predicted ΔΔG (kcal/mol)'),
                 ('Rosetta', 'rosetta', 'Supervised', 'predicted ΔΔG (kcal/mol)'),
             ],
-            extra_note=f'{link_note} ProSST (WT-view), ProteinMPNN (one-shot), and ESM3-small-open (WT-view) output uncalibrated log-likelihood/log-odds scores rather than kcal/mol; all panels share the measured y-axis while x-axes span each model\'s prediction range.',
+            extra_note=f'{link_note} ProSST (WT-view), ProteinMPNN (One-shot; 3 stochastic decoding-order replicate seeds), and ESM3-small-open (Masked singles) output uncalibrated log-likelihood/log-odds scores rather than kcal/mol; all panels share the measured y-axis while x-axes span each model\'s prediction range.',
         ),
         dict(
             stem='_megascale_doubles_scatters',
@@ -2130,17 +2148,17 @@ def build_supp_megascale_scatter_trio(split: str = 'capped', B: int = 10_000, co
             msr_unlinked_name='ESM-MSR (Dual-view, unlinked)',
             models=[
                 ('ProSST (additive)', 'prosst', 'Zero-shot', 'predicted score (log-likelihood)'),
-                ('ProteinMPNN (two-shot)', 'pmpnn', 'Zero-shot', 'predicted score (log-odds)'),
-                ('ESM3-small-open (independent masking)', 'esm3avg', 'Zero-shot', 'predicted score (log-odds)'),
+                ('ProteinMPNN (Two-shot)', 'pmpnn', 'Zero-shot', 'predicted score (log-odds)'),
+                ('ESM3-small-open (Indep. masking)', 'esm3avg', 'Zero-shot', 'predicted score (log-odds)'),
                 ('ESM-MSR (Dual-view, Tobit link)', 'msrp0:comb:tobit', 'Retrained', 'predicted ΔΔG (kcal/mol)'),
                 ('ESM-MSR (Dual-view, unlinked)', 'msrp0:comb', 'Retrained', 'predicted ΔΔG (kcal/mol)'),
-                ('MutateEverything (Stage 2)', 'me2', 'Retrained', 'predicted ΔΔG (kcal/mol)'),
+                ('Mutate Everything (Stage 2)', 'me2', 'Retrained', 'predicted ΔΔG (kcal/mol)'),
                 ('ThermoMPNN-D', 'tmpnnd', 'Retrained', 'predicted ΔΔG (kcal/mol)'),
                 ('SPURS-multi', 'spursm', 'Retrained', 'predicted ΔΔG (kcal/mol)'),
                 ('GeoDDG-3D', 'geoddg', 'Supervised', 'predicted ΔΔG (kcal/mol)'),
                 ('Rosetta', 'rosetta', 'Supervised', 'predicted ΔΔG (kcal/mol)'),
             ],
-            extra_note=f'{link_note} ProSST (additive, sum of WT-view singles), ProteinMPNN (two-shot, averaged over the two decoding orders per seed), and ESM3-small-open (independent single-site masking, WT/MT Dual-view average) output uncalibrated log-likelihood/log-odds scores rather than kcal/mol; all panels share the measured y-axis while x-axes span each model\'s prediction range.',
+            extra_note=f'{link_note} ProSST (additive, sum of WT-view singles), ProteinMPNN (Two-shot; 2 decoding orders per double mutant across 3 stochastic decoding-order replicate seeds), and ESM3-small-open (Indep. masking) output uncalibrated log-likelihood/log-odds scores rather than kcal/mol; all panels share the measured y-axis while x-axes span each model\'s prediction range.',
         ),
         dict(
             stem='_megascale_epistasis_scatters',
@@ -2149,7 +2167,7 @@ def build_supp_megascale_scatter_trio(split: str = 'capped', B: int = 10_000, co
             mask=epi_rows(fr) & np.isfinite(y_epi),
             y_arr=y_epi,
             ylabel=Y_DDD_LABEL,
-            default_xlabel='predicted δΔΔG = dddG (kcal/mol)',
+            default_xlabel='predicted δΔΔG (kcal/mol)',
             ncols=5,
             pt_size=6.5,
             alpha_base=0.30,
@@ -2158,7 +2176,7 @@ def build_supp_megascale_scatter_trio(split: str = 'capped', B: int = 10_000, co
             msr_name='ESM-MSR (Dual-view v. WT, Tobit link)',
             msr_unlinked_name='ESM-MSR (Dual-view v. WT, unlinked)',
             models=epi_models,
-            extra_note=f'{link_note} ProSST (Dual-view doubles minus sum of Dual-view singles), ProteinMPNN (two-shot doubles minus one-shot additive singles), and ESM3-small-open (Dual-view minus additive WT-view singles) output uncalibrated log-likelihood/log-odds scores rather than kcal/mol; all panels share the measured y-axis while x-axes span each model\'s prediction range.',
+            extra_note=f'{link_note} ProSST (Dual-view doubles minus sum of Dual-view singles), ProteinMPNN (Two-shot doubles minus One-shot additive singles; 3 stochastic decoding-order replicate seeds), and ESM3-small-open (Indep. masking minus additive Masked singles) output uncalibrated log-likelihood/log-odds scores rather than kcal/mol; all panels share the measured y-axis while x-axes span each model\'s prediction range.',
         ),
         dict(
             stem='_megascale_epistasis_scatters_gt0',
@@ -2167,7 +2185,7 @@ def build_supp_megascale_scatter_trio(split: str = 'capped', B: int = 10_000, co
             mask=epi_rows(fr) & np.isfinite(y_epi) & np.isfinite(dG_add) & (dG_add > 0.0),
             y_arr=y_epi,
             ylabel=Y_DDD_LABEL,
-            default_xlabel='predicted δΔΔG = dddG (kcal/mol)',
+            default_xlabel='predicted δΔΔG (kcal/mol)',
             ncols=5,
             pt_size=6.5,
             alpha_base=0.30,
@@ -2176,7 +2194,7 @@ def build_supp_megascale_scatter_trio(split: str = 'capped', B: int = 10_000, co
             msr_name='ESM-MSR (Dual-view v. WT, Tobit link)',
             msr_unlinked_name='ESM-MSR (Dual-view v. WT, unlinked)',
             models=epi_models,
-            extra_note=f'{link_note} Subset restricted to unsaturated doubles with ΔG_additive = ΔG_wt + ΔΔG_A + ΔΔG_B > 0 kcal/mol. ProSST (Dual-view doubles minus sum of Dual-view singles), ProteinMPNN (two-shot doubles minus one-shot additive singles), and ESM3-small-open (Dual-view minus additive WT-view singles) output uncalibrated log-likelihood/log-odds scores rather than kcal/mol; all panels share the measured y-axis while x-axes span each model\'s prediction range.',
+            extra_note=f'{link_note} Subset restricted to unsaturated doubles with ΔG_additive = ΔG_wt + ΔΔG_A + ΔΔG_B > 0 kcal/mol. ProSST (Dual-view doubles minus sum of Dual-view singles), ProteinMPNN (Two-shot doubles minus One-shot additive singles; 3 stochastic decoding-order replicate seeds), and ESM3-small-open (Indep. masking minus additive Masked singles) output uncalibrated log-likelihood/log-odds scores rather than kcal/mol; all panels share the measured y-axis while x-axes span each model\'s prediction range.',
         ),
     ]
 

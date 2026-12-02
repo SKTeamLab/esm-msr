@@ -61,8 +61,8 @@ EXCLUDE_THERMO = {'s571', 'ptmuld'}
 THERMO_NOTE = (
     'Seeds 1-3 averaged for the retrained models (seeds resampled with the draws); 95% mutation-level bootstrap. '
     'Singles models on the single-mutant sets, models trained with doubles on PTMUL (ThermoMPNN additive; Rosetta Cartesian ddG throughout). '
-    'Hollow markers: singles models (ProSST WT-view, ESM3-small-open WT-view, ESM-MSR WT-view, MutateEverything Stage 1, ThermoMPNN, SPURS single); '
-    'filled: multi-mutant models (ProSST Dual-view, ESM3-small-open Dual-view, ESM-MSR Dual-view, MutateEverything Stage 2, SPURS-multi) and models with one version. '
+    'Hollow markers: singles models (ProSST WT-view, ESM3-small-open Masked singles, ESM-MSR WT-view, Mutate Everything Stage 1, ThermoMPNN, SPURS single); '
+    'filled: multi-mutant models (ProSST Dual-view, ESM3-small-open Indep. masking, ESM-MSR Dual-view, Mutate Everything Stage 2, SPURS-multi) and models with one version (ProteinMPNN uses N decoding orders for N mutations across 3 stochastic decoding-order replicate seeds). '
     'SPURS is the retrain with the trained adapter. Sets ordered by the performance of ESM-MSR (mean of seeds 1-3), highest first. '
     'Red ring = documented training overlap (GeoDDG-3D, ESM3ΔG; leak audit; '
     'labels show most severe overlap tier & share: M = exact mutations, m = constituent singles, P = same protein, H = close homolog, train src = training data source).'
@@ -122,7 +122,7 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
     R, k05, n_mm, tsu_note = _read_pg_summary_df(B=B)
     label_overrides = {
         'Rosetta': 'Rosetta',
-        'ESM-MSR': 'ESM-MSR σ = 1',
+        'ESM-MSR': 'ESM-MSR σ = 1.0',
         'ESM-MSR σ=0.5': 'ESM-MSR σ = 0.5' + ('' if k05 == n_mm else f' (combined on {k05} of {n_mm})'),
         'ESM3-small-open': 'ESM3-small-open',
     }
@@ -138,7 +138,7 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
         + f' ({n_pg} ProteinGym assays and {n_dom} domains remain); MGnify {n_fl["mgnify"][0]:,} of {n_fl["mgnify"][1]:,} scaffolds '
         f'and Rocklin designs {n_fl["rocklin_denovo"][0]} of {n_fl["rocklin_denovo"][1]:,}.\n'
         'Seeds 1-3 averaged for the retrained models. Singles versions on singles assays / Domainome; doubles versions on PGym multi-mutants '
-        '(MutateEverything Stage 1 / Stage 2; ThermoMPNN additive / -D on doubles; SPURS single / SPURS-multi). Rosetta: 3-iteration Cartesian ddG on PGym singles and Rocklin designs (no Domainome or MGnify).'
+        '(Mutate Everything Stage 1 / Stage 2; ThermoMPNN additive / -D on doubles; SPURS single / SPURS-multi). Rosetta: 3-iteration Cartesian ΔΔG on PGym singles and Rocklin designs (no Domainome or MGnify).'
     )
 
     table = {(r.column, r.model): r.value for r in R.itertuples()}
@@ -171,7 +171,7 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
         t_all, _ = load_sigma_pgym(heldout=False, drop_large=False, include_fallback_small=True)
 
     mm_note = (
-        f'ESM-MSR σ = 1, σ = 0.5 and ESM3-small-open (σ = 0, the same architecture with the adapters off) are read as deployed: '
+        f'ESM-MSR σ = 1.0, σ = 0.5 and ESM3-small-open (the same architecture with the adapters off) are read as deployed: '
         f'the combined prediction on the {n_mm} ProteinGym assays with multi-mutants, the WT head on the others '
         '(Domainome has no multi-mutants, so its models with two versions are the hollow singles versions). '
         'Right panel: the same readout per ProteinGym assay (one dot per assay; grey thin x = assays homologous to the training set, '
@@ -182,15 +182,15 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
     if extra:
         part = [f'{m} on {n.replace(chr(10), " ")} ({v[3]:,} of {k:,} {"variants" if pooled else "scaffolds"})' for n, k, vals in extra for m, v in vals.items() if v[4] < 0.999]
         how = (
-            'one Spearman rho over all measured variants of the set (seeds 1-3 averaged), whiskers resample mutations & seeds; '
-            'all calibrated kcal/mol ddG models are read on the shared observed Tobit-linked scale h(dG_wt + ddG_hat) − dG_wt, '
+            "one Spearman's ρ over all measured variants of the set (seeds 1-3 averaged), whiskers resample mutations & seeds; "
+            'all calibrated kcal/mol ΔΔG models are read on the shared observed Tobit-linked scale h(ΔG_wt + ΔΔG_hat) − ΔG_wt, '
             'uncalibrated zero-shot log-odds models raw'
             if pooled else
-            'mean over WTs of per-WT Spearman rho (≥ 10 measured variants), seeds 1-3 averaged, whiskers resample WTs & seeds'
+            "mean over WTs of per-WT Spearman's ρ (≥ 10 measured variants), seeds 1-3 averaged, whiskers resample WTs & seeds"
         )
         note += (
             '\nMGnify and Rocklin Designs Inferred DDGs: ' + how + '. Multi-mutant versions are read (ESM-MSR combined head, SPURS-multi, '
-            'ThermoMPNN-D, MutateEverything stage 2, ProSST Dual-view on Rocklin and WT-view on MGnify overall, ProteinMPNN direct); ESM3-small-open is the WT head; '
+            'ThermoMPNN-D, Mutate Everything Stage 2, ProSST Dual-view on Rocklin and WT-view on MGnify overall, ProteinMPNN [N decoding orders for N mutations across 3 stochastic decoding-order replicate seeds]); ESM3-small-open uses independent masking; '
             'ESM3ΔG was fine-tuned on MGnify stability data (red rings: training overlap).'
             + (' Models scored on part of a set only: ' + '; '.join(part) + '.' if part else '')
         )
@@ -236,7 +236,7 @@ def _draw_pg_left(ax, pg: dict, ylim=(0.04, 1.0)) -> None:
     style.dot_panel(
         ax, groups, MODEL_ORDER, pg['table'], pg['cis'],
         highlight=['ESM-MSR', 'ESM-MSR σ=0.5'], highlight_scale=1.05, hollow=pg['hollow'],
-        ylabel=r'Spearman $\rho$' if pg['pooled'] else r'Spearman $\rho$ (mean over assays / domains / WTs)',
+        ylabel=r"Spearman's $\rho$" if pg['pooled'] else r"Spearman's $\rho$ (mean over assays / domains / WTs)",
         xlabels=pg['labels'], rot=0, size=5.4, spread=0.84, ylim=ylim, style_overrides=style_ov,
     )
     if pg['pooled'] and len(groups) > len(pg['cols']):
@@ -307,7 +307,7 @@ def _draw_thermo(ax, th: dict, ylim=None) -> list:
     style.dot_panel(
         ax, sets, models, table, cis,
         highlight=['ESM-MSR'], highlight_scale=1.05, hollow=hollow,
-        ylabel=r'Spearman $\rho$ (pooled)',
+        ylabel=r"Spearman's $\rho$ (pooled)",
         xlabels=[LABEL.get(d, d) for d in sets],
         rot=0, ylim=ylim or (th['ymin'], 0.98), spread=spread, size=5.2,
     )
@@ -628,7 +628,7 @@ def _draw_pareto_panel(ax, B: int = 1000) -> dict:
         'VespaG': ('VespaG\n(top seq-only)', (-32, 24), 'bold', '#444444', True),
         # All 7 stability baselines (explicitly labeled, omitted from legend)
         'SPURS': ('SPURS', (20, 12), 'semibold', M.BY_NAME['SPURS'].color, True),
-        'MutateEverything': ('MutateEverything', (22, -6), 'semibold', M.BY_NAME['MutateEverything'].color, True),
+        'MutateEverything': ('Mutate Everything', (22, -6), 'semibold', M.BY_NAME['MutateEverything'].color, True),
         'ThermoMPNN': ('ThermoMPNN', (18, -16), 'semibold', M.BY_NAME['ThermoMPNN'].color, True),
         'GeoDDG-3D': ('GeoDDG-3D', (15, -6), 'semibold', M.BY_NAME['GeoDDG-3D'].color, True),
         'Rosetta': ('Rosetta', (-14, -22), 'semibold', M.BY_NAME['Rosetta'].color, True),
@@ -649,8 +649,8 @@ def _draw_pareto_panel(ax, B: int = 1000) -> dict:
             zorder=11,
         )
 
-    ax.set_xlabel('Biophysical properties: mean Spearman ρ\n(Stability [n = 37] & Expression [n = 18])', fontsize=9.8)
-    ax.set_ylabel('Functional properties: mean Spearman ρ\n(Activity [38], Binding [13], Org. fitness [70])', fontsize=9.8)
+    ax.set_xlabel("Biophysical properties: mean Spearman's ρ\n(Stability [n = 37] & Expression [n = 18])", fontsize=9.8)
+    ax.set_ylabel("Functional properties: mean Spearman's ρ\n(Activity [38], Binding [13], Org. fitness [70])", fontsize=9.8)
     ax.set_xlim(0.24, 0.775)
     ax.set_ylim(0.055, 0.542)
     ax.grid(color=style.GRID, lw=0.6, zorder=0)
@@ -699,7 +699,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     fig_t, ax_t = plt.subplots(figsize=(11.2, 5.8))
     hs_t = _draw_thermo(ax_t, th)
     fig_t.legend(handles=hs_t, loc='upper center', bbox_to_anchor=(0.5, 0.945), ncol=4, fontsize=8.0, frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=1.1, handletextpad=0.3)
-    fig_t.suptitle('External thermostability sets: Spearman ρ across models (seeds 1-3 averaged; whiskers: 95% mutation-level bootstrap)', x=0.012, ha='left', y=0.985, fontsize=10.5, fontweight='bold')
+    fig_t.suptitle("External thermostability sets: Spearman's ρ across models (seeds 1-3 averaged; whiskers: 95% mutation-level bootstrap)", x=0.012, ha='left', y=0.985, fontsize=10.5, fontweight='bold')
     kw = dict(fontsize=8.0, color='#444444')
     t_txt = fig_t.text(0.012, 0.01, style.wrap_to_px(fig_t, THERMO_NOTE, 0.96 * fig_t.bbox.width, **kw), va='bottom', ha='left', **kw)
     foot_t = t_txt.get_window_extent(fig_t.canvas.get_renderer()).height / fig_t.bbox.height

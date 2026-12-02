@@ -58,13 +58,13 @@ excluding range-tagged cells and rank floor censoring); dashed curves denote ext
 
   - a. Lower-bounded unfolded variants (measured dG < -1 kcal/mol, n = 3,211: 2,223 doubles,
        988 singles). Uncensored MegaScale-retrained models pile above the folding threshold
-       dG = 0 (SPURS: mean +0.47, 71% > 0; ThermoMPNN / -D: +0.24, 61% > 0; MutateEverything:
+       dG = 0 (SPURS: mean +0.47, 71% > 0; ThermoMPNN / -D: +0.24, 61% > 0; Mutate Everything:
        +0.17, 61% > 0). Removing all censoring from ESM-MSR shifts predictions across zero
        (ESM-MSR naive: mean +0.07, 51% > 0, 24% < -1, violation MAE 1.20), whereas raw latent
        ESM-MSR stays shifted below zero (mean -0.28, 38% > 0, 33% < -1, violation MAE 1.00),
        approaching non-MegaScale GeoDDG-3D (-0.92, 35% > 0).
   - b. Upper-bounded ultra-stable variants (measured dG > +5 kcal/mol, n = 120).
-       MutateEverything (mean +4.50, 9% >= +5) and ThermoMPNN / -D (+4.51, 8% >= +5) are
+       Mutate Everything (mean +4.50, 9% >= +5) and ThermoMPNN / -D (+4.51, 8% >= +5) are
        compressed below the +5 kcal/mol ceiling; ESM-MSR naive shifts slightly down (+4.71,
        27% >= +5, violation MAE 0.37), whereas raw latent ESM-MSR shifts furthest rightward
        among MegaScale-retrained models (mean +4.75, 32% >= +5, violation MAE 0.35), exceeding
@@ -124,7 +124,7 @@ def main() -> int:
         # (name, color, ls, lw, pred_array (ns, N))
         ('ESM-MSR (latent)', M.color('ESM-MSR'), '-', 2.6, msr_latent),
         ('ESM-MSR (naive, uncensored)', '#555555', '-.', 2.2, msr_naive),
-        ('MutateEverything (retrained)', M.color('MutateEverything'), '-', 2.1, me_dep),
+        ('Mutate Everything (retrained)', M.color('MutateEverything'), '-', 2.1, me_dep),
         ('ThermoMPNN / -D (retrained)', M.color('ThermoMPNN'), '-', 2.1, tmpnn_dep),
         ('SPURS (retrained)', M.color('SPURS'), '-', 2.1, spurs_u),
         ('GeoDDG-3D', M.color('GeoDDG-3D'), '--', 1.9, fr.preds['geoddg']),
@@ -132,7 +132,7 @@ def main() -> int:
     ]
 
     extra = [
-        ('MutateEverything (Stage 1 only)', me1),
+        ('Mutate Everything (Stage 1 only)', me1),
         ('ThermoMPNN (single-additive)', tmpnn_s),
         ('DDGemb', fr.preds['ddgemb']),
         ('ESMTherm', fr.preds['esmtherm']),

@@ -396,6 +396,7 @@ def sort_models(models: list[str], msr_first: str | None = None) -> list[str]:
 def clean_model_display(name: str, overlap: bool = False) -> str:
     mapping = {
         'ESM-MSR (σ=1)': 'ESM-MSR',
+        'ESM-MSR Dual-View (incl. singles)': 'ESM-MSR Dual-view (incl. singles)',
         'ESM-MSR σ=0.5': r'ESM-MSR ($\sigma$=0.5)',
         'ESM-MSR WT-view': 'ESM-MSR (WT-view)',
         'ESM-MSR ctx ctrl': 'ESM-MSR (context control)',
@@ -839,11 +840,11 @@ def build_table_s1_ablations() -> list[Path]:
         return (float(np.mean(per_seed)), float(np.std(per_seed, ddof=1)) if len(per_seed) > 1 else np.nan)
 
     row_specs = [
-        ('FINAL_p0', 'Dual-View (Reference)', 'cl_primary'),
+        ('FINAL_p0', 'Dual-view (Reference)', 'cl_primary'),
         ('FINAL_p0_unlinked', 'ESM-MSR (unlinked)', 'unlinked'),
-        ('FINAL_p0_comb', 'Dual-View (incl. singles)', 'cl_comb'),
-        ('FINAL_p0_WT', 'WT-View only', 'cl_wt'),
-        ('FINAL_p0_MT', 'MT-View only', 'cl_mt'),
+        ('FINAL_p0_comb', 'Dual-view (incl. singles)', 'cl_comb'),
+        ('FINAL_p0_WT', 'WT-view only', 'cl_wt'),
+        ('FINAL_p0_MT', 'MT-view only', 'cl_mt'),
         ('FINAL_p0_ctx', 'ESM-MSR (context control)', 'ctx'),
     ]
     if extra_s025:
@@ -1004,24 +1005,24 @@ def build_table_s1_ablations() -> list[Path]:
         caption_body=(
             r"Spearman's $\rho$ (mean $\pm$ SD across 3 independent training seeds) on proteolysis stability benchmarks "
             r"under the unified deployed readout matching Supplementary Table~\ref{tab:si_ablations_ood} "
-            r"(WT-View on single mutants and single-mutant benchmarks [MegaScale Singles, MGnify, Rocklin]; Dual-View on double mutants [MegaScale Doubles, Beyond $\rho$, Cell mag.]; "
-            r"WT-View on singles + Dual-View on doubles for MegaScale Overall). "
+            r"(WT-view on single mutants and single-mutant benchmarks [MegaScale Singles, MGnify, Rocklin]; Dual-view on double mutants [MegaScale Doubles, Beyond $\rho$, Cell mag.]; "
+            r"WT-view on singles + Dual-view on doubles for MegaScale Overall). "
             r"Tobit-trained arms apply the Clark observation link using each arm's trained floor parameters "
             r"(default $\mu_f=-0.14, \sigma_f=0.50$; $(-1.0, 1.0)$ for Tobit floor $(-1, 1)$; $(0.0, 0.5)$ for Tobit floor $(0, 0.5)$), "
             r"whereas non-Tobit arms (MSE, no range [Ret.] and Naive [Ret.]) and ESM-MSR (unlinked) remain unlinked. "
-            r"ESM-MSR (unlinked) appears immediately below Dual-View (Reference) and shows --- for per-domain MegaScale $\rho$ (mechanically invariant to the monotonic observation link within each domain), "
+            r"ESM-MSR (unlinked) appears immediately below Dual-view (Reference) and shows --- for per-domain MegaScale $\rho$ (mechanically invariant to the monotonic observation link within each domain), "
             r"reporting unlinked values where the observation link changes predictions (epistasis metrics and pooled cross-scaffold MGnify/Rocklin $\rho$). "
-            r"Dual-View (incl. singles) applies the Dual-View readout to every mutation including singles; WT-View only and MT-View only evaluate each adapter alone; "
+            r"Dual-view (incl. singles) applies the Dual-view readout to every mutation including singles; WT-view only and MT-view only evaluate each adapter alone; "
             r"ESM-MSR (context control) replaces the MT adapter with the WT adapter on reverse multi-mutant passes. "
-            r"Models marked (Ret.) are retrained with modifications on the Homology-Restricted MegaScale split, while those without use the exact same weights as Dual-View (Reference). "
+            r"Models marked (Ret.) are retrained with modifications on the Homology-Restricted MegaScale split, while those without use the exact same weights as Dual-view (Reference). "
             r"MegaScale test columns report per-domain mean $\rho$ (Overall and Singles: 33 domains; Doubles: 13 domains) and epistasis metrics "
-            r"(Beyond $\rho$: Spearman above global saturation curve; Cell mag.: pooled NaN-aware double-centred residual correlation). "
+            r"(Beyond $\rho$: Spearman above global saturation curve; Cell mag.: pooled NaN-aware double-centered residual correlation). "
             r"MGnify and Rocklin columns report pooled $\rho$ strictly on the 4-part homology-held-out sets defined against Homology-Restricted MegaScale train "
             r"(MGnify: 612,406 variants across 140,694 scaffolds; Rocklin de novo designs: 109,581 variants across 623 scaffolds). "
-            r"Highest performing Homology-Restricted models in each column are indicated in bold; Dual-View (Reference) is also bolded if its mean $\pm$ SD range overlaps the highest average performance. "
+            r"Highest performing Homology-Restricted models in each column are indicated in bold; Dual-view (Reference) is also bolded if its mean $\pm$ SD range overlaps the highest average performance. "
             r"$^\dagger$Trained on the full MegaScale split (\texttt{mega\_splits}): evaluated on its own 28-domain test split (18,574 doubles) for MegaScale columns, "
             r"and on the exact same Homology-Restricted held-out slice for MGnify and Rocklin (where additional training domains may introduce homology overlap); excluded from bolding in all columns. "
-            r"--- indicates not applicable, mechanically identical to Dual-View (Reference), or not evaluated."
+            r"--- indicates not applicable, mechanically identical to Dual-view (Reference), or not evaluated."
         ),
         label='tab:si_ablations_in_distribution',
         col_spec='l' + 'c' * len(id_cols),
@@ -1050,16 +1051,16 @@ def build_table_s1_ablations() -> list[Path]:
         caption_body=(
             r"Spearman's $\rho$ (mean $\pm$ SD across 3 independent training seeds) on out-of-distribution benchmarks "
             r"under the unified deployed readout matching Supplementary Table~\ref{tab:si_ablations_in_distribution} "
-            r"(WT-View on single-mutant thermostability sets, Domainome, and ProteinGym; Dual-View on PTMUL; except Dual-View [incl. singles], WT-View only, MT-View only, and ESM-MSR [context control]). "
+            r"(WT-view on single-mutant thermostability sets, Domainome, and ProteinGym; Dual-view on PTMUL; except Dual-view [incl. singles], WT-view only, MT-view only, and ESM-MSR [context control]). "
             r"Rows match Supplementary Table~\ref{tab:si_ablations_in_distribution} (omitting ESM-MSR [unlinked], as the proteolysis observation link does not apply to OOD benchmarks without $\Delta G_{\mathrm{wt}}$; --- indicates not applicable or not evaluated). "
-            r"Dual-View (incl. singles) applies the dual-view readout to every mutation including single mutants (using the exact same weights as Dual-View Reference). "
+            r"Dual-view (incl. singles) applies the dual-view readout to every mutation including single mutants (using the exact same weights as Dual-view Reference). "
             r"Models marked (Ret.) are retrained with modifications on the Homology-Restricted MegaScale split, "
-            r"while those without use the exact same weights as Dual-View (Reference). "
+            r"while those without use the exact same weights as Dual-view (Reference). "
             r"Thermostability columns match the 8 main-text benchmarks: Singles (7) averages pooled $\rho$ across Ssym, S461, K2369, S783, S2648, Q3421, and S8754; "
             r"PTMUL reports pooled $\rho$ on the multi-mutant thermostability set ($n=914$). "
             r"Held-out DMS columns strictly use the 4-part homology-held-out sets defined against Homology-Restricted MegaScale train: Domainome reports mean per-domain $\rho$ across 436 held-out domains ($n=451{,}569$) "
-            r"and ProteinGym reports equal-category-weighted macro-average $\rho$ across 176 held-out assays (WT-View except Dual-View [incl. singles] and MT-View only; deployed Dual-View for reference and p1 differs from WT-View by $<0.001$). "
-            r"Highest performing Homology-Restricted models in each column are indicated in bold; Dual-View (Reference) is also bolded if its mean $\pm$ SD range overlaps the highest average performance. "
+            r"and ProteinGym reports equal-category-weighted macro-average $\rho$ across 176 held-out assays (WT-view except Dual-view [incl. singles] and MT-view only; deployed Dual-view for reference and independent masking differs from WT-view by $<0.001$). "
+            r"Highest performing Homology-Restricted models in each column are indicated in bold; Dual-view (Reference) is also bolded if its mean $\pm$ SD range overlaps the highest average performance. "
             r"$^\dagger$Trained on the full MegaScale split (\texttt{mega\_splits}) and evaluated on the identical OOD sets; excluded from bolding in all columns."
         ),
         label='tab:si_ablations_ood',
@@ -1990,8 +1991,8 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
         r0, r05, r10 = float(g['rho_dep_0.0'].mean()), float(g['rho_dep_0.5'].mean()), float(g['rho_dep_1.0'].mean())
         pr0, pr05, pr10 = float(g['pearson_r_dep_0.0'].mean()), float(g['pearson_r_dep_0.5'].mean()), float(g['pearson_r_dep_1.0'].mean())
         sub_p = df_3c[df_3c['subset_or_metric'] == f'{cat_key}: mean_delta_rho']
-        p_05_vs_0 = sub_p[(sub_p['msr_model'] == 'ESM-MSR (σ=0.5)') & (sub_p['comparator'] == 'ESM3-small-open (σ=0)')]['p_one_sided_uncorrected'].iloc[0]
-        p_10_vs_0 = sub_p[(sub_p['msr_model'] == 'ESM-MSR (σ=1.0)') & (sub_p['comparator'] == 'ESM3-small-open (σ=0)')]['p_one_sided_uncorrected'].iloc[0]
+        p_05_vs_0 = sub_p[(sub_p['msr_model'] == 'ESM-MSR (σ=0.5)') & (sub_p['comparator'].isin(['ESM3-small-open', 'ESM3-small-open (σ=0)']))]['p_one_sided_uncorrected'].iloc[0]
+        p_10_vs_0 = sub_p[(sub_p['msr_model'] == 'ESM-MSR (σ=1.0)') & (sub_p['comparator'].isin(['ESM3-small-open', 'ESM3-small-open (σ=0)']))]['p_one_sided_uncorrected'].iloc[0]
         p_10_vs_05 = sub_p[(sub_p['msr_model'] == 'ESM-MSR (σ=1.0)') & (sub_p['comparator'] == 'ESM-MSR (σ=0.5)')]['p_one_sided_uncorrected'].iloc[0]
         B_3c = int(sub_p['B'].iloc[0])
         best_rho, best_pr = max(r0, r05, r10), max(pr0, pr05, pr10)
@@ -2030,13 +2031,13 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
         caption_title=r'ESM-MSR LoRA Scale ($\sigma$) Breakdown Across the 5 Held-Out ProteinGym Functional Categories',
         caption_body=(
             r"Per-category mean Spearman's $\rho$ and Pearson's $r$ across the 176 held-out ProteinGym DMS assays under the deployed readout for "
-            r"zero-shot ESM3-small-open ($\sigma=0$), ESM-MSR ($\sigma=0.5$), and ESM-MSR ($\sigma=1.0$). "
+            r"zero-shot ESM3-small-open, ESM-MSR ($\sigma=0.5$), and ESM-MSR ($\sigma=1.0$). "
             r"One-sided paired (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate bootstrap $p$-values ($B=10{,}000$; uncorrected). Best $\rho$ and $r$ per row are indicated in bold."
         ),
         label='tab:si_proteingym_sigma',
         col_spec='lccccccccc',
         header_lines=[
-            r'{} & \multicolumn{2}{c}{$\sigma=0$ (ESM3)} & \multicolumn{3}{c}{ESM-MSR ($\sigma=0.5$)} & \multicolumn{4}{c}{ESM-MSR ($\sigma=1.0$)} \\',
+            r'{} & \multicolumn{2}{c}{ESM3-small-open} & \multicolumn{3}{c}{ESM-MSR ($\sigma=0.5$)} & \multicolumn{4}{c}{ESM-MSR ($\sigma=1.0$)} \\',
             r'\cmidrule(lr){2-3} \cmidrule(lr){4-6} \cmidrule(lr){7-10}',
             r'Category & $\rho$ & $r$ & $\rho$ & $r$ & $p_{0.5\text{ vs }0}$ & $\rho$ & $r$ & $p_{1.0\text{ vs }0}$ & $p_{1.0\text{ vs }0.5}$ \\',
         ],
@@ -2375,7 +2376,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
         ('esm_msr_capped', 'Capped Retrains'),
         ('rosetta_beta_nov16', 'Rosetta'),
         ('geoddg_s8754', 'GeoDDG-3D'),
-        ('esm3dg_mgnify', r'ESM3$\Delta$G'),
+        ('esm3dg_mgnify', r'ESM3$\Delta G$'),
     ]
     invs_supp = [
         ('esmtherm', 'ESMtherm'),
@@ -2519,7 +2520,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
         r'(e.g.\ M.50 = 50\%, M1 = 100\%, M$<$.001 = $<0.1\%$ but $\ge 1$ row); see Table~\ref{tab:si_leakage_code_definitions} '
         r'for definitions of every code and Table~\ref{tab:si_leakage_inventories} for training inventories and evidence tiers. '
         r'Zero-shot models (ProSST, ProteinMPNN, ESM3-small-open, and ESM3-small/medium/large) use unsupervised pretraining only and have no supervised overlap (--- across all rows; omitted). '
-        r'Capped Retrains covers ESM-MSR (all heads/$\sigma$), SPURS/SPURS-multi, MutateEverything Stage~1/2, and ThermoMPNN/ThermoMPNN-D, '
+        r'Capped Retrains covers ESM-MSR (all heads/$\sigma$), SPURS/SPURS-multi, Mutate Everything Stage~1/2, and ThermoMPNN/ThermoMPNN-D, '
         r'all trained on subsets of the same 172 Homology-Restricted MegaScale train domains (zero M/m/P/H overlap across all 12 external thermostability sets and MegaScale val/test). '
         r'Rosetta values report global calibration overlap (\texttt{beta\_nov16\_cart} 20 reference energies and 1/2.94 scale factor tuned with Kellogg-2011 ProTherm and Rocklin-2017 design stability). '
         r'$^\dagger$Canonical four-part sequence+structure holdout rows (Domainome 436 domains, ProteinGym 176 assays, MGnify 140,694 scored scaffolds, Rocklin \textit{de novo} 623 scored designs) '
@@ -2570,7 +2571,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
          r"Rows belonging to IFUM's merged 86-domain validation/test block (exact validation vs.\ test assignment unpublished).",
          r'Rank~7\newline Retains bold'),
         (r'\textbf{\#}\newline Test equals training set',
-         r"Benchmark is identical to or sourced from the model's training set (e.g.\ GeoDDG-3D on S8754; ESM3$\Delta$G on MGnify).",
+         r"Benchmark is identical to or sourced from the model's training set (e.g.\ GeoDDG-3D on S8754; ESM3$\Delta G$ on MGnify).",
          r'Rank~1 (always wins)\newline Not a test result'),
         (r'\textbf{---}\newline No supervised overlap',
          r'Zero benchmark rows trigger any overlap class (M/m/P/H/h/V/D/\#) under the row-level and homology audit.',
@@ -2612,7 +2613,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
 
     # Table S7d: Audited Model Training Inventories and Evidence Tiers (split into Main-Text & Supplementary-Only blocks)
     inv_main_rows = [
-        ('Capped Retrains', 'ESM-MSR, SPURS, MutateEverything, ThermoMPNN (all heads/stages)',
+        ('Capped Retrains', 'ESM-MSR, SPURS, Mutate Everything, ThermoMPNN (all heads/stages)',
          r'172 Homology-Restricted MegaScale train domains (221,338 unique variants); validated on 23 capped-val domains.',
          'Row-level verified'),
         ('Rosetta', r'Rosetta \texttt{cartesian\_ddg} (\texttt{beta\_nov16\_cart})',
@@ -2621,7 +2622,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
         ('GeoDDG-3D', 'GeoDDG-3D (FASPR)',
          r'Fine-tuned on S8754 (8,754 $\Delta\Delta G$ rows); encoder pretrained as GeoFitness on 74 DMS assays.',
          r'Row-level (S8754);\newline protein-level (DMS)'),
-        (r'ESM3$\Delta$G', r'ESM3$\Delta$G (MGnify fine-tune)',
+        (r'ESM3$\Delta G$', r'ESM3$\Delta G$ (MGnify fine-tune)',
          '960,216 MGnify Stability training sequences (60--80 aa; 0 identical sequences in external/MegaScale tests).',
          'Row-level verified'),
     ]

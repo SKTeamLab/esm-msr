@@ -277,7 +277,7 @@ def load_megascale_data():
     data['ESM-MSR (+ Tobit)'] = mk_xyg([linked(w, dg_wt, **TOBIT) for w in w_p0], [linked(c, dg_wt, **TOBIT) for c in c_p0])
     data['ESM-MSR (MSE ablation)'] = mk_xyg([f_fin.preds['FINAL_p0_mse:wt'][s] for s in range(3)], [f_fin.preds['FINAL_p0_mse:comb'][s] for s in range(3)])
     data['ESM-MSR (rank censor 0)'] = mk_xyg([f_fin.preds['FINAL_p0_rcthr0:wt'][s] for s in range(3)], [f_fin.preds['FINAL_p0_rcthr0:comb'][s] for s in range(3)])
-    data['MutateEverything'] = mk_xyg([p['me1'][s] for s in range(3)], [p['me2'][s] for s in range(3)])
+    data['Mutate Everything'] = mk_xyg([p['me1'][s] for s in range(3)], [p['me2'][s] for s in range(3)])
     data['ThermoMPNN-D'] = mk_xyg([p['tmpnn'][s] for s in range(3)], [p['tmpnnd'][s] for s in range(3)])
     data['SPURS-multi'] = mk_xyg(spurs_wt, spurs_mt)
     data['GeoDDG-3D'] = mk_xyg([p['geoddg+'][0]], [p['geoddg'][0]])
@@ -365,7 +365,7 @@ def load_rocklin_data():
         m1_map = dict(zip(d1['pdb_id'].astype(str) + '_' + d1['mut_info'].astype(str), d1['scores'].to_numpy(float)))
         w = np.array([sum(m1_map.get(f'{cd}_{p_}', np.nan) for p_ in mt.split(':')) for cd, mt in zip(codes[m2], muts[m2])], dtype=float)
         me_x.append(dg2 + w); me_y.append(c - w)
-    data['MutateEverything'] = (me_x, me_y, scaf2)
+    data['Mutate Everything'] = (me_x, me_y, scaf2)
 
     tm_x, tm_y = [], []
     for s in (1, 2, 3):
@@ -417,7 +417,7 @@ def main(argv: list[str] | None = None) -> int:
         'ESM-MSR (+ Tobit, exact A,B,AB; n=261)': ('#2d3436', ':', 2.1, '^'),
         'ESM-MSR (MSE ablation)': ('#d63031', ':', 2.2, 'D'),
         'ESM-MSR (rank censor 0)': ('#8e44ad', '--', 2.3, 'h'),
-        'MutateEverything': (M.color('MutateEverything'), '-', 2.0, 'o'),
+        'Mutate Everything': (M.color('MutateEverything'), '-', 2.0, 'o'),
         'ThermoMPNN-D': (M.color('ThermoMPNN'), '-', 2.0, 'v'),
         'SPURS-multi': (M.color('SPURS'), '-', 2.0, 'P'),
         'GeoDDG-3D': (M.color('GeoDDG-3D'), '-', 1.8, 'X'),
@@ -518,10 +518,10 @@ def main(argv: list[str] | None = None) -> int:
         "steric-clash tail at -8.3 / -7.6 kcal/mol).\n\n"
         "  - a. MegaScale capped test doubles (n = 12,455 across 13 domains with both constituent singles measured).\n"
         "       ESM-MSR (+ Tobit) applies the Tobit link to A, B, and AB consistently (P_AB - P_A - P_B) and tracks\n"
-        "       Measured dddG across x < 0. Latent ESM-MSR flattens below x = -0.5, and tying dG <= 0 in ListMLE\n"
+        "       Measured δΔΔG across x < 0. Latent ESM-MSR flattens below x = -0.5, and tying ΔG <= 0 in ListMLE\n"
         "       (ESM-MSR rank censor 0, purple) flattens the sub-floor curve further while extending x_pred deeper.\n"
-        "  - b. Held-out Rocklin de novo design doubles (n = 24,645 across 620 scaffolds; Measured dddG n = 261).\n"
-        "       Because Rocklin scaffolds have low dG_wt (median +0.50 kcal/mol), unlinked models stay relatively\n"
+        "  - b. Held-out Rocklin de novo design doubles (n = 24,645 across 620 scaffolds; Measured δΔΔG n = 261).\n"
+        "       Because Rocklin scaffolds have low ΔG_wt (median +0.50 kcal/mol), unlinked models stay relatively\n"
         "       flat (+0.15 to +0.77 at x ~ -2.5), whereas ESM-MSR (+ Tobit, AB linked - WT_add) tracks the steep\n"
         "       measured floor slope directly. ESM-MSR (+ Tobit, exact A,B,AB; n = 261) links both singles and double\n"
         "       on the subset with assayed constituent singles (compressing x_pred upward via single-mutant flooring).\n"

@@ -4,7 +4,7 @@
 
 Every retrained model evaluated in `analysis/` is trained in triplicate (`seeds = (1, 2, 3)`):
 - **ESM-MSR** (`FINAL_p0`, key `msrp0`) and all **`FINAL_*` ablation families** (`p1`, `p1_marg`, `pw0`, `norank`, `rcthr0`, `norange`, `mse`, `noseqhwm`, `r2a4`, `mega`),
-- **MutateEverything** (`stage 1` singles `me1`, `stage 2` doubles `me2`),
+- **Mutate Everything** (`stage 1` singles `me1`, `stage 2` doubles `me2`),
 - **ThermoMPNN** (`tmpnn`) and **ThermoMPNN-D** (`tmpnnd`),
 - **SPURS** (`spurs`) and **SPURS-multi** (`spursm`, trained-adapter configuration),
 - **ProteinMPNN** (our 3 independent decoding-order runs on ProteinGym and Activity screening).

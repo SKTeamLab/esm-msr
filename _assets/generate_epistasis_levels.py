@@ -152,7 +152,7 @@ def make_epistasis_levels_5panel_anova() -> str:
     <g transform="translate(20, 460)">
       <rect x="0" y="0" width="240" height="54" class="rho-box"/>
       <text x="120" y="21" text-anchor="middle" class="rho-top">Pool all data, then:</text>
-      <text x="120" y="40" text-anchor="middle" class="rho-bot">Spearman ρ (prediction versus label)</text>
+      <text x="120" y="40" text-anchor="middle" class="rho-bot">Spearman's ρ (prediction versus label)</text>
     </g>
 
     <!-- Bottom ANOVA Bar: Panel 1 shows ALL bars at full opacity (100% variance explained), keeping 53.5% in the blue bar -->
@@ -278,7 +278,7 @@ def make_epistasis_levels_5panel_anova() -> str:
     <g transform="translate(20, 460)">
       <rect x="0" y="0" width="240" height="54" class="rho-box"/>
       <text x="120" y="21" text-anchor="middle" class="rho-top">Pool all data, then:</text>
-      <text x="120" y="40" text-anchor="middle" class="rho-bot">Spearman ρ (prediction versus label)</text>
+      <text x="120" y="40" text-anchor="middle" class="rho-bot">Spearman's ρ (prediction versus label)</text>
     </g>
 
     <!-- Bottom ANOVA Bar: Panel 2 highlights orange + green + purple/black together (46.5%), with blue at ~35% opacity -->
@@ -420,7 +420,7 @@ def make_epistasis_levels_5panel_anova() -> str:
     <g transform="translate(20, 460)">
       <rect x="0" y="0" width="240" height="54" class="rho-box"/>
       <text x="120" y="21" text-anchor="middle" class="rho-top">Pool all pairs, then:</text>
-      <text x="120" y="40" text-anchor="middle" class="rho-bot">Spearman ρ (prediction versus label)</text>
+      <text x="120" y="40" text-anchor="middle" class="rho-bot">Spearman's ρ (prediction versus label)</text>
     </g>
 
     <!-- Bottom ANOVA Bar: Panel 3 highlights 21.9% in orange, others at ~35% opacity -->
@@ -556,7 +556,7 @@ def make_epistasis_levels_5panel_anova() -> str:
     <g transform="translate(20, 460)">
       <rect x="0" y="0" width="240" height="54" class="rho-box"/>
       <text x="120" y="21" text-anchor="middle" class="rho-top">Pool all lines (rows and cols), then:</text>
-      <text x="120" y="40" text-anchor="middle" class="rho-bot">Spearman ρ (prediction versus label)</text>
+      <text x="120" y="40" text-anchor="middle" class="rho-bot">Spearman's ρ (prediction versus label)</text>
     </g>
 
     <!-- Bottom ANOVA Bar: Panel 4 highlights 17.4% in green, others at ~35% opacity -->
@@ -727,7 +727,7 @@ def make_epistasis_levels_5panel_anova() -> str:
     <g transform="translate(25, 460)">
       <rect x="0" y="0" width="240" height="54" class="rho-box"/>
       <text x="120" y="21" text-anchor="middle" class="rho-top">Pool all cells, then:</text>
-      <text x="120" y="40" text-anchor="middle" class="rho-bot">Spearman ρ (prediction versus label)</text>
+      <text x="120" y="40" text-anchor="middle" class="rho-bot">Spearman's ρ (prediction versus label)</text>
     </g>
 
     <!-- Bottom ANOVA Bar: Panel 5 highlights 7.2% with purple -> gradient -> black noise split, others at ~35% opacity -->

@@ -758,7 +758,7 @@ def run_thermostability(boot_payload: dict, B: int, refresh: bool = False) -> pd
     spread = 0.78
     style.dot_panel(
         ax, EXT10, active_models, table, cis,
-        highlight=['ESM-MSR'], ylabel='Spearman ρ',
+        highlight=['ESM-MSR'], ylabel="Spearman's ρ",
         xlabels=[LABEL.get(d, d) for d in EXT10],
         ylim=(ymin, 0.98), spread=spread, size=6.0, hollow=style.hollow_cells(keys_used),
     )
@@ -777,7 +777,7 @@ def run_thermostability(boot_payload: dict, B: int, refresh: bool = False) -> pd
         frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=1.1, handletextpad=0.3,
     )
     fig.suptitle(
-        f'External thermostability sets: Spearman ρ across all models (seeds 1-3 averaged; whiskers: 95% mutation-level bootstrap, B = {B:,})',
+        f"External thermostability sets: Spearman's ρ across all models (seeds 1-3 averaged; whiskers: 95% mutation-level bootstrap, B = {B:,})",
         x=0.012, ha='left', y=0.985, fontsize=10.5, fontweight='bold',
     )
     note = (
@@ -857,7 +857,7 @@ def run_thermostability(boot_payload: dict, B: int, refresh: bool = False) -> pd
             ax_cell.grid(axis='x', color=style.GRID, lw=0.6)
             ax_cell.set_xlim(x_lo, x_hi)
             if r_idx == 1:
-                ax_cell.set_xlabel('Spearman ρ', fontsize=9.0)
+                ax_cell.set_xlabel("Spearman's ρ", fontsize=9.0)
 
         ax_l = axes[r_idx, 0]
         ax_l.set_yticks(range(len(names)))
@@ -870,7 +870,7 @@ def run_thermostability(boot_payload: dict, B: int, refresh: bool = False) -> pd
 
     fig3.suptitle(
         'External thermostability sets (seeds 1-3 averaged): thick bar = resampling proteins; thin line = resampling mutations; red ring = documented training overlap\n'
-        'Singles version on the singles sets, doubles version on PTMUL(-D); * trained on ProThermDB / ThermoMutDB / S2648 / S8754: not held out (grey rows); ESMtherm* and IFUM* were trained on Megascale',
+        'Singles version on the singles sets, doubles version on PTMUL(-D); * trained on ProThermDB / ThermoMutDB / S2648 / S8754: not held out (grey rows); ESMtherm* and IFUM* were trained on MegaScale',
         fontsize=9.2, y=1.01,
     )
     fig3.tight_layout()
@@ -955,13 +955,13 @@ def run_domainome(boot_payload: dict, core_rho_df: pd.DataFrame, B: int) -> pd.D
     fig, ax = plt.subplots(figsize=(8.2, 5.4))
     style.dot_panel(
         ax, ['domainome'], active_models, t_dom, c_dom,
-        highlight=['ESM-MSR'], ylabel='Spearman ρ (mean over held-out domains)',
+        highlight=['ESM-MSR'], ylabel="Spearman's ρ (mean over held-out domains)",
         xlabels=['Domainome (436 held-out domains)'], rot=0,
         size=6.8, spread=0.72, ylim=(0.35, 0.60), hollow=hollow,
     )
     _draw_dom_legend(fig, active_models, bbox=(0.5, 0.94), ncol=3, include_versions=True)
     fig.suptitle(
-        f'Held-out Domainome: Spearman ρ across all models (seeds 1-3 averaged; B = {B:,})',
+        f"Held-out Domainome: Spearman's ρ across all models (seeds 1-3 averaged; B = {B:,})",
         x=0.015, ha='left', y=0.985, fontsize=10.2, fontweight='bold',
     )
     note = (
@@ -980,13 +980,13 @@ def run_domainome(boot_payload: dict, core_rho_df: pd.DataFrame, B: int) -> pd.D
     fig2, ax2 = plt.subplots(figsize=(7.2, 4.9))
     style.dot_panel(
         ax2, ['domainome'], zs_models, t_zs, c_zs,
-        highlight=['ESM-MSR'], ylabel='Spearman ρ (mean over held-out domains)',
+        highlight=['ESM-MSR'], ylabel="Spearman's ρ (mean over held-out domains)",
         xlabels=['Domainome (436 held-out domains)'], rot=0,
         size=7.0, spread=0.52, ylim=(0.48, 0.58), hollow=hollow,
     )
     _draw_dom_legend(fig2, zs_models, bbox=(0.5, 0.935), ncol=3, include_versions=True)
     fig2.suptitle(
-        f'Held-out Domainome: ESM-MSR (σ = 1) vs zero-shot models (95% mutation-level bootstrap, B = {B:,})',
+        f'Held-out Domainome: ESM-MSR (σ = 1.0) vs zero-shot models (95% mutation-level bootstrap, B = {B:,})',
         x=0.015, ha='left', y=0.985, fontsize=9.8, fontweight='bold',
     )
     fig2.tight_layout(rect=(0.0, 0.01, 1.0, 0.83))
@@ -1010,7 +1010,7 @@ def run_domainome(boot_payload: dict, core_rho_df: pd.DataFrame, B: int) -> pd.D
     )
     ax3.set_title('Domainome (436 held-out domains)', fontsize=9.8)
     ax3.set_xlabel('LoRA scale σ')
-    ax3.set_ylabel('Spearman ρ')
+    ax3.set_ylabel("Spearman's ρ")
     ax3.set_xticks(xs)
     ax3.set_xticklabels([f'{x:g}' for x in xs])
     ax3.set_xlim(-0.15, 1.15)
@@ -1045,13 +1045,13 @@ def run_dms3(boot_payload: dict, core_rho_df: pd.DataFrame, B: int) -> pd.DataFr
     fig, ax = plt.subplots(figsize=(11.6, 5.6))
     style.dot_panel(
         ax, DMS_COLS, active_models, t_dms, c_dms,
-        highlight=['ESM-MSR'], ylabel='Spearman ρ',
+        highlight=['ESM-MSR'], ylabel="Spearman's ρ",
         xlabels=[LABEL.get(x, x) for x in DMS_COLS],
         size=6.4, spread=0.76, ylim=(0.30, 0.88), hollow=hollow,
     )
     _draw_dms_legend(fig, active_models, bbox=(0.5, 0.942), ncol=5)
     fig.suptitle(
-        f'External 3-DMS benchmarks: Spearman ρ across all models (seeds 1-3 averaged; 95% mutation-level bootstrap, B = {B:,})',
+        f"External 3-DMS benchmarks: Spearman's ρ across all models (seeds 1-3 averaged; 95% mutation-level bootstrap, B = {B:,})",
         x=0.012, ha='left', y=0.985, fontsize=10.2, fontweight='bold',
     )
     note = (
@@ -1070,13 +1070,13 @@ def run_dms3(boot_payload: dict, core_rho_df: pd.DataFrame, B: int) -> pd.DataFr
     fig2, ax2 = plt.subplots(figsize=(10.6, 5.0))
     style.dot_panel(
         ax2, DMS_COLS, zs_models, t_zs, c_zs,
-        highlight=['ESM-MSR'], ylabel='Spearman ρ',
+        highlight=['ESM-MSR'], ylabel="Spearman's ρ",
         xlabels=[LABEL.get(x, x) for x in DMS_COLS],
         size=6.5, spread=0.66, ylim=(0.44, 0.86), hollow=hollow,
     )
     _draw_dms_legend(fig2, zs_models, bbox=(0.5, 0.942), ncol=4)
     fig2.suptitle(
-        f'External 3-DMS benchmarks: ESM-MSR (seeds 1-3, σ = 1) vs zero-shot models (95% mutation-level bootstrap, B = {B:,})',
+        f'External 3-DMS benchmarks: ESM-MSR (seeds 1-3, σ = 1.0) vs zero-shot models (95% mutation-level bootstrap, B = {B:,})',
         x=0.012, ha='left', y=0.985, fontsize=10.0, fontweight='bold',
     )
     fig2.tight_layout(rect=(0.0, 0.0, 1.0, 0.88))
@@ -1108,7 +1108,7 @@ def run_dms3(boot_payload: dict, core_rho_df: pd.DataFrame, B: int) -> pd.DataFr
         ax_i.set_xticklabels([f'{x:g}' for x in xs])
         ax_i.set_xlim(-0.15, 1.15)
         ax_i.grid(axis='y', color=style.GRID, lw=0.6)
-    axes3[0].set_ylabel('Spearman ρ')
+    axes3[0].set_ylabel("Spearman's ρ")
     fig3.suptitle(f'External 3-DMS benchmarks: ESM-MSR vs LoRA scale σ (95% mutation-level bootstrap, B = {B:,})', fontsize=10, y=1.02)
     fig3.tight_layout()
     style.save(fig3, out / 'dms_sigma_sweep')

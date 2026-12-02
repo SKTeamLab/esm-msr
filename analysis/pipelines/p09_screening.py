@@ -815,7 +815,7 @@ def run_15_single_screening(split: str, tau: float, B: int, top_n: int = 6, budg
         retrained = [c for c in drawn if c['cat'] == 'transfer']
         others = [c for c in drawn if c['name'].startswith('ESM-MSR') or c['cat'] in ('zeroshot', 'supervised')]
         _plot_best_ddg_ax(ax1, D_all, retrained, KS_TICKS, title=f'A. Retrained on {s_title}')
-        _plot_best_ddg_ax(ax2, D_all, others, KS_TICKS, title='B. ESM-MSR vs Zero-shot & Supervised (not Megascale-trained)')
+        _plot_best_ddg_ax(ax2, D_all, others, KS_TICKS, title='B. ESM-MSR vs Zero-shot & Supervised (not MegaScale-trained)')
         ax2.set_ylabel('')
         ax1.legend(loc='lower right', ncol=2, fontsize=7.6, framealpha=0.92)
         ax2.legend(loc='lower right', ncol=2, fontsize=7.6, framealpha=0.92)

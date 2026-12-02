@@ -38,19 +38,19 @@ EXPECTED_REFERENCE_FILES = {
 }
 
 INV_DESC = pd.DataFrame([
-    ('esm_msr_capped', 'ESM-MSR FINAL_p0, released, baseline and devel checkpoints: all substitutions of the 172 capped-train scaffolds; selected on capped val', 'data/splits_oct06_capped.pkl + Tsuboyama2023_Dataset2_Dataset3_20230416.csv', 'row-level verified'),
+    ('esm_msr_capped', 'ESM-MSR checkpoints (every head, every sigma): all substitutions of the 172 capped-train scaffolds; selected on capped val', 'data/splits_oct06_capped.pkl + Tsuboyama2023_Dataset2_Dataset3_20230416.csv', 'row-level verified'),
     ('esm_msr_small_hyperopt', 'ESM-MSR-small (March reference): train libraries of the legacy hyperopt split; selected on its 26 val libraries', 'data/hyperopt_splits.pkl', 'row-level verified'),
-    ('esmtherm', 'EsmTherm: K50_dG Dataset1+2; 47 test-only domains, the other 414 split 80/10/10 per sequence', 'PLoS Comput Biol 2024 S2 Spreadsheet pcbi.1012248.s006.csv + wildtype_split.csv', 'row-level verified'),
-    ('ifum', 'IFUM: Megascale Dataset2, MMseqs2-30% cluster split; 322 train domains, 86 in a merged val/test block', 'IFUM dataset_splits.pdf (02_ifum_inventory.py)', 'protein-level (M?, V? are ceilings)'),
+    ('esmtherm', 'ESMtherm: K50_dG Dataset1+2; 47 test-only domains, the other 414 split 80/10/10 per sequence', 'PLoS Comput Biol 2024 S2 Spreadsheet pcbi.1012248.s006.csv + wildtype_split.csv', 'row-level verified'),
+    ('ifum', 'IFUM: MegaScale Dataset2, MMseqs2-30% cluster split; 322 train domains, 86 in a merged val/test block', 'IFUM dataset_splits.pdf (02_ifum_inventory.py)', 'protein-level (M?, V? are ceilings)'),
     ('ddgemb_s2450', 'DDGemb: S2450 = S2648 minus 198 S669-homologous mutations, doubled with reverse variants', 'S2450.tsv + S2450.fasta', 'row-level verified'),
     ('ddmut', 'DDMut as deployed (union of S9028 and SM1662)', 'S9028.csv + DD_SM1218.csv + DD_SM444.csv', 'row-level verified'),
     ('ddmut_s9028', 'DDMut single-mutant model: S9028 = S2648 + FireProtDB (4,514 forward + 4,514 reverse)', 'S9028.csv', 'row-level verified'),
     ('ddmut_sm1662', 'DDMut multi-mutant model: SM1218 training + SM444 blind test (831 forward + 831 reverse)', 'DD_SM1218.csv + DD_SM444.csv', 'row-level verified'),
     ('geoddg_s8754', 'GeoDDG-3D: fine-tuned on S8754', 'GeoStab data/ddG/S8754.csv', 'row-level verified'),
     ('geofitness_dms', 'GeoDDG-3D encoder pretraining: GeoFitness, 74 DMS fitness sets', 'GeoStab data/dms/dms.csv', 'protein-level'),
-    ('esm3dg_mgnify', 'ESM3dG: MGnify Stability fine-tune, 960,216 train sequences', 'Zenodo 19411306 mgnify_training_index.csv', 'row-level verified (0 exact sequences)'),
+    ('esm3dg_mgnify', 'ESM3ΔG: MGnify Stability fine-tune, 960,216 train sequences', 'Zenodo 19411306 mgnify_training_index.csv', 'row-level verified (0 exact sequences)'),
     ('rosetta_beta_nov16', 'Rosetta cartesian_ddg (beta_nov16_cart): 20 reference energies fit on Kellogg-2011 + Rocklin-2017; 1/2.94 scale on Kellogg', 'Park et al. 2016 JCTC SI; kellogg2011_1210.csv', 'calibration (V)'),
-    ('corpus', 'ProSST / ProteinMPNN / ESM3 zero-shot and sigma=0 readout: unsupervised pretraining only', 'papers', 'documented (no supervised data)'),
+    ('corpus', 'ProSST / ProteinMPNN / ESM3-small-open zero-shot: unsupervised pretraining only', 'papers', 'documented (no supervised data)'),
 ], columns=['inventory', 'description', 'provenance', 'evidence'])
 
 

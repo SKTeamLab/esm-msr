@@ -103,7 +103,7 @@ def _load_paired_datasets(model_spec: str) -> tuple[dict[str, dict], list[str], 
     """Load matched crystal and AF2 predictions for all seeds and assign canonical WT protein clusters."""
     if model_spec == 'final_p0':
         seeds = ['s1', 's2', 's3']
-        model_label = 'ESM-MSR (FINAL_p0, 3 seeds)'
+        model_label = 'ESM-MSR (3 seeds)'
     elif model_spec == 'march_small':
         seeds = ['s1']
         model_label = 'ESM-MSR-small (March ref., 1 seed)'
@@ -762,7 +762,7 @@ def write_comparative_tables(
 
     # 2. LaTeX booktabs SI table (matching `table_S4_thermostability_all.tex` conventions; purely mutation-level)
     seed_tex = (
-        r'3-seed mean across the deployed \texttt{FINAL\_p0} triplicate checkpoints, with joint $[\text{mutation} \times \text{seed}]$ multinomial bootstraps'
+        r'3-seed mean across the deployed ESM-MSR triplicate checkpoints, with joint $[\text{mutation} \times \text{seed}]$ multinomial bootstraps'
         if n_seeds > 1 else
         r'single-seed March reference checkpoint, with paired mutation bootstraps'
     )
@@ -776,7 +776,7 @@ def write_comparative_tables(
         r'against matched experimental crystal structures on all 12 external thermostability benchmarks in alphabetical order '
         r'(subset/superset pairs annotated: K2369 $\subset$ K3822, PTMUL-D $\subset$ PTMUL, S461 $\subset$ S669, S2648 $\subset$ S8754, and Ssym-dir $\subset$ S8754). '
         r'Predictions use the canonical deployed head per dataset composition (WT-view on single-mutant sets; Dual-view on multi-mutant PTMUL and PTMUL-D) and ' + seed_tex + r' ($B=' + f'{B:,}' + r'$). '
-        r'Columns report variant count $n$, pooled Spearman $\rho$ with 95\% joint mutation $\times$ seed bootstrap CI for crystal and AF2 structures, '
+        r"Columns report variant count $n$, pooled Spearman's $\rho$ with 95\% joint mutation $\times$ seed bootstrap CI for crystal and AF2 structures, "
         r'paired difference $\Delta\rho = \rho_{\mathrm{AF2}} - \rho_{\mathrm{crystal}}$ with 95\% bootstrap CI, '
         r'two-sided paired bootstrap $p$-values (raw $p$ and Bonferroni-adjusted $p_{\mathrm{Bonf}}$ across the 12 sets), '
         r'Pearson $r$, raw RMSE (kcal/mol; $^\circ$C for S571, excluded from RMSE macro-means), '
@@ -937,7 +937,7 @@ def plot_main_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_label: s
             mew=2.0 if is_hollow else 1.1, ls='none', zorder=5,
         )
 
-    ax1.set_ylabel(r'Spearman $\rho$ (pooled)')
+    ax1.set_ylabel(r"Spearman's $\rho$ (pooled)")
     ymin_a = min(0.24, float(np.floor((ordered[['crystal_mut_lo', 'af2_mut_lo']].min().min() - 0.03) * 20) / 20))
     ax1.set_ylim(ymin_a, 0.90)
     ax1.text(-0.048, 1.04, 'a', transform=ax1.transAxes, fontsize=12.5, fontweight='bold', va='bottom', ha='left')
@@ -1186,7 +1186,7 @@ def plot_diagnostics_figure(df_dep: pd.DataFrame, df_ssym: pd.DataFrame, out_dir
     ax_c.set_xticks(xc_idx)
     ax_c.set_xticklabels([lbl for _, lbl in cats], fontsize=8.4)
     ax_c.set_ylim(0.35, 1.05)
-    ax_c.set_ylabel(r'Spearman $\rho$ / $|r_{\mathrm{antisym}}|$')
+    ax_c.set_ylabel(r"Spearman's $\rho$ / $|r_{\mathrm{antisym}}|$")
     ax_c.set_title('Ssym breakdown: why AF2 drops most on reverse mutations', loc='left', fontsize=9.8)
     ax_c.text(-0.12, 1.04, 'c', transform=ax_c.transAxes, fontsize=12.5, fontweight='bold', va='bottom', ha='left')
     ax_c.legend(loc='lower right', fontsize=7.6, frameon=True, facecolor='white', edgecolor='#cccccc')
@@ -1285,7 +1285,7 @@ def plot_combined_figure(df_dep: pd.DataFrame, out_dir: Path, B: int, model_labe
 
     ymin_a = min(0.42, float(np.floor((ordered[['crystal_mut_lo', 'af2_mut_lo']].min().min() - 0.03) * 20) / 20))
     ax1.set_ylim(ymin_a, 0.93)
-    ax1.set_ylabel(r'Spearman $\rho$ (pooled)')
+    ax1.set_ylabel(r"Spearman's $\rho$ (pooled)")
     ax1.text(-0.082, 1.04, 'a', transform=ax1.transAxes, fontsize=12.5, fontweight='bold', va='bottom', ha='left')
 
     tr1 = ax1.get_xaxis_transform()
@@ -1377,7 +1377,7 @@ def main() -> None:
         out_dir = out_dir / 'march_small_reference'
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    model_label = 'ESM-MSR (FINAL_p0, 3 seeds)' if args.model == 'final_p0' else 'ESM-MSR-small (March ref., 1 seed)'
+    model_label = 'ESM-MSR (3 seeds)' if args.model == 'final_p0' else 'ESM-MSR-small (March ref., 1 seed)'
     n_seeds = 3 if args.model == 'final_p0' else 1
 
     if args.plot_only:

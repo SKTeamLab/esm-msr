@@ -40,8 +40,8 @@ FAMILIES = {
     'FINAL_p0_plddt_infer': dict(short='AF2 pLDDT (infer)', group='input', change='plddt_mode=infer (predicted AF2 per-residue pLDDT)'),
     'FINAL_p0_bestabl':  dict(short='combined ablations', group='combined', change='no range cells + floor (0, 0.5) + rank censor 0 + no pair loss + no seq. head'),
     'FINAL_p0_mega':     dict(short='full MegaScale', group='data', change='train split splits_oct06_capped -> mega_splits (evaluated on its own test split)'),
-    'FINAL_p0@independent': dict(short='p0, tested masked', group='cross-mask', change='FINAL_p0 checkpoint evaluated with independent masking'),
-    'FINAL_p1@unmasked':    dict(short='p1, tested unmasked', group='cross-mask', change='FINAL_p1 checkpoint evaluated unmasked'),
+    'FINAL_p0@independent': dict(short='ESM-MSR, tested masked', group='cross-mask', change='ESM-MSR checkpoint evaluated with independent masking'),
+    'FINAL_p1@unmasked':    dict(short='Indep. mask., tested unmasked', group='cross-mask', change='Independent-masking checkpoint evaluated unmasked'),
 }
 NATIVE_TAG = {'FINAL_p1': 'independent', 'FINAL_p1_marg': 'wt-independent_mt-marginal'}
 SEEDS = (1, 2, 3)

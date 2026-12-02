@@ -175,7 +175,7 @@ def run_capped_core(B: int) -> None:
                 ax.axhspan(i - 0.5, i + 0.5, color='#bdbdbd', alpha=0.35, zorder=0)
         ax.set_title(ttl, loc='left')
         ax.grid(axis='x', color=style.GRID, lw=0.6)
-        ax.set_xlabel('mean per-library Spearman ρ')
+        ax.set_xlabel("mean per-library Spearman's ρ")
         ax.set_xlim(0.40, 0.93)
     axes[0].set_yticks(range(len(keys)))
     axes[0].set_yticklabels([MODELS[k]['label'] for k in keys], fontsize=8.5)
@@ -249,7 +249,7 @@ def run_capped_core(B: int) -> None:
         ('msrp0:wt', 'singles', 'ESM-MSR WT-view'),
         ('msrp0:wt', 'doubles', 'ESM-MSR WT-view'),
         ('msrp0:comb', 'doubles', 'ESM-MSR Dual-view'),
-        ('me2', 'doubles', 'MutateEverything Stage 2'),
+        ('me2', 'doubles', 'Mutate Everything Stage 2'),
         ('tmpnnd', 'doubles', 'ThermoMPNN-D'),
         ('spursm', 'doubles', 'SPURS-multi'),
     ]
@@ -349,11 +349,11 @@ def run_publication_bars(B: int, split: str = 'capped') -> None:
         fig2, ax2 = plt.subplots(figsize=(w_fig, 4.9))
         style.bar_panel(
             ax2, cols, T2, ('stabilizing', 'destabilizing'),
-            (count_text(T2, 'stabilizing', 'stabilizing, ddG > 0'), count_text(T2, 'destabilizing', 'destabilizing, ddG < 0')),
+            (count_text(T2, 'stabilizing', 'stabilizing, ΔΔG > 0'), count_text(T2, 'destabilizing', 'destabilizing, ΔΔG < 0')),
             "Spearman's ρ (mean over test domains)", (-0.2, 1.12),
             overall_df=ov2, overall_label=f'overall (n = {int(ov2.n_variants.max()):,})', zero_line=True,
         )
-        finish_bar_fig(fig2, f'{s_title}, all variants: Spearman ρ of stabilizing vs destabilizing variants (≥ {MIN_N}/subset); 95% intervals from {unit} (B = {b_this:,})', [F_COMPOSITE])
+        finish_bar_fig(fig2, f"{s_title}, all variants: Spearman's ρ of stabilizing vs destabilizing variants (≥ {MIN_N}/subset); 95% intervals from {unit} (B = {b_this:,})", [F_COMPOSITE])
         style.save(fig2, out / f'spearman_stab_destab{tag}')
 
         pc = {'stabilizing': (use & (y > 0), 'all'), 'destabilizing': (use & (y < 0), 'all'), 'overall': (use, 'all')}
@@ -365,11 +365,11 @@ def run_publication_bars(B: int, split: str = 'capped') -> None:
         fig2p, ax2p = plt.subplots(figsize=(w_fig, 4.9))
         style.bar_panel(
             ax2p, cols, pv2, ('stabilizing', 'destabilizing'),
-            (count_text(pv2, 'stabilizing', 'stabilizing, ddG > 0'), count_text(pv2, 'destabilizing', 'destabilizing, ddG < 0')),
+            (count_text(pv2, 'stabilizing', 'stabilizing, ΔΔG > 0'), count_text(pv2, 'destabilizing', 'destabilizing, ΔΔG < 0')),
             "Spearman's ρ pooled over test domains", (-0.3, 1.12),
             overall_df=po2, overall_label=f'overall (n = {int(po2.n_variants.max()):,})', zero_line=True,
         )
-        finish_bar_fig(fig2p, f'{s_title}, all variants: Spearman ρ pooled over domains, stabilizing vs destabilizing; 95% intervals from {unit_p} (B = {B_pool:,})', [F_COMPOSITE])
+        finish_bar_fig(fig2p, f"{s_title}, all variants: Spearman's ρ pooled over domains, stabilizing vs destabilizing; 95% intervals from {unit_p} (B = {B_pool:,})", [F_COMPOSITE])
         style.save(fig2p, out / f'spearman_stab_destab_pooled{tag}')
 
         # Singles and doubles panels separately
@@ -386,7 +386,7 @@ def run_publication_bars(B: int, split: str = 'capped') -> None:
             ps.append(pd.DataFrame(compare_grouped(fr, vb, ['stabilizing', 'destabilizing', 'overall'], counts, libs, kind=kind, B_mut=B_mut, name_map=name_map)).assign(panel=which))
             style.bar_panel(
                 ax_b, cols, Tb, ('stabilizing', 'destabilizing'),
-                (count_text(Tb, 'stabilizing', 'stabilizing, ddG > 0'), count_text(Tb, 'destabilizing', 'destabilizing, ddG < 0')),
+                (count_text(Tb, 'stabilizing', 'stabilizing, ΔΔG > 0'), count_text(Tb, 'destabilizing', 'destabilizing, ΔΔG < 0')),
                 "Spearman's ρ (mean over test domains)", (-0.2, 1.12),
                 overall_df=ovb, overall_label=f'overall (n = {int(ovb.n_variants.max()):,})',
                 tick=tk, headers=(which == 'singles'), zero_line=True,
@@ -401,7 +401,7 @@ def run_publication_bars(B: int, split: str = 'capped') -> None:
             pvb, pob = Tbp[Tbp['subset'] != 'overall'], Tbp[Tbp['subset'] == 'overall']
             style.bar_panel(
                 ax_bp, cols, pvb, ('stabilizing', 'destabilizing'),
-                (count_text(pvb, 'stabilizing', 'stabilizing, ddG > 0'), count_text(pvb, 'destabilizing', 'destabilizing, ddG < 0')),
+                (count_text(pvb, 'stabilizing', 'stabilizing, ΔΔG > 0'), count_text(pvb, 'destabilizing', 'destabilizing, ΔΔG < 0')),
                 "Spearman's ρ pooled over test domains", (-0.3, 1.12),
                 overall_df=pob, overall_label=f'overall (n = {int(pob.n_variants.max()):,})',
                 tick=tk, headers=(which == 'singles'), zero_line=True,
@@ -412,9 +412,9 @@ def run_publication_bars(B: int, split: str = 'capped') -> None:
         _save_tab(pd.concat(tabs_p), f'spearman_stab_destab_singles_doubles_pooled{tag}')
         _save_p(pd.concat(ps).to_dict('records'), f'spearman_stab_destab_singles_doubles{tag}')
         _save_p(pd.concat(ps_p).to_dict('records'), f'spearman_stab_destab_singles_doubles_pooled{tag}')
-        finish_bar_fig(fig2b, f'{s_title}, Spearman ρ of stabilizing vs destabilizing variants by subset; 95% intervals from {unit} (B = {b_this:,})', [])
+        finish_bar_fig(fig2b, f"{s_title}, Spearman's ρ of stabilizing vs destabilizing variants by subset; 95% intervals from {unit} (B = {b_this:,})", [])
         style.save(fig2b, out / f'spearman_stab_destab_singles_doubles{tag}')
-        finish_bar_fig(fig2bp, f'{s_title}, Spearman ρ pooled over domains, stabilizing vs destabilizing variants; 95% intervals from {unit_p} (B = {B_pool:,})', [])
+        finish_bar_fig(fig2bp, f"{s_title}, Spearman's ρ pooled over domains, stabilizing vs destabilizing variants; 95% intervals from {unit_p} (B = {B_pool:,})", [])
         style.save(fig2bp, out / f'spearman_stab_destab_singles_doubles_pooled{tag}')
 
     if split != 'capped':
@@ -437,12 +437,12 @@ def run_publication_bars(B: int, split: str = 'capped') -> None:
         fig_e, ax_e = plt.subplots(figsize=(1.2 * fig_width(cols2_esm3), 4.9))
         style.bar_panel(
             ax_e, cols2_esm3, T2e, ('stabilizing', 'destabilizing'),
-            (count_text(T2e, 'stabilizing', 'stabilizing, ddG > 0'), count_text(T2e, 'destabilizing', 'destabilizing, ddG < 0')),
+            (count_text(T2e, 'stabilizing', 'stabilizing, ΔΔG > 0'), count_text(T2e, 'destabilizing', 'destabilizing, ΔΔG < 0')),
             "Spearman's ρ (mean over test domains)", (-0.2, 1.12),
             overall_df=ov2e, overall_label=f'overall (n = {int(ov2e.n_variants.max()):,})',
             zero_line=True, tick_fs=7.8,
         )
-        finish_bar_fig(fig_e, f'{s_title}, all variants: Spearman ρ of stabilizing vs destabilizing variants, ESM3-small-open scored three ways (B = {B:,})', [F_COMPOSITE])
+        finish_bar_fig(fig_e, f"{s_title}, all variants: Spearman's ρ of stabilizing vs destabilizing variants, ESM3-small-open scored three ways (B = {B:,})", [F_COMPOSITE])
         style.save(fig_e, out / 'esm3_scoring_variants')
 
 
@@ -510,7 +510,7 @@ def run_doubles_vs_singles_on_singles(B: int) -> pd.DataFrame:
             fmt_p(r.p, B=r.B, prefix=''), fmt_p(r.p_bonf, B=r.B, prefix=''), f'{verdict}, {sig}',
         ])
     note = (
-        f'Tsuboyama capped test set, single mutants. ρ: mean over test domains (≥ {MIN_N} singles) of the per-domain Spearman ρ, seeds averaged; '
+        f"Homology-Restricted MegaScale test set, single mutants. ρ: mean over test domains (≥ {MIN_N} singles) of the per-domain Spearman's ρ, seeds averaged; "
         f'Δρ = trained with doubles − singles version.\np: two-sided, paired bootstrap over domains and seeds ({b_dom:,} draws shared by all models); '
         'Bonferroni over the tested models (ThermoMPNN-D scores singles with the ThermoMPNN network, so it is not tested).\n'
         'Red: significantly lower; green: significantly higher (p < 0.05).'
@@ -632,7 +632,7 @@ def build_supp_figure3(B: int = 1000, res: pd.DataFrame | None = None, fr=None) 
         if st['same']:
             p_lbl = 'identical\nnetwork'
         else:
-            p_lbl = f'p_Bonf {fmt_p(st["p_bonf"], B=st["B_p"], prefix="= ")}'.replace('= <', '<')
+            p_lbl = f'$p_{{\\mathrm{{Bonf}}}}$ {fmt_p(st["p_bonf"], B=st["B_p"], prefix="= ")}'.replace('= <', '<')
         ax_a.text(xs[i], y_br + 0.008, p_lbl, ha='center', va='bottom', fontsize=7.8,
                   color='#1e6b34' if (not st['same'] and st['delta'] > 0) else ('#a61c1c' if not st['same'] else '#555555'),
                   fontweight='bold' if not st['same'] else 'normal', zorder=7)
@@ -697,10 +697,10 @@ def build_supp_figure3(B: int = 1000, res: pd.DataFrame | None = None, fr=None) 
 
     note_f = (
         f'Homology-Restricted MegaScale test set, single mutants only (n = {n_singles:,} across 33 domains; 3 seeds averaged per model).\n'
-        f'a. Mean per-domain Spearman ρ comparing each family\'s singles-only model (hatched) against its doubles-trained version (solid; Dual-view for ESM-MSR); '
+        f"a. Mean per-domain Spearman's ρ comparing each family's singles-only model (hatched) against its doubles-trained version (solid; Dual-view for ESM-MSR); "
         f'whiskers show 95% joint domain × seed bootstrap CIs (B = {b_dom:,}); brackets show Bonferroni-adjusted two-sided paired p-values.\n'
         f'b. Per-domain paired difference Δρ = ρ(doubles-trained) − ρ(singles-only) (dots: individual domains; diamonds & whiskers: mean & 95% CI). '
-        f'ESM-MSR Dual-view is the only doubles-trained model that significantly improves single-mutant ranking (+0.014, 30/33 domains higher), whereas MutateEverything Stage 2 (−0.015) and SPURS-multi (−0.043) degrade relative to their singles-only versions (ThermoMPNN-D reuses the ThermoMPNN network on singles).\n'
+        f'ESM-MSR Dual-view is the only doubles-trained model that significantly improves single-mutant ranking (+0.014, 30/33 domains higher), whereas Mutate Everything Stage 2 (−0.015) and SPURS-multi (−0.043) degrade relative to their singles-only versions (ThermoMPNN-D reuses the ThermoMPNN network on singles).\n'
     )
     ann_dir = out_supp / 'annotations'
     ann_dir.mkdir(parents=True, exist_ok=True)
@@ -833,8 +833,8 @@ def run_overall_vs_transfer(B: int) -> tuple[pd.DataFrame, pd.DataFrame]:
         for r in df_dom.itertuples()
     ]
     note1 = (
-        'Tsuboyama capped test set, all variants (singles and doubles), each model read as deployed (singles version on singles, doubles-trained version on doubles). '
-        'ρ: mean over test domains of the per-domain Spearman ρ, seeds averaged;\n'
+        'Homology-Restricted MegaScale test set, all variants (singles and doubles), each model read as deployed (singles version on singles, doubles-trained version on doubles). '
+        "ρ: mean over test domains of the per-domain Spearman's ρ, seeds averaged;\n"
         f'Δρ = ESM-MSR − other. Paired bootstrap over domains and seeds ({b_dom:,} draws shared by all models). '
         'One-sided p = P(Δρ ≤ 0); two-sided p = twice the smaller tail. Bonferroni over the three comparisons.'
     )
@@ -858,7 +858,7 @@ def run_overall_vs_transfer(B: int) -> tuple[pd.DataFrame, pd.DataFrame]:
         for r in L.itertuples()
     ]
     note2 = (
-        'Tsuboyama capped test set, all variants, each model read as deployed. ρ: one Spearman ρ over all test variants, seeds averaged; '
+        "Homology-Restricted MegaScale test set, all variants, each model read as deployed. ρ: one Spearman's ρ over all test variants, seeds averaged; "
         'ESM-MSR with the post hoc Tobit link h(dG_wt + latent) − dG_wt, the other models raw. Δρ = ESM-MSR − other.\n'
         f'Joint bootstrap of {B:,} draws shared by all models (resampling triplicate seeds jointly): mutation resampling resamples rows inside every domain '
         '(domain composition fixed); domain resampling resamples whole domains. One-sided p = P(Δρ ≤ 0); Bonferroni over the three comparisons.'
@@ -921,7 +921,7 @@ def run_mega_splits(B: int) -> None:
             ax.text(max(r.hi, mm.hi) + 0.006, i, f'{r.rho:.3f}', va='center', fontsize=7.5, color='#444')
         ax.set_title(f'{s} ({p_lk[(s, ord_keys[0])].n_libraries} libraries)', loc='left')
         ax.grid(axis='x', color=style.GRID, lw=0.6)
-        ax.set_xlabel('mean per-library Spearman ρ')
+        ax.set_xlabel("mean per-library Spearman's ρ")
     lo_x = min(r.lo for r in Mu.itertuples()) - 0.02
     hi_x = max(r.hi for r in pd.concat([P, Mu]).itertuples()) + 0.045
     for ax in axes_ov:
@@ -1001,7 +1001,7 @@ def run_mega_splits(B: int) -> None:
     sc_panels = [
         ('msrp0:wt', 'singles', 'ESM-MSR WT head'),
         ('msrp0:comb', 'doubles', 'ESM-MSR combined'),
-        ('me2', 'doubles', 'MutateEverything st2'),
+        ('me2', 'doubles', 'Mutate Everything Stage 2'),
         ('tmpnnd', 'doubles', 'ThermoMPNN + D'),
         ('spursm', 'doubles', 'SPURS multi'),
     ]
@@ -1011,8 +1011,8 @@ def run_mega_splits(B: int) -> None:
         m = ok_t & (sp_t['n_mut'] == (1 if subset == 'singles' else 2)).to_numpy() & np.isfinite(pr)
         style.density_scatter(ax, pr[m], y_t[m], s=3, line=True, max_points=40000)
         ax.set_title(f'{ttl}\n{subset} (mean of seeds 1-3)', fontsize=8.5)
-        ax.set_xlabel('predicted ddG')
-    axes_msc[0].set_ylabel('measured ddG (kcal/mol)')
+        ax.set_xlabel('predicted ΔΔG')
+    axes_msc[0].set_ylabel('measured ΔΔG (kcal/mol)')
     fig_msc.tight_layout()
     style.save(fig_msc, out / 'megascale_mega_scatter')
 
@@ -1047,7 +1047,7 @@ def run_mega_splits(B: int) -> None:
     ax_cm.set_yticks(range(len(base_ord)))
     ax_cm.set_yticklabels([label_map[k] for k in base_ord], fontsize=8.5)
     ax_cm.grid(axis='x', color=style.GRID, lw=0.6)
-    ax_cm.set_xlabel('test-set mean per-library Spearman ρ')
+    ax_cm.set_xlabel("test-set mean per-library Spearman's ρ")
     ax_cm.set_title(
         f'faded: Homology-Restricted split ({c_lk[base_ord[0]].n_libraries} test libraries); solid: mega_splits ({m2_lk[base_ord[0]].n_libraries})',
         loc='left', fontsize=8.5, fontweight='normal',
@@ -1097,7 +1097,7 @@ def run_mega_splits(B: int) -> None:
     n_ref = p_lk[('test', ref)]
     md_lines += [
         '',
-        f'Mean per-library Spearman ρ, seed mean of three seeds per model; [95% interval] from resampling libraries and seeds (B = {B:,}). '
+        f"Mean per-library Spearman's ρ, seed mean of three seeds per model; [95% interval] from resampling libraries and seeds (B = {B:,}). "
         f'mega_splits test: {n_ref.n_libraries} libraries, {n_ref.n:,} measured variants.',
     ]
     atomic_write_text(out / 'table_mega_split.md', '\n'.join(md_lines) + '\n')
@@ -1514,7 +1514,7 @@ Statistical Test & Resampling Procedure:
   Paired nonparametric cluster x seed bootstrap (B = {B:,}, deterministic seed).
   In each replicate, units (libraries in Panel a; domains in Panel b) are resampled with replacement using one shared Multinomial weight vector across all 9 models, and 3-seed retrained models are resampled jointly across seeds.
   One-sided Phipson & Smyth (2010) p-value: p = (1 + #{{b : delta^(b) <= 0}}) / (B + 1).
-  Bonferroni adjusts within each subset over m = 8 clean comparators (ProSST, ProteinMPNN, ESM3-small-open, MutateEverything, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta).
+  Bonferroni adjusts within each subset over m = 8 clean comparators (ProSST, ProteinMPNN, ESM3-small-open, Mutate Everything, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta).
   `all_clean_IUT` gives Berger's (1982) Intersection-Union Test (p_IUT = max_j p_j); `all_clean_joint_max` evaluates min_j(rho_ESM-MSR^(b) - rho_j^(b)) per draw.
 """,
     )

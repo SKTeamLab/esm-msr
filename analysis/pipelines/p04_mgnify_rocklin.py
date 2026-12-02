@@ -396,7 +396,7 @@ def run_esm_msr_strata(B: int, workers: int = 4) -> None:
         unit_word = 'scaffolds' if ds_main == 'MGnify' else 'designs'
         fig, axes = plt.subplots(1, 2, figsize=(12.6, 0.9 * len(subsets) + 0.2), sharey=True)
         ys = np.arange(len(subsets))[::-1]
-        for ax, unit, ttl in zip(axes, ('pooled', 'per scaffold'), ('A  Pooled Spearman ρ', f'B  Mean per-{unit_word[:-1]} ρ (≥ {MIN_VARIANTS} variants)')):
+        for ax, unit, ttl in zip(axes, ('pooled', 'per scaffold'), ("A  Pooled Spearman's ρ", f'B  Mean per-{unit_word[:-1]} ρ (≥ {MIN_VARIANTS} variants)')):
             for j, (head, _hl) in enumerate((('wt', 'WT head'), ('comb', 'combined'))):
                 for ds_i, st_i, mk in ((ds_main, st_main, 'o'), ('Tsuboyama capped test', 'all', 's')):
                     for fi, (form, _) in enumerate(FORMS):
@@ -412,7 +412,7 @@ def run_esm_msr_strata(B: int, workers: int = 4) -> None:
                             ax.plot(v, y_pos + off, marker=mk, ms=6.4, mfc=col if head == 'comb' else 'white', mec=col, mew=1.3, ls='none')
             ax.set_yticks(ys)
             ax.set_yticklabels(subsets)
-            ax.set_xlabel('Spearman ρ')
+            ax.set_xlabel("Spearman's ρ")
             ax.set_title(ttl, loc='left')
             ax.grid(axis='x', color=style.GRID, lw=0.6)
             ax.set_xlim(0.0, 1.0)
@@ -428,8 +428,8 @@ def run_esm_msr_strata(B: int, workers: int = 4) -> None:
         _finish_foot(
             fig,
             f'ESM-MSR, seed mean of FINAL_p0 s1-s3 on held-out {ds_main} (4-part training-homology rule; cens == 0). '
-            f'Pooled: one Spearman ρ over all variants of the subset, 95% interval from resampling {unit_word} and seeds, B = {b_pool_note}. '
-            f'Per {unit_word[:-1]}: mean over {unit_word} of within-{unit_word[:-1]} Spearman ρ (B = {B:,}; latent and Tobit-linked are identical within a {unit_word[:-1]}).',
+            f"Pooled: one Spearman's ρ over all variants of the subset, 95% interval from resampling {unit_word} and seeds, B = {b_pool_note}. "
+            f"Per {unit_word[:-1]}: mean over {unit_word} of within-{unit_word[:-1]} Spearman's ρ (B = {B:,}; latent and Tobit-linked are identical within a {unit_word[:-1]}).",
             out / stem, top=0.9,
         )
 
@@ -459,7 +459,7 @@ def run_esm_msr_strata(B: int, workers: int = 4) -> None:
         ax.set_xticklabels(names_h)
         ax.set_title(ttl, loc='left')
         ax.grid(axis='y', color=style.GRID, lw=0.6)
-    axes_h[0].set_ylabel('Spearman ρ')
+    axes_h[0].set_ylabel("Spearman's ρ")
     n_sc = {
         st: int(S[(S['dataset'] == 'MGnify') & (S['stratum'] == st) & (S['subset'] == 'overall') & (S['unit'] == 'pooled') & (S['head'] == 'comb') & (S['form'] == 'latent')]['n_scaffolds'].iloc[0])
         for st in strata_plot
@@ -508,7 +508,7 @@ def run_esm_msr_strata(B: int, workers: int = 4) -> None:
     bins = np.linspace(-0.3, 1.0, 40)
     for h, c_col in (('wt', '#2a78d6'), ('comb', '#eb6834')):
         axes_ps[1].hist(P_sc[h], bins=bins, histtype='step', color=c_col, lw=1.7, label=f'{HEAD_LABEL[h]} (mean {P_sc[h].mean():.3f}, median {P_sc[h].median():.3f})')
-    axes_ps[1].set_xlabel('per-scaffold Spearman ρ')
+    axes_ps[1].set_xlabel("per-scaffold Spearman's ρ")
     axes_ps[1].set_ylabel('scaffolds')
     axes_ps[1].legend(fontsize=8)
     axes_ps[1].set_title('B  Distribution over held-out scaffolds', loc='left')
@@ -762,7 +762,7 @@ def _prepare_heldout_models(cfg: dict) -> tuple[pd.DataFrame, dict]:
             preds[mn] = ('direct', [h], [h_pool])
     e3 = _read_esm3_wt(ids)
     if e3 is not None and np.isfinite(e3).any():
-        preds['ESM3-small-open'] = ('WT-view (true ZS)', [e3], [e3])
+        preds['ESM3-small-open'] = ('independent masking', [e3], [e3])
     return d, preds
 
 
@@ -928,7 +928,7 @@ def run_all_models_and_mutcount(B: int, workers: int = 8) -> None:
     fig_mc, axes_mc = plt.subplots(1, 2, figsize=(12.0, 4.9), sharey=True, gridspec_kw=dict(width_ratios=[len(ks_by_ds[d]) + 0.25 for d in sets_cfg]))
     mc_legend = {
         'ESM-MSR': 'ESM-MSR Dual-view',
-        'ESM3-small-open': 'ESM3-small-open (WT-view)',
+        'ESM3-small-open': 'ESM3-small-open',
         'SPURS': 'SPURS-multi',
         'ThermoMPNN': 'ThermoMPNN-D',
         'ProteinMPNN': 'ProteinMPNN',
@@ -947,7 +947,7 @@ def run_all_models_and_mutcount(B: int, workers: int = 8) -> None:
         style.dot_panel(
             ax, [k_v for k_v, _ in ks_by_ds[ds]], mc_order, tab, ci_m,
             highlight=['ESM-MSR'], hollow={(k_v, 'ESM3-small-open') for k_v, _ in ks_by_ds[ds]},
-            ylabel=r'Spearman $\rho$ (pooled over variants)' if c_i == 0 else None,
+            ylabel=r"Spearman's $\rho$ (pooled over variants)" if c_i == 0 else None,
             xlabels=labels, rot=0, size=6.8, spread=0.78, ylim=(0.0, 0.88),
         )
         ax.text(-0.02 if c_i else -0.12, 1.02, 'ab'[c_i], transform=ax.transAxes, fontsize=14, fontweight='bold', va='bottom', ha='left')
@@ -1130,7 +1130,7 @@ def run_rocklin_rdenovo_stats(B: int, workers: int = 8) -> None:
         ):
             r_c = _boot_small_cell(mc, fn, rng_seed=1)
             if r_c:
-                er.append(dict(test='measured dddG (doubles, singles assayed)', readout=head, stat=stat, **r_c))
+                er.append(dict(test='measured δΔΔG (doubles, singles assayed)', readout=head, stat=stat, **r_c))
 
     for sn, sm in (('multi(n>=2)', nm >= 2), ('n=2', nm == 2), ('n>=3', nm >= 3)):
         mm = sm & b0['in_range'].to_numpy() & ok & np.isfinite(b0['resid_add'].to_numpy(float))
@@ -1346,7 +1346,7 @@ def run_beyond_epistasis(B: int, workers: int = 4) -> None:
     ax[1].axvline(0, color='#555555', lw=0.8)
     ax[1].set_yticks(range(len(_BEYOND_GROUPS)))
     ax[1].set_yticklabels([f'{g}\n(n = {meta[g]["n_doubles"]:,})' for g in _BEYOND_GROUPS[::-1]])
-    ax[1].set_xlabel('Spearman ρ against measured epistasis')
+    ax[1].set_xlabel("Spearman's ρ against measured epistasis")
     ax[1].set_title('B  beyond ρ (●) and naive ρ (□)', loc='left', fontsize=9.5)
     ax[1].text(0.0, -0.22, 'thick: 95% mutation-level bootstrap; thin: 95% scaffold-level (seeds resampled)', transform=ax[1].transAxes, fontsize=7.8, color='#555555')
     ax[1].grid(axis='x', color=style.GRID, lw=0.6)

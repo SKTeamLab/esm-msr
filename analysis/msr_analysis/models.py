@@ -22,8 +22,8 @@ GROUP_ORDER = ['zeroshot', 'transfer', 'supervised', 'megascale']
 GROUP_TITLE = {
     'zeroshot': 'Zero-shot',
     'transfer': 'Retrained on Homology-Restricted MegaScale',
-    'supervised': 'Supervised, not trained\non Megascale',
-    'megascale': 'Trained on Megascale*',
+    'supervised': 'Supervised, not trained\non MegaScale',
+    'megascale': 'Trained on MegaScale*',
 }
 GROUP_ORDER_INDEX = {g: i for i, g in enumerate(GROUP_ORDER)}
 
@@ -99,10 +99,10 @@ ROSTER = [
           views=('WT-view', 'Dual-view'),
           label_all='ProSST\nWT-view (& Dual-view)', label_pair='ProSST\nWT-view → Dual-view', label_epi='ProSST\nDual-view −\nsum of singles'),
     Model('ProteinMPNN', 'zeroshot', '#34495e', 'd', ls='-.', single='pmpnn', multi='pmpnn', epi='pmpnn:epi', add='pmpnn+',
-          label_all='ProteinMPNN', label_pair='ProteinMPNN\nOne-shot → Dual-path', label_epi='ProteinMPNN\nDual-path −\nsum of singles'),
+          label_all='ProteinMPNN\nOne-shot (& Two-shot)', label_pair='ProteinMPNN\nOne-shot → Two-shot', label_epi='ProteinMPNN\nTwo-shot −\nOne-shot'),
     Model('ESM3-small-open', 'zeroshot', '#7f8c8d', '^', single='msrrel@0:wt', multi='msrrel@0:comb', epi='msrrel@0:epi', add='msrrel@0:wt+',
-          views=('WT-view', 'Dual-view'), legend='ESM3-small-open',
-          label_all='ESM3-small-open\nWT-view (& Dual-view)', label_pair='ESM3-small-open\nWT-view → Dual-view', label_epi='ESM3-small-open\ncomb_AB −\nWT_A − WT_B'),
+          views=('Masked singles', 'Indep. masking'),
+          label_all='ESM3-small-open\n(Indep. masking)', label_pair='ESM3-small-open\nMasked Singles → Indep. masking', label_epi='ESM3-small-open\nIndep. masking −\nMasked Singles'),
     # ---- transfer models, retrained on Homology-Restricted MegaScale ----------------------------------------------------------------------------------------
     Model('ESM-MSR σ=0.5', 'transfer', '#4d4d4d', 'D', lw=2.2, single='msrp0@0.5:wt', multi='msrp0@0.5:comb', epi='msrp0@0.5:epi', add='msrp0@0.5:wt+',
           views=('WT-view', 'Dual-view'), legend='ESM-MSR σ = 0.5', sigma=True,
@@ -111,7 +111,8 @@ ROSTER = [
           views=('WT-view', 'Dual-view'),
           label_all='ESM-MSR\nWT-view (& Dual-view)', label_pair='ESM-MSR\nWT-view → Dual-view', label_epi='ESM-MSR\ncomb_AB −\nWT_A − WT_B'),
     Model('MutateEverything', 'transfer', '#1b8a4b', 'h', single='me1', multi='me2', epi='me2:epi', views=('Stage 1', 'Stage 2'),
-          label_all='MutateEverything\n(Stage 1 & Stage 2)', label_pair='MutateEverything\nStage 1 → Stage 2', label_epi='MutateEverything\nStage 2 − Stage 1'),
+          legend='Mutate Everything',
+          label_all='Mutate Everything\n(Stage 1 & Stage 2)', label_pair='Mutate Everything\nStage 1 → Stage 2', label_epi='Mutate Everything\nStage 2 − Stage 1'),
     Model('ThermoMPNN', 'transfer', '#1f5f8b', 'p', single='tmpnn', multi='tmpnnd', epi='tmpnnd:epi', views=('', '-D'),
           label_all='ThermoMPNN\n(& ThermoMPNN-D)', label_pair='ThermoMPNN\n→ ThermoMPNN-D', label_epi='ThermoMPNN\n-D − single'),
     Model('SPURS', 'transfer', '#d35400', 's', single='spurs', multi='spursm', epi='spursm:epi', views=('', '-multi'),
@@ -212,7 +213,7 @@ def version_label(name: str, i: int) -> str:
     """Version ``i`` (0 singles, 1 doubles) display name of roster model ``name``."""
     m = BY_NAME[name]
     v = m.views[i]
-    base = m.legend or m.name if m.sigma else m.name
+    base = m.legend or m.name
     if not v:
         return base
     return base + v if v.startswith('-') else f'{base} {v}'
@@ -222,7 +223,7 @@ def tick_label(name: str, i: int) -> str:
     """Two-line x-tick label of version ``i`` of roster model ``name``."""
     m = BY_NAME[name]
     v = m.views[i]
-    base = m.legend or m.name if m.sigma else m.name
+    base = m.legend or m.name
     if not v:
         return base
     return base + v if v.startswith('-') else f'{base}\n{v}'

@@ -164,8 +164,8 @@ def build_figure1(
     style.bar_panel(
         ax_b, cols2, T2_st, ('stabilizing', 'destabilizing'),
         (
-            count_text(T2_st, 'stabilizing', 'stabilizing, ddG > 0'),
-            count_text(T2_st, 'destabilizing', 'destabilizing, ddG < 0'),
+            count_text(T2_st, 'stabilizing', 'stabilizing, ΔΔG > 0'),
+            count_text(T2_st, 'destabilizing', 'destabilizing, ΔΔG < 0'),
         ),
         "Spearman's ρ (mean over test domains)", (-0.2, 1.12),
         overall_df=ov2_st, overall_label=f'overall (n = {int(ov2_st.n_variants.max()):,})',
@@ -325,8 +325,8 @@ def build_supp_mega_splits_figure1(*, B: int = 10_000, refresh: bool = True) -> 
     style.bar_panel(
         ax_a, drawn_a, t_a_st, ('stabilizing', 'destabilizing'),
         (
-            count_text(t_a_st, 'stabilizing', 'stabilizing, ddG > 0'),
-            count_text(t_a_st, 'destabilizing', 'destabilizing, ddG < 0'),
+            count_text(t_a_st, 'stabilizing', 'stabilizing, ΔΔG > 0'),
+            count_text(t_a_st, 'destabilizing', 'destabilizing, ΔΔG < 0'),
         ),
         "Spearman's ρ (mean over test domains)", (-0.2, 1.12),
         overall_df=ov_a_st, overall_label=f'overall (n = {int(ov_a_st.n_variants.max()):,})',

@@ -272,7 +272,7 @@ def _draw_main_pgym_figures(
 
     # 3. Per-assay scatter (ESM-MSR vs ProSST & ESM3-small-open)
     fig, axes = plt.subplots(1, 2, figsize=(10.4, 4.9))
-    for ax, (xm, xl) in zip(axes, [('ProSST', 'ProSST (zero-shot)'), ('ESM3-small-open', 'ESM3-small-open (σ = 0)')]):
+    for ax, (xm, xl) in zip(axes, [('ProSST', 'ProSST (zero-shot)'), ('ESM3-small-open', 'ESM3-small-open')]):
         for c in PG.PG_CATEGORIES_ALPHA:
             s = Tf_173[Tf_173['category'] == c]
             ax.scatter(s[xm], s['ESM-MSR'], s=18, color=M.CATEGORY_COLOR[c], alpha=0.80, lw=0, label=cat_leg[c])
@@ -288,7 +288,7 @@ def _draw_main_pgym_figures(
     style.finish_figure(
         fig,
         out / 'pg_per_dms_scatter',
-        title=f'ProteinGym per-assay Spearman ρ ({n_173} of {n_213} held-out assays under four-part split rule)',
+        title=f"ProteinGym per-assay Spearman's ρ ({n_173} of {n_213} held-out assays under four-part split rule)",
     )
 
 
@@ -432,14 +432,14 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
                 ax.text(1.03, ypos[k], r.label, fontsize=6.5, color='#333333', va='center')
             ax.set_title(prot.replace('_', ' '), fontsize=9.5, loc='left')
             ax.set_xticks(PG.SIGMAS)
-            ax.set_xticklabels(['0', '0.5', '1'])
+            ax.set_xticklabels(['0', '0.5', '1.0'])
             ax.set_xlim(-0.05, 1.55)
             ax.grid(axis='y', color=style.GRID, lw=0.6)
         for ax in axs.ravel()[len(prots):]:
             ax.axis('off')
         for ax in axs[:, 0]:
             if ax.axison:
-                ax.set_ylabel('Spearman ρ')
+                ax.set_ylabel("Spearman's ρ")
         for ax in axs[-1, :]:
             if ax.axison:
                 ax.set_xlabel('σ (LoRA scale)')
@@ -449,7 +449,7 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
             fig3,
             fig_stem,
             title=f'{title_prefix} ({len(prots)} proteins, {len(mp)} held-out assays): ρ vs LoRA scale σ',
-            note=f'FINAL_p0 WT head across seeds 1–3 at σ = 0.5, 1.0 vs ESM3-small-open at σ = 0; shaded band = 95% joint [variant × seed] bootstrap (B = {B:,}).',
+            note=f'ESM-MSR WT-view across seeds 1–3 at σ = 0.5, 1.0 vs ESM3-small-open; shaded band = 95% joint [variant × seed] bootstrap (B = {B:,}).',
             top=0.90 if nr == 1 else 0.93,
         )
 
@@ -527,12 +527,12 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
 
         short_lbls = [_worst_label(r.assay) for r in w_df.itertuples()]
         ax_l.axvline(0, color='#666666', lw=0.8)
-        ax_l.barh(y_pos - 0.18, w_df['between1'] - w_df['between0'], 0.34, color='#2a78d6', label='Between-site Δρ (σ=1 − σ=0)')
-        ax_l.barh(y_pos + 0.18, w_df['within1'] - w_df['within0'], 0.34, color='#eb6834', label='Within-site Δρ (σ=1 − σ=0)')
+        ax_l.barh(y_pos - 0.18, w_df['between1'] - w_df['between0'], 0.34, color='#2a78d6', label='Between-site Δρ (σ=1.0 − σ=0)')
+        ax_l.barh(y_pos + 0.18, w_df['within1'] - w_df['within0'], 0.34, color='#eb6834', label='Within-site Δρ (σ=1.0 − σ=0)')
         ax_l.set_yticks(y_pos)
         ax_l.set_yticklabels(short_lbls, fontsize=8.3)
         ax_l.set_ylim(-1.75, len(w_df) - 0.35)
-        ax_l.set_xlabel('Δ Spearman ρ (σ = 1 minus σ = 0)')
+        ax_l.set_xlabel("Δ Spearman's ρ (σ = 1.0 minus σ = 0)")
         ax_l.set_title('a   Site vs substitution Δρ on worst-degraded assays', loc='left', fontsize=9.6)
         ax_l.legend(fontsize=7.9, loc='lower right', frameon=True, facecolor='white', edgecolor='#dddddd')
         ax_l.grid(axis='x', color=style.GRID, lw=0.6)
@@ -540,14 +540,14 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
         ax_r.axvline(0, color='#666666', lw=0.8)
         ax_r.barh(y_pos - 0.18, w_df['hydropathy_y'], 0.34, color='#1baf7a', label='ρ(hydropathy, measured y)')
         ax_r.barh(y_pos + 0.18, w_df['hydropathy_added'], 0.34, color='#6250d6', label='ρ(hydropathy, z(s1) − z(s0))')
-        ax_r.set_xlabel('Spearman ρ with Kyte–Doolittle hydropathy')
+        ax_r.set_xlabel("Spearman's ρ with Kyte–Doolittle hydropathy")
         ax_r.set_title('b   Hydropathy preference vs LoRA stability shift', loc='left', fontsize=9.6)
         ax_r.legend(fontsize=7.9, loc='lower right', frameon=True, facecolor='white', edgecolor='#dddddd')
         ax_r.grid(axis='x', color=style.GRID, lw=0.6)
         style.finish_figure(
             fig4,
             out / 'pg_worst_assays_sigma1',
-            title=f'Mechanistic decomposition of held-out assays where σ = 1 reduces ρ ({len(w_df)} assays; FINAL_p0 seeds 1–3)',
+            title=f'Mechanistic decomposition of held-out assays where σ = 1.0 reduces ρ ({len(w_df)} assays; ESM-MSR seeds 1–3)',
             note='Single mutants only. Adapter stability signal z(s1) − z(s0) promotes hydrophobic substitutions; losses occur where membrane expression or polar active-site assays penalize hydrophobicity.',
         )
     return sig_176, pvals_176
@@ -698,7 +698,7 @@ def _run_ours_vs_published(
     n_map = C[C['model'] == pairs[0][0]].drop_duplicates('column').set_index('column')['n_assays']
     cat_lbl_map = {**PG.PG_CATEGORY_SHORT, 'PG avg': 'ProteinGym\naverage'}
     axa.set_xticklabels([f'{cat_lbl_map[c]}\n({int(n_map[c])} assays)' for c in cols], fontsize=9.0)
-    axa.set_ylabel('mean per-assay Spearman ρ')
+    axa.set_ylabel("mean per-assay Spearman's ρ")
     axa.set_ylim(0, 0.88)
     axa.grid(axis='y', color=style.GRID, lw=0.6, zorder=0)
     leg_patches = []
@@ -747,8 +747,8 @@ def _run_ours_vs_published(
     atomic_write_text(
         ann_dir / 'pg_ours_vs_published.txt',
         (
-            f'Ours: ESM3-small-open = per_res_plddt=1.0, unmasked (WT-view on singles assays, Dual-view on multi-mutant assays); '
-            f'ProteinMPNN = our 3 per-variant runs (seeds resampled jointly with assays, B = {B:,}). '
+            f'Ours: ESM3-small-open = per_res_plddt=1.0, independent masking (Masked singles on singles assays, Indep. masking on multi-mutant assays); '
+            f'ProteinMPNN = 3 stochastic decoding-order replicate runs (N decoding orders for N mutations, serving as triplicate seeds; resampled jointly with assays, B = {B:,}). '
             f'Published: scores shipped by ProteinGym. ProSST source: {prosst_src}. Held-out = {len(Tf_173)} of 217 assays.\n'
         ),
     )
@@ -782,8 +782,8 @@ def main(argv: list[str] | None = None) -> int:
     atomic_write_text(
         out_pg / 'pg_zero_shot_sources.txt',
         f'ProSST: {prosst_src} (baselines/public/prosst/proteingym when complete; else ProteinGym published)\n'
-        'ProteinMPNN: our 3 per-variant runs (baselines/public/proteinmpnn/proteingym, seeds resampled)\n'
-        'ESM3-small-open: our sigma-0 read (WT-view on singles, Dual-view on multi-mutant assays)\n'
+        'ProteinMPNN: 3 stochastic decoding-order replicate runs (N decoding orders for N mutations; baselines/public/proteinmpnn/proteingym, resampled as triplicate seeds)\n'
+        'ESM3-small-open: independent masking (per_res_plddt=1.0, no calibration; Masked singles on singles, Indep. masking on multi-mutant assays)\n'
         'ESM3ΔG: scored on all assays; Stability training-overlap assays marked with red ring\n',
     )
 

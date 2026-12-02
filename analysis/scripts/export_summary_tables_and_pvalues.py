@@ -271,7 +271,7 @@ Statistical Test & Resampling Procedure:
   In each bootstrap replicate b = 1, ..., B:
     1. All N_domains = 33 test domains are resampled with replacement using a single shared
        Multinomial(33, [1/33, ..., 1/33]) weight vector applied identically to every model (exact pairing).
-    2. For 3-seed retrained models (ESM-MSR, MutateEverything, ThermoMPNN, SPURS), training seeds are
+    2. For 3-seed retrained models (ESM-MSR, Mutate Everything, ThermoMPNN, SPURS), training seeds are
        resampled jointly with Multinomial(3, [1/3, 1/3, 1/3]) weights so both domain-sampling and
        training-seed variance are propagated.
     3. Paired difference delta^(b) = rho_ESM-MSR^(b) - rho_X^(b) is recorded for each comparator X.
@@ -285,7 +285,7 @@ Hypotheses & One-Sided P-Value Formula:
 
 Multiple-Testing Correction (Bonferroni):
   Within each subset (overall, stabilizing, destabilizing), p_one_sided_bonferroni = min(1, m * p_one_sided_uncorrected)
-  over the m = 8 clean comparator models (ProSST, ProteinMPNN, ESM3-small-open, MutateEverything,
+  over the m = 8 clean comparator models (ProSST, ProteinMPNN, ESM3-small-open, Mutate Everything,
   ThermoMPNN, SPURS, GeoDDG-3D, Rosetta; none have MegaScale capped-test homology overlap).
 
 Summary Test Types Included:
@@ -516,7 +516,7 @@ Figure / Panel: Main-Text Figure 2, Panel e (Five-level pooled epistasis residua
 
 Metrics Tested:
   All 5 pooled epistasis levels in both regimes (all doubles, n = 12,455; unsaturated doubles dG_add > 0, n = 7,405):
-    1. naive_rho / naive_rho_gt0: raw Spearman rho between predicted and measured dddG.
+    1. naive_rho / naive_rho_gt0: raw Spearman rho between predicted and measured δΔΔG.
     2. beyond_rho / beyond_rho_gt0: saturation-subtracted residual rho (after removing global smooth E[dddG | dG_add]).
     3. pair_rho / pair_rho_gt0: Spearman rho of mean epistasis across position-pair matrices (>= 20 doubles).
     4. line_rho / line_rho_gt0: Spearman rho of row/column main effects within pair-centered matrices (>= 3 cells).
@@ -536,7 +536,7 @@ Hypotheses & One-Sided P-Value Formula:
 
 Multiple-Testing Correction (Bonferroni):
   Within each (level, regime), Bonferroni correction multiplies p_one_sided_uncorrected by m = 7 clean external
-  comparator models (ProteinMPNN, ESM3-small-open, MutateEverything Stage 2, ThermoMPNN-D, SPURS-multi,
+  comparator models (ProteinMPNN, ESM3-small-open, Mutate Everything Stage 2, ThermoMPNN-D, SPURS-multi,
   GeoDDG-3D, Rosetta). Internal controls (`ESM-MSR ctx ctrl` and `−dG_add (floor ceiling)`) are reported with
   their uncorrected one-sided p-values and marked `internal_control_or_variant = True`.
 
@@ -866,9 +866,9 @@ Metrics & Resampling Units (matching Figure 3b exactly):
      of the 5 functional categories (Stability: 37, Expression: 18, Activity: 36, Binding: 12, Org. fitness: 59),
      and then equally averaged across the 5 categories.
      Resampling unit: paired category-stratified (UniProt_ID, category) x training-seed bootstrap (B = {B_FAST:,}).
-     Zero length-based exclusions; models with partial coverage are averaged over their scored assays
-     (MutateEverything 174/176, GeoDDG-3D 174/176, Rosetta 174/176, ESM3dG 175/176).
-     ESM3dG is excluded from the clean family (H 2% training overlap); ESM-MSR sigma=0.5 is marked internal variant.
+     Zero length-based exclusions; every compared model has full 176/176 held-out ProteinGym coverage
+     (Mutate Everything, GeoDDG-3D, Rosetta, ESM3ΔG).
+     ESM3ΔG is excluded from the clean family (H 2% training overlap); ESM-MSR sigma=0.5 is marked internal variant.
   2. Domainome avg. (436 held-out domains): Mean per-domain Spearman's rho.
      Resampling unit: paired domain-cluster x replicate bootstrap (B = {B_FAST:,}).
      (Rosetta is not scored on Domainome; ESM-MSR sigma=0.5 is marked internal variant.)
@@ -879,7 +879,7 @@ Metrics & Resampling Units (matching Figure 3b exactly):
      uncalibrated zero-shot log-odds models unlinked.
      Resampling unit: paired mutation x replicate bootstrap (B = {B_MGNIFY_POOLED:,}) using shared
      mutation multinomial weights and replicate weights across all models (matching the pooled metric).
-     ESM3dG is excluded from the clean family (fine-tuned directly on MGnify stability data).
+     ESM3ΔG is excluded from the clean family (fine-tuned directly on MGnify stability data).
 
 Hypotheses & One-Sided P-Value Formula:
   H0: rho_ESM-MSR <= rho_X  vs  H1: rho_ESM-MSR > rho_X.
@@ -922,8 +922,8 @@ Key Assumptions & Limitations:
         pt1, rp1 = boot_domain_seeds(a1, B=B_FAST, counts=d_cnt, seed_weights=s_w if a1.shape[1] > 1 else None)
 
         for sig_lbl, pt_s, rp_s, comp_lbl, pt_c0, rp_c0, fam_m, fam_name in (
-            ('ESM-MSR (σ=0.5)', pt05, rp05, 'ESM3-small-open (σ=0)', pt0, rp0, m_sig_family, 'Figure3c_10_category_x_sigma_vs_sigma0'),
-            ('ESM-MSR (σ=1.0)', pt1, rp1, 'ESM3-small-open (σ=0)', pt0, rp0, m_sig_family, 'Figure3c_10_category_x_sigma_vs_sigma0'),
+            ('ESM-MSR (σ=0.5)', pt05, rp05, 'ESM3-small-open', pt0, rp0, m_sig_family, 'Figure3c_10_category_x_sigma_vs_sigma0'),
+            ('ESM-MSR (σ=1.0)', pt1, rp1, 'ESM3-small-open', pt0, rp0, m_sig_family, 'Figure3c_10_category_x_sigma_vs_sigma0'),
             ('ESM-MSR (σ=1.0)', pt1, rp1, 'ESM-MSR (σ=0.5)', pt05, rp05, len(PG_CATEGORIES), 'Figure3c_5_categories_sigma1_vs_sigma0.5'),
         ):
             d = rp_s - rp_c0
@@ -1464,7 +1464,7 @@ Hypotheses & Multiple-Testing Correction:
 Figure: Supplementary Figure 3 (Doubles-trained vs singles-only versions evaluated on Homology-Restricted MegaScale test single mutants).
 
 Metrics Tested:
-  1. Between-model: ESM-MSR Dual-view vs MutateEverything Stage 2, ThermoMPNN-D, and SPURS-multi on single mutants (mean per-domain rho, 33 domains).
+  1. Between-model: ESM-MSR Dual-view vs Mutate Everything Stage 2, ThermoMPNN-D, and SPURS-multi on single mutants (mean per-domain rho, 33 domains).
   2. Within-model degradation: One-sided test that singles-only > doubles-trained (i.e., whether training on doubles hurts single-mutant accuracy).
 
 Statistical Test:

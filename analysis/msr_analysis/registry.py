@@ -104,8 +104,8 @@ LABEL = MappingProxyType({
     'GB1_Wu_2016_binding_domain': 'GB1 bind.',
     'MYO_HUMAN_Kung_2025_display': 'MYO',
     'domainome': 'Domainome',
-    'tsuboyama_capped_val': 'Tsuboyama val', 'tsuboyama_capped_test': 'Tsuboyama test',
-    'tsuboyama_mega_val': 'Tsuboyama val (mega_splits)', 'tsuboyama_mega_test': 'Tsuboyama test (mega_splits)',
+    'tsuboyama_capped_val': 'MegaScale val', 'tsuboyama_capped_test': 'MegaScale test',
+    'tsuboyama_mega_val': 'MegaScale val (mega_splits)', 'tsuboyama_mega_test': 'MegaScale test (mega_splits)',
 })
 PER_PROTEIN = frozenset({'domainome', *TSU_CAPPED, *TSU_MEGA})
 
@@ -132,13 +132,19 @@ def _reg(key: str, lbl: str, name: str, fill: bool | None = None, color: str | N
     )
 
 
-# --- ESM-MSR (sigma=1 and sigma=0.5) and ESM3-small-open (sigma=0) ---
-for _name, _tag in (('ESM-MSR', 'msrp0'), ('ESM-MSR σ=0.5', 'msrp0@0.5'), ('ESM3-small-open', 'msrrel@0')):
+# --- ESM-MSR (sigma=1.0 and sigma=0.5) ---
+for _name, _tag in (('ESM-MSR', 'msrp0'), ('ESM-MSR σ=0.5', 'msrp0@0.5')):
     _disp = _R.BY_NAME[_name].label
     _reg(f'{_tag}:wt', _R.version_label(_name, 0), _name)
     _reg(f'{_tag}:comb', _R.version_label(_name, 1), _name)
     _reg(f'{_tag}:epi', f'{_disp} epistasis (comb_AB − WT_A − WT_B)', _name, fill=True)
     _reg(f'{_tag}:wt+', f'{_disp} WT-view, sum of the singles', _name, fill=False)
+
+# --- ESM3-small-open (zero-shot independent masking; never WT-view / Dual-view) ---
+_reg('msrrel@0:wt', _R.version_label('ESM3-small-open', 0), 'ESM3-small-open')
+_reg('msrrel@0:comb', _R.version_label('ESM3-small-open', 1), 'ESM3-small-open')
+_reg('msrrel@0:epi', 'ESM3-small-open epistasis (Indep. masking − Masked singles)', 'ESM3-small-open', fill=True)
+_reg('msrrel@0:wt+', 'ESM3-small-open Masked singles, sum of the singles', 'ESM3-small-open', fill=False)
 
 # --- Transfer baselines: singles version hollow, doubles version filled ---
 for _key, _name, _i in (
@@ -147,9 +153,9 @@ for _key, _name, _i in (
     ('spurs', 'SPURS', 0), ('spursm', 'SPURS', 1),
 ):
     _reg(_key, _R.version_label(_name, _i), _name)
-_reg('me1+', 'MutateEverything Stage 1, additive', 'MutateEverything', fill=False)
-_reg('me2+', 'MutateEverything Stage 2, additive', 'MutateEverything', fill=False)
-_reg('me2:epi', 'MutateEverything Stage 2 − Stage 1', 'MutateEverything', fill=True)
+_reg('me1+', 'Mutate Everything Stage 1, additive', 'MutateEverything', fill=False)
+_reg('me2+', 'Mutate Everything Stage 2, additive', 'MutateEverything', fill=False)
+_reg('me2:epi', 'Mutate Everything Stage 2 − Stage 1', 'MutateEverything', fill=True)
 _reg('tmpnnd:epi', 'ThermoMPNN-D − ThermoMPNN', 'ThermoMPNN', fill=True)
 _reg('spursm:epi', 'SPURS-multi − SPURS', 'SPURS', fill=True)
 
@@ -180,8 +186,8 @@ _reg('prosst:comb+', 'ProSST Dual-view, sum of the singles', 'ProSST', fill=Fals
 _reg('prosst:epi', 'ProSST, Dual-view − sum of singles', 'ProSST', fill=True)
 
 _reg('pmpnn', 'ProteinMPNN', 'ProteinMPNN')
-_reg('pmpnn+', 'ProteinMPNN, sum of the singles', 'ProteinMPNN', fill=False)
-_reg('pmpnn:epi', 'ProteinMPNN Dual-path − sum of singles', 'ProteinMPNN', fill=True)
+_reg('pmpnn+', 'ProteinMPNN One-shot, sum of the singles', 'ProteinMPNN', fill=False)
+_reg('pmpnn:epi', 'ProteinMPNN Two-shot − One-shot', 'ProteinMPNN', fill=True)
 
 _reg('esmtherm', 'ESMtherm*', 'ESMtherm')
 _reg('esmtherm+', 'ESMtherm*, sum of the singles', 'ESMtherm', fill=False)
@@ -209,7 +215,7 @@ for _m in _R.ROSTER:
 MODELS = MappingProxyType(_MODELS_MUT)
 
 MEGASCALE_TRAINED = ['esmtherm', 'ifum_wt', 'ifum_esmfold']
-MEGASCALE_NOTE = '* trained on Megascale (Tsuboyama) data: not held out'
+MEGASCALE_NOTE = '* trained on MegaScale (Tsuboyama) data: not held out'
 
 ZEROSHOT_KEYS = ('prosst', 'prosst:comb', 'pmpnn', 'msrrel@0:wt', 'msrrel@0:comb')
 ZEROSHOT_MODELS = list(_R.ZEROSHOT_MODELS)
