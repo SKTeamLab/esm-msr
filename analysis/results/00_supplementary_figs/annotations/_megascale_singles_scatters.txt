@@ -1,3 +1,3 @@
 Homology-Restricted MegaScale test single mutants (n = 35,421, 33 domains).
 Retrained models show 3 triplicate seeds integrated without ensemble averaging; stats are seed means.
-ProSST and ProteinMPNN output uncalibrated log-likelihood/log-odds scores rather than kcal/mol; all panels share the measured y-axis while x-axes span each model's prediction range.
+ESM-MSR is shown side-by-side with the post-hoc Tobit observation link h(ΔG_wt + latent) − ΔG_wt (σ_y=0.28, μ_f=-0.14, σ_f=0.5) and unlinked (raw latent). ProSST (WT-view), ProteinMPNN (one-shot), and ESM3-small-open (WT-view) output uncalibrated log-likelihood/log-odds scores rather than kcal/mol; all panels share the measured y-axis while x-axes span each model's prediction range.
