@@ -182,14 +182,18 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
                              "target_mode": hp.get(f'target_mode_{side}', config.LORA_TARGET_MODE), "last_n_layers": int(hp.get(f'last_n_layers_{side}', 0) or 0), "seed": hp.seed, "incl_sequence_head": bool(hp[f'incl_sequence_head_{side}'])}
         lora_config = {'wt_config': lora('wt'), 'mt_config': lora('mt'), 'seed': hp.seed}
 
+        disable_cal = bool(hp.get('disable_calibration', False))
         self.model = MSRModel(
             lora_config=lora_config,
-            shared_scale_init=SHARED_SCALE_INIT,
-            shared_bias_init=SHARED_BIAS_INIT,
+            shared_scale_init=None if disable_cal else SHARED_SCALE_INIT,
+            shared_bias_init=None if disable_cal else SHARED_BIAS_INIT,
             plddt_mode=plddt_mode_from_hparams(hp),
             sequence_only=bool(hp.get('sequence_only', False)),
+            disable_calibration=disable_cal,
             model_dtype=torch.float32,
         )
+        if disable_cal:
+            logging.info("Calibration heads disabled (--disable_calibration): raw logit differences fed directly to loss and validation.")
 
         # on_save_checkpoint deliberately keeps only the lora / calibration entries, so a
         # checkpoint is missing every frozen base weight. Lightning's default strict load would then refuse
@@ -485,18 +489,33 @@ class ESM3EpistasisLightningModule(pl.LightningModule):
     # singles, the MT head through 0.5 * (forced WT half + MT) with --tf_mix, the wild-type identity cell in every ListMLE list, and (--lambda_cond_mt)
     # the MT head's conditional legs trained directly.
 
+    @staticmethod
+    def _identity_cal(raw, n=None):
+        return raw
+
     def _block_cal(self, side):
-        return getattr(self.model, f'calibration_head_{side}')
+        if getattr(self.model, 'disable_calibration', False):
+            return self._identity_cal
+        head = getattr(self.model, f'calibration_head_{side}', None)
+        return head if head is not None else self._identity_cal
 
     def _block_cal_sg(self, side, raw, n):
         """The calibrated prediction with the calibration head's scale and bias held constant (stop-gradient), as the audit's ListMLE scores it."""
-        head = self._block_cal(side)
+        if getattr(self.model, 'disable_calibration', False):
+            return raw
+        head = getattr(self.model, f'calibration_head_{side}', None)
+        if head is None:
+            return raw
         s = head.scale.detach() if head.use_scale else 1.0
         b = head.bias_for(n)
         return raw * s + (b.detach() if torch.is_tensor(b) else b)
 
     def _block_s_wt(self):
-        head = self._block_cal('wt')
+        if getattr(self.model, 'disable_calibration', False):
+            return 1.0
+        head = getattr(self.model, 'calibration_head_wt', None)
+        if head is None:
+            return 1.0
         return head.scale.detach() if head.use_scale else 1.0
 
     def _block_llr(self, b, seqs, read_pos, wt_at, side, grad):

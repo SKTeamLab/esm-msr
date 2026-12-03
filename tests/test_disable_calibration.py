@@ -136,3 +136,95 @@ def test_warn_sigma_zero_settings_cases(caplog):
         # 5. sigma=0 with sequence_only=True and disable_calibration=True -> no plddt warning
         msgs_seq = warn_sigma_zero_settings(sigma=0.0, disable_calibration=True, plddt_mode='zero', sequence_only=True)
         assert msgs_seq == []
+
+
+def test_config_disable_calibration_flag():
+    from esm_msr import config
+
+    a_default = config.parse_arguments(['--experiment_name', 'x'])
+    assert a_default.disable_calibration is False
+
+    a_on = config.parse_arguments(['--experiment_name', 'x', '--disable_calibration'])
+    assert a_on.disable_calibration is True
+
+    a_off = config.parse_arguments(['--experiment_name', 'x', '--no-disable_calibration'])
+    assert a_off.disable_calibration is False
+
+
+def test_training_block_cal_helpers_identity_when_disabled():
+    from esm_msr.training import ESM3EpistasisLightningModule
+
+    raw = torch.tensor([[-1.5, 0.0, 2.25]], dtype=torch.float32, requires_grad=True)
+    n = torch.tensor([[1, 0, 2]], dtype=torch.long)
+
+    # Case 1: disable_calibration=True and calibration_head_* omitted (training path)
+    mod_omitted = ESM3EpistasisLightningModule.__new__(ESM3EpistasisLightningModule)
+    torch.nn.Module.__init__(mod_omitted)
+    mod_omitted.model = SimpleNamespace(disable_calibration=True)
+
+    for side in ('wt', 'mt'):
+        cal_out = mod_omitted._block_cal(side)(raw, n)
+        cal_sg_out = mod_omitted._block_cal_sg(side, raw, n)
+        assert torch.equal(cal_out, raw)
+        assert torch.equal(cal_sg_out, raw)
+        assert cal_out.requires_grad
+    assert mod_omitted._block_s_wt() == 1.0
+
+    # Case 2: disable_calibration=True even if calibration_head_* attributes exist
+    mod_present = ESM3EpistasisLightningModule.__new__(ESM3EpistasisLightningModule)
+    torch.nn.Module.__init__(mod_present)
+    mod_present.model = _make_stub_msr(disable_calibration=True)
+    for side in ('wt', 'mt'):
+        assert torch.equal(mod_present._block_cal(side)(raw, n), raw)
+        assert torch.equal(mod_present._block_cal_sg(side, raw, n), raw)
+    assert mod_present._block_s_wt() == 1.0
+
+
+def test_parse_hparams_propagates_disable_calibration(tmp_path):
+    from esm_msr.inference import parse_hparams_to_lora_config
+
+    hp_on = tmp_path / 'hparams_on.yaml'
+    hp_on.write_text('lora_rank_wt: 2\nlora_alpha_wt: 4\nlora_rank_mt: 16\nlora_alpha_mt: 16\ndisable_calibration: true\n')
+    parsed_on = parse_hparams_to_lora_config(str(hp_on))
+    assert parsed_on['disable_calibration'] is True
+
+    hp_default = tmp_path / 'hparams_default.yaml'
+    hp_default.write_text('lora_rank_wt: 2\nlora_alpha_wt: 4\nlora_rank_mt: 16\nlora_alpha_mt: 16\n')
+    parsed_default = parse_hparams_to_lora_config(str(hp_default))
+    assert parsed_default['disable_calibration'] is False
+
+
+def test_load_lora_weights_strict_allows_missing_calibration_when_disabled(tmp_path):
+    import pytest
+
+    def _attach_dummy_loras(model):
+        model.strict_loading = True
+        model.peft_wt = torch.nn.Module()
+        wt_holder = torch.nn.Module()
+        wt_holder.register_parameter('wt_adapter', torch.nn.Parameter(torch.zeros(2, 2)))
+        model.peft_wt.lora_A = wt_holder
+        model.peft_mt = torch.nn.Module()
+        mt_holder = torch.nn.Module()
+        mt_holder.register_parameter('mt_adapter', torch.nn.Parameter(torch.zeros(2, 2)))
+        model.peft_mt.lora_A = mt_holder
+
+    ckpt_path = tmp_path / 'nocal.ckpt'
+    torch.save({
+        'state_dict': {
+            'model.peft_wt.lora_A.wt_adapter': torch.ones(2, 2),
+            'model.peft_mt.lora_A.mt_adapter': torch.full((2, 2), 2.0),
+        }
+    }, ckpt_path)
+
+    # With disable_calibration=True, missing calibration_head_* keys must NOT raise KeyError
+    m_disabled = _make_stub_msr(disable_calibration=True)
+    _attach_dummy_loras(m_disabled)
+    m_disabled.load_lora_weights(str(ckpt_path))
+    assert torch.equal(m_disabled.peft_wt.lora_A.wt_adapter.data, torch.ones(2, 2))
+    assert torch.equal(m_disabled.peft_mt.lora_A.mt_adapter.data, torch.full((2, 2), 2.0))
+
+    # With disable_calibration=False, missing calibration_head_* keys MUST still raise KeyError
+    m_enabled = _make_stub_msr(disable_calibration=False)
+    _attach_dummy_loras(m_enabled)
+    with pytest.raises(KeyError):
+        m_enabled.load_lora_weights(str(ckpt_path))
