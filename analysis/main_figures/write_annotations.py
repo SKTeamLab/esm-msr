@@ -172,7 +172,7 @@ ANNOTATIONS: dict[str, str] = {
     ),
 
     # -------------------------------------------------------------------------
-    # Main-Text Figure 3 (a, b, c, d)
+    # Main-Text Figure 3 (a, b, c, d, e)
     # -------------------------------------------------------------------------
     'figure3_panel_a.txt': (
         "Figure 3, Panel a — External thermostability benchmarks\n"
@@ -192,30 +192,22 @@ ANNOTATIONS: dict[str, str] = {
         "(per_res_plddt = 1.0, calibration disabled).\n"
     ),
     'figure3_panel_b.txt': (
-        "Figure 3, Panel b — Cross-benchmark generalization (MGnify, Rocklin Designs, ProteinGym, Domainome)\n"
-        "====================================================================================================\n\n"
-        "Spearman's rho across held-out MGnify average (5,505 held-out WTs with >= 10 measured variants), "
-        "held-out Rocklin Designs average (618 held-out WTs with >= 10 measured variants), held-out ProteinGym "
-        "average (176 held-out assays across 162 unique (UniProt_ID, Selection Type) units using the official "
-        "ProteinGym 3-level hierarchy), and held-out Domainome average (436 held-out domains). Held-out excludes "
-        "every target homologous to the Homology-Restricted MegaScale training libraries under the four-part "
-        "sequence + structure homology filter (any of: MMseqs2 E-value <= 1e-3, BLOSUM62 identity > 0.40 over the "
-        "shorter sequence, Foldseek E-value <= 1e-3, or Foldseek TM-score > 0.70; excluding 41 homologous ProteinGym "
-        "assays, 86 Domainome domains, and homologous MGnify/Rocklin scaffolds; zero length-based assay exclusions). "
-        "Every compared model has full 176/176 coverage on ProteinGym. Replicates are averaged for 3-seed retrained transfer "
-        "models, 3-iteration Rosetta Cartesian ΔΔG, and ProteinMPNN's 3 stochastic decoding-order replicate seeds (N decoding "
-        "orders for N mutations). Singles versions score "
-        "singles assays and Domainome (hollow markers on Domainome for two-version models); doubles/multi-mutant "
-        "versions score ProteinGym multi-mutant assays and MGnify/Rocklin sets (ESM-MSR Dual-view combined head, "
-        "SPURS-multi, ThermoMPNN-D, Mutate Everything Stage 2, ProSST Dual-view on ProteinGym multi-mutant assays and "
-        "Rocklin Designs; ProteinMPNN N decoding orders; Rosetta covers ProteinGym and Rocklin Designs, not Domainome or MGnify). "
-        "ESM-MSR sigma = 1.0 and sigma = 0.5 use deployed readouts (Dual-view on multi-mutant assays, WT-view on singles); "
-        "ESM3-small-open uses independent-masked true zero-shot scoring (per_res_plddt = 1.0, calibration disabled; "
-        "Masked singles on singles assays, Indep. masking on multi-mutant assays). Because MGnify and Rocklin Designs "
-        "are evaluated as mean per-WT Spearman's rho (whiskers resample WTs x replicates), rankings within each WT are "
-        "invariant to any monotonic observation link and no Tobit link is required (see supplementary figure "
-        "_mgnify_rocklin_tobit_all_models for cross-scaffold pooled comparisons with and without the Tobit link). "
-        "Red open rings indicate training overlap (ESM3ΔG was fine-tuned on MGnify stability data; 'train src').\n"
+        "Figure 3, Panel b — Held-out high-throughput stability generalization (MGnify and Rocklin Designs)\n"
+        "===================================================================================================\n\n"
+        "Mean per-WT Spearman's rho across held-out MGnify scaffolds (5,505 held-out WTs with >= 10 measured variants) "
+        "and held-out Rocklin Designs scaffolds (618 held-out WTs with >= 10 measured variants), excluding every scaffold "
+        "homologous to the Homology-Restricted MegaScale training libraries under the four-part sequence + structure "
+        "homology filter (MMseqs2 E-value <= 1e-3, BLOSUM62 identity > 0.40 over the shorter sequence, Foldseek "
+        "E-value <= 1e-3, or Foldseek TM-score > 0.70). Replicates are averaged for 3-seed retrained transfer models, "
+        "3-iteration Rosetta Cartesian ΔΔG (Rocklin Designs; not run on MGnify), and ProteinMPNN's 3 stochastic "
+        "decoding-order replicate seeds (N decoding orders for N mutations). Multi-mutant versions are evaluated "
+        "(ESM-MSR Dual-view combined head at sigma = 0.5 and sigma = 1.0, SPURS-multi, ThermoMPNN-D, Mutate Everything "
+        "Stage 2 on Rocklin Designs, ProSST Dual-view on Rocklin Designs and WT-view on MGnify, ESM3-small-open "
+        "independent-masked true zero-shot scoring with per_res_plddt = 1.0 and calibration disabled). Whiskers show "
+        "95% joint scaffold x replicate bootstrap intervals (B = 1,000); because per-WT Spearman's rho is invariant to "
+        "monotonic observation links, no Tobit link is required (see supplementary figure _mgnify_rocklin_tobit_all_models "
+        "for cross-scaffold pooled comparisons with and without the Tobit link). Red open rings indicate training "
+        "overlap (ESM3ΔG was fine-tuned on MGnify stability data; 'train src').\n"
     ),
     'figure3_panel_c.txt': (
         "Figure 3, Panel c — ProteinGym per-assay delta-rho by functional property across sigma = 0.25, 0.5, 0.75, and 1.0\n"
@@ -253,6 +245,23 @@ ANNOTATIONS: dict[str, str] = {
         "ESM-MSR sigma = 1.0), with 95% joint category-stratified (UniProt_ID, Selection Type) x replicate bootstrap "
         "whiskers (B = 1,000). ESM3-small-open (176/176), ESM3-medium (173/176), and ESM3-large (173/176) use "
         "independent-masked true zero-shot scoring (per_res_plddt = 1.0, calibration disabled). {PARETO_CLAUSE}\n"
+    ),
+    'figure3_panel_e.txt': (
+        "Figure 3, Panel e — Held-out ProteinGym and Domainome cross-model benchmarks\n"
+        "=============================================================================\n\n"
+        "Held-out Spearman's rho across ProteinGym average (176 held-out assays across 162 unique (UniProt_ID, "
+        "Selection Type) units using the official ProteinGym 3-level category hierarchy; 41 homologous assays excluded; "
+        "zero length-based exclusions; full 176/176 coverage for every compared model) and held-out Domainome average "
+        "(436 held-out domains; 86 homologous domains excluded under the four-part sequence + structure homology filter). "
+        "Replicates are averaged for 3-seed retrained transfer models, 3-iteration Rosetta Cartesian ΔΔG (ProteinGym "
+        "singles; not run on Domainome), and ProteinMPNN's 3 stochastic decoding-order replicate seeds (N decoding "
+        "orders for N mutations). Singles versions score ProteinGym singles assays and Domainome (hollow markers on "
+        "Domainome for two-version models); doubles/multi-mutant versions score ProteinGym multi-mutant assays "
+        "(ESM-MSR Dual-view combined head at sigma = 0.5 and sigma = 1.0, SPURS-multi, ThermoMPNN-D, Mutate Everything "
+        "Stage 2, ProSST Dual-view; ESM3-small-open uses independent-masked true zero-shot scoring with "
+        "per_res_plddt = 1.0 and calibration disabled: Masked singles on singles assays, Indep. masking on multi-mutant "
+        "assays). Whiskers show 95% joint cluster/unit x replicate bootstrap intervals (B = 1,000); red open ring on "
+        "ProteinGym indicates documented training overlap for ESM3ΔG (H 2%).\n"
     ),
 
     # -------------------------------------------------------------------------

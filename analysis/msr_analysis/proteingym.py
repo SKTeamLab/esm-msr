@@ -1064,9 +1064,9 @@ def draw_property_sigma_panel(
     else:
         gap = 1.0 if dense else 0.9
         w = 0.76 if dense else 0.82
-        f_mean = 6.4 if dense else 8.0
+        f_mean = 7.2 if dense else 8.0
         f_head = 10.5
-        f_tick = 6.8 if dense else 8.5
+        f_tick = 8.2 if dense else 8.5
         ms = 2.8 if dense else 3.2
     ms_ex = 1.15 * ms
     excluded_col = '#9a9a96'
@@ -1171,5 +1171,8 @@ def draw_property_sigma_panel(
     ax.set_xticks(xticks)
     ax.set_xticklabels(xlabels, fontsize=f_tick)
     ax.set_xlim(-0.8, x - gap - 0.2)
-    ax.set_xlabel('σ (LoRA scale; two-sided p below each σ)' if dense else 'σ (LoRA scale)')
-    ax.set_ylabel('Δρ versus ESM3-small-open')
+    lbl_fs = 10.2 if not compact else 9.0
+    ax.set_xlabel('σ (LoRA scale; two-sided p below each σ)' if dense else 'σ (LoRA scale)', fontsize=lbl_fs)
+    ax.set_ylabel('Δρ versus ESM3-small-open', fontsize=lbl_fs)
+    if not compact:
+        ax.tick_params(axis='y', labelsize=9.2)

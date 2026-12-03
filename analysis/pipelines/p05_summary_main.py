@@ -275,6 +275,69 @@ def _draw_pg_left(ax, pg: dict, ylim=(0.04, 1.0)) -> None:
     )
 
 
+def _draw_pg_subset(
+    ax,
+    pg: dict,
+    subset_groups: list[str],
+    *,
+    ylim=(0.04, 1.0),
+    ncol_leg: int = 3,
+    leg_loc: str = 'upper center',
+    leg_anchor=(0.5, 0.995),
+    leg_fs: float = 7.2,
+) -> None:
+    """Draw a subset of Panel 3b/3e held-out benchmarks (e.g. MGnify+Rocklin or ProteinGym+Domainome)."""
+    idx_map = {g: i for i, g in enumerate(pg['groups'])}
+    sub_labels = [pg['labels'][idx_map[g]] for g in subset_groups]
+    sub_table = {(g, m): v for (g, m), v in pg['table'].items() if g in subset_groups}
+    sub_cis = {(g, m): v for (g, m), v in pg['cis'].items() if g in subset_groups}
+    sub_hollow = {(g, m) for (g, m) in pg['hollow'] if g in subset_groups}
+    sub_rings = {(g, m) for (g, m) in pg['rings'] if g in subset_groups}
+    style_ov = {k: {'label': v} for k, v in pg['label_overrides'].items()}
+
+    present_models = [m for m in MODEL_ORDER if any((g, m) in sub_table for g in subset_groups)]
+    ylabel = (
+        r"Spearman's $\rho$ (mean over WTs)"
+        if set(subset_groups).issubset({'x0', 'x1'})
+        else r"Spearman's $\rho$ (mean over assays / domains)"
+    )
+    style.dot_panel(
+        ax, subset_groups, present_models, sub_table, sub_cis,
+        highlight=['ESM-MSR', 'ESM-MSR σ=0.5'], highlight_scale=1.05, hollow=sub_hollow,
+        ylabel=ylabel, xlabels=sub_labels, rot=0, size=5.6, spread=0.82, ylim=ylim, style_overrides=style_ov,
+    )
+    offs_all = np.linspace(-0.41, 0.41, len(present_models))
+    ov_labels = _overlap_short_labels()
+    for (g, m) in sorted(sub_rings, key=lambda k: present_models.index(k[1])):
+        x_pt = subset_groups.index(g) + offs_all[present_models.index(m)]
+        y_pt = sub_table[(g, m)]
+        ax.plot(x_pt, y_pt, marker='o', ms=11.5, mfc='none', mec=style.RING, mew=1.1, ls='none', zorder=6)
+        lbl = ov_labels.get((g, m))
+        if lbl:
+            lo_ci, hi_ci = sub_cis.get((g, m), (y_pt, y_pt))
+            if g == 'x0':
+                y_txt, va_txt = (hi_ci if np.isfinite(hi_ci) else y_pt) + 0.030, 'bottom'
+            else:
+                y_txt, va_txt = (lo_ci if np.isfinite(lo_ci) else y_pt) - 0.030, 'top'
+            ax.text(
+                x_pt, y_txt, lbl, ha='center', va=va_txt,
+                fontsize=6.8, fontweight='semibold', color=style.RING, zorder=8,
+                bbox=dict(fc='white', ec='none', alpha=0.72, pad=0.4),
+            )
+    hs = [
+        Line2D([0], [0], label=pg['label_overrides'].get(m, MODELS[m]['label']), **style.marker_kwargs(m, size=6.8))
+        for m in present_models
+    ]
+    if sub_rings:
+        hs.append(Line2D([0], [0], marker='o', ms=8.5, mfc='none', mec=style.RING, mew=1.1, ls='none', label='training overlap (ESM3ΔG)'))
+    if sub_hollow:
+        hs += style.version_handles()
+    ax.legend(
+        handles=hs, loc=leg_loc, bbox_to_anchor=leg_anchor, ncol=ncol_leg, fontsize=leg_fs,
+        frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=0.9, handletextpad=0.3, borderpad=0.38, labelspacing=0.32,
+    )
+
+
 def _thermo_data() -> dict:
     S = pd.read_csv(results_dir('thermostability', create=False) / 'thermostability_rho.csv')
     S = S[~S['dataset'].isin(EXCLUDE_THERMO)].copy()
@@ -713,32 +776,43 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
     D_th = th['S'].assign(order=th['S']['dataset'].map(order_map), msr_p0_seed_mean=th['S']['dataset'].map(th['val'])).sort_values(['order', 'model'])
     atomic_to_csv(D_th, out_sum / 'thermostability_sets.csv', index=False, float_format='%.4f')
 
-    # Main-text Figure 3 (2x2 composite: a, b on top; c, d on bottom; no in-figure footnote)
+    # Main-text Figure 3 (3-row Option B layout matching narrative order:
+    #   Row 1: a (Thermostability) | b (Held-out MGnify & Rocklin Designs)
+    #   Row 2: c (Full-width ProteinGym 5-category LoRA-scale sigma sweep)
+    #   Row 3: d (ProteinGym Biophysical vs Functional Pareto) | e (Held-out ProteinGym avg. & Domainome avg.)
+    #   No in-figure footnote.)
     assert pg_main is not None
-    fig3 = plt.figure(figsize=(18.0, 12.2), facecolor='white')
-    gs_top = fig3.add_gridspec(1, 2, width_ratios=[0.57, 0.43], wspace=0.14, left=0.048, right=0.990, top=0.962, bottom=0.548)
-    gs_bot = fig3.add_gridspec(1, 2, width_ratios=[0.52, 0.48], wspace=0.17, left=0.048, right=0.990, top=0.452, bottom=0.072)
-    axa = fig3.add_subplot(gs_top[0, 0])
-    axb = fig3.add_subplot(gs_top[0, 1])
-    axc = fig3.add_subplot(gs_bot[0, 0])
-    axd = fig3.add_subplot(gs_bot[0, 1])
+    fig3 = plt.figure(figsize=(17.6, 16.4), facecolor='white')
+    gs_r1 = fig3.add_gridspec(1, 2, width_ratios=[0.65, 0.35], wspace=0.14, left=0.050, right=0.990, top=0.970, bottom=0.695)
+    gs_r2 = fig3.add_gridspec(1, 1, left=0.050, right=0.990, top=0.620, bottom=0.370)
+    gs_r3 = fig3.add_gridspec(1, 2, width_ratios=[0.58, 0.42], wspace=0.14, left=0.050, right=0.990, top=0.305, bottom=0.045)
+    axa = fig3.add_subplot(gs_r1[0, 0])
+    axb = fig3.add_subplot(gs_r1[0, 1])
+    axc = fig3.add_subplot(gs_r2[0, 0])
+    axd = fig3.add_subplot(gs_r3[0, 0])
+    axe = fig3.add_subplot(gs_r3[0, 1])
 
     hs3 = _draw_thermo(axa, th, ylim=(th['ymin'], 1.24))
     axa.set_yticks([t for t in np.arange(np.ceil(th['ymin'] * 5) / 5, 1.0001, 0.2)])
     axa.legend(
-        handles=hs3, loc='upper center', bbox_to_anchor=(0.5, 0.995), ncol=4, fontsize=7.4,
+        handles=hs3, loc='upper center', bbox_to_anchor=(0.5, 0.995), ncol=4, fontsize=7.6,
         frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=0.9, handletextpad=0.3, borderpad=0.35, labelspacing=0.3,
     )
-    _draw_pg_left(axb, pg_main)
-    draw_property_sigma_panel(axc, pg_main['t_all'], pg_main['Rp'], mark_leaks=True, stats_without_leaks=True, compact=True)
+    _draw_pg_subset(axb, pg_main, ['x0', 'x1'], ylim=(0.04, 1.00), ncol_leg=2, leg_loc='upper right', leg_anchor=(0.992, 0.992), leg_fs=7.2)
+    draw_property_sigma_panel(axc, pg_main['t_all'], pg_main['Rp'], mark_leaks=True, stats_without_leaks=True, compact=False)
     _draw_pareto_panel(axd, B=B)
+    _draw_pg_subset(axe, pg_main, ['PG avg', 'Domainome'], ylim=(0.25, 0.85), ncol_leg=3, leg_loc='upper center', leg_anchor=(0.5, 0.992), leg_fs=7.2)
 
     fig3.canvas.draw()
-    pa, pb, pc, pd_pos = (a_x.get_position() for a_x in (axa, axb, axc, axd))
-    fig3.text(pa.x0 - 0.038, 0.988, 'a', ha='left', va='top', fontsize=15, fontweight='bold')
-    fig3.text(pb.x0 - 0.040, 0.988, 'b', ha='left', va='top', fontsize=15, fontweight='bold')
-    fig3.text(pc.x0 - 0.038, pc.y1 + 0.058, 'c', ha='left', va='top', fontsize=15, fontweight='bold')
-    fig3.text(pd_pos.x0 - 0.046, pc.y1 + 0.058, 'd', ha='left', va='top', fontsize=15, fontweight='bold')
+    for ax_x, lt, dx, dy in (
+        (axa, 'a', -0.038, 0.018),
+        (axb, 'b', -0.042, 0.018),
+        (axc, 'c', -0.038, 0.036),
+        (axd, 'd', -0.038, 0.018),
+        (axe, 'e', -0.042, 0.018),
+    ):
+        pos = ax_x.get_position()
+        fig3.text(pos.x0 + dx, pos.y1 + dy, lt, ha='left', va='top', fontsize=15, fontweight='bold')
 
     style.save(fig3, out_main / 'figure3')
     return D_th
