@@ -3152,6 +3152,9 @@ def main() -> None:
 
     print('[4/7] Building Table S4 (Vertical Multi-Page Thermostability Longtable: All 12 Sets x All 19 Models) & S4c...')
     generated.extend(build_table_s4_thermostability_longtable(extra_df, tobit_df))
+    s4d_p = OUT_DIR / 'table_S4d_ptmul_additivity_counterfactual.tex'
+    if s4d_p.exists():
+        generated.append(s4d_p)
 
     print('[5/7] Building Tables S5a–S5b (Held-Out OOD All Models Longtable & ProteinGym Sigma)...')
     generated.extend(build_table_s5_heldout_ood(extra_df, tobit_df))

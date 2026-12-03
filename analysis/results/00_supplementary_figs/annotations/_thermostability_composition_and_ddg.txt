@@ -1,0 +1,36 @@
+Supplementary Figure — Physicochemical mutation composition (Figure 4a criteria) and experimental stability distributions
+=======================================================================================================================
+
+Compares the 8 external thermostability benchmarks from main-text Figure 3a (ordered from highest to lowest ESM-MSR
+performance: Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL*) alongside Homology-Restricted MegaScale Train
+(172 wild-type domains, n = 154,358 uncensored single mutants; 154,335 with finite DSSP features) and Test
+(33 wild-type domains, n = 35,421 uncensored single mutants; 35,295 with finite DSSP features) as reference distributions.
+
+Panel a — Biophysical quadrant composition (identical criteria and palette to main-text Figure 4a):
+  - Hydrophobicity change: Kyte-Doolittle (1982) delta-hydrophobicity (kdh_mut - kdh_wt <= 0 vs > 0).
+  - Solvent accessibility: DSSP (mkdssp) relative solvent-accessible surface area normalized by Sander & Rost (1994) maxASA
+    (relative ASA <= 0.5 [buried, lower blue segments] vs relative ASA > 0.5 [exposed, upper warm segments]);
+    a horizontal black line marks the buried/exposed boundary within each bar.
+  - External structures: computed with mkdssp on each dataset's processed PDB structure using exact chain-aware residue
+    matching (0 amino acid mismatches; 2 of 8,754 S8754 rows—1GSB_A and 1LZ2_A—are C-alpha-only PDBs lacking DSSP
+    ASA and are omitted from Panel a percentages, leaving n = 8,752).
+  - *PTMUL contains 914 multi-mutant variants (2–10 mutations each), decomposed in Panel a into 2,448 constituent single-site
+    substitutions for site-level ASA/hydrophobicity assignment (variant-weighted 1/k shares agree closely: dh_le0_bur=47.2%, dh_gt0_bur=36.1%, dh_le0_exp=6.5%, dh_gt0_exp=10.2%).
+
+Panel b — Experimental stability distributions (ΔΔG, kcal/mol; positive = stabilizing):
+  - Gaussian KDE violins (Scott bandwidth; MegaScale Train KDE fit on a 25,000-variant subsample while summary statistics
+    use all n = 154,358 variants) trimmed to each dataset's observed range within [-9.0, +7.5] kcal/mol.
+  - White dot = median; thick dark vertical bar = interquartile range (25th–75th percentile); thin vertical whisker =
+    5th–95th percentile; dashed horizontal line = ΔΔG = 0 kcal/mol (neutral). Top annotations report median, SD, and
+    stabilizing fraction (% > 0).
+  - Rare extreme outliers outside the displayed KDE window [-9.0, +7.5] kcal/mol (included in all summary statistics):
+    S783: 2 below -9.0, 0 above +7.5 (range [-12.00, +3.34]); Q3421: 8 below -9.0, 12 above +7.5 (range [-17.40, +13.70]); S8754: 32 below -9.0, 14 above +7.5 (range [-17.40, +13.70]); PTMUL*: 1 below -9.0, 0 above +7.5 (range [-10.80, +6.30]).
+
+Key patterns:
+  - MegaScale Train and Test single mutants are nearly evenly split between buried (52.2–54.5%) and exposed (45.5–47.8%)
+    positions with compact, modestly destabilizing ΔΔG distributions (median -0.42 to -0.55 kcal/mol, SD 0.90–0.96).
+  - All 8 external thermostability benchmarks are strongly enriched for buried positions (66.8–81.6% relative ASA <= 0.5)
+    and exhibit much broader ΔΔG variance (SD 1.25–2.33 kcal/mol).
+  - Ssym reflects its paired direct/reverse construction with exact symmetry around ΔΔG = 0 (median 0.00, 50% > 0) and
+    near-50/50 hydrophobicity balance; S461 is heavily destabilizing (median -0.91, only 15.8% > 0); PTMUL spans the widest
+    stability variance (SD 2.33 kcal/mol, IQR [-2.21, +0.71], 33.3% > 0) despite being the most buried dataset (81.6%).
