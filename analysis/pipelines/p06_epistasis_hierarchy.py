@@ -104,33 +104,33 @@ STD_EPI_NAME = f'ESM-MSR · {EPI_DESC}'
 STD_CTX_NAME = f'ESM-MSR · {CTX_DESC}'
 
 LEVELS_MAIN = [
-    ('naive_rho', 'naive / raw ρ'),
-    ('beyond_rho', 'saturation-subtracted ρ'),
-    ('pair_rho', 'pair ρ (coarsest)'),
-    ('line_rho', 'line ρ'),
-    ('cell_rank', 'cell rank (finest)'),
+    ('naive_rho', 'raw non-additivity ρ'),
+    ('beyond_rho', 'floor-corrected ρ'),
+    ('pair_rho', 'site-pair ρ (coarsest)'),
+    ('line_rho', 'partner ρ'),
+    ('cell_rank', 'mutant interaction rank (finest)'),
 ]
 LEVELS_CELL_MAG = [
-    ('naive_rho', 'naive / raw ρ'),
-    ('beyond_rho', 'saturation-subtracted ρ'),
-    ('pair_rho', 'pair ρ (coarsest)'),
-    ('line_rho', 'line ρ'),
-    ('cell_mag_pooled', 'cell ρ (residual, finest)'),
+    ('naive_rho', 'raw non-additivity ρ'),
+    ('beyond_rho', 'floor-corrected ρ'),
+    ('pair_rho', 'site-pair ρ (coarsest)'),
+    ('line_rho', 'partner ρ'),
+    ('cell_mag_pooled', 'mutant interaction ρ (finest)'),
 ]
 LEVELS_CELL_COMPARE = [
-    ('cell_rank', 'cell rank\n(col ranks of ddG_AB)'),
-    ('cell_mag', 'cell ρ (block avg)\n(double-centered r)'),
-    ('cell_mag_pooled', 'cell ρ (pooled)\n(double-centered r)'),
-    ('cell_mag_gt0', 'cell ρ (ΔG_add > 0)\n(unsaturated cells)'),
+    ('cell_rank', 'mutant interaction rank\n(col ranks of ddG_AB)'),
+    ('cell_mag', 'mutant interaction ρ (block avg)\n(double-centered r)'),
+    ('cell_mag_pooled', 'mutant interaction ρ (pooled)\n(double-centered r)'),
+    ('cell_mag_gt0', 'mutant interaction ρ (ΔG_add > 0)\n(unsaturated doubles)'),
 ]
 SHORT_CATS = {'zeroshot': 'Zero-shot', 'transfer': 'Retrained', 'supervised': 'Supervised'}
 
 FOOT_HIER = [
     'Epistasis = double-mutant prediction minus additive singles: ESM-MSR = 1/2(MT_AB+WT_AB) − WT_A − WT_B (no linking); Mutate Everything Stage 2, ThermoMPNN-D, SPURS-multi minus',
     "the same seed's singles (3-seed means); ESM3-small-open (Indep. masking − Masked singles); ProteinMPNN (Two-shot − One-shot; 3 decoding-order replicate seeds); ProSST Dual-view, GeoDDG-3D, Rosetta, ESM3ΔG minus sum of singles. Intervals: 95% bootstrap over domains & seeds.",
-    "Levels (residuals r = δΔΔG − E[δΔΔG | x] and r' = δΔΔG' − E[δΔΔG' | x'] via 25-quantile-bin smoothers on additive ΔG expectations x, x'): (1) naive / raw ρ: pooled over all doubles on raw δΔΔG;",
-    "(2) saturation-subtracted ρ: pooled over all doubles on residuals r', r; (3) pair ρ: across position-pair matrices (≥20 doubles) of each pair's mean residual;",
-    '(4) line ρ: pooled over all row/column lines (≥3 cells) of pair-centered line means; (5) cell rank: per position-pair complete block (≥3×3), double-centered within-column ranks averaged across blocks.',
+    "Levels (residuals r = δΔΔG − E[δΔΔG | x] and r' = δΔΔG' − E[δΔΔG' | x'] via 25-quantile-bin smoothers on additive ΔG expectations x, x'): (1) raw non-additivity ρ: pooled over all doubles on raw δΔΔG;",
+    "(2) floor-corrected ρ: pooled over all doubles on residuals r', r; (3) site-pair ρ: across position-pair matrices (≥20 doubles) of each site pair's mean residual;",
+    '(4) partner ρ: pooled over all partner-identity row/column offsets (≥3 doubles) of site-pair-centered means; (5) mutant interaction rank: per site-pair complete block (≥3×3), double-centered within-column ranks averaged across blocks.',
 ]
 
 
@@ -1792,15 +1792,15 @@ def build_supp_figure5(T_mk: pd.DataFrame | None = None) -> Path:
         f'Homology-Restricted MegaScale test doubles with both singles measured (n = {nn:,} doubles across {nd} domains; '
         f'3 seeds averaged per model; whiskers: 95% joint domain x seed bootstrap, B = {B_val:,}; '
         'black horizontal dashes: unsaturated subset ΔG_add > 0 kcal/mol; red dotted line: −ΔG_add floor-saturation ceiling). '
-        'All five levels are evaluated in pooled form: (1) naive / raw rho on raw δΔΔG; (2) saturation-subtracted rho on residuals r = δΔΔG - E[δΔΔG | ΔG_add]; '
-        '(3) pair rho across position-pair matrices (>= 20 doubles); (4) line rho across pair-centered row/column lines (>= 3 cells); '
-        '(5) cell rho pooled across all double-centered residual cells. Masked marginal scoring collapses cell-level epistasis to zero because its additive factorization cannot represent pairwise interactions.\n'
+        'All five levels are evaluated in pooled form: (1) raw non-additivity rho on raw δΔΔG; (2) floor-corrected epistasis rho on residuals r = δΔΔG - E[δΔΔG | ΔG_add]; '
+        '(3) site-pair rho across position-pair matrices (>= 20 doubles); (4) partner rho across site-pair-centered partner-identity row/column offsets (>= 3 doubles); '
+        '(5) mutant interaction rho pooled across all double-centered mutant-pair residual cells. Masked marginal scoring collapses mutant-interaction-level epistasis to zero because its additive factorization cannot represent pairwise interactions.\n'
     )
     atomic_write_text(ann_dir / 'supp_figure5.txt', note)
     return out_path
 
 
-def build_fig5a_epistasis_definitions_compare(B: int = 100, procs: int = 6) -> Path:
+def build_fig5a_epistasis_definitions_compare(B: int = 100, procs: int = 6, replot_only: bool = False) -> Path:
     """Build 2-row a/b supplementary Figure 5a (`00_supplementary_figs/fig5a_epistasis_levels_bars_test_p0.{png,pdf}`):
       - Panel a (top): Deployed double_AB − single_A − single_B everywhere:
         ProSST comb_AB − WT_A − WT_B, ProteinMPNN Two-shot − One-shot (N decoding orders for N mutations across 3 replicate seeds),
@@ -1814,6 +1814,12 @@ def build_fig5a_epistasis_definitions_compare(B: int = 100, procs: int = 6) -> P
         for SPURS-multi; native epistatic_pred for ThermoMPNN-D; direct − sum of singles for GeoDDG-3D and Rosetta.
     """
     out_supp = out_dir('supplementary_figs')
+    csv_a = out_supp / 'fig5_epistasis_levels_dual_minus_single_bootstrap_test.csv'
+    csv_b = out_supp / 'fig5_epistasis_levels_self_consistent_bootstrap_test.csv'
+    if replot_only and csv_a.exists() and csv_b.exists():
+        T_a = pd.read_csv(csv_a)
+        T_b = pd.read_csv(csv_b)
+        return _render_fig5a_from_tables(T_a, T_b, out_supp)
     fr = load_frame('tsuboyama_capped_test')
     sp, p = fr.spine, fr.preds
     ids = sp['id'].to_numpy(dtype=object)
@@ -1925,12 +1931,16 @@ def build_fig5a_epistasis_definitions_compare(B: int = 100, procs: int = 6) -> P
     atomic_to_csv(T_b, out_supp / 'fig5_epistasis_levels_self_consistent_bootstrap_test.csv', index=False, float_format='%.5f')
     all_disp_b = [m[0] for m in specs_b]
     atomic_to_csv(_slice_paired_tests(T_b, reps_b, all_disp_b, metric_names, P0_EPI_NAME), out_supp / 'fig5_epistasis_levels_self_consistent_paired_test.csv', index=False, float_format='%.5f')
+    return _render_fig5a_from_tables(T_a, T_b, out_supp)
 
+
+def _render_fig5a_from_tables(T_a: pd.DataFrame, T_b: pd.DataFrame, out_supp: Path) -> Path:
     entries_a = hier_entries_deployed()
     entries_b = hier_entries_self_consistent()
 
     nd = int(T_a['n_domains'].iloc[0])
     nn = int(T_a['n_doubles'].iloc[0])
+    B = int(T_a['B'].iloc[0])
 
     fig = plt.figure(figsize=(18.4, 14.4), facecolor='white')
     gs_a = fig.add_gridspec(1, 5, left=0.052, right=0.990, top=0.945, bottom=0.710, wspace=0.14)

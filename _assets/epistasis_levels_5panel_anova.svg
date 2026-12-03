@@ -39,12 +39,12 @@
   <rect width="1560" height="630" class="bg"/>
 
   <!-- ===================================================================== -->
-  <!-- PANEL 1: NAIVE (x=15, w=280)                                          -->
+  <!-- PANEL 1: RAW NON-ADDITIVITY (x=15, w=280)                             -->
   <!-- ===================================================================== -->
   <g transform="translate(15, 14)">
     <rect x="0" y="0" width="280" height="602" class="panel-card"/>
     <rect x="0" y="0" width="280" height="56" rx="10" class="panel-header-1"/>
-    <text x="140" y="23" text-anchor="middle" class="title-text">1. Naive</text>
+    <text x="140" y="23" text-anchor="middle" class="title-text">1. Raw non-additivity</text>
     <text x="140" y="43" text-anchor="middle" class="desc-text">Raw correlation across double mutants</text>
 
     <!-- Square scatter plot of raw dDDG_obs vs dDDG_pred -->
@@ -135,12 +135,12 @@
   </g>
 
   <!-- ===================================================================== -->
-  <!-- PANEL 2: SATURATION-SUBTRACTED (x=325, w=280)                         -->
+  <!-- PANEL 2: FLOOR-CORRECTED EPISTASIS (x=325, w=280)                     -->
   <!-- ===================================================================== -->
   <g transform="translate(325, 14)">
     <rect x="0" y="0" width="280" height="602" class="panel-card"/>
     <rect x="0" y="0" width="280" height="56" rx="10" class="panel-header-2"/>
-    <text x="140" y="23" text-anchor="middle" class="title-text" fill="#1d4ed8">2. Saturation-subtracted</text>
+    <text x="140" y="23" text-anchor="middle" class="title-text" fill="#1d4ed8">2. Floor-corrected epistasis</text>
     <text x="140" y="43" text-anchor="middle" class="desc-text">Correction for assay floor distortion</text>
 
     <!-- TOP: Flattened residual plot (after subtracting global curve) -->
@@ -261,18 +261,18 @@
   </g>
 
   <!-- ===================================================================== -->
-  <!-- PANEL 3: PAIR LEVEL (x=635, w=280)                                    -->
+  <!-- PANEL 3: SITE-PAIR LEVEL (x=635, w=280)                               -->
   <!-- ===================================================================== -->
   <g transform="translate(635, 14)">
     <rect x="0" y="0" width="280" height="602" class="panel-card"/>
     <rect x="0" y="0" width="280" height="56" rx="10" class="panel-header-3"/>
-    <text x="140" y="23" text-anchor="middle" class="title-text" fill="#c2410c">3. Pair level</text>
-    <text x="140" y="43" text-anchor="middle" class="desc-text">Average magnitude and sign position pair</text>
+    <text x="140" y="23" text-anchor="middle" class="title-text" fill="#c2410c">3. Site-pair level</text>
+    <text x="140" y="43" text-anchor="middle" class="desc-text">Average magnitude and sign per site pair</text>
 
     <!-- Starting point box (one text line) receiving arrow from Panel 2 -->
     <g transform="translate(28, 72)">
       <rect x="0" y="0" width="224" height="30" class="step-box" fill="#eff6ff" stroke="#93c5fd"/>
-      <text x="112" y="19" text-anchor="middle" class="step-title" fill="#1e3a8a">Saturation-corrected data</text>
+      <text x="112" y="19" text-anchor="middle" class="step-title" fill="#1e3a8a">Floor-corrected data</text>
     </g>
 
     <!-- Arrow down to Step 1 -->
@@ -326,10 +326,10 @@
     <line x1="140" y1="264" x2="140" y2="280" stroke="#475569" stroke-width="1.8"/>
     <polygon points="136,278 144,278 140,285" fill="#475569"/>
 
-    <!-- Step 2: Mean of each corrected pair matrix -->
+    <!-- Step 2: Mean of each corrected site-pair matrix -->
     <g transform="translate(24, 288)">
       <rect x="0" y="0" width="232" height="152" fill="#fff7ed" stroke="#fed7aa" stroke-width="1.2" rx="6"/>
-      <text x="116" y="18" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9a3412">Mean of each corrected pair matrix</text>
+      <text x="116" y="18" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9a3412">Mean of each site-pair matrix</text>
 
       <!-- Pair 1 (net positive -> red mean) -->
       <g transform="translate(30, 32)">
@@ -387,7 +387,7 @@
     <!-- Spearman Box -->
     <g transform="translate(20, 460)">
       <rect x="0" y="0" width="240" height="54" class="rho-box"/>
-      <text x="120" y="21" text-anchor="middle" class="rho-top">Pool all pairs, then:</text>
+      <text x="120" y="21" text-anchor="middle" class="rho-top">Pool all site pairs, then:</text>
       <text x="120" y="40" text-anchor="middle" class="rho-bot">Spearman's ρ (prediction versus label)</text>
     </g>
 
@@ -403,18 +403,18 @@
   </g>
 
   <!-- ===================================================================== -->
-  <!-- PANEL 4: LINE LEVEL (x=945, w=280)                                    -->
+  <!-- PANEL 4: PARTNER LEVEL (x=945, w=280)                                 -->
   <!-- ===================================================================== -->
   <g transform="translate(945, 14)">
     <rect x="0" y="0" width="280" height="602" class="panel-card"/>
     <rect x="0" y="0" width="280" height="56" rx="10" class="panel-header-4"/>
-    <text x="140" y="23" text-anchor="middle" class="title-text" fill="#047857">4. Line level</text>
+    <text x="140" y="23" text-anchor="middle" class="title-text" fill="#047857">4. Partner level</text>
     <text x="140" y="43" text-anchor="middle" class="desc-text">Average offset caused by partner identity</text>
 
     <!-- Top annotation receiving merged arrows from Panel 3 -->
     <g transform="translate(24, 72)">
       <rect x="0" y="0" width="232" height="30" class="step-box" fill="#ecfdf5" stroke="#6ee7b7"/>
-      <text x="116" y="19" text-anchor="middle" class="step-title" fill="#065f46">Saturation- and pair-corrected data</text>
+      <text x="116" y="19" text-anchor="middle" class="step-title" fill="#065f46">Floor- and site-pair-corrected data</text>
     </g>
 
     <!-- Arrow down to Top diagram -->
@@ -523,7 +523,7 @@
     <!-- Spearman Box -->
     <g transform="translate(20, 460)">
       <rect x="0" y="0" width="240" height="54" class="rho-box"/>
-      <text x="120" y="21" text-anchor="middle" class="rho-top">Pool all lines (rows and cols), then:</text>
+      <text x="120" y="21" text-anchor="middle" class="rho-top">Pool all partner offsets, then:</text>
       <text x="120" y="40" text-anchor="middle" class="rho-bot">Spearman's ρ (prediction versus label)</text>
     </g>
 
@@ -539,18 +539,18 @@
   </g>
 
   <!-- ===================================================================== -->
-  <!-- PANEL 5: CELL LEVEL (x=1255, w=290)                                   -->
+  <!-- PANEL 5: MUTANT INTERACTION LEVEL (x=1255, w=290)                     -->
   <!-- ===================================================================== -->
   <g transform="translate(1255, 14)">
     <rect x="0" y="0" width="290" height="602" class="panel-card"/>
     <rect x="0" y="0" width="290" height="56" rx="10" class="panel-header-5"/>
-    <text x="145" y="23" text-anchor="middle" class="title-text" fill="#6d28d9">5. Cell level</text>
-    <text x="145" y="43" text-anchor="middle" class="desc-text">Isolate pair-identity-dependent effects</text>
+    <text x="145" y="23" text-anchor="middle" class="title-text" fill="#6d28d9">5. Mutant interaction level</text>
+    <text x="145" y="43" text-anchor="middle" class="desc-text">Isolate mutant-pair-specific effects</text>
 
     <!-- Top annotation receiving merged arrows from Panel 4 -->
     <g transform="translate(18, 72)">
       <rect x="0" y="0" width="254" height="30" class="step-box" fill="#f5f3ff" stroke="#c4b5fd"/>
-      <text x="127" y="19" text-anchor="middle" class="step-title" fill="#5b21b6">Saturation-, pair- and line-corrected data</text>
+      <text x="127" y="19" text-anchor="middle" class="step-title" fill="#5b21b6" font-size="10.2">Floor-, site-pair- &amp; partner-corrected data</text>
     </g>
 
     <!-- Arrow down to Subplot 1 -->
@@ -630,10 +630,10 @@
     <line x1="145" y1="272" x2="145" y2="288" stroke="#475569" stroke-width="1.8"/>
     <polygon points="141,286 149,286 145,293" fill="#475569"/>
 
-    <!-- SUBPLOT 2: Pool all interactions -->
+    <!-- SUBPLOT 2: Pool all mutant interactions -->
     <g transform="translate(22, 296)">
       <rect x="0" y="0" width="246" height="148" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.2" rx="6"/>
-      <text x="123" y="18" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5b21b6">Pool all interactions</text>
+      <text x="123" y="18" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5b21b6">Pool all mutant interactions</text>
 
       <!-- Left: Stack of corrected pair matrices -->
       <g transform="translate(22, 42)">
@@ -694,7 +694,7 @@
     <!-- Spearman Box -->
     <g transform="translate(25, 460)">
       <rect x="0" y="0" width="240" height="54" class="rho-box"/>
-      <text x="120" y="21" text-anchor="middle" class="rho-top">Pool all cells, then:</text>
+      <text x="120" y="21" text-anchor="middle" class="rho-top">Pool all mutant interactions, then:</text>
       <text x="120" y="40" text-anchor="middle" class="rho-bot">Spearman's ρ (prediction versus label)</text>
     </g>
 

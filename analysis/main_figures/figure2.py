@@ -304,7 +304,7 @@ def build_figure2(*, split: str = 'capped', cycles_scale: float = 4.0, levels_sc
         f'c. Share of measured epistasis types across label additive expectation bins dG_add = dG_wt + ddG_A + ddG_B (hatched: floor-influenced doubles with dG_add < 0, {100.0 * floor_share:.0f}%; bottom: log-scale counts split by sign of singles\' summed ddG).\n'
         f'd, e. Five-level nested 2-way OLS variance decomposition and pooled epistasis residual hierarchy under the deployed two-model / cross-view epistasis definition (B = {B_val:,} joint domain x replicate bootstrap; black horizontal dashes: unsaturated subset dG_add > 0; red dotted line: -dG_add floor ceiling). '
         f'*ESM-MSR (Dual-WT adapters) is the context-only control scoring the mutated sequence with the WT-trained adapter (never trained on doubles). '
-        f'All five levels are evaluated in pooled form (naive / raw rho, saturation-subtracted rho, pair rho across position-pair matrices >= 20 doubles, line rho across pair-centered row/column lines >= 3 cells, and cell rho pooled over all NaN-aware double-centered residual cells); '
+        f'All five levels are evaluated in pooled form (raw non-additivity rho, floor-corrected epistasis rho, site-pair rho across position-pair matrices >= 20 doubles, partner rho across site-pair-centered partner-identity row/column offsets >= 3 doubles, and mutant interaction rho pooled over all NaN-aware double-centered mutant-pair residual cells); '
         f'see Supplementary Fig. 5a for within-model epistasis (Dual_AB - Dual_add and SPURS -multi epistasis head).\n'
     )
     from msr_analysis.paths import atomic_write_text

@@ -1800,12 +1800,12 @@ def build_table_s2d_backbone_origin(extra_df: pd.DataFrame, tobit_df: pd.DataFra
 def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> tuple[Path, Path]:
     df = pd.read_csv(MAIN_PVAL / 'figure2e_epistasis_hierarchy_pvalues.csv')
     specs = [
-        ('naive_rho (all_doubles)', r'Naive $\rho$'),
-        ('beyond_rho (all_doubles)', r'Beyond $\rho$'),
-        ('pair_rho (all_doubles)', r'Pair $\rho$'),
-        ('line_rho (all_doubles)', r'Line $\rho$'),
-        ('cell_mag_pooled (all_doubles)', r'Cell mag. (all)'),
-        ('cell_mag_gt0 (dG_add_gt0)', r'Cell mag. ($\Delta G_{\mathrm{add}}>0$)'),
+        ('naive_rho (all_doubles)', r'Raw non-add. $\rho$'),
+        ('beyond_rho (all_doubles)', r'Floor-corr. $\rho$'),
+        ('pair_rho (all_doubles)', r'Site-pair $\rho$'),
+        ('line_rho (all_doubles)', r'Partner $\rho$'),
+        ('cell_mag_pooled (all_doubles)', r'Mut. inter. (all)'),
+        ('cell_mag_gt0 (dG_add_gt0)', r'Mut. inter. ($\Delta G_{\mathrm{add}}>0$)'),
     ]
     panels, all_models, msr_name = [], set(), None
     for met, title in specs:
@@ -1851,15 +1851,17 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
         cells.append(note)
         rows_3a.append(' & '.join(cells) + r' \\')
 
+    B_s3a = panels[0][2]
     tex_3a = render_table(
         caption_title='All-Model Comparison Across the 5-Level Epistasis Hierarchy on Homology-Restricted MegaScale Test Doubles',
         caption_body=(
             r"Evaluation of predicted epistasis ($\widehat{\delta\Delta\Delta G} = \hat{y}_{AB} - \hat{y}_A - \hat{y}_B$) on the 12,455 "
             r"MegaScale test doubles with both constituent singles measured across 13 domains (7,405 doubles with $\Delta G_{\mathrm{add}}>0$). "
+            r"Levels follow Fig.~2d--e: raw non-additivity $\rho$, floor-corrected epistasis $\rho$, site-pair $\rho$, partner $\rho$, and mutant interaction $\rho$ (all doubles and unsaturated $\Delta G_{\mathrm{add}}>0$). "
             r"ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics and paired $p$-values on raw latent predictions without the observation link. "
             r"ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), "
             r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. "
-            r"One-sided $p$-values test $H_1\colon \text{ESM-MSR} > \text{model}$ via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected; "
+            f"One-sided $p$-values test $H_1\\colon \\text{{ESM-MSR}} > \\text{{model}}$ via paired domain-cluster $\\times$ seed bootstrap ($B={B_s3a:,}$; uncorrected; "
             r"\textcolor{orange!80!black}{\textit{n.b.}} denotes supplementary external comparators with point metrics only, not included in paired bootstrap). "
             + HOMOLOGY_LEGEND
         ),
@@ -1934,18 +1936,18 @@ def build_table_s3_epistasis(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> 
         caption_title=r'Epistasis $\delta\Delta\Delta G$ Calibration (RMSE, Pearson $r$) and Sign Classification (MCC) on MegaScale Test Doubles',
         caption_body=(
             r"Epistasis calibration RMSE (kcal/mol, lower is better) and Pearson's $r$ on all 12,455 test doubles and 7,405 unsaturated doubles ($\Delta G_{\mathrm{add}}>0$), "
-            r"alongside Matthews Correlation Coefficient (MCC) for classifying epistasis sign on raw $\delta\Delta\Delta G>0$ and saturation-corrected residuals $r>0$. "
+            r"alongside Matthews Correlation Coefficient (MCC) for classifying epistasis sign on raw non-additivity $\delta\Delta\Delta G>0$ and floor-corrected epistasis residuals $r>0$. "
             r"ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics and paired $p$-values on raw latent predictions without the observation link. "
             r"ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), "
             r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. "
-            r"One-sided $p$-values test ESM-MSR superiority via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected; "
+            f"One-sided $p$-values test ESM-MSR superiority via paired domain-cluster $\\times$ seed bootstrap ($B={B_rm:,}$; uncorrected; "
             r"\textcolor{orange!80!black}{\textit{n.b.}} denotes point-only external models without paired bootstrap; \textcolor{red!70!black}{\textit{[n.r.]}} denotes sign MCC not evaluated for supplementary external comparators). "
             + HOMOLOGY_LEGEND
         ),
         label='tab:si_epistasis_calibration_mcc',
         col_spec='l' + 'c' * 10 + 'l',
         header_lines=[
-            r'{} & \multicolumn{3}{c}{All Doubles ($n$=12,455)} & \multicolumn{3}{c}{$\Delta G_{\mathrm{add}}>0$ ($n$=7,405)} & \multicolumn{2}{c}{Sign MCC (Raw)} & \multicolumn{2}{c}{Sign MCC (Sat.-Corr.)} & {} \\',
+            r'{} & \multicolumn{3}{c}{All Doubles ($n$=12,455)} & \multicolumn{3}{c}{$\Delta G_{\mathrm{add}}>0$ ($n$=7,405)} & \multicolumn{2}{c}{Sign MCC (Raw)} & \multicolumn{2}{c}{Sign MCC (Floor-Corr.)} & {} \\',
             r'\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11}',
             r'ID & RMSE & $r$ & $p_{\mathrm{RMSE}}$ & RMSE & $r$ & $p_{\mathrm{RMSE}}$ & MCC & $p_{\mathrm{MCC}}$ & MCC & $p_{\mathrm{MCC}}$ & Homology / Overlap \\',
         ],
