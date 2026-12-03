@@ -2042,8 +2042,22 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
             mv = int(d.get('n_variants', n_var) or n_var)
             if 0 < mv < n_var:
                 rho_s = fmt_partial(rho_s, f'{mv}/{n_var}')
+            if is_multi:
+                if m == msr_name:
+                    disp_m = 'ESM-MSR (Dual-view default)' + (r'$^*$' if d['overlap'] else '')
+                elif m == 'ESM-MSR (WT-view only)':
+                    disp_m = 'ESM-MSR (WT only)' + (r'$^*$' if d['overlap'] else '')
+                else:
+                    disp_m = clean_model_display(m, overlap=d['overlap'])
+            else:
+                if m == msr_name:
+                    disp_m = 'ESM-MSR (WT-only default)' + (r'$^*$' if d['overlap'] else '')
+                elif m == 'ESM-MSR Dual-View (incl. singles)':
+                    disp_m = 'ESM-MSR (Dual-view)' + (r'$^*$' if d['overlap'] else '')
+                else:
+                    disp_m = clean_model_display(m, overlap=d['overlap'])
             cells = [
-                clean_model_display(m, overlap=d['overlap']),
+                disp_m,
                 rho_s,
                 fmt_num(d['pearson'], 3, bold=(m in b_r)),
                 fmt_num(d['rmse'], 3, bold=(m in b_rm)),
