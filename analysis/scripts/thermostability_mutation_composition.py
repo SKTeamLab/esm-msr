@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""Physicochemical mutation composition across the 8 main external thermostability datasets.
+"""Physicochemical mutation composition and stability distributions across the 8 main thermostability datasets.
 
-Generates two standalone stacked-barchart supplementary figures comparing the 8 external
-thermostability benchmarks from main-text Figure 3a (in Figure 3a order: Ssym, S461, K2369,
-S783, S2648, Q3421, S8754, PTMUL) alongside Homology-Restricted MegaScale Train and Test
-single-mutant reference bars:
+Generates two standalone supplementary figures comparing the 8 external thermostability benchmarks
+from main-text Figure 3a (in Figure 3a order: Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL)
+alongside Homology-Restricted MegaScale Train and Test single-mutant reference distributions:
 
-  1. ``_thermostability_composition_fig4a.{png,pdf}``
-     Uses the exact same four biophysical quadrants as main-text Figure 4a:
-     Kyte-Doolittle hydrophobicity change (Δ hydrophobicity <= 0 vs > 0) crossed with
-     DSSP relative solvent-accessible surface area (relative ASA <= 0.5 vs > 0.5;
-     Sander & Rost 1994 maxASA normalization, matching Tsuboyama feature definitions).
+  1. ``_thermostability_composition_and_ddg.{png,pdf}`` (two-panel a/b figure)
+     - Panel a: Stacked 100% bar chart using the exact same four biophysical quadrants as main-text
+       Figure 4a: Kyte-Doolittle hydrophobicity change (Δ hydrophobicity <= 0 vs > 0) crossed with
+       DSSP relative solvent-accessible surface area (relative ASA <= 0.5 vs > 0.5;
+       Sander & Rost 1994 maxASA normalization, matching Tsuboyama feature definitions).
+     - Panel b: Violin plots of experimental stability changes (ΔΔG, kcal/mol; stabilizing > 0)
+       aligned across the exact same 10 columns, with median, IQR, SD, and stabilizing share (% > 0).
 
-  2. ``_thermostability_composition_physicochem.{png,pdf}``
+  2. ``_thermostability_composition_physicochem.{png,pdf}`` (single-panel stacked bar chart)
      Uses a complementary 7-class mutually exclusive physicochemical substitution taxonomy:
        - Hydrophobic cavity (Apolar -> Apolar, Δ volume < -1)
        - Hydrophobic packing / conservative (Apolar -> Apolar, Δ volume >= -1)
@@ -23,13 +24,14 @@ single-mutant reference bars:
        - Backbone-perturbing (Pro / Gly involved)
 
 Exports:
-  - analysis/results/00_supplementary_figs/_thermostability_composition_fig4a.{png,pdf}
+  - analysis/results/00_supplementary_figs/_thermostability_composition_and_ddg.{png,pdf}
   - analysis/results/00_supplementary_figs/_thermostability_composition_physicochem.{png,pdf}
-  - analysis/results/00_supplementary_figs/annotations/_thermostability_composition_fig4a.txt
+  - analysis/results/00_supplementary_figs/annotations/_thermostability_composition_and_ddg.txt
   - analysis/results/00_supplementary_figs/annotations/_thermostability_composition_physicochem.txt
-  - analysis/results/00_supplementary_figs/source_data/_thermostability_composition_fig4a_sourcedata.csv
+  - analysis/results/00_supplementary_figs/source_data/_thermostability_composition_and_ddg_panel_a_sourcedata.csv
+  - analysis/results/00_supplementary_figs/source_data/_thermostability_composition_and_ddg_panel_b_sourcedata.csv
   - analysis/results/00_supplementary_figs/source_data/_thermostability_composition_physicochem_sourcedata.csv
-  - analysis/results/02_thermostability/mutation_composition/composition_{fig4a,physicochem}.csv
+  - analysis/results/02_thermostability/mutation_composition/composition_{fig4a,physicochem,ddg_summary}.csv
 
 Usage:
     PYTHONPATH=src:analysis python analysis/scripts/thermostability_mutation_composition.py
@@ -55,7 +57,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from Bio.PDB import DSSP, PDBParser
+from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
+from scipy.stats import gaussian_kde
 
 _SCRIPT_DIR = Path(__file__).resolve().parent
 _ANALYSIS_DIR = _SCRIPT_DIR.parent
@@ -65,6 +69,7 @@ for _p in (str(_REPO_ROOT / 'src'), str(_ANALYSIS_DIR), str(_REPO_ROOT)):
         sys.path.insert(0, _p)
 
 from msr_analysis import style  # noqa: E402
+from msr_analysis.data import load_frame  # noqa: E402
 from msr_analysis.paths import (  # noqa: E402
     CACHE,
     DATA_DIR,
@@ -119,7 +124,6 @@ REF_ORDER: list[tuple[str, str]] = [
 
 # Figure 4a exact colors (stacked buried-bottom / exposed-top so total buried is directly readable)
 FIG4A_SPECS: list[tuple[str, str, str, str]] = [
-    # (key, legend_label, hex_color, text_color)
     ('dh_le0_bur', 'Δ hydrophobicity ≤ 0 & relative ASA ≤ 0.5', '#2c7bb6', '#ffffff'),
     ('dh_gt0_bur', 'Δ hydrophobicity > 0 & relative ASA ≤ 0.5', '#abd9e9', '#1a1a1a'),
     ('dh_le0_exp', 'Δ hydrophobicity ≤ 0 & relative ASA > 0.5', '#fdae61', '#1a1a1a'),
@@ -136,6 +140,9 @@ PHYS_SPECS: list[tuple[str, str, str, str]] = [
     ('charge_gain_rev', 'Charge gain or reversal (→ D/E/K/R, + ↔ −)', '#d73027', '#ffffff'),
     ('backbone_pg', 'Backbone-perturbing (Pro / Gly involved)', '#756bb1', '#ffffff'),
 ]
+
+VIOLIN_YLIM = (-9.0, 10.2)
+VIOLIN_KDE_CLIP = (-9.0, 7.5)
 
 
 def _run_dssp_one(pdb_path: str) -> tuple[str, dict[str, list[tuple[int, str, str, float]]]]:
@@ -204,15 +211,15 @@ def classify_physicochem(wt_arr: list[str] | np.ndarray, mt_arr: list[str] | np.
     return out
 
 
-def load_megascale_reference() -> dict[str, pd.DataFrame]:
-    """Load Homology-Restricted MegaScale Train & Test single mutants from TSUBOYAMA_FEATS_CSV."""
+def load_megascale_reference() -> tuple[dict[str, pd.DataFrame], dict[str, np.ndarray]]:
+    """Load Homology-Restricted MegaScale Train & Test single mutants (features + stabilizing-positive ΔΔG)."""
     la = pd.read_csv(DATA_DIR / 'splits_oct06_capped_library_assignment.csv')
     split_map = dict(zip(la['code_wt'].astype(str), la['split'].astype(str)))
     all_wt = set(split_map.keys())
 
     f = pd.read_csv(
         TSUBOYAMA_FEATS_CSV,
-        usecols=['code', 'mut_type', 'wild_type', 'mutation', 'rel_ASA', 'kdh_wt', 'kdh_mut'],
+        usecols=['code', 'mut_type', 'wild_type', 'mutation', 'ddG_ML', 'rel_ASA', 'kdh_wt', 'kdh_mut'],
         low_memory=False,
     )
     f['id'] = f['code'].astype(str) + '_' + f['mut_type'].astype(str)
@@ -234,16 +241,24 @@ def load_megascale_reference() -> dict[str, pd.DataFrame]:
     f['mut'] = f['mutation'].astype(str).str.strip()
     f['dh'] = f['kdh_mut'].astype(float) - f['kdh_wt'].astype(float)
     f['rel_ASA'] = f['rel_ASA'].astype(float)
+    f['ddG_ML'] = pd.to_numeric(f['ddG_ML'], errors='coerce')
 
-    out = {}
+    out_sub: dict[str, pd.DataFrame] = {}
+    out_ddg: dict[str, np.ndarray] = {}
     for sp_name, key in (('train', 'megascale_train'), ('test', 'megascale_test')):
         sub = f[(f['split'] == sp_name) & f['wt'].isin(KDH) & f['mut'].isin(KDH)].copy()
-        out[key] = sub[['wt', 'mut', 'dh', 'rel_ASA']].reset_index(drop=True)
-    return out
+        out_sub[key] = sub[['wt', 'mut', 'dh', 'rel_ASA']].reset_index(drop=True)
+        vals = sub['ddG_ML'].to_numpy(float)
+        out_ddg[key] = vals[np.isfinite(vals)]
+    return out_sub, out_ddg
 
 
-def load_ext8_substitutions(cache_file: Path, refresh: bool = False, workers: int = 8) -> tuple[dict[str, pd.DataFrame], dict[str, dict]]:
-    """Load all 8 external thermostability datasets with chain-aware DSSP relative ASA."""
+def load_ext8_substitutions(
+    cache_file: Path,
+    refresh: bool = False,
+    workers: int = 8,
+) -> tuple[dict[str, pd.DataFrame], dict[str, np.ndarray], dict[str, dict]]:
+    """Load all 8 external thermostability datasets with chain-aware DSSP ASA and canonical ΔΔG."""
     raw_dfs = {
         ds: pd.read_csv(DATA_DIR / 'preprocessed' / f'{ds}_mapped.csv', low_memory=False)
         for ds, _ in EXT8_ORDER
@@ -251,10 +266,16 @@ def load_ext8_substitutions(cache_file: Path, refresh: bool = False, workers: in
     all_pdbs = sorted({str(p) for df in raw_dfs.values() for p in df['pdb_file'].dropna().unique()})
     dssp_by_pdb = _load_or_build_dssp_cache(all_pdbs, cache_file, refresh=refresh, workers=workers)
 
-    out: dict[str, pd.DataFrame] = {}
+    out_sub: dict[str, pd.DataFrame] = {}
+    out_ddg: dict[str, np.ndarray] = {}
     meta: dict[str, dict] = {}
     for ds, _ in EXT8_ORDER:
         df = raw_dfs[ds]
+        fr = load_frame(ds)
+        ddg_vals = fr.spine.loc[fr.spine['use'], 'y'].to_numpy(float)
+        ddg_vals = ddg_vals[np.isfinite(ddg_vals)]
+        out_ddg[ds] = ddg_vals
+
         rows = []
         n_missing_asa = 0
         for r in df.itertuples():
@@ -292,19 +313,17 @@ def load_ext8_substitutions(cache_file: Path, refresh: bool = False, workers: in
                     n_mut=n_m,
                     weight=1.0 / n_m,
                 ))
-        out[ds] = pd.DataFrame(rows)
+        out_sub[ds] = pd.DataFrame(rows)
         meta[ds] = dict(
-            n_variants=int(len(df)),
+            n_variants=int(len(ddg_vals)),
             n_subs=int(len(rows)),
             n_structures=int(df[['code', 'chain']].drop_duplicates().shape[0]),
             n_missing_asa=int(n_missing_asa),
         )
-    return out, meta
+    return out_sub, out_ddg, meta
 
 
 def _fmt_count(n: int) -> str:
-    if n >= 100_000:
-        return f'{n / 1000:.1f}k'
     if n >= 10_000:
         return f'{n / 1000:.1f}k'
     return f'{n:,}'
@@ -332,7 +351,7 @@ def _build_composition_table(
             group='Homology-Restricted MegaScale' if ds.startswith('megascale_') else 'External thermostability benchmarks',
             n_evaluated=int(n_tot),
         )
-        for key, lbl, _, _ in specs:
+        for key, _lbl, _, _ in specs:
             cnt = int((cats == key).sum())
             rec[f'count__{key}'] = cnt
             rec[f'pct__{key}'] = 100.0 * cnt / n_tot if n_tot > 0 else np.nan
@@ -343,18 +362,39 @@ def _build_composition_table(
     return pd.DataFrame(rows)
 
 
-def _plot_stacked_bars(
-    tbl: pd.DataFrame,
+def _build_ddg_summary_table(
+    ddg_map: dict[str, np.ndarray],
     order: list[tuple[str, str]],
-    specs: list[tuple[str, str, str, str]],
-    out_stem: Path,
-    legend_ncol: int,
-    buried_divider: bool = False,
-    min_label_pct: float = 4.0,
-) -> None:
-    """Render a clean, publication-grade vertical 100% stacked bar chart (no embedded titles/captions)."""
-    style.setup()
+) -> pd.DataFrame:
+    rows = []
+    lo_clip, hi_clip = VIOLIN_KDE_CLIP
+    for ds, disp in order:
+        vals = ddg_map[ds]
+        q = np.percentile(vals, [1, 5, 25, 50, 75, 95, 99])
+        rows.append(dict(
+            dataset=ds,
+            label=('MegaScale ' + disp.replace('\n', ' ')) if ds.startswith('megascale_') else disp.replace('\n', ' '),
+            group='Homology-Restricted MegaScale' if ds.startswith('megascale_') else 'External thermostability benchmarks',
+            n_variants=int(len(vals)),
+            mean=float(np.mean(vals)),
+            sd=float(np.std(vals)),
+            min=float(np.min(vals)),
+            p01=float(q[0]),
+            p05=float(q[1]),
+            q25=float(q[2]),
+            median=float(q[3]),
+            q75=float(q[4]),
+            p95=float(q[5]),
+            p99=float(q[6]),
+            max=float(np.max(vals)),
+            pct_stabilizing_gt0=float(100.0 * np.mean(vals > 0.0)),
+            n_below_ylim=int(np.sum(vals < lo_clip)),
+            n_above_ylim=int(np.sum(vals > hi_clip)),
+        ))
+    return pd.DataFrame(rows)
 
+
+def _column_geometry() -> tuple[np.ndarray, float, float, float, float, float]:
     n_ref = len(REF_ORDER)
     n_ext = len(EXT8_ORDER)
     gap = 0.58
@@ -362,69 +402,252 @@ def _plot_stacked_bars(
         np.arange(n_ref, dtype=float),
         np.arange(n_ext, dtype=float) + n_ref + gap,
     ])
-    bar_w = 0.68
-
-    fig_w = 11.8
-    fig_h = 5.9 if len(specs) <= 4 else 6.45
-    fig, ax = plt.subplots(figsize=(fig_w, fig_h), facecolor='white')
-
-    # Subtle shaded group backdrops (matching manuscript Figure 4a / Figure 3 conventions)
     ref_x0, ref_x1 = xs[0] - 0.55, xs[n_ref - 1] + 0.55
     ext_x0, ext_x1 = xs[n_ref] - 0.55, xs[-1] + 0.55
+    div_x = 0.5 * (ref_x1 + ext_x0)
+    return xs, ref_x0, ref_x1, ext_x0, ext_x1, div_x
+
+
+def _draw_group_backdrop_and_headers(
+    ax: plt.Axes,
+    ref_x0: float,
+    ref_x1: float,
+    ext_x0: float,
+    ext_x1: float,
+    div_x: float,
+    headers: bool = True,
+) -> None:
     ax.axvspan(ref_x0, ref_x1, color='#f2f2f2', zorder=0, lw=0)
     ax.axvspan(ext_x0, ext_x1, color='#ffffff', zorder=0, lw=0)
-    div_x = 0.5 * (ref_x1 + ext_x0)
     ax.axvline(div_x, color='#bbbbbb', ls='--', lw=1.0, zorder=1)
+    ax.set_xlim(ref_x0 - 0.12, ext_x1 + 0.12)
+    if headers:
+        tr = ax.get_xaxis_transform()
+        for (x0, x1), hdr in (
+            ((ref_x0 + 0.05, ref_x1 - 0.05), 'Homology-Restricted\nMegaScale (ref.)'),
+            ((ext_x0 + 0.05, ext_x1 - 0.05), 'External thermostability benchmarks (Figure 3a order)'),
+        ):
+            ax.plot([x0, x1], [1.022, 1.022], transform=tr, color='#444444', lw=1.0, clip_on=False)
+            ax.text(
+                0.5 * (x0 + x1), 1.042, hdr, transform=tr,
+                ha='center', va='bottom', fontsize=9.8, fontweight='bold', color='#222222',
+                linespacing=1.1, clip_on=False,
+            )
 
-    # Horizontal gridlines behind bars
+
+def _draw_stacked_bars_on_ax(
+    ax: plt.Axes,
+    tbl: pd.DataFrame,
+    order: list[tuple[str, str]],
+    specs: list[tuple[str, str, str, str]],
+    xs: np.ndarray,
+    buried_divider: bool = False,
+    min_label_pct: float = 4.0,
+    bar_w: float = 0.68,
+) -> None:
     for ytick in (20, 40, 60, 80, 100):
         ax.axhline(ytick, color=style.GRID, lw=0.65, zorder=1)
 
     tbl_idx = tbl.set_index('dataset')
     bottoms = np.zeros(len(order), dtype=float)
-
-    for s_idx, (key, lbl, color, txt_col) in enumerate(specs):
+    for s_idx, (key, _lbl, color, txt_col) in enumerate(specs):
         vals = np.array([float(tbl_idx.loc[ds, f'pct__{key}']) for ds, _ in order], dtype=float)
         ax.bar(
             xs, vals, width=bar_w, bottom=bottoms,
             color=color, edgecolor='white', linewidth=0.9, zorder=3,
         )
-        for i, (x, v, b) in enumerate(zip(xs, vals, bottoms)):
+        for x, v, b in zip(xs, vals, bottoms):
             if v >= min_label_pct:
-                fs = 8.4 if v >= 10.0 else (7.6 if v >= 6.0 else 7.0)
+                fs = 8.3 if v >= 10.0 else (7.5 if v >= 6.0 else 6.9)
                 ax.text(
                     x, b + 0.5 * v, f'{v:.1f}%' if len(specs) <= 4 else f'{v:.0f}%',
                     ha='center', va='center', fontsize=fs, fontweight='bold',
                     color=txt_col, zorder=5,
                 )
         bottoms = bottoms + vals
-
-        # Crisp buried/exposed divider line on top of the two buried segments for Fig 4a
         if buried_divider and s_idx == 1:
             for x, b in zip(xs, bottoms):
                 ax.plot([x - bar_w / 2.0, x + bar_w / 2.0], [b, b], color='#1a1a1a', lw=1.25, zorder=6)
 
-    # Crisp outer frame around each full 100% stacked bar
     for x in xs:
         ax.add_patch(plt.Rectangle(
             (x - bar_w / 2.0, 0.0), bar_w, 100.0,
             fc='none', ec='#444444', lw=0.75, zorder=6,
         ))
 
-    # Group headers above the plot area (matching Figure 4a styling, no suptitle)
-    tr = ax.get_xaxis_transform()
-    for (x0, x1), hdr in (
-        ((ref_x0 + 0.05, ref_x1 - 0.05), 'Homology-Restricted\nMegaScale (ref.)'),
-        ((ext_x0 + 0.05, ext_x1 - 0.05), 'External thermostability benchmarks (Figure 3a order)'),
-    ):
-        ax.plot([x0, x1], [1.022, 1.022], transform=tr, color='#444444', lw=1.0, clip_on=False)
-        ax.text(
-            0.5 * (x0 + x1), 1.040, hdr, transform=tr,
-            ha='center', va='bottom', fontsize=9.8, fontweight='bold', color='#222222',
-            linespacing=1.1, clip_on=False,
+    ax.set_ylim(0.0, 100.0)
+    ax.set_yticks([0, 20, 40, 60, 80, 100])
+    ax.set_ylabel('Mutation composition (%)', fontsize=10.6)
+    ax.spines['left'].set_color('#444444')
+    ax.spines['bottom'].set_color('#444444')
+
+
+def _draw_ddg_violins_on_ax(
+    ax: plt.Axes,
+    ddg_map: dict[str, np.ndarray],
+    ddg_tbl: pd.DataFrame,
+    order: list[tuple[str, str]],
+    xs: np.ndarray,
+) -> None:
+    for ytick in (-8, -6, -4, -2, 0, 2, 4, 6):
+        ax.axhline(
+            ytick,
+            color='#777777' if ytick == 0 else style.GRID,
+            ls='--' if ytick == 0 else '-',
+            lw=1.0 if ytick == 0 else 0.65,
+            zorder=1 if ytick != 0 else 2,
         )
 
-    # X-axis labels with exact evaluated counts
+    ylo_kde, yhi_kde = VIOLIN_KDE_CLIP
+    y_grid_base = np.linspace(ylo_kde, yhi_kde, 360)
+    half_w = 0.37
+    tbl_idx = ddg_tbl.set_index('dataset')
+    rng = np.random.default_rng(11)
+
+    for i, ((ds, _disp), x) in enumerate(zip(order, xs)):
+        vals = ddg_map[ds]
+        is_ref = ds.startswith('megascale_')
+        fill_col = '#9aa3ad' if is_ref else '#4a86b8'
+        edge_col = '#4c545d' if is_ref else '#244f75'
+
+        # Fit KDE on a large subsample for MegaScale Train (154k) to keep runtime instant & exact
+        fit_vals = rng.choice(vals, size=25_000, replace=False) if len(vals) > 25_000 else vals
+        kde = gaussian_kde(fit_vals, bw_method='scott')
+        lo_d = max(float(np.min(vals)), ylo_kde)
+        hi_d = min(float(np.max(vals)), yhi_kde)
+        yg = y_grid_base[(y_grid_base >= lo_d) & (y_grid_base <= hi_d)]
+        dens = kde(yg)
+        dmax = float(np.max(dens)) if len(dens) else 1.0
+        w = half_w * (dens / dmax) if dmax > 0 else np.zeros_like(dens)
+
+        ax.fill_betweenx(yg, x - w, x + w, facecolor=fill_col, edgecolor=edge_col, alpha=0.68, lw=0.95, zorder=3)
+
+        # Whiskers (5th-95th percentile, clipped to visible range), thick IQR bar, and median dot
+        row = tbl_idx.loc[ds]
+        p05 = max(float(row['p05']), ylo_kde)
+        p95 = min(float(row['p95']), yhi_kde)
+        q25 = float(row['q25'])
+        med = float(row['median'])
+        q75 = float(row['q75'])
+        sd = float(row['sd'])
+        pct_pos = float(row['pct_stabilizing_gt0'])
+
+        ax.plot([x, x], [p05, p95], color='#222222', lw=1.05, zorder=4)
+        ax.plot([x, x], [q25, q75], color='#1a1a1a', lw=4.0, solid_capstyle='round', zorder=5)
+        ax.scatter([x], [med], s=26, facecolor='white', edgecolor='#111111', linewidth=1.25, zorder=6)
+
+        # Compact top summary annotation (median, SD, % > 0)
+        med_str = f'{med:+.2f}'.replace('-', '−')
+        if abs(med) < 0.005:
+            med_str = '0.00'
+        ax.text(
+            x, VIOLIN_YLIM[1] - 0.12,
+            f'med {med_str}\nSD {sd:.2f}\n{pct_pos:.0f}% > 0',
+            ha='center', va='top', fontsize=7.5, color='#222222', linespacing=1.18, zorder=7,
+        )
+
+    ax.set_ylim(*VIOLIN_YLIM)
+    ax.set_yticks([-8, -6, -4, -2, 0, 2, 4, 6])
+    ax.set_ylabel('Experimental ΔΔG (kcal/mol)', fontsize=10.6)
+    ax.spines['left'].set_color('#444444')
+    ax.spines['bottom'].set_color('#444444')
+
+
+def plot_ab_composition_and_ddg(
+    tbl_4a: pd.DataFrame,
+    ddg_map: dict[str, np.ndarray],
+    ddg_tbl: pd.DataFrame,
+    order: list[tuple[str, str]],
+    out_stem: Path,
+) -> None:
+    """Build two-panel a/b figure: (a) Figure 4a ASA x hydrophobicity stacked bars, (b) ΔΔG violins."""
+    style.setup()
+    xs, ref_x0, ref_x1, ext_x0, ext_x1, div_x = _column_geometry()
+
+    fig = plt.figure(figsize=(12.2, 9.5), facecolor='white')
+    gs = fig.add_gridspec(
+        2, 1, height_ratios=[1.0, 1.02], hspace=0.255,
+        left=0.075, right=0.985, top=0.922, bottom=0.088,
+    )
+    ax_a = fig.add_subplot(gs[0, 0])
+    ax_b = fig.add_subplot(gs[1, 0])
+
+    # --- Panel a: Figure 4a ASA x Δ hydrophobicity stacked bars ---
+    _draw_group_backdrop_and_headers(ax_a, ref_x0, ref_x1, ext_x0, ext_x1, div_x, headers=True)
+    _draw_stacked_bars_on_ax(ax_a, tbl_4a, order, FIG4A_SPECS, xs, buried_divider=True, min_label_pct=4.0)
+    ax_a.set_xticks(xs)
+    ax_a.set_xticklabels([])
+    ax_a.tick_params(axis='x', length=0)
+    ax_a.text(-0.068, 1.045, 'a', transform=ax_a.transAxes, fontsize=13.5, fontweight='bold', va='bottom', ha='left')
+
+    # Legend for Panel a cleanly centered in the gap between panels a and b
+    handles_a = [Patch(fc=col, ec='#444444', lw=0.6, label=lbl) for _, lbl, col, _ in FIG4A_SPECS]
+    ax_a.legend(
+        handles=handles_a,
+        loc='upper center',
+        bbox_to_anchor=(0.50, -0.042),
+        ncol=2,
+        fontsize=8.7,
+        frameon=False,
+        columnspacing=1.8,
+        handlelength=1.4,
+        handletextpad=0.55,
+    )
+
+    # --- Panel b: Experimental ΔΔG violin plots ---
+    _draw_group_backdrop_and_headers(ax_b, ref_x0, ref_x1, ext_x0, ext_x1, div_x, headers=False)
+    _draw_ddg_violins_on_ax(ax_b, ddg_map, ddg_tbl, order, xs)
+    ax_b.text(-0.068, 1.015, 'b', transform=ax_b.transAxes, fontsize=13.5, fontweight='bold', va='bottom', ha='left')
+
+    # Compact inline marker legend at bottom-left of Panel b (neutral whitespace)
+    handles_b = [
+        Line2D([0], [0], marker='o', ms=5.2, mfc='white', mec='#111111', mew=1.2, ls='none', label='Median'),
+        Line2D([0], [0], color='#1a1a1a', lw=3.6, solid_capstyle='round', label='IQR (25th–75th)'),
+        Line2D([0], [0], color='#222222', lw=1.05, label='5th–95th pct.'),
+        Line2D([0], [0], color='#777777', ls='--', lw=1.0, label='ΔΔG = 0 (neutral)'),
+    ]
+    ax_b.legend(
+        handles=handles_b,
+        loc='lower center',
+        bbox_to_anchor=(0.50, -0.255),
+        ncol=4,
+        fontsize=8.4,
+        frameon=False,
+        columnspacing=1.5,
+        handlelength=1.6,
+        handletextpad=0.5,
+    )
+
+    # Shared x-axis dataset labels on bottom panel with variant counts
+    ddg_idx = ddg_tbl.set_index('dataset')
+    xlabels = []
+    for ds, disp in order:
+        n_v = int(ddg_idx.loc[ds, 'n_variants'])
+        if ds == 'ptmul':
+            xlabels.append(f'{disp}\n(n={_fmt_count(n_v)})')
+        else:
+            xlabels.append(f'{disp}\n(n={_fmt_count(n_v)})')
+    ax_b.set_xticks(xs)
+    ax_b.set_xticklabels(xlabels, fontsize=8.8)
+    ax_b.tick_params(axis='x', length=0, pad=6)
+
+    style.save(fig, out_stem)
+
+
+def plot_standalone_physicochem(
+    tbl_phys: pd.DataFrame,
+    order: list[tuple[str, str]],
+    out_stem: Path,
+) -> None:
+    """Render standalone 7-class physicochemical substitution taxonomy stacked bar chart."""
+    style.setup()
+    xs, ref_x0, ref_x1, ext_x0, ext_x1, div_x = _column_geometry()
+
+    fig, ax = plt.subplots(figsize=(11.8, 6.45), facecolor='white')
+    _draw_group_backdrop_and_headers(ax, ref_x0, ref_x1, ext_x0, ext_x1, div_x, headers=True)
+    _draw_stacked_bars_on_ax(ax, tbl_phys, order, PHYS_SPECS, xs, buried_divider=False, min_label_pct=4.0)
+
+    tbl_idx = tbl_phys.set_index('dataset')
     xlabels = []
     for ds, disp in order:
         n_ev = int(tbl_idx.loc[ds, 'n_evaluated'])
@@ -436,40 +659,24 @@ def _plot_stacked_bars(
     ax.set_xticklabels(xlabels, fontsize=8.8)
     ax.tick_params(axis='x', length=0, pad=6)
 
-    ax.set_xlim(ref_x0 - 0.12, ext_x1 + 0.12)
-    ax.set_ylim(0.0, 100.0)
-    ax.set_yticks([0, 20, 40, 60, 80, 100])
-    ax.set_ylabel('Mutation composition (%)', fontsize=10.8)
-    ax.spines['left'].set_color('#444444')
-    ax.spines['bottom'].set_color('#444444')
-
-    # Legend below x-axis (top-to-bottom or natural category reading order)
-    handles = [
-        Patch(fc=col, ec='#444444', lw=0.6, label=lbl)
-        for _, lbl, col, _ in specs
-    ]
-    if buried_divider:
-        # Order legend left-to-right matching Figure 4a: Buried (top row) / Exposed (bottom row)
-        handles = [handles[0], handles[1], handles[2], handles[3]]
-    leg_y = 0.018 if len(specs) <= 4 else 0.012
-    bottom_pad = 0.175 if len(specs) <= 4 else 0.240
+    handles = [Patch(fc=col, ec='#444444', lw=0.6, label=lbl) for _, lbl, col, _ in PHYS_SPECS]
     fig.legend(
         handles=handles,
         loc='lower center',
-        bbox_to_anchor=(0.52, leg_y),
-        ncol=legend_ncol,
-        fontsize=8.8 if len(specs) <= 4 else 8.4,
+        bbox_to_anchor=(0.52, 0.012),
+        ncol=2,
+        fontsize=8.4,
         frameon=False,
         columnspacing=1.6,
         handlelength=1.4,
         handletextpad=0.55,
     )
-    fig.subplots_adjust(left=0.075, right=0.985, top=0.875, bottom=bottom_pad)
+    fig.subplots_adjust(left=0.075, right=0.985, top=0.875, bottom=0.240)
     style.save(fig, out_stem)
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description='Generate stacked-barchart physicochemical mutation composition figures.')
+    ap = argparse.ArgumentParser(description='Generate stacked-barchart physicochemical composition + stability violin SI figures.')
     ap.add_argument('--refresh-dssp', action='store_true', help='Recompute mkdssp cache from scratch.')
     ap.add_argument('--workers', type=int, default=8, help='Parallel workers for mkdssp.')
     args = ap.parse_args()
@@ -484,35 +691,49 @@ def main() -> None:
 
     cache_file = CACHE / 'dssp_cache_ext8.pkl'
     print('[composition] Loading Homology-Restricted MegaScale Train & Test reference features...', flush=True)
-    ms_ref = load_megascale_reference()
+    ms_sub, ms_ddg = load_megascale_reference()
     print('[composition] Loading 8 external thermostability benchmarks + DSSP relative ASA...', flush=True)
-    ext8, ext8_meta = load_ext8_substitutions(cache_file, refresh=args.refresh_dssp, workers=args.workers)
+    ext8_sub, ext8_ddg, ext8_meta = load_ext8_substitutions(cache_file, refresh=args.refresh_dssp, workers=args.workers)
 
-    all_datasets = {**ms_ref, **ext8}
+    all_sub = {**ms_sub, **ext8_sub}
+    all_ddg = {**ms_ddg, **ext8_ddg}
     full_order = REF_ORDER + EXT8_ORDER
 
-    # 1. Figure 4a criteria (ASA x delta-hydrophobicity)
-    tbl_4a = _build_composition_table(all_datasets, full_order, FIG4A_SPECS, mode='fig4a')
+    # 1. Build tables
+    tbl_4a = _build_composition_table(all_sub, full_order, FIG4A_SPECS, mode='fig4a')
+    tbl_ddg = _build_ddg_summary_table(all_ddg, full_order)
+    tbl_phys = _build_composition_table(all_sub, full_order, PHYS_SPECS, mode='physicochem')
+
     atomic_to_csv(tbl_4a, out_work / 'composition_fig4a.csv', index=False, float_format='%.4f')
-    atomic_to_csv(tbl_4a, src_dir / '_thermostability_composition_fig4a_sourcedata.csv', index=False, float_format='%.4f')
+    atomic_to_csv(tbl_ddg, out_work / 'composition_ddg_summary.csv', index=False, float_format='%.4f')
+    atomic_to_csv(tbl_phys, out_work / 'composition_physicochem.csv', index=False, float_format='%.4f')
 
-    _plot_stacked_bars(
-        tbl_4a, full_order, FIG4A_SPECS,
-        out_stem=out_supp / '_thermostability_composition_fig4a',
-        legend_ncol=2,
-        buried_divider=True,
-        min_label_pct=4.0,
+    atomic_to_csv(tbl_4a, src_dir / '_thermostability_composition_and_ddg_panel_a_sourcedata.csv', index=False, float_format='%.4f')
+    atomic_to_csv(tbl_ddg, src_dir / '_thermostability_composition_and_ddg_panel_b_sourcedata.csv', index=False, float_format='%.4f')
+    atomic_to_csv(tbl_phys, src_dir / '_thermostability_composition_physicochem_sourcedata.csv', index=False, float_format='%.4f')
+
+    # 2. Render combined A/B supplementary figure (Figure 4a breakdown + ΔΔG violins)
+    plot_ab_composition_and_ddg(
+        tbl_4a, all_ddg, tbl_ddg, full_order,
+        out_stem=out_supp / '_thermostability_composition_and_ddg',
     )
-    # Also save copy inside 02_thermostability/mutation_composition/
-    _plot_stacked_bars(
-        tbl_4a, full_order, FIG4A_SPECS,
-        out_stem=out_work / 'thermostability_composition_fig4a',
-        legend_ncol=2,
-        buried_divider=True,
-        min_label_pct=4.0,
+    plot_ab_composition_and_ddg(
+        tbl_4a, all_ddg, tbl_ddg, full_order,
+        out_stem=out_work / 'thermostability_composition_and_ddg',
     )
 
-    ptm_df = ext8['ptmul']
+    # 3. Render standalone 7-class physicochemical substitution taxonomy figure
+    plot_standalone_physicochem(
+        tbl_phys, full_order,
+        out_stem=out_supp / '_thermostability_composition_physicochem',
+    )
+    plot_standalone_physicochem(
+        tbl_phys, full_order,
+        out_stem=out_work / 'thermostability_composition_physicochem',
+    )
+
+    # 4. Write companion plain-text annotations
+    ptm_df = ext8_sub['ptmul']
     ptm_ok = ptm_df[np.isfinite(ptm_df['rel_ASA'])]
     ptm_q = classify_fig4a(ptm_ok['dh'].to_numpy(float), ptm_ok['rel_ASA'].to_numpy(float))
     ptm_w_str = ', '.join(
@@ -520,58 +741,52 @@ def main() -> None:
         for k, _, _, _ in FIG4A_SPECS
     )
     n_s8754_miss = ext8_meta['s8754']['n_missing_asa']
+    clip_notes = []
+    for r in tbl_ddg.itertuples():
+        if r.n_below_ylim or r.n_above_ylim:
+            clip_notes.append(f'{r.label}: {r.n_below_ylim} below -9.0, {r.n_above_ylim} above +7.5 (range [{r.min:+.2f}, {r.max:+.2f}])')
 
-    ann_4a = (
-        'Supplementary Figure — Physicochemical mutation composition across the 8 external thermostability benchmarks (Figure 4a criteria)\n'
-        '================================================================================================================================\n\n'
-        'Stacked percentage composition of mutations across the 8 external thermostability datasets from main-text Figure 3a\n'
-        '(ordered from highest to lowest ESM-MSR performance: Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL), shown alongside\n'
-        'Homology-Restricted MegaScale Train (172 wild-type domains, n = 154,335 single mutants with finite DSSP features) and\n'
-        'Homology-Restricted MegaScale Test (33 wild-type domains, n = 35,295 single mutants) as reference distributions.\n\n'
-        'Stratification criteria (identical to main-text Figure 4a):\n'
+    ann_ab = (
+        'Supplementary Figure — Physicochemical mutation composition (Figure 4a criteria) and experimental stability distributions\n'
+        '=======================================================================================================================\n\n'
+        'Compares the 8 external thermostability benchmarks from main-text Figure 3a (ordered from highest to lowest ESM-MSR\n'
+        'performance: Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL*) alongside Homology-Restricted MegaScale Train\n'
+        '(172 wild-type domains, n = 154,358 uncensored single mutants; 154,335 with finite DSSP features) and Test\n'
+        '(33 wild-type domains, n = 35,421 uncensored single mutants; 35,295 with finite DSSP features) as reference distributions.\n\n'
+        'Panel a — Biophysical quadrant composition (identical criteria and palette to main-text Figure 4a):\n'
         '  - Hydrophobicity change: Kyte-Doolittle (1982) delta-hydrophobicity (kdh_mut - kdh_wt <= 0 vs > 0).\n'
         '  - Solvent accessibility: DSSP (mkdssp) relative solvent-accessible surface area normalized by Sander & Rost (1994) maxASA\n'
         '    (relative ASA <= 0.5 [buried, lower blue segments] vs relative ASA > 0.5 [exposed, upper warm segments]);\n'
-        '    a horizontal black bar marks the buried/exposed boundary within each bar.\n'
-        '  - External thermostability structures: computed with mkdssp on each dataset\'s processed PDB structure using exact chain-aware\n'
-        f'    residue matching (0 amino acid mismatches; {n_s8754_miss} of 8,754 S8754 rows—1GSB_A and 1LZ2_A—lack backbone/side-chain atoms in\n'
-        '    C-alpha-only PDBs and are omitted from ASA percentages, leaving n = 8,752).\n'
-        '  - *PTMUL contains 914 multi-mutant variants (2–10 mutations each), decomposed into 2,448 constituent single-site substitutions\n'
-        f'    for site-level ASA/hydrophobicity assignment (variant-weighted 1/k shares agree closely: {ptm_w_str}).\n\n'
-        'Key pattern:\n'
-        '  Homology-Restricted MegaScale Train and Test single mutants are nearly evenly split between buried (52.2–54.5%)\n'
-        '  and exposed (45.5–47.8%) positions, reflecting exhaustive mutagenesis of small 40–72 aa domains. In contrast, all 8\n'
-        '  curated external thermostability benchmarks are strongly enriched for buried positions (66.8–81.6% with relative ASA <= 0.5,\n'
-        '  peaking at 79.2% in S2648 and 81.6% in PTMUL), while Ssym reflects its paired direct/reverse construction with near-50/50\n'
-        '  symmetry across delta-hydrophobicity <= 0 (51.8%) vs > 0 (48.2%).\n'
+        '    a horizontal black line marks the buried/exposed boundary within each bar.\n'
+        '  - External structures: computed with mkdssp on each dataset\'s processed PDB structure using exact chain-aware residue\n'
+        f'    matching (0 amino acid mismatches; {n_s8754_miss} of 8,754 S8754 rows—1GSB_A and 1LZ2_A—are C-alpha-only PDBs lacking DSSP\n'
+        '    ASA and are omitted from Panel a percentages, leaving n = 8,752).\n'
+        '  - *PTMUL contains 914 multi-mutant variants (2–10 mutations each), decomposed in Panel a into 2,448 constituent single-site\n'
+        f'    substitutions for site-level ASA/hydrophobicity assignment (variant-weighted 1/k shares agree closely: {ptm_w_str}).\n\n'
+        'Panel b — Experimental stability distributions (ΔΔG, kcal/mol; positive = stabilizing):\n'
+        '  - Gaussian KDE violins (Scott bandwidth; MegaScale Train KDE fit on a 25,000-variant subsample while summary statistics\n'
+        '    use all n = 154,358 variants) trimmed to each dataset\'s observed range within [-9.0, +7.5] kcal/mol.\n'
+        '  - White dot = median; thick dark vertical bar = interquartile range (25th–75th percentile); thin vertical whisker =\n'
+        '    5th–95th percentile; dashed horizontal line = ΔΔG = 0 kcal/mol (neutral). Top annotations report median, SD, and\n'
+        '    stabilizing fraction (% > 0).\n'
+        '  - Rare extreme outliers outside the displayed KDE window [-9.0, +7.5] kcal/mol (included in all summary statistics):\n'
+        '    ' + '; '.join(clip_notes) + '.\n\n'
+        'Key patterns:\n'
+        '  - MegaScale Train and Test single mutants are nearly evenly split between buried (52.2–54.5%) and exposed (45.5–47.8%)\n'
+        '    positions with compact, modestly destabilizing ΔΔG distributions (median -0.42 to -0.55 kcal/mol, SD 0.90–0.96).\n'
+        '  - All 8 external thermostability benchmarks are strongly enriched for buried positions (66.8–81.6% relative ASA <= 0.5)\n'
+        '    and exhibit much broader ΔΔG variance (SD 1.25–2.33 kcal/mol).\n'
+        '  - Ssym reflects its paired direct/reverse construction with exact symmetry around ΔΔG = 0 (median 0.00, 50% > 0) and\n'
+        '    near-50/50 hydrophobicity balance; S461 is heavily destabilizing (median -0.91, only 15.8% > 0); PTMUL spans the widest\n'
+        '    stability variance (SD 2.33 kcal/mol, IQR [-2.21, +0.71], 33.3% > 0) despite being the most buried dataset (81.6%).\n'
     )
-    atomic_write_text(ann_dir / '_thermostability_composition_fig4a.txt', ann_4a)
-
-    # 2. Complementary 7-class physicochemical substitution taxonomy
-    tbl_phys = _build_composition_table(all_datasets, full_order, PHYS_SPECS, mode='physicochem')
-    atomic_to_csv(tbl_phys, out_work / 'composition_physicochem.csv', index=False, float_format='%.4f')
-    atomic_to_csv(tbl_phys, src_dir / '_thermostability_composition_physicochem_sourcedata.csv', index=False, float_format='%.4f')
-
-    _plot_stacked_bars(
-        tbl_phys, full_order, PHYS_SPECS,
-        out_stem=out_supp / '_thermostability_composition_physicochem',
-        legend_ncol=2,
-        buried_divider=False,
-        min_label_pct=4.0,
-    )
-    _plot_stacked_bars(
-        tbl_phys, full_order, PHYS_SPECS,
-        out_stem=out_work / 'thermostability_composition_physicochem',
-        legend_ncol=2,
-        buried_divider=False,
-        min_label_pct=4.0,
-    )
+    atomic_write_text(ann_dir / '_thermostability_composition_and_ddg.txt', ann_ab)
 
     ann_phys = (
         'Supplementary Figure — Physicochemical mutation composition across the 8 external thermostability benchmarks (mutational chemistry taxonomy)\n'
         '==========================================================================================================================================\n\n'
         'Stacked percentage composition of mutations across the 8 external thermostability datasets from main-text Figure 3a\n'
-        '(ordered from highest to lowest ESM-MSR performance: Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL), shown alongside\n'
+        '(ordered from highest to lowest ESM-MSR performance: Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL*), shown alongside\n'
         'Homology-Restricted MegaScale Train (n = 154,358 single mutants) and Test (n = 35,421 single mutants) as reference distributions.\n\n'
         'Mutually exclusive 7-class physicochemical substitution taxonomy (evaluated in strict priority order, independent of ASA):\n'
         '  Amino acid classes: apolar = {A, V, I, L, M, F, W}; polar uncharged = {S, T, N, Q, Y, C, H};\n'
@@ -598,10 +813,8 @@ def main() -> None:
     )
     atomic_write_text(ann_dir / '_thermostability_composition_physicochem.txt', ann_phys)
 
-    print('\n=== Figure 4a criteria (%) ===')
-    print(tbl_4a[['label', 'n_evaluated'] + [f'pct__{k}' for k, _, _, _ in FIG4A_SPECS] + ['pct__total_buried']].to_string(index=False))
-    print('\n=== Mutational chemistry taxonomy (%) ===')
-    print(tbl_phys[['label', 'n_evaluated'] + [f'pct__{k}' for k, _, _, _ in PHYS_SPECS]].to_string(index=False))
+    print('\n=== Panel b ΔΔG summary ===')
+    print(tbl_ddg[['label', 'n_variants', 'median', 'sd', 'q25', 'q75', 'pct_stabilizing_gt0']].to_string(index=False))
     print('\nSaved figures & annotations to:', out_supp)
 
 

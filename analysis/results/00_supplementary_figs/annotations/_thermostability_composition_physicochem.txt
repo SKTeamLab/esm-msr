@@ -2,7 +2,7 @@ Supplementary Figure — Physicochemical mutation composition across the 8 exter
 ==========================================================================================================================================
 
 Stacked percentage composition of mutations across the 8 external thermostability datasets from main-text Figure 3a
-(ordered from highest to lowest ESM-MSR performance: Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL), shown alongside
+(ordered from highest to lowest ESM-MSR performance: Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL*), shown alongside
 Homology-Restricted MegaScale Train (n = 154,358 single mutants) and Test (n = 35,421 single mutants) as reference distributions.
 
 Mutually exclusive 7-class physicochemical substitution taxonomy (evaluated in strict priority order, independent of ASA):
