@@ -144,14 +144,16 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
     table = {(r.column, r.model): r.value for r in R.itertuples()}
     cis = {(r.column, r.model): (r.lo, r.hi) for r in R.itertuples()}
     cols = ['PG avg', 'Domainome']
-    labels = [f'ProteinGym avg.\n({n_pg} held-out assays)', f'Domainome avg.\n({n_dom} held-out domains)']
+    col_labels = [f'ProteinGym avg.\n({n_pg} held-out assays)', f'Domainome avg.\n({n_dom} held-out domains)']
     inf = _inferred_models(pooled)
     extra = [(INFERRED[d], inf[d][0], inf[d][1]) for d in INFERRED if d in inf]
-    groups = cols + [f'x{i}' for i in range(len(extra))]
-    labels += [
+    extra_groups = [f'x{i}' for i in range(len(extra))]
+    extra_labels = [
         (f'{n.split(chr(10))[0].split()[0]} Pooled\n({round(k / 1000):,}k variants)' if pooled else f'{n.split(chr(10))[0].split()[0]} avg.\n({k:,} held-out WTs)')
         for n, k, _ in extra
     ]
+    groups = extra_groups + cols
+    labels = extra_labels + col_labels
     rings = set()
     for i, (_, _, vals) in enumerate(extra):
         for m, v in vals.items():
@@ -241,7 +243,7 @@ def _draw_pg_left(ax, pg: dict, ylim=(0.04, 1.0)) -> None:
         xlabels=pg['labels'], rot=0, size=5.4, spread=0.84, ylim=ylim, style_overrides=style_ov,
     )
     if pg['pooled'] and len(groups) > len(pg['cols']):
-        ax.axvline(len(pg['cols']) - 0.5, color='#999999', lw=0.95, ls='--', zorder=2)
+        ax.axvline(len(pg['extra']) - 0.5, color='#999999', lw=0.95, ls='--', zorder=2)
     offs_all = np.linspace(-0.42, 0.42, len(MODEL_ORDER))
     ov_labels = _overlap_short_labels()
     for (g, m) in sorted(pg.get('rings', ()), key=lambda k: MODEL_ORDER.index(k[1])):

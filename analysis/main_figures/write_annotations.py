@@ -192,12 +192,12 @@ ANNOTATIONS: dict[str, str] = {
         "(per_res_plddt = 1.0, calibration disabled).\n"
     ),
     'figure3_panel_b.txt': (
-        "Figure 3, Panel b — Cross-benchmark generalization (ProteinGym, Domainome, MGnify, Rocklin Designs)\n"
+        "Figure 3, Panel b — Cross-benchmark generalization (MGnify, Rocklin Designs, ProteinGym, Domainome)\n"
         "====================================================================================================\n\n"
-        "Spearman's rho across held-out ProteinGym average (176 held-out assays across 162 unique (UniProt_ID, "
-        "Selection Type) units using the official ProteinGym 3-level hierarchy), held-out Domainome average "
-        "(436 held-out domains), held-out MGnify average (5,505 held-out WTs with >= 10 measured variants), and "
-        "held-out Rocklin Designs average (618 held-out WTs with >= 10 measured variants). Held-out excludes "
+        "Spearman's rho across held-out MGnify average (5,505 held-out WTs with >= 10 measured variants), "
+        "held-out Rocklin Designs average (618 held-out WTs with >= 10 measured variants), held-out ProteinGym "
+        "average (176 held-out assays across 162 unique (UniProt_ID, Selection Type) units using the official "
+        "ProteinGym 3-level hierarchy), and held-out Domainome average (436 held-out domains). Held-out excludes "
         "every target homologous to the Homology-Restricted MegaScale training libraries under the four-part "
         "sequence + structure homology filter (any of: MMseqs2 E-value <= 1e-3, BLOSUM62 identity > 0.40 over the "
         "shorter sequence, Foldseek E-value <= 1e-3, or Foldseek TM-score > 0.70; excluding 41 homologous ProteinGym "
