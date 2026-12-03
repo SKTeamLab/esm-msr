@@ -711,9 +711,49 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
     boot_models: dict[str, pd.DataFrame] = {'ESM-MSR': msr_df}
     if 'ESM-MSR σ=0.5' in pg_dict:
         boot_models['ESM-MSR σ=0.5'] = pg_dict['ESM-MSR σ=0.5']
-    for mname in ('ESMtherm', 'ProSST published'):
+    for mname in ('ESMtherm',):
         if mname in pg_dict:
             boot_models[mname] = pg_dict[mname]
+
+    # ProSST on ProteinGym (176 held-out): report all three explicitly with exact matched Spearman rho & Pearson r
+    from msr_analysis.paths import PUBLIC as _PG_PUBLIC
+    _pg_pub_dir = _PG_PUBLIC / 'proteingym_published'
+    _pg_prosst_unm_dir = _PG_PUBLIC / 'prosst_multi' / 'dual_unmasked' / 'proteingym_multi'
+    prosst_pg_specs = (
+        'ProSST (additive, published)',
+        'ProSST (additive, reproduced)',
+        'ProSST (dual-view, unmasked)',
+    )
+    prosst_rhos: dict[str, dict[str, float]] = {k: {} for k in prosst_pg_specs}
+    prosst_prs: dict[str, dict[str, float]] = {k: {} for k in prosst_pg_specs}
+    for dms_a in assays_pg:
+        p_pub = _pg_pub_dir / f'{dms_a}.csv'
+        if p_pub.exists():
+            dp = pd.read_csv(p_pub, usecols=['DMS_score', 'ProSST-2048'])
+            yp = dp['DMS_score'].to_numpy(float)
+            vp = dp['ProSST-2048'].to_numpy(float)
+            pub_rho = safe_spearman(vp, yp)
+            pub_r = safe_pearson(vp, yp)
+        else:
+            pub_rho = float(pg_dict['ProSST published'].loc[dms_a].iloc[0]) if 'ProSST published' in pg_dict else np.nan
+            pub_r = np.nan
+        prosst_rhos['ProSST (additive, published)'][dms_a] = pub_rho
+        prosst_prs['ProSST (additive, published)'][dms_a] = pub_r
+        p_mm = _pg_prosst_unm_dir / f'{dms_a}.csv.gz'
+        if p_mm.exists():
+            dm = pd.read_csv(p_mm, usecols=['DMS_score', 'wt_pred', 'comb_pred'])
+            ym = dm['DMS_score'].to_numpy(float)
+            prosst_rhos['ProSST (additive, reproduced)'][dms_a] = safe_spearman(dm['wt_pred'].to_numpy(float), ym)
+            prosst_prs['ProSST (additive, reproduced)'][dms_a] = safe_pearson(dm['wt_pred'].to_numpy(float), ym)
+            prosst_rhos['ProSST (dual-view, unmasked)'][dms_a] = safe_spearman(dm['comb_pred'].to_numpy(float), ym)
+            prosst_prs['ProSST (dual-view, unmasked)'][dms_a] = safe_pearson(dm['comb_pred'].to_numpy(float), ym)
+        else:
+            prosst_rhos['ProSST (additive, reproduced)'][dms_a] = pub_rho
+            prosst_prs['ProSST (additive, reproduced)'][dms_a] = pub_r
+            prosst_rhos['ProSST (dual-view, unmasked)'][dms_a] = pub_rho
+            prosst_prs['ProSST (dual-view, unmasked)'][dms_a] = pub_r
+    for pname in prosst_pg_specs:
+        boot_models[pname] = pd.DataFrame({'s1': pd.Series(prosst_rhos[pname], index=assays_pg)}, index=assays_pg)
     has_cb = bool(np.isfinite(M_cb_rho).all())
     if has_cb:
         boot_models['ESM-MSR Dual-View (incl. singles)'] = pd.DataFrame(
@@ -762,7 +802,7 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
     pt_msr = float(sum_avg.loc['ESM-MSR', 'value'])
     reps_msr = reps_pg['ESM-MSR']['PG avg']
 
-    for mname in ('ESMtherm', 'ProSST published'):
+    for mname in ('ESMtherm',):
         if mname not in boot_models:
             continue
         reps_c = reps_pg[mname]['PG avg']
@@ -781,6 +821,28 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
             'rmse': np.nan,
             'p_one_sided': one_sided_p(reps_msr - reps_c),
             'n_units': int(sum_avg.loc[mname, 'n_dms']),
+            'n_variants': 2367688,
+            'B': B_FAST,
+        })
+
+    for pname in prosst_pg_specs:
+        reps_c = reps_pg[pname]['PG avg']
+        pr_ser = pd.Series(prosst_prs[pname], index=assays_pg)
+        rows.append({
+            'section': 'ood_s5a',
+            'benchmark': 'ProteinGym_heldout_176_assays',
+            'dataset_key': 'proteingym',
+            'subset': 'category_weighted_mean_spearman_rho',
+            'resampling_unit': 'category_stratified_uniprot_x_seed',
+            'model': pname,
+            'value_msr': pt_msr,
+            'pearson_r_msr': np.nan,
+            'rmse_msr': np.nan,
+            'value': float(sum_avg.loc[pname, 'value']),
+            'pearson_r': float(pgym_category_means(pr_ser, cats_ser, ups_ser)['PG avg']),
+            'rmse': np.nan,
+            'p_one_sided': one_sided_p(reps_msr - reps_c),
+            'n_units': int(sum_avg.loc[pname, 'n_dms']),
             'n_variants': 2367688,
             'B': B_FAST,
         })

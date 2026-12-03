@@ -287,7 +287,9 @@ class HomologyLookup:
         if m in ('ThermoMPNN published*', 'ThermoMPNN (published)'):
             return 'thermompnn_pub'
         if m in (
-            'ProSST', 'ProSST published', 'ProteinMPNN', 'ESM3-small-open',
+            'ProSST', 'ProSST published',
+            'ProSST (additive, published)', 'ProSST (additive, reproduced)', 'ProSST (dual-view, unmasked)',
+            'ProteinMPNN', 'ESM3-small-open',
             'ESM3-small-open WT-view', 'ESM3-small', 'ESM3-medium', 'ESM3-large',
         ):
             return 'corpus'
@@ -412,6 +414,9 @@ CANONICAL_MODEL_ORDER = [
     'ESM3-large',
     'ProteinMPNN',
     'ProSST',
+    'ProSST (additive, published)',
+    'ProSST (additive, reproduced)',
+    'ProSST (dual-view, unmasked)',
     'ProSST published',
     'Top 96 per Domain',
     '−dG_add (floor ceiling)',
@@ -2246,6 +2251,11 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
             msr = 'ESM-MSR'
         if bm in ('MGnify_heldout_per_wt', 'Rocklin_designs_heldout_per_wt'):
             _apply_tobit_overrides(pan, msr, tobit_df, 'ood_s5a_per_wt', bm, met, dataset_key=ds_key)
+        # On ProteinGym, replace the single legacy ProSST row (mismatched dual-view rho / additive r)
+        # with the three explicit ProSST rows (additive published, additive reproduced, dual-view unmasked).
+        if bm == 'ProteinGym_heldout_176_assays' and 'ProSST (dual-view, unmasked)' in pan:
+            pan.pop('ProSST', None)
+            pan.pop('ProSST published', None)
         # Flag missing cross-benchmark model explicitly on MGnify
         if bm == 'MGnify_heldout_per_wt' and 'MutateEverything' not in pan:
             pan['MutateEverything'] = {
@@ -2280,11 +2290,15 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
             rho_s = fmt_num(d['val'], 3, bold=(m in b_rho))
             note_s = d['hom_note']
             nu = int(d.get('n_units', 0) or 0)
-            if full_units > 0 and 0 < nu < full_units:
-                rho_s = fmt_partial(rho_s, f'{nu}/{full_units}')
-                if bm == 'ProteinGym_heldout_176_assays':
+            if bm == 'ProteinGym_heldout_176_assays':
+                # figure3b_heldout_benchmarks_pvalues.csv stores n_units=162 (unique UniProt x Selection Type
+                # clusters across all 176 assays); only ESM3-small/medium/large actually miss 3 >1,800-aa assays.
+                if m in ('ESM3-small', 'ESM3-medium', 'ESM3-large') and 0 < nu < full_units:
+                    rho_s = fmt_partial(rho_s, f'{nu}/{full_units}')
                     extra_n = f'{nu}/176 assays (missing 3 $>$1,800-aa Org.Fit.)'
                     note_s = extra_n if note_s == '---' else f'{note_s}; {extra_n}'
+            elif full_units > 0 and 0 < nu < full_units:
+                rho_s = fmt_partial(rho_s, f'{nu}/{full_units}')
             pr_val = d.get('pearson')
             if (pr_val is None or (isinstance(pr_val, float) and not math.isfinite(pr_val))) and math.isfinite(d['val']):
                 pr_s = fmt_missing('n.r.')
@@ -2316,8 +2330,11 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
             r"Missing/partial coverage is explicitly flagged: ESM3-small, ESM3-medium, and ESM3-large cover \textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} held-out ProteinGym assays "
             r"(missing 3 $>1{,}800$-aa OrganismalFitness assays: \texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, \texttt{SCN5A\_HUMAN\_Glazer\_2019}; "
             r"direct multi-mutant scoring covers 43/47 held-out multi assays for small/medium and 45/47 for large, falling back to additive WT single sums on the remaining large multi assays); "
-            r"\textcolor{red!70!black}{\textit{[n.r.]}} marks Pearson $r$ absent from published summary-only ProteinGym baselines (ESMtherm, ProSST published); "
+            r"\textcolor{red!70!black}{\textit{[n.r.]}} marks Pearson $r$ absent from published summary-only ProteinGym baselines (ESMtherm); "
             r"\textcolor{red!70!black}{\textit{[not eval.]}} marks MutateEverything on MGnify (180k scaffolds computationally prohibitive). "
+            r"On ProteinGym, ProSST is reported under three scoring modes: \textit{additive, published} (official ProteinGym ProSST-2048 scores across all 176 assays), "
+            r"\textit{additive, reproduced} (local unmasked WT-pass ProSST-2048 on the 47 multi-containing assays, matching published within $-0.001$; published on the 129 single-mutant assays), "
+            r"and \textit{dual-view, unmasked} ($0.5\times[\text{WT}+\text{MT}]$ on the 47 multi-containing assays, where unmasked MT-pass self-copying opposes mutational load across depth $k$). "
             r"ProteinGym overlap codes for external models reflect the full ProteinGym audit (GeoDDG-3D's encoder was pretrained on GeoFitness, 74 DMS assays); "
             r"Domainome overlap codes reflect the held-out Domainome audit. "
             + HOMOLOGY_LEGEND

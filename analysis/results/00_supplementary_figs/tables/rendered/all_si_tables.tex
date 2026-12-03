@@ -127,12 +127,12 @@ ID & Singles (7) & PTMUL & Domainome & ProteinGym \\
 \textbf{ESM-MSR (Dual-view multis, WT singles)} & 0.696 $\pm$ 0.004 & 0.592 $\pm$ 0.008 & 0.540 $\pm$ 0.004 & 0.507 $\pm$ 0.002 \\
 ESM-MSR (Dual View always) & 0.702 $\pm$ 0.005 & 0.592 $\pm$ 0.008 & 0.528 $\pm$ 0.003 & 0.500 $\pm$ 0.002 \\
 ESM-MSR (WT-view only) & 0.696 $\pm$ 0.004 & 0.589 $\pm$ 0.004 & 0.540 $\pm$ 0.004 & 0.507 $\pm$ 0.002 \\
-ESM-MSR (MT-view only) & 0.680 $\pm$ 0.005 & 0.528 $\pm$ 0.012 & 0.485 $\pm$ 0.010 & 0.454 $\pm$ 0.005 \\
+ESM-MSR (MT-view only) & 0.680 $\pm$ 0.005 & 0.528 $\pm$ 0.012 & 0.485 $\pm$ 0.010 & 0.453 $\pm$ 0.005 \\
 ESM-MSR (context control) & --- & 0.590 $\pm$ 0.004 & --- & --- \\
 ESM-MSR (indep. mask., eval only) & 0.689 $\pm$ 0.005 & 0.571 $\pm$ 0.005 & 0.551 $\pm$ 0.003 & 0.502 $\pm$ 0.003 \\
-ESM-MSR ($\sigma=0.25$) & \textcolor{red!70!black}{\textit{[pending]}} & \textcolor{red!70!black}{\textit{[pending]}} & \textcolor{red!70!black}{\textit{[pending]}} & 0.480 $\pm$ 0.001 \\
-ESM-MSR ($\sigma=0.5$) & 0.619 $\pm$ 0.003 & 0.502 $\pm$ 0.009 & \textbf{0.568 $\pm$ 0.001} & 0.506 $\pm$ 0.001 \\
-ESM-MSR ($\sigma=0.75$) & \textcolor{red!70!black}{\textit{[pending]}} & \textcolor{red!70!black}{\textit{[pending]}} & \textcolor{red!70!black}{\textit{[pending]}} & \textbf{0.515 $\pm$ 0.001} \\
+ESM-MSR ($\sigma=0.25$) & \textcolor{red!70!black}{\textit{[pending]}} & \textcolor{red!70!black}{\textit{[pending]}} & \textcolor{red!70!black}{\textit{[pending]}} & 0.479 $\pm$ 0.001 \\
+ESM-MSR ($\sigma=0.5$) & 0.619 $\pm$ 0.003 & 0.502 $\pm$ 0.009 & \textbf{0.568 $\pm$ 0.001} & 0.505 $\pm$ 0.001 \\
+ESM-MSR ($\sigma=0.75$) & \textcolor{red!70!black}{\textit{[pending]}} & \textcolor{red!70!black}{\textit{[pending]}} & \textcolor{red!70!black}{\textit{[pending]}} & \textbf{0.514 $\pm$ 0.001} \\
 ESM-MSR ($\sigma=0$) & 0.439 & 0.192 & 0.550 & 0.446 \\
 \midrule
 ESM3-small-open & 0.482 & 0.225 & 0.564 & 0.467 \\
@@ -167,7 +167,7 @@ Full MegaScale$^\dagger$ & 0.688 $\pm$ 0.004$^\dagger$ & 0.564 $\pm$ 0.011$^\dag
 \clearpage
 \begin{table}[H]
 \centering
-\caption{\textbf{All-Model Comparison on Homology-Restricted MegaScale Test Set (Overall, Stabilizing, and Destabilizing Variants)}. Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 33 held-out MegaScale test domains for all models with available predictions (3-seed mean for retrained models). ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link $h(\Delta G_{\mathrm{wt}} + \widehat{\Delta\Delta G}) - \Delta G_{\mathrm{wt}}$; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) directly on raw latent predictions without the observation link (excluded from bolding). ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, learned calibration heads active, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=100$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{All-Model Comparison on Homology-Restricted MegaScale Test Set (Overall, Stabilizing, and Destabilizing Variants)}. Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 33 held-out MegaScale test domains for all models with available predictions (3-seed mean for retrained models). ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link $h(\Delta G_{\mathrm{wt}} + \widehat{\Delta\Delta G}) - \Delta G_{\mathrm{wt}}$; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) directly on raw latent predictions without the observation link (excluded from bolding). ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, learned calibration heads active, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=1{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_megascale_overall}
 \adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
 \begin{tabular}{lccccccccccccl}
@@ -177,26 +177,26 @@ Full MegaScale$^\dagger$ & 0.688 $\pm$ 0.004$^\dagger$ & 0.564 $\pm$ 0.011$^\dag
 ID & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap \\
 \midrule
 ESM-MSR & 0.832 & 0.838 & 0.548 & --- & 0.293 & 0.274 & 0.482 & --- & 0.810 & 0.814 & \textbf{0.548} & --- & h.16 \\
-ESM-MSR (unlinked) & 0.832 & 0.832 & 0.642 & 0.990 & 0.293 & 0.272 & 0.488 & 0.069 & 0.811 & 0.817 & 0.666 & 0.990 & h.16 \\
+ESM-MSR (unlinked) & 0.832 & 0.832 & 0.642 & 0.988 & 0.293 & 0.272 & 0.488 & 0.042 & 0.811 & 0.817 & 0.666 & 0.996 & h.16 \\
 ESM-MSR (Dual View always) & \textbf{0.845} & \textbf{0.850} & \textbf{0.545} & 1.000 & \textbf{0.346} & \textbf{0.335} & \textbf{0.446} & 1.000 & \textbf{0.820} & \textbf{0.821} & 0.552 & 1.000 & h.16 \\
 ESM-MSR (WT-view only) & 0.827 & 0.832 & 0.558 & 0.139 & 0.277 & 0.255 & 0.506 & 0.099 & 0.805 & 0.806 & 0.555 & 0.109 & h.16 \\
-ESM-MSR ($\sigma$=0.5) & 0.772 & 0.778 & 0.658 & $<0.01$ & 0.146 & 0.141 & 0.741 & $<0.01$ & 0.759 & 0.759 & 0.625 & $<0.01$ & h.16 \\
-ESM-MSR ($\sigma$=0) & 0.565 & 0.570 & 0.930 & $<0.01$ & 0.017 & 0.024 & 1.187 & $<0.01$ & 0.555 & 0.556 & 0.851 & $<0.01$ & h.16 \\
-SPURS & 0.801 & 0.811 & 0.610 & 0.020 & 0.257 & 0.249 & 0.554 & 0.109 & 0.779 & 0.792 & 0.611 & $<0.01$ & h.16 \\
-Mutate Everything & 0.770 & 0.784 & 0.627 & $<0.01$ & 0.158 & 0.130 & 0.538 & $<0.01$ & 0.755 & 0.771 & 0.631 & $<0.01$ & h.16 \\
-ThermoMPNN & 0.784 & 0.788 & 0.627 & $<0.01$ & 0.219 & 0.199 & 0.554 & $<0.01$ & 0.760 & 0.767 & 0.630 & $<0.01$ & h.16 \\
-GeoDDG-3D & 0.609 & 0.618 & 0.912 & $<0.01$ & 0.189 & 0.221 & 0.619 & $<0.01$ & 0.566 & 0.573 & 0.950 & $<0.01$ & h.07 \\
-Rosetta & 0.658 & 0.607 & 1.990 & $<0.01$ & 0.080 & 0.035 & 1.211 & $<0.01$ & 0.646 & 0.589 & 2.119 & $<0.01$ & V.12 (Rocklin cal.) \\
-DDGemb & 0.508 & 0.495 & 1.075 & $<0.01$ & 0.147 & 0.149 & 0.791 & $<0.01$ & 0.470 & 0.452 & 1.097 & $<0.01$ & h.02 \\
-ESMtherm$^*$ & 0.774 & 0.806 & 0.695 & 0.089 & 0.203 & 0.166 & 0.411 & 0.050 & 0.772 & 0.807 & 0.725 & 0.208 & M.51 P.34 H.04 h.03 V.06 \\
-IFUM (WT backbone)$^*$ & 0.711 & 0.729 & 0.865 & $<0.01$ & 0.253 & 0.259 & 0.365 & 0.050 & 0.686 & 0.709 & 0.909 & $<0.01$ & M?.46 P.02 H.07 h.06 V?.47 \\
-IFUM (ESMFold)$^*$ & 0.752 & 0.763 & 0.756 & $<0.01$ & 0.259 & 0.268 & 0.384 & 0.139 & 0.726 & 0.743 & 0.785 & $<0.01$ & M?.46 P.02 H.07 h.06 V?.47 \\
-ESM3-small-open & 0.601 & 0.614 & 7.092 & $<0.01$ & 0.022 & 0.022 & 4.330 & $<0.01$ & 0.593 & 0.602 & 7.488 & $<0.01$ & --- \\
-ESM3-small & 0.597 & 0.606 & 7.186 & $<0.01$ & 0.025 & 0.016 & 4.405 & $<0.01$ & 0.589 & 0.592 & 7.595 & $<0.01$ & --- \\
-ESM3-medium & 0.617 & 0.625 & 8.088 & $<0.01$ & 0.014 & 0.003 & 5.003 & $<0.01$ & 0.607 & 0.610 & 8.534 & $<0.01$ & --- \\
-ESM3-large & 0.583 & 0.588 & 9.410 & $<0.01$ & $-$0.027 & $-$0.041 & 6.236 & $<0.01$ & 0.582 & 0.580 & 9.857 & $<0.01$ & --- \\
-ProteinMPNN & 0.542 & 0.527 & 3.082 & $<0.01$ & 0.063 & 0.066 & 2.571 & $<0.01$ & 0.502 & 0.481 & 3.149 & $<0.01$ & --- \\
-ProSST & 0.596 & 0.623 & 6.693 & $<0.01$ & 0.049 & 0.059 & 4.610 & $<0.01$ & 0.593 & 0.616 & 7.006 & $<0.01$ & --- \\
+ESM-MSR ($\sigma$=0.5) & 0.772 & 0.778 & 0.658 & $<10^{-3}$ & 0.146 & 0.141 & 0.741 & $<10^{-3}$ & 0.759 & 0.759 & 0.625 & $<10^{-3}$ & h.16 \\
+ESM-MSR ($\sigma$=0) & 0.565 & 0.570 & 0.930 & $<10^{-3}$ & 0.017 & 0.024 & 1.187 & $<10^{-3}$ & 0.555 & 0.556 & 0.851 & $<10^{-3}$ & h.16 \\
+SPURS & 0.801 & 0.811 & 0.610 & 0.008 & 0.257 & 0.249 & 0.554 & 0.091 & 0.779 & 0.792 & 0.611 & 0.007 & h.16 \\
+Mutate Everything & 0.770 & 0.784 & 0.627 & $<10^{-3}$ & 0.158 & 0.130 & 0.538 & $<10^{-3}$ & 0.755 & 0.771 & 0.631 & $<10^{-3}$ & h.16 \\
+ThermoMPNN & 0.784 & 0.788 & 0.627 & $<10^{-3}$ & 0.219 & 0.199 & 0.554 & $<10^{-3}$ & 0.760 & 0.767 & 0.630 & $<10^{-3}$ & h.16 \\
+GeoDDG-3D & 0.609 & 0.618 & 0.912 & $<10^{-3}$ & 0.189 & 0.221 & 0.619 & $<10^{-3}$ & 0.566 & 0.573 & 0.950 & $<10^{-3}$ & h.07 \\
+Rosetta & 0.658 & 0.607 & 1.990 & $<10^{-3}$ & 0.080 & 0.035 & 1.211 & $<10^{-3}$ & 0.646 & 0.589 & 2.119 & $<10^{-3}$ & V.12 (Rocklin cal.) \\
+DDGemb & 0.508 & 0.495 & 1.075 & $<10^{-3}$ & 0.147 & 0.149 & 0.791 & $<10^{-3}$ & 0.470 & 0.452 & 1.097 & $<10^{-3}$ & h.02 \\
+ESMtherm$^*$ & 0.774 & 0.806 & 0.695 & 0.067 & 0.203 & 0.166 & 0.411 & 0.039 & 0.772 & 0.807 & 0.725 & 0.157 & M.51 P.34 H.04 h.03 V.06 \\
+IFUM (WT backbone)$^*$ & 0.711 & 0.729 & 0.865 & $<10^{-3}$ & 0.253 & 0.259 & 0.365 & 0.059 & 0.686 & 0.709 & 0.909 & $<10^{-3}$ & M?.46 P.02 H.07 h.06 V?.47 \\
+IFUM (ESMFold)$^*$ & 0.752 & 0.763 & 0.756 & $<10^{-3}$ & 0.259 & 0.268 & 0.384 & 0.117 & 0.726 & 0.743 & 0.785 & $<10^{-3}$ & M?.46 P.02 H.07 h.06 V?.47 \\
+ESM3-small-open & 0.601 & 0.614 & 7.092 & $<10^{-3}$ & 0.022 & 0.022 & 4.330 & $<10^{-3}$ & 0.593 & 0.602 & 7.488 & $<10^{-3}$ & --- \\
+ESM3-small & 0.597 & 0.606 & 7.186 & $<10^{-3}$ & 0.025 & 0.016 & 4.405 & $<10^{-3}$ & 0.589 & 0.592 & 7.595 & $<10^{-3}$ & --- \\
+ESM3-medium & 0.617 & 0.625 & 8.088 & $<10^{-3}$ & 0.014 & 0.003 & 5.003 & $<10^{-3}$ & 0.607 & 0.610 & 8.534 & $<10^{-3}$ & --- \\
+ESM3-large & 0.583 & 0.588 & 9.410 & $<10^{-3}$ & $-$0.027 & $-$0.041 & 6.236 & $<10^{-3}$ & 0.582 & 0.580 & 9.857 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.542 & 0.527 & 3.082 & $<10^{-3}$ & 0.063 & 0.066 & 2.571 & $<10^{-3}$ & 0.502 & 0.481 & 3.149 & $<10^{-3}$ & --- \\
+ProSST & 0.596 & 0.623 & 6.693 & $<10^{-3}$ & 0.049 & 0.059 & 4.610 & $<10^{-3}$ & 0.593 & 0.616 & 7.006 & $<10^{-3}$ & --- \\
 \bottomrule
 \end{tabular}
 }
@@ -205,7 +205,7 @@ ProSST & 0.596 & 0.623 & 6.693 & $<0.01$ & 0.049 & 0.059 & 4.610 & $<0.01$ & 0.5
 \clearpage
 \begin{table}[H]
 \centering
-\caption{\textbf{All-Model Comparison on Homology-Restricted MegaScale Test Double Mutants (Epistatic vs. Additive Readout)}. Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 13 held-out MegaScale double-mutant domains ($n=13{,}319$ double mutants; 3-seed mean for retrained models). ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ within each readout via paired domain-cluster $\times$ seed bootstrap ($B=100$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{All-Model Comparison on Homology-Restricted MegaScale Test Double Mutants (Epistatic vs. Additive Readout)}. Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 13 held-out MegaScale double-mutant domains ($n=13{,}319$ double mutants; 3-seed mean for retrained models). ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ within each readout via paired domain-cluster $\times$ seed bootstrap ($B=1{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_megascale_doubles}
 \adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
 \begin{tabular}{lccccccccl}
@@ -215,25 +215,25 @@ ProSST & 0.596 & 0.623 & 6.693 & $<0.01$ & 0.049 & 0.059 & 4.610 & $<0.01$ & 0.5
 ID & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap \\
 \midrule
 ESM-MSR & \textbf{0.777} & \textbf{0.785} & \textbf{0.708} & --- & \textbf{0.723} & 0.710 & \textbf{0.773} & --- & h.16 \\
-ESM-MSR (unlinked) & 0.777 & 0.782 & 0.830 & 0.535 & 0.723 & 0.733 & 1.202 & 0.604 & h.16 \\
-ESM-MSR ($\sigma$=0.5) & 0.706 & 0.707 & 0.797 & $<0.01$ & 0.644 & 0.610 & 0.982 & $<0.01$ & h.16 \\
-ESM-MSR ($\sigma$=0) & 0.414 & 0.441 & 0.943 & $<0.01$ & 0.432 & 0.413 & 1.170 & $<0.01$ & h.16 \\
-ESM-MSR (context control) & 0.736 & 0.748 & 0.743 & $<0.01$ & --- & --- & --- & --- & h.16 \\
-SPURS & 0.703 & 0.714 & 0.753 & $<0.01$ & 0.694 & \textbf{0.715} & 0.992 & 0.069 & h.16 \\
-Mutate Everything & 0.652 & 0.672 & 0.762 & $<0.01$ & 0.617 & 0.635 & 1.008 & $<0.01$ & h.16 \\
-ThermoMPNN & 0.668 & 0.688 & 0.808 & $<0.01$ & 0.673 & 0.697 & 0.837 & 0.119 & h.16 \\
-GeoDDG-3D & 0.456 & 0.460 & 1.198 & $<0.01$ & 0.456 & 0.463 & 1.137 & $<0.01$ & h.07 \\
-Rosetta & 0.497 & 0.478 & 2.513 & $<0.01$ & 0.473 & 0.459 & 3.010 & $<0.01$ & V.12 (Rocklin cal.) \\
-DDGemb & 0.432 & 0.438 & 1.339 & $<0.01$ & 0.421 & 0.432 & 1.341 & $<0.01$ & h.02 \\
-ESMtherm$^*$ & 0.814 & 0.814 & 0.918 & 0.673 & 0.732 & 0.739 & 1.116 & 0.545 & M.51 P.34 H.04 h.03 V.06 \\
-IFUM (WT backbone)$^*$ & 0.629 & 0.654 & 1.339 & $<0.01$ & 0.605 & 0.630 & 1.277 & $<0.01$ & M?.46 P.02 H.07 h.06 V?.47 \\
-IFUM (ESMFold)$^*$ & 0.671 & 0.702 & 1.062 & $<0.01$ & 0.595 & 0.622 & 1.116 & $<0.01$ & M?.46 P.02 H.07 h.06 V?.47 \\
-ESM3-small-open & 0.414 & 0.456 & 11.881 & $<0.01$ & 0.421 & 0.462 & 13.073 & $<0.01$ & --- \\
-ESM3-small & 0.386 & 0.431 & 11.998 & $<0.01$ & 0.367 & 0.412 & 13.287 & $<0.01$ & --- \\
-ESM3-medium & 0.423 & 0.469 & 14.315 & $<0.01$ & 0.401 & 0.447 & 16.119 & $<0.01$ & --- \\
-ESM3-large & 0.354 & 0.390 & 16.474 & $<0.01$ & 0.346 & 0.380 & 18.264 & $<0.01$ & --- \\
-ProteinMPNN & 0.329 & 0.376 & 5.112 & $<0.01$ & 0.347 & 0.390 & 5.647 & $<0.01$ & --- \\
-ProSST & 0.423 & 0.460 & 5.201 & $<0.01$ & 0.420 & 0.465 & 11.056 & $<0.01$ & --- \\
+ESM-MSR (unlinked) & 0.777 & 0.782 & 0.830 & 0.558 & 0.723 & 0.733 & 1.202 & 0.583 & h.16 \\
+ESM-MSR ($\sigma$=0.5) & 0.706 & 0.707 & 0.797 & $<10^{-3}$ & 0.644 & 0.610 & 0.982 & $<10^{-3}$ & h.16 \\
+ESM-MSR ($\sigma$=0) & 0.414 & 0.441 & 0.943 & $<10^{-3}$ & 0.432 & 0.413 & 1.170 & $<10^{-3}$ & h.16 \\
+ESM-MSR (context control) & 0.736 & 0.748 & 0.743 & $<10^{-3}$ & --- & --- & --- & --- & h.16 \\
+SPURS & 0.703 & 0.714 & 0.753 & 0.007 & 0.694 & \textbf{0.715} & 0.992 & 0.080 & h.16 \\
+Mutate Everything & 0.652 & 0.672 & 0.762 & $<10^{-3}$ & 0.617 & 0.635 & 1.008 & $<10^{-3}$ & h.16 \\
+ThermoMPNN & 0.668 & 0.688 & 0.808 & $<10^{-3}$ & 0.673 & 0.697 & 0.837 & 0.083 & h.16 \\
+GeoDDG-3D & 0.456 & 0.460 & 1.198 & $<10^{-3}$ & 0.456 & 0.463 & 1.137 & $<10^{-3}$ & h.07 \\
+Rosetta & 0.497 & 0.478 & 2.513 & $<10^{-3}$ & 0.473 & 0.459 & 3.010 & $<10^{-3}$ & V.12 (Rocklin cal.) \\
+DDGemb & 0.432 & 0.438 & 1.339 & $<10^{-3}$ & 0.421 & 0.432 & 1.341 & $<10^{-3}$ & h.02 \\
+ESMtherm$^*$ & 0.814 & 0.814 & 0.918 & 0.691 & 0.732 & 0.739 & 1.116 & 0.544 & M.51 P.34 H.04 h.03 V.06 \\
+IFUM (WT backbone)$^*$ & 0.629 & 0.654 & 1.339 & $<10^{-3}$ & 0.605 & 0.630 & 1.277 & 0.004 & M?.46 P.02 H.07 h.06 V?.47 \\
+IFUM (ESMFold)$^*$ & 0.671 & 0.702 & 1.062 & $<10^{-3}$ & 0.595 & 0.622 & 1.116 & 0.002 & M?.46 P.02 H.07 h.06 V?.47 \\
+ESM3-small-open & 0.414 & 0.456 & 11.881 & $<10^{-3}$ & 0.421 & 0.462 & 13.073 & $<10^{-3}$ & --- \\
+ESM3-small & 0.386 & 0.431 & 11.998 & $<10^{-3}$ & 0.367 & 0.412 & 13.287 & $<10^{-3}$ & --- \\
+ESM3-medium & 0.423 & 0.469 & 14.315 & $<10^{-3}$ & 0.401 & 0.447 & 16.119 & $<10^{-3}$ & --- \\
+ESM3-large & 0.354 & 0.390 & 16.474 & $<10^{-3}$ & 0.346 & 0.380 & 18.264 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.329 & 0.376 & 5.112 & $<10^{-3}$ & 0.347 & 0.390 & 5.647 & $<10^{-3}$ & --- \\
+ProSST & 0.423 & 0.460 & 5.201 & $<10^{-3}$ & 0.420 & 0.465 & 11.056 & $<10^{-3}$ & --- \\
 \bottomrule
 \end{tabular}
 }
@@ -242,7 +242,7 @@ ProSST & 0.423 & 0.460 & 5.201 & $<0.01$ & 0.420 & 0.465 & 11.056 & $<0.01$ & --
 \clearpage
 \begin{table}[H]
 \centering
-\caption{\textbf{All-Model Comparison on Full MegaScale Split Test Set: Overall, Stabilizing, and Destabilizing Variants}. Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 28 test domains of the full MegaScale split (\texttt{mega\_splits}; 16/28 test domains have sequence/structural homology to train/val). ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=100$; uncorrected). All supervised models are trained on \texttt{mega\_splits}; published SPURS and ThermoMPNN checkpoints (verified identical split by MD5) appear consecutively after their retrained counterparts.}
+\caption{\textbf{All-Model Comparison on Full MegaScale Split Test Set: Overall, Stabilizing, and Destabilizing Variants}. Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 28 test domains of the full MegaScale split (\texttt{mega\_splits}; 16/28 test domains have sequence/structural homology to train/val). ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=1{,}000$; uncorrected). All supervised models are trained on \texttt{mega\_splits}; published SPURS and ThermoMPNN checkpoints (verified identical split by MD5) appear consecutively after their retrained counterparts.}
 \label{tab:si_megasplits_overall}
 \adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
 \begin{tabular}{lcccccccccccc}
@@ -252,23 +252,23 @@ ProSST & 0.423 & 0.460 & 5.201 & $<0.01$ & 0.420 & 0.465 & 11.056 & $<0.01$ & --
 ID & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ \\
 \midrule
 ESM-MSR & 0.820 & 0.834 & 0.698 & --- & 0.289 & 0.276 & 0.596 & --- & 0.803 & 0.805 & \textbf{0.700} & --- \\
-ESM-MSR (unlinked) & 0.820 & 0.835 & 0.928 & 0.931 & 0.289 & 0.268 & 0.625 & 0.238 & 0.804 & 0.810 & 0.982 & 0.970 \\
-ESM-MSR (Dual View always) & \textbf{0.827} & \textbf{0.840} & \textbf{0.696} & 1.000 & \textbf{0.334} & \textbf{0.323} & \textbf{0.570} & 1.000 & \textbf{0.807} & \textbf{0.808} & 0.705 & 0.990 \\
-ESM-MSR (WT-view only) & 0.812 & 0.826 & 0.741 & 0.050 & 0.285 & 0.270 & 0.621 & 0.307 & 0.789 & 0.792 & 0.746 & $<0.01$ \\
-ESM-MSR ($\sigma$=0) & 0.593 & 0.586 & 1.158 & $<0.01$ & 0.000 & $-$0.025 & 1.410 & $<0.01$ & 0.584 & 0.569 & 1.064 & $<0.01$ \\
-SPURS & 0.801 & 0.823 & 0.754 & 0.030 & 0.299 & 0.288 & 0.607 & 0.762 & 0.777 & 0.790 & 0.772 & $<0.01$ \\
-SPURS (published) & 0.803 & 0.823 & 0.761 & 0.050 & 0.274 & 0.271 & 0.621 & 0.188 & 0.780 & 0.791 & 0.782 & 0.020 \\
-Mutate Everything & 0.775 & 0.805 & 0.779 & $<0.01$ & 0.221 & 0.212 & 0.576 & $<0.01$ & 0.757 & 0.776 & 0.808 & $<0.01$ \\
-ThermoMPNN & 0.779 & 0.795 & 0.760 & $<0.01$ & 0.239 & 0.199 & 0.625 & $<0.01$ & 0.752 & 0.758 & 0.768 & $<0.01$ \\
-ThermoMPNN (published) & 0.775 & 0.792 & 0.766 & $<0.01$ & 0.234 & 0.200 & 0.616 & $<0.01$ & 0.749 & 0.757 & 0.774 & $<0.01$ \\
-GeoDDG-3D & 0.645 & 0.660 & 1.265 & $<0.01$ & 0.138 & 0.124 & 0.760 & $<0.01$ & 0.622 & 0.625 & 1.341 & $<0.01$ \\
-Rosetta & 0.673 & 0.641 & 2.200 & $<0.01$ & 0.096 & 0.061 & 1.235 & $<0.01$ & 0.655 & 0.607 & 2.404 & $<0.01$ \\
-ESM3-small-open & 0.634 & 0.650 & 8.840 & $<0.01$ & 0.005 & $-$0.029 & 5.346 & $<0.01$ & 0.633 & 0.631 & 9.521 & $<0.01$ \\
-ESM3-small & 0.628 & 0.644 & 8.914 & $<0.01$ & 0.013 & $-$0.021 & 5.270 & $<0.01$ & 0.626 & 0.625 & 9.608 & $<0.01$ \\
-ESM3-medium & 0.636 & 0.651 & 10.210 & $<0.01$ & 0.009 & $-$0.032 & 6.169 & $<0.01$ & 0.631 & 0.630 & 10.938 & $<0.01$ \\
-ESM3-large & 0.594 & 0.605 & 12.863 & $<0.01$ & $-$0.004 & $-$0.037 & 8.372 & $<0.01$ & 0.588 & 0.582 & 13.647 & $<0.01$ \\
-ProteinMPNN & 0.595 & 0.582 & 3.562 & $<0.01$ & 0.076 & 0.062 & 2.787 & $<0.01$ & 0.566 & 0.544 & 3.691 & $<0.01$ \\
-ProSST & 0.642 & 0.674 & 7.835 & $<0.01$ & 0.041 & 0.031 & 5.070 & $<0.01$ & 0.645 & 0.658 & 8.375 & $<0.01$ \\
+ESM-MSR (unlinked) & 0.820 & 0.835 & 0.928 & 0.910 & 0.289 & 0.268 & 0.625 & 0.199 & 0.804 & 0.810 & 0.982 & 0.958 \\
+ESM-MSR (Dual View always) & \textbf{0.827} & \textbf{0.840} & \textbf{0.696} & 1.000 & \textbf{0.334} & \textbf{0.323} & \textbf{0.570} & 1.000 & \textbf{0.807} & \textbf{0.808} & 0.705 & 0.980 \\
+ESM-MSR (WT-view only) & 0.812 & 0.826 & 0.741 & 0.050 & 0.285 & 0.270 & 0.621 & 0.307 & 0.789 & 0.792 & 0.746 & 0.010 \\
+ESM-MSR ($\sigma$=0) & 0.593 & 0.586 & 1.158 & $<10^{-3}$ & 0.000 & $-$0.025 & 1.410 & $<10^{-3}$ & 0.584 & 0.569 & 1.064 & $<10^{-3}$ \\
+SPURS & 0.801 & 0.823 & 0.754 & 0.029 & 0.299 & 0.288 & 0.607 & 0.692 & 0.777 & 0.790 & 0.772 & 0.014 \\
+SPURS (published) & 0.803 & 0.823 & 0.761 & 0.079 & 0.274 & 0.271 & 0.621 & 0.202 & 0.780 & 0.791 & 0.782 & 0.049 \\
+Mutate Everything & 0.775 & 0.805 & 0.779 & $<10^{-3}$ & 0.221 & 0.212 & 0.576 & $<10^{-3}$ & 0.757 & 0.776 & 0.808 & $<10^{-3}$ \\
+ThermoMPNN & 0.779 & 0.795 & 0.760 & $<10^{-3}$ & 0.239 & 0.199 & 0.625 & 0.004 & 0.752 & 0.758 & 0.768 & $<10^{-3}$ \\
+ThermoMPNN (published) & 0.775 & 0.792 & 0.766 & $<10^{-3}$ & 0.234 & 0.200 & 0.616 & 0.002 & 0.749 & 0.757 & 0.774 & $<10^{-3}$ \\
+GeoDDG-3D & 0.645 & 0.660 & 1.265 & $<10^{-3}$ & 0.138 & 0.124 & 0.760 & $<10^{-3}$ & 0.622 & 0.625 & 1.341 & $<10^{-3}$ \\
+Rosetta & 0.673 & 0.641 & 2.200 & $<10^{-3}$ & 0.096 & 0.061 & 1.235 & $<10^{-3}$ & 0.655 & 0.607 & 2.404 & $<10^{-3}$ \\
+ESM3-small-open & 0.634 & 0.650 & 8.840 & $<10^{-3}$ & 0.005 & $-$0.029 & 5.346 & $<10^{-3}$ & 0.633 & 0.631 & 9.521 & $<10^{-3}$ \\
+ESM3-small & 0.628 & 0.644 & 8.914 & $<10^{-3}$ & 0.013 & $-$0.021 & 5.270 & $<10^{-3}$ & 0.626 & 0.625 & 9.608 & $<10^{-3}$ \\
+ESM3-medium & 0.636 & 0.651 & 10.210 & $<10^{-3}$ & 0.009 & $-$0.032 & 6.169 & $<10^{-3}$ & 0.631 & 0.630 & 10.938 & $<10^{-3}$ \\
+ESM3-large & 0.594 & 0.605 & 12.863 & $<10^{-3}$ & $-$0.004 & $-$0.037 & 8.372 & $<10^{-3}$ & 0.588 & 0.582 & 13.647 & $<10^{-3}$ \\
+ProteinMPNN & 0.595 & 0.582 & 3.562 & $<10^{-3}$ & 0.076 & 0.062 & 2.787 & $<10^{-3}$ & 0.566 & 0.544 & 3.691 & $<10^{-3}$ \\
+ProSST & 0.642 & 0.674 & 7.835 & $<10^{-3}$ & 0.041 & 0.031 & 5.070 & $<10^{-3}$ & 0.645 & 0.658 & 8.375 & $<10^{-3}$ \\
 \bottomrule
 \end{tabular}
 }
@@ -276,7 +276,7 @@ ProSST & 0.642 & 0.674 & 7.835 & $<0.01$ & 0.041 & 0.031 & 5.070 & $<0.01$ & 0.6
 
 \begin{table}[H]
 \centering
-\caption{\textbf{All-Model Comparison on Full MegaScale Split Test Set: Double Mutants (Epistatic vs. Additive Readout)}. Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 20 double-mutant test domains of \texttt{mega\_splits} ($n=18{,}574$ doubles). ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=100$; uncorrected). All supervised models are trained on \texttt{mega\_splits}; published SPURS and ThermoMPNN checkpoints (verified identical split by MD5) appear consecutively after their retrained counterparts.}
+\caption{\textbf{All-Model Comparison on Full MegaScale Split Test Set: Double Mutants (Epistatic vs. Additive Readout)}. Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 20 double-mutant test domains of \texttt{mega\_splits} ($n=18{,}574$ doubles). ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=1{,}000$; uncorrected). All supervised models are trained on \texttt{mega\_splits}; published SPURS and ThermoMPNN checkpoints (verified identical split by MD5) appear consecutively after their retrained counterparts.}
 \label{tab:si_megasplits_doubles}
 \adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
 \begin{tabular}{lcccccccc}
@@ -286,22 +286,22 @@ ProSST & 0.642 & 0.674 & 7.835 & $<0.01$ & 0.041 & 0.031 & 5.070 & $<0.01$ & 0.6
 ID & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ \\
 \midrule
 ESM-MSR & \textbf{0.661} & \textbf{0.633} & \textbf{0.836} & --- & 0.559 & 0.537 & \textbf{0.961} & --- \\
-ESM-MSR (unlinked) & 0.662 & 0.674 & 1.434 & 0.812 & 0.569 & 0.585 & 2.082 & 0.752 \\
-ESM-MSR ($\sigma$=0) & 0.353 & 0.370 & 1.037 & $<0.01$ & 0.342 & 0.344 & 1.136 & $<0.01$ \\
-ESM-MSR (context control) & 0.615 & 0.597 & 0.894 & 0.020 & --- & --- & --- & --- \\
-SPURS & 0.598 & 0.612 & 1.040 & 0.030 & \textbf{0.567} & \textbf{0.579} & 1.555 & 0.713 \\
-SPURS (published) & 0.617 & 0.629 & 1.016 & 0.040 & 0.543 & 0.555 & 1.763 & 0.257 \\
-Mutate Everything & 0.595 & 0.625 & 1.041 & $<0.01$ & 0.509 & 0.527 & 1.714 & 0.030 \\
-ThermoMPNN & 0.615 & 0.626 & 0.946 & 0.040 & 0.557 & 0.572 & 1.308 & 0.455 \\
-ThermoMPNN (published) & 0.611 & 0.626 & 0.991 & 0.050 & 0.564 & 0.576 & 1.158 & 0.634 \\
-GeoDDG-3D & 0.516 & 0.507 & 2.024 & $<0.01$ & 0.522 & 0.517 & 1.930 & 0.181 \\
-Rosetta & 0.459 & 0.445 & 2.840 & $<0.01$ & 0.420 & 0.416 & 3.283 & $<0.01$ \\
-ESM3-small-open & 0.358 & 0.382 & 13.874 & $<0.01$ & 0.341 & 0.361 & 15.204 & $<0.01$ \\
-ESM3-small & 0.345 & 0.370 & 13.800 & $<0.01$ & 0.321 & 0.345 & 15.182 & $<0.01$ \\
-ESM3-medium & 0.306 & 0.336 & 16.478 & $<0.01$ & 0.296 & 0.321 & 18.199 & $<0.01$ \\
-ESM3-large & 0.226 & 0.246 & 20.515 & $<0.01$ & 0.199 & 0.215 & 23.172 & $<0.01$ \\
-ProteinMPNN & 0.285 & 0.315 & 5.391 & $<0.01$ & 0.271 & 0.298 & 5.791 & $<0.01$ \\
-ProSST & 0.393 & 0.415 & 6.510 & $<0.01$ & 0.370 & 0.390 & 12.221 & $<0.01$ \\
+ESM-MSR (unlinked) & 0.662 & 0.674 & 1.434 & 0.901 & 0.569 & 0.585 & 2.082 & 0.831 \\
+ESM-MSR ($\sigma$=0) & 0.353 & 0.370 & 1.037 & $<10^{-3}$ & 0.342 & 0.344 & 1.136 & $<10^{-3}$ \\
+ESM-MSR (context control) & 0.615 & 0.597 & 0.894 & 0.019 & --- & --- & --- & --- \\
+SPURS & 0.598 & 0.612 & 1.040 & 0.027 & \textbf{0.567} & \textbf{0.579} & 1.555 & 0.676 \\
+SPURS (published) & 0.617 & 0.629 & 1.016 & 0.064 & 0.543 & 0.555 & 1.763 & 0.250 \\
+Mutate Everything & 0.595 & 0.625 & 1.041 & 0.009 & 0.509 & 0.527 & 1.714 & 0.044 \\
+ThermoMPNN & 0.615 & 0.626 & 0.946 & 0.086 & 0.557 & 0.572 & 1.308 & 0.465 \\
+ThermoMPNN (published) & 0.611 & 0.626 & 0.991 & 0.073 & 0.564 & 0.576 & 1.158 & 0.612 \\
+GeoDDG-3D & 0.516 & 0.507 & 2.024 & $<10^{-3}$ & 0.522 & 0.517 & 1.930 & 0.181 \\
+Rosetta & 0.459 & 0.445 & 2.840 & $<10^{-3}$ & 0.420 & 0.416 & 3.283 & $<10^{-3}$ \\
+ESM3-small-open & 0.358 & 0.382 & 13.874 & $<10^{-3}$ & 0.341 & 0.361 & 15.204 & $<10^{-3}$ \\
+ESM3-small & 0.345 & 0.370 & 13.800 & $<10^{-3}$ & 0.321 & 0.345 & 15.182 & $<10^{-3}$ \\
+ESM3-medium & 0.306 & 0.336 & 16.478 & $<10^{-3}$ & 0.296 & 0.321 & 18.199 & $<10^{-3}$ \\
+ESM3-large & 0.226 & 0.246 & 20.515 & $<10^{-3}$ & 0.199 & 0.215 & 23.172 & $<10^{-3}$ \\
+ProteinMPNN & 0.285 & 0.315 & 5.391 & $<10^{-3}$ & 0.271 & 0.298 & 5.791 & $<10^{-3}$ \\
+ProSST & 0.393 & 0.415 & 6.510 & $<10^{-3}$ & 0.370 & 0.390 & 12.221 & $<10^{-3}$ \\
 \bottomrule
 \end{tabular}
 }
@@ -310,7 +310,7 @@ ProSST & 0.393 & 0.415 & 6.510 & $<0.01$ & 0.370 & 0.390 & 12.221 & $<0.01$ \\
 \clearpage
 \begin{table}[H]
 \centering
-\caption{\textbf{All-Model Comparison on Homology-Restricted MegaScale Test Set Stratified by Backbone Stability and Domain Origin}. Mean per-library Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) stratified by wild-type backbone type (native vs.\ pre-destabilized) and protein origin (natural vs.\ de novo synthetic domains). ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired cluster $\times$ seed bootstrap ($B=100$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{All-Model Comparison on Homology-Restricted MegaScale Test Set Stratified by Backbone Stability and Domain Origin}. Mean per-library Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) stratified by wild-type backbone type (native vs.\ pre-destabilized) and protein origin (natural vs.\ de novo synthetic domains). ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired cluster $\times$ seed bootstrap ($B=1{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_megascale_backbone_origin}
 \adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
 \begin{tabular}{lccccccccccccccccl}
@@ -320,26 +320,26 @@ ProSST & 0.393 & 0.415 & 6.510 & $<0.01$ & 0.370 & 0.390 & 12.221 & $<0.01$ \\
 ID & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap \\
 \midrule
 ESM-MSR & 0.827 & 0.835 & 0.566 & --- & 0.879 & 0.873 & 0.471 & --- & 0.845 & 0.850 & 0.571 & --- & 0.811 & 0.818 & 0.513 & --- & h.16 \\
-ESM-MSR (unlinked) & 0.827 & 0.832 & 0.640 & 0.515 & 0.879 & 0.855 & 0.675 & 0.337 & 0.845 & 0.839 & 0.675 & 0.980 & 0.811 & 0.822 & 0.590 & 0.723 & h.16 \\
+ESM-MSR (unlinked) & 0.827 & 0.832 & 0.640 & 0.540 & 0.879 & 0.855 & 0.675 & 0.306 & 0.845 & 0.839 & 0.675 & 0.986 & 0.811 & 0.822 & 0.590 & 0.707 & h.16 \\
 ESM-MSR (Dual View always) & \textbf{0.839} & \textbf{0.846} & \textbf{0.565} & 1.000 & \textbf{0.890} & \textbf{0.887} & \textbf{0.457} & 0.990 & \textbf{0.854} & \textbf{0.858} & \textbf{0.570} & 1.000 & \textbf{0.830} & \textbf{0.837} & \textbf{0.506} & 1.000 & h.16 \\
 ESM-MSR (WT-view only) & 0.821 & 0.828 & 0.577 & 0.218 & 0.879 & 0.873 & 0.471 & --- & 0.844 & 0.848 & 0.573 & 0.376 & 0.800 & 0.806 & 0.534 & 0.267 & h.16 \\
-ESM-MSR ($\sigma$=0.5) & 0.768 & 0.776 & 0.672 & $<0.01$ & 0.835 & 0.823 & 0.607 & $<0.01$ & 0.803 & 0.804 & 0.675 & $<0.01$ & 0.724 & 0.738 & 0.631 & $<0.01$ & h.16 \\
-ESM-MSR ($\sigma$=0) & 0.564 & 0.569 & 0.945 & $<0.01$ & 0.645 & 0.631 & 0.870 & $<0.01$ & 0.620 & 0.622 & 0.943 & $<0.01$ & 0.481 & 0.490 & 0.910 & $<0.01$ & h.16 \\
-SPURS & 0.796 & 0.809 & 0.613 & $<0.01$ & 0.845 & 0.834 & 0.632 & $<0.01$ & 0.821 & 0.823 & 0.648 & 0.059 & 0.770 & 0.794 & 0.552 & $<0.01$ & h.16 \\
-Mutate Everything & 0.761 & 0.782 & 0.629 & $<0.01$ & 0.849 & 0.830 & 0.624 & $<0.01$ & 0.802 & 0.805 & 0.666 & $<0.01$ & 0.720 & 0.750 & 0.567 & $<0.01$ & h.16 \\
-ThermoMPNN & 0.781 & 0.788 & 0.635 & $<0.01$ & 0.819 & 0.802 & 0.633 & $<0.01$ & 0.797 & 0.794 & 0.660 & $<0.01$ & 0.765 & 0.778 & 0.576 & $<0.01$ & h.16 \\
-GeoDDG-3D & 0.596 & 0.608 & 0.911 & $<0.01$ & 0.751 & 0.734 & 0.903 & $<0.01$ & 0.663 & 0.665 & 0.980 & $<0.01$ & 0.525 & 0.546 & 0.808 & $<0.01$ & h.07 \\
-Rosetta & 0.656 & 0.613 & 1.972 & $<0.01$ & 0.701 & 0.580 & 2.155 & $<0.01$ & 0.682 & 0.616 & 2.027 & $<0.01$ & 0.622 & 0.593 & 1.933 & $<0.01$ & V.12 (Rocklin cal.) \\
-DDGemb & 0.489 & 0.473 & 1.109 & $<0.01$ & 0.683 & 0.667 & 0.868 & $<0.01$ & 0.572 & 0.552 & 1.090 & $<0.01$ & 0.408 & 0.406 & 1.052 & $<0.01$ & h.02 \\
-ESMtherm$^*$ & 0.760 & 0.800 & 0.714 & 0.079 & 0.869 & 0.868 & 0.615 & 0.139 & 0.765 & 0.794 & 0.760 & 0.079 & 0.789 & 0.825 & 0.595 & 0.257 & M.51 P.34 H.04 h.03 V.06 \\
-IFUM (WT backbone)$^*$ & 0.698 & 0.725 & 0.887 & $<0.01$ & 0.820 & 0.793 & 0.713 & $<0.01$ & 0.741 & 0.744 & 0.935 & $<0.01$ & 0.665 & 0.705 & 0.756 & $<0.01$ & M?.46 P.02 H.07 h.06 V?.47 \\
-IFUM (ESMFold)$^*$ & 0.742 & 0.761 & 0.772 & $<0.01$ & 0.825 & 0.801 & 0.683 & $<0.01$ & 0.784 & 0.783 & 0.812 & $<0.01$ & 0.701 & 0.731 & 0.670 & $<0.01$ & M?.46 P.02 H.07 h.06 V?.47 \\
-ESM3-small-open & 0.595 & 0.611 & 6.966 & $<0.01$ & 0.706 & 0.699 & 7.887 & $<0.01$ & 0.660 & 0.662 & 8.065 & $<0.01$ & 0.510 & 0.540 & 5.596 & $<0.01$ & --- \\
-ESM3-small & 0.591 & 0.602 & 7.082 & $<0.01$ & 0.702 & 0.696 & 7.944 & $<0.01$ & 0.658 & 0.656 & 8.100 & $<0.01$ & 0.503 & 0.528 & 5.779 & $<0.01$ & --- \\
-ESM3-medium & 0.615 & 0.625 & 8.011 & $<0.01$ & 0.682 & 0.678 & 8.506 & $<0.01$ & 0.671 & 0.675 & 9.392 & $<0.01$ & 0.532 & 0.548 & 6.082 & $<0.01$ & --- \\
-ESM3-large & 0.585 & 0.593 & 9.447 & $<0.01$ & 0.624 & 0.608 & 8.443 & $<0.01$ & 0.636 & 0.637 & 11.082 & $<0.01$ & 0.501 & 0.511 & 6.838 & $<0.01$ & --- \\
-ProteinMPNN & 0.537 & 0.519 & 3.114 & $<0.01$ & 0.636 & 0.631 & 2.666 & $<0.01$ & 0.628 & 0.617 & 3.159 & $<0.01$ & 0.409 & 0.388 & 2.964 & $<0.01$ & --- \\
-ProSST & 0.592 & 0.626 & 6.679 & $<0.01$ & 0.703 & 0.679 & 6.643 & $<0.01$ & 0.663 & 0.673 & 7.330 & $<0.01$ & 0.495 & 0.546 & 5.713 & $<0.01$ & --- \\
+ESM-MSR ($\sigma$=0.5) & 0.768 & 0.776 & 0.672 & $<10^{-3}$ & 0.835 & 0.823 & 0.607 & $<10^{-3}$ & 0.803 & 0.804 & 0.675 & $<10^{-3}$ & 0.724 & 0.738 & 0.631 & $<10^{-3}$ & h.16 \\
+ESM-MSR ($\sigma$=0) & 0.564 & 0.569 & 0.945 & $<10^{-3}$ & 0.645 & 0.631 & 0.870 & $<10^{-3}$ & 0.620 & 0.622 & 0.943 & $<10^{-3}$ & 0.481 & 0.490 & 0.910 & $<10^{-3}$ & h.16 \\
+SPURS & 0.796 & 0.809 & 0.613 & 0.006 & 0.845 & 0.834 & 0.632 & $<10^{-3}$ & 0.821 & 0.823 & 0.648 & 0.051 & 0.770 & 0.794 & 0.552 & 0.002 & h.16 \\
+Mutate Everything & 0.761 & 0.782 & 0.629 & $<10^{-3}$ & 0.849 & 0.830 & 0.624 & $<10^{-3}$ & 0.802 & 0.805 & 0.666 & 0.003 & 0.720 & 0.750 & 0.567 & $<10^{-3}$ & h.16 \\
+ThermoMPNN & 0.781 & 0.788 & 0.635 & $<10^{-3}$ & 0.819 & 0.802 & 0.633 & $<10^{-3}$ & 0.797 & 0.794 & 0.660 & $<10^{-3}$ & 0.765 & 0.778 & 0.576 & $<10^{-3}$ & h.16 \\
+GeoDDG-3D & 0.596 & 0.608 & 0.911 & $<10^{-3}$ & 0.751 & 0.734 & 0.903 & $<10^{-3}$ & 0.663 & 0.665 & 0.980 & $<10^{-3}$ & 0.525 & 0.546 & 0.808 & $<10^{-3}$ & h.07 \\
+Rosetta & 0.656 & 0.613 & 1.972 & $<10^{-3}$ & 0.701 & 0.580 & 2.155 & $<10^{-3}$ & 0.682 & 0.616 & 2.027 & $<10^{-3}$ & 0.622 & 0.593 & 1.933 & $<10^{-3}$ & V.12 (Rocklin cal.) \\
+DDGemb & 0.489 & 0.473 & 1.109 & $<10^{-3}$ & 0.683 & 0.667 & 0.868 & $<10^{-3}$ & 0.572 & 0.552 & 1.090 & $<10^{-3}$ & 0.408 & 0.406 & 1.052 & $<10^{-3}$ & h.02 \\
+ESMtherm$^*$ & 0.760 & 0.800 & 0.714 & 0.060 & 0.869 & 0.868 & 0.615 & 0.235 & 0.765 & 0.794 & 0.760 & 0.084 & 0.789 & 0.825 & 0.595 & 0.312 & M.51 P.34 H.04 h.03 V.06 \\
+IFUM (WT backbone)$^*$ & 0.698 & 0.725 & 0.887 & $<10^{-3}$ & 0.820 & 0.793 & 0.713 & $<10^{-3}$ & 0.741 & 0.744 & 0.935 & $<10^{-3}$ & 0.665 & 0.705 & 0.756 & $<10^{-3}$ & M?.46 P.02 H.07 h.06 V?.47 \\
+IFUM (ESMFold)$^*$ & 0.742 & 0.761 & 0.772 & $<10^{-3}$ & 0.825 & 0.801 & 0.683 & $<10^{-3}$ & 0.784 & 0.783 & 0.812 & $<10^{-3}$ & 0.701 & 0.731 & 0.670 & $<10^{-3}$ & M?.46 P.02 H.07 h.06 V?.47 \\
+ESM3-small-open & 0.595 & 0.611 & 6.966 & $<10^{-3}$ & 0.706 & 0.699 & 7.887 & $<10^{-3}$ & 0.660 & 0.662 & 8.065 & $<10^{-3}$ & 0.510 & 0.540 & 5.596 & $<10^{-3}$ & --- \\
+ESM3-small & 0.591 & 0.602 & 7.082 & $<10^{-3}$ & 0.702 & 0.696 & 7.944 & $<10^{-3}$ & 0.658 & 0.656 & 8.100 & $<10^{-3}$ & 0.503 & 0.528 & 5.779 & $<10^{-3}$ & --- \\
+ESM3-medium & 0.615 & 0.625 & 8.011 & $<10^{-3}$ & 0.682 & 0.678 & 8.506 & $<10^{-3}$ & 0.671 & 0.675 & 9.392 & $<10^{-3}$ & 0.532 & 0.548 & 6.082 & $<10^{-3}$ & --- \\
+ESM3-large & 0.585 & 0.593 & 9.447 & $<10^{-3}$ & 0.624 & 0.608 & 8.443 & $<10^{-3}$ & 0.636 & 0.637 & 11.082 & $<10^{-3}$ & 0.501 & 0.511 & 6.838 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.537 & 0.519 & 3.114 & $<10^{-3}$ & 0.636 & 0.631 & 2.666 & $<10^{-3}$ & 0.628 & 0.617 & 3.159 & $<10^{-3}$ & 0.409 & 0.388 & 2.964 & $<10^{-3}$ & --- \\
+ProSST & 0.592 & 0.626 & 6.679 & $<10^{-3}$ & 0.703 & 0.679 & 6.643 & $<10^{-3}$ & 0.663 & 0.673 & 7.330 & $<10^{-3}$ & 0.495 & 0.546 & 5.713 & $<10^{-3}$ & --- \\
 \bottomrule
 \end{tabular}
 }
@@ -348,36 +348,36 @@ ProSST & 0.592 & 0.626 & 6.679 & $<0.01$ & 0.703 & 0.679 & 6.643 & $<0.01$ & 0.6
 \clearpage
 \begin{table}[H]
 \centering
-\caption{\textbf{All-Model Comparison Across the 5-Level Epistasis Hierarchy on Homology-Restricted MegaScale Test Doubles}. Evaluation of predicted epistasis ($\widehat{\delta\Delta\Delta G} = \hat{y}_{AB} - \hat{y}_A - \hat{y}_B$) on the 12,455 MegaScale test doubles with both constituent singles measured across 13 domains (7,405 doubles with $\Delta G_{\mathrm{add}}>0$). ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics and paired $p$-values on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \text{ESM-MSR} > \text{model}$ via paired domain-cluster $\times$ seed bootstrap ($B=100$; uncorrected; \textcolor{orange!80!black}{\textit{n.b.}} denotes supplementary external comparators with point metrics only, not included in paired bootstrap). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{All-Model Comparison Across the 5-Level Epistasis Hierarchy on Homology-Restricted MegaScale Test Doubles}. Evaluation of predicted epistasis ($\widehat{\delta\Delta\Delta G} = \hat{y}_{AB} - \hat{y}_A - \hat{y}_B$) on the 12,455 MegaScale test doubles with both constituent singles measured across 13 domains (7,405 doubles with $\Delta G_{\mathrm{add}}>0$). Levels follow Fig.~2d--e: raw non-additivity $\rho$, floor-corrected epistasis $\rho$, site-pair $\rho$, partner $\rho$, and mutant interaction $\rho$ (all doubles and unsaturated $\Delta G_{\mathrm{add}}>0$). ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics and paired $p$-values on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \text{ESM-MSR} > \text{model}$ via paired domain-cluster $\times$ seed bootstrap ($B=1,000$; uncorrected; \textcolor{orange!80!black}{\textit{n.b.}} denotes supplementary external comparators with point metrics only, not included in paired bootstrap). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_epistasis_hierarchy}
 \adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
 \begin{tabular}{lccccccccccccccl}
 \toprule
-{} & \multicolumn{2}{c}{Naive $\rho$} & \multicolumn{2}{c}{Beyond $\rho$} & \multicolumn{2}{c}{Pair $\rho$} & \multicolumn{2}{c}{Line $\rho$} & \multicolumn{2}{c}{Cell mag. (all)} & \multicolumn{2}{c}{Cell mag. ($\Delta G_{\mathrm{add}}>0$)} & \multicolumn{2}{c}{All Doubles $\delta\Delta\Delta G$} & {} \\
+{} & \multicolumn{2}{c}{Raw non-add. $\rho$} & \multicolumn{2}{c}{Floor-corr. $\rho$} & \multicolumn{2}{c}{Site-pair $\rho$} & \multicolumn{2}{c}{Partner $\rho$} & \multicolumn{2}{c}{Mut. inter. (all)} & \multicolumn{2}{c}{Mut. inter. ($\Delta G_{\mathrm{add}}>0$)} & \multicolumn{2}{c}{All Doubles $\delta\Delta\Delta G$} & {} \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} \cmidrule(lr){12-13} \cmidrule(lr){14-15}
 ID & Score & $p$ & Score & $p$ & Score & $p$ & Score & $p$ & Score & $p$ & Score & $p$ & $r$ & RMSE & Homology / Overlap \\
 \midrule
 ESM-MSR & \textbf{0.482} & --- & \textbf{0.487} & --- & \textbf{0.616} & --- & \textbf{0.404} & --- & \textbf{0.174} & --- & \textbf{0.286} & --- & \textbf{0.444} & \textbf{0.789} & h.16 \\
-ESM-MSR (unlinked) & 0.479 & 0.168 & 0.487 & 0.475 & 0.616 & 0.356 & 0.400 & 0.465 & 0.197 & 0.911 & 0.291 & 0.733 & 0.444 & 0.786 & h.16 \\
-ESM-MSR ($\sigma$=0.5) & 0.467 & 0.416 & 0.456 & 0.297 & 0.550 & 0.198 & 0.379 & 0.030 & 0.166 & 0.277 & 0.252 & 0.089 & 0.463 & 0.795 & h.16 \\
-ESM-MSR ($\sigma$=0) & 0.292 & 0.040 & 0.369 & 0.059 & 0.502 & 0.139 & 0.206 & $<0.01$ & 0.078 & 0.030 & 0.134 & $<0.01$ & 0.329 & 0.926 & h.16 \\
-ESM-MSR (context control) & 0.480 & 0.515 & 0.485 & 0.396 & 0.638 & 0.525 & 0.382 & 0.168 & 0.154 & 0.059 & 0.275 & 0.287 & 0.454 & 0.769 & h.16 \\
-SPURS-multi & 0.371 & 0.079 & 0.344 & 0.030 & 0.434 & 0.069 & 0.337 & 0.208 & $-$0.002 & $<0.01$ & 0.025 & $<0.01$ & 0.373 & 0.878 & h.16 \\
-Mutate Everything (Stage 2) & 0.409 & 0.149 & 0.227 & 0.020 & 0.132 & 0.020 & 0.229 & 0.020 & 0.127 & 0.109 & 0.192 & 0.139 & 0.422 & 0.904 & h.16 \\
-ThermoMPNN-D & 0.077 & $<0.01$ & 0.071 & $<0.01$ & $-$0.003 & $<0.01$ & 0.197 & $<0.01$ & 0.027 & $<0.01$ & 0.039 & $<0.01$ & 0.070 & 1.030 & h.16 \\
-GeoDDG-3D & 0.055 & $<0.01$ & 0.046 & $<0.01$ & 0.083 & $<0.01$ & 0.087 & $<0.01$ & 0.079 & $<0.01$ & 0.131 & $<0.01$ & 0.074 & 1.195 & h.07 \\
-Rosetta & 0.351 & 0.089 & 0.224 & $<0.01$ & 0.340 & 0.020 & 0.181 & $<0.01$ & 0.066 & $<0.01$ & 0.098 & $<0.01$ & 0.310 & 1.255 & V.12 (Rocklin cal.) \\
+ESM-MSR (unlinked) & 0.479 & 0.244 & 0.487 & 0.476 & 0.616 & 0.367 & 0.400 & 0.450 & 0.197 & 0.949 & 0.291 & 0.715 & 0.444 & 0.786 & h.16 \\
+ESM-MSR ($\sigma$=0.5) & 0.467 & 0.343 & 0.456 & 0.235 & 0.550 & 0.183 & 0.379 & 0.055 & 0.166 & 0.331 & 0.252 & 0.086 & 0.463 & 0.795 & h.16 \\
+ESM-MSR ($\sigma$=0) & 0.292 & 0.006 & 0.369 & 0.046 & 0.502 & 0.107 & 0.206 & $<10^{-3}$ & 0.078 & 0.014 & 0.134 & 0.002 & 0.329 & 0.926 & h.16 \\
+ESM-MSR (context control) & 0.480 & 0.468 & 0.485 & 0.396 & 0.638 & 0.534 & 0.382 & 0.152 & 0.154 & 0.060 & 0.275 & 0.233 & 0.454 & 0.769 & h.16 \\
+SPURS-multi & 0.371 & 0.067 & 0.344 & 0.009 & 0.434 & 0.044 & 0.337 & 0.181 & $-$0.002 & $<10^{-3}$ & 0.025 & 0.002 & 0.373 & 0.878 & h.16 \\
+Mutate Everything (Stage 2) & 0.409 & 0.171 & 0.227 & 0.002 & 0.132 & 0.016 & 0.229 & 0.004 & 0.127 & 0.062 & 0.192 & 0.054 & 0.422 & 0.904 & h.16 \\
+ThermoMPNN-D & 0.077 & $<10^{-3}$ & 0.071 & $<10^{-3}$ & $-$0.003 & 0.003 & 0.197 & $<10^{-3}$ & 0.027 & $<10^{-3}$ & 0.039 & $<10^{-3}$ & 0.070 & 1.030 & h.16 \\
+GeoDDG-3D & 0.055 & $<10^{-3}$ & 0.046 & $<10^{-3}$ & 0.083 & $<10^{-3}$ & 0.087 & $<10^{-3}$ & 0.079 & $<10^{-3}$ & 0.131 & $<10^{-3}$ & 0.074 & 1.195 & h.07 \\
+Rosetta & 0.351 & 0.121 & 0.224 & $<10^{-3}$ & 0.340 & 0.024 & 0.181 & $<10^{-3}$ & 0.066 & 0.003 & 0.098 & $<10^{-3}$ & 0.310 & 1.255 & V.12 (Rocklin cal.) \\
 DDGemb & 0.031 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.122 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.242 & \textcolor{orange!80!black}{\textit{n.b.}} & $-$0.019 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.047 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.125 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.018 & 1.108 & h.02 \\
 ESMtherm$^*$ & 0.495 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.507 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.635 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.550 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.288 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.262 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.588 & 0.806 & M.51 P.34 H.04 h.03 V.06 \\
 IFUM (WT backbone)$^*$ & 0.001 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.247 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.315 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.254 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.112 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.098 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.033 & 1.113 & M?.46 P.02 H.07 h.06 V?.47 \\
 IFUM (ESMFold)$^*$ & 0.102 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.304 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.503 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.230 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.092 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.162 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.110 & 1.132 & M?.46 P.02 H.07 h.06 V?.47 \\
-ESM3-small-open & 0.345 & $<0.01$ & 0.328 & $<0.01$ & 0.456 & 0.050 & 0.187 & $<0.01$ & 0.147 & 0.099 & 0.216 & 0.040 & 0.345 & 1.393 & --- \\
-ESM3-small & 0.359 & 0.050 & 0.341 & $<0.01$ & 0.471 & 0.030 & 0.244 & $<0.01$ & 0.152 & 0.139 & 0.245 & 0.109 & 0.360 & 1.440 & --- \\
-ESM3-medium & 0.438 & 0.317 & 0.320 & $<0.01$ & 0.417 & 0.069 & 0.240 & $<0.01$ & 0.140 & 0.119 & 0.207 & 0.059 & 0.441 & 1.665 & --- \\
-ESM3-large & 0.417 & 0.297 & 0.183 & $<0.01$ & 0.180 & 0.020 & 0.113 & $<0.01$ & 0.087 & $<0.01$ & 0.129 & 0.020 & 0.421 & 2.451 & --- \\
-ProteinMPNN & 0.311 & 0.040 & 0.272 & $<0.01$ & 0.455 & 0.040 & 0.124 & $<0.01$ & 0.115 & 0.040 & 0.170 & 0.020 & 0.279 & 0.992 & --- \\
-ProSST & 0.385 & $<0.01$ & 0.312 & $<0.01$ & 0.248 & $<0.01$ & 0.219 & $<0.01$ & 0.060 & $<0.01$ & 0.132 & $<0.01$ & --- & --- & --- \\
-$-\Delta G_{\mathrm{add}}$ (floor ceiling) & 0.642 & 0.754 & 0.000 & $<0.01$ & 0.000 & $<0.01$ & 0.000 & $<0.01$ & 0.000 & $<0.01$ & 0.000 & $<0.01$ & 0.676 & 1.472 & --- \\
+ESM3-small-open & 0.345 & 0.004 & 0.328 & $<10^{-3}$ & 0.456 & 0.056 & 0.187 & $<10^{-3}$ & 0.147 & 0.093 & 0.216 & 0.039 & 0.345 & 1.393 & --- \\
+ESM3-small & 0.359 & 0.032 & 0.341 & $<10^{-3}$ & 0.471 & 0.013 & 0.244 & $<10^{-3}$ & 0.152 & 0.149 & 0.245 & 0.103 & 0.360 & 1.440 & --- \\
+ESM3-medium & 0.438 & 0.276 & 0.320 & $<10^{-3}$ & 0.417 & 0.058 & 0.240 & $<10^{-3}$ & 0.140 & 0.160 & 0.207 & 0.038 & 0.441 & 1.665 & --- \\
+ESM3-large & 0.417 & 0.295 & 0.183 & $<10^{-3}$ & 0.180 & 0.025 & 0.113 & $<10^{-3}$ & 0.087 & 0.003 & 0.129 & 0.002 & 0.421 & 2.451 & --- \\
+ProteinMPNN & 0.311 & 0.025 & 0.272 & $<10^{-3}$ & 0.455 & 0.025 & 0.124 & $<10^{-3}$ & 0.115 & 0.024 & 0.170 & 0.007 & 0.279 & 0.992 & --- \\
+ProSST & 0.385 & 0.003 & 0.312 & $<10^{-3}$ & 0.248 & 0.007 & 0.219 & $<10^{-3}$ & 0.060 & $<10^{-3}$ & 0.132 & $<10^{-3}$ & --- & --- & --- \\
+$-\Delta G_{\mathrm{add}}$ (floor ceiling) & 0.642 & 0.754 & 0.000 & $<10^{-3}$ & 0.000 & $<10^{-3}$ & 0.000 & $<10^{-3}$ & 0.000 & $<10^{-3}$ & 0.000 & $<10^{-3}$ & 0.676 & 1.472 & --- \\
 \bottomrule
 \end{tabular}
 }
@@ -386,35 +386,35 @@ $-\Delta G_{\mathrm{add}}$ (floor ceiling) & 0.642 & 0.754 & 0.000 & $<0.01$ & 0
 \clearpage
 \begin{table}[H]
 \centering
-\caption{\textbf{Epistasis $\delta\Delta\Delta G$ Calibration (RMSE, Pearson $r$) and Sign Classification (MCC) on MegaScale Test Doubles}. Epistasis calibration RMSE (kcal/mol, lower is better) and Pearson's $r$ on all 12,455 test doubles and 7,405 unsaturated doubles ($\Delta G_{\mathrm{add}}>0$), alongside Matthews Correlation Coefficient (MCC) for classifying epistasis sign on raw $\delta\Delta\Delta G>0$ and saturation-corrected residuals $r>0$. ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics and paired $p$-values on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test ESM-MSR superiority via paired domain-cluster $\times$ seed bootstrap ($B=100$; uncorrected; \textcolor{orange!80!black}{\textit{n.b.}} denotes point-only external models without paired bootstrap; \textcolor{red!70!black}{\textit{[n.r.]}} denotes sign MCC not evaluated for supplementary external comparators). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{Epistasis $\delta\Delta\Delta G$ Calibration (RMSE, Pearson $r$) and Sign Classification (MCC) on MegaScale Test Doubles}. Epistasis calibration RMSE (kcal/mol, lower is better) and Pearson's $r$ on all 12,455 test doubles and 7,405 unsaturated doubles ($\Delta G_{\mathrm{add}}>0$), alongside Matthews Correlation Coefficient (MCC) for classifying epistasis sign on raw non-additivity $\delta\Delta\Delta G>0$ and floor-corrected epistasis residuals $r>0$. ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics and paired $p$-values on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test ESM-MSR superiority via paired domain-cluster $\times$ seed bootstrap ($B=1,000$; uncorrected; \textcolor{orange!80!black}{\textit{n.b.}} denotes point-only external models without paired bootstrap; \textcolor{red!70!black}{\textit{[n.r.]}} denotes sign MCC not evaluated for supplementary external comparators). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_epistasis_calibration_mcc}
 \adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
 \begin{tabular}{lccccccccccl}
 \toprule
-{} & \multicolumn{3}{c}{All Doubles ($n$=12,455)} & \multicolumn{3}{c}{$\Delta G_{\mathrm{add}}>0$ ($n$=7,405)} & \multicolumn{2}{c}{Sign MCC (Raw)} & \multicolumn{2}{c}{Sign MCC (Sat.-Corr.)} & {} \\
+{} & \multicolumn{3}{c}{All Doubles ($n$=12,455)} & \multicolumn{3}{c}{$\Delta G_{\mathrm{add}}>0$ ($n$=7,405)} & \multicolumn{2}{c}{Sign MCC (Raw)} & \multicolumn{2}{c}{Sign MCC (Floor-Corr.)} & {} \\
 \cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11}
 ID & RMSE & $r$ & $p_{\mathrm{RMSE}}$ & RMSE & $r$ & $p_{\mathrm{RMSE}}$ & MCC & $p_{\mathrm{MCC}}$ & MCC & $p_{\mathrm{MCC}}$ & Homology / Overlap \\
 \midrule
 ESM-MSR & \textbf{0.789} & \textbf{0.444} & --- & \textbf{0.552} & \textbf{0.433} & --- & 0.192 & --- & \textbf{0.378} & --- & h.16 \\
-ESM-MSR (unlinked) & 0.786 & 0.444 & 0.545 & 0.554 & 0.433 & 0.287 & 0.198 & 0.812 & 0.378 & 0.426 & h.16 \\
-ESM-MSR ($\sigma$=0.5) & 0.795 & 0.463 & 0.475 & 0.676 & 0.417 & $<0.01$ & 0.069 & $<0.01$ & 0.353 & 0.149 & h.16 \\
-ESM-MSR ($\sigma$=0) & 0.926 & 0.329 & 0.079 & 0.912 & 0.274 & $<0.01$ & 0.065 & 0.030 & 0.260 & $<0.01$ & h.16 \\
-ESM-MSR (context control) & 0.769 & 0.454 & 0.782 & 0.589 & 0.441 & 0.050 & 0.165 & 0.386 & 0.378 & 0.525 & h.16 \\
-SPURS-multi & 0.878 & 0.373 & $<0.01$ & 0.815 & 0.113 & $<0.01$ & 0.053 & 0.059 & 0.245 & $<0.01$ & h.16 \\
-Mutate Everything (Stage 2) & 0.904 & 0.422 & $<0.01$ & 0.892 & 0.110 & $<0.01$ & 0.025 & 0.020 & 0.169 & $<0.01$ & h.16 \\
-ThermoMPNN-D & 1.031 & 0.069 & $<0.01$ & 0.837 & $-$0.042 & $<0.01$ & 0.004 & $<0.01$ & 0.066 & $<0.01$ & h.16 \\
-GeoDDG-3D & 1.195 & 0.074 & $<0.01$ & 0.781 & 0.067 & $<0.01$ & 0.039 & $<0.01$ & 0.034 & $<0.01$ & h.07 \\
-Rosetta & 1.255 & 0.310 & $<0.01$ & 1.103 & 0.240 & $<0.01$ & 0.092 & 0.079 & 0.181 & $<0.01$ & V.12 (Rocklin cal.) \\
+ESM-MSR (unlinked) & 0.786 & 0.444 & 0.555 & 0.554 & 0.433 & 0.254 & 0.198 & 0.757 & 0.378 & 0.439 & h.16 \\
+ESM-MSR ($\sigma$=0.5) & 0.795 & 0.463 & 0.414 & 0.676 & 0.417 & $<10^{-3}$ & 0.069 & 0.004 & 0.353 & 0.115 & h.16 \\
+ESM-MSR ($\sigma$=0) & 0.926 & 0.329 & 0.081 & 0.912 & 0.274 & $<10^{-3}$ & 0.065 & 0.033 & 0.260 & 0.007 & h.16 \\
+ESM-MSR (context control) & 0.769 & 0.454 & 0.722 & 0.589 & 0.441 & 0.037 & 0.165 & 0.379 & 0.378 & 0.475 & h.16 \\
+SPURS-multi & 0.878 & 0.373 & 0.007 & 0.815 & 0.113 & $<10^{-3}$ & 0.053 & 0.069 & 0.245 & 0.004 & h.16 \\
+Mutate Everything (Stage 2) & 0.904 & --- & 0.002 & 0.892 & --- & $<10^{-3}$ & 0.025 & 0.004 & 0.169 & $<10^{-3}$ & h.16 \\
+ThermoMPNN-D & 1.031 & 0.069 & $<10^{-3}$ & 0.837 & $-$0.042 & $<10^{-3}$ & 0.004 & 0.002 & 0.066 & $<10^{-3}$ & h.16 \\
+GeoDDG-3D & 1.195 & 0.074 & $<10^{-3}$ & 0.781 & 0.067 & $<10^{-3}$ & 0.039 & 0.011 & 0.034 & $<10^{-3}$ & h.07 \\
+Rosetta & 1.255 & 0.310 & $<10^{-3}$ & 1.103 & 0.240 & $<10^{-3}$ & 0.092 & 0.070 & 0.181 & $<10^{-3}$ & V.12 (Rocklin cal.) \\
 DDGemb & 1.108 & 0.018 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.916 & $-$0.158 & \textcolor{orange!80!black}{\textit{n.b.}} & \textcolor{red!70!black}{\textit{[n.r.]}} & \textcolor{red!70!black}{\textit{[n.r.]}} & \textcolor{red!70!black}{\textit{[n.r.]}} & \textcolor{red!70!black}{\textit{[n.r.]}} & h.02 \\
 ESMtherm$^*$ & 0.806 & 0.588 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.650 & 0.279 & \textcolor{orange!80!black}{\textit{n.b.}} & \textcolor{red!70!black}{\textit{[n.r.]}} & \textcolor{red!70!black}{\textit{[n.r.]}} & \textcolor{red!70!black}{\textit{[n.r.]}} & \textcolor{red!70!black}{\textit{[n.r.]}} & M.51 P.34 H.04 h.03 V.06 \\
 IFUM (WT backbone)$^*$ & 1.113 & 0.033 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.708 & $-$0.020 & \textcolor{orange!80!black}{\textit{n.b.}} & \textcolor{red!70!black}{\textit{[n.r.]}} & \textcolor{red!70!black}{\textit{[n.r.]}} & \textcolor{red!70!black}{\textit{[n.r.]}} & \textcolor{red!70!black}{\textit{[n.r.]}} & M?.46 P.02 H.07 h.06 V?.47 \\
 IFUM (ESMFold)$^*$ & 1.132 & 0.110 & \textcolor{orange!80!black}{\textit{n.b.}} & 0.752 & 0.084 & \textcolor{orange!80!black}{\textit{n.b.}} & \textcolor{red!70!black}{\textit{[n.r.]}} & \textcolor{red!70!black}{\textit{[n.r.]}} & \textcolor{red!70!black}{\textit{[n.r.]}} & \textcolor{red!70!black}{\textit{[n.r.]}} & M?.46 P.02 H.07 h.06 V?.47 \\
-ESM3-small-open & 1.393 & 0.345 & $<0.01$ & 1.256 & 0.383 & $<0.01$ & 0.152 & 0.198 & 0.280 & $<0.01$ & --- \\
-ESM3-small & 1.440 & 0.360 & $<0.01$ & 1.285 & 0.421 & $<0.01$ & 0.169 & 0.297 & 0.281 & $<0.01$ & --- \\
-ESM3-medium & 1.665 & 0.441 & $<0.01$ & 1.516 & 0.403 & $<0.01$ & \textbf{0.204} & 0.485 & 0.268 & 0.020 & --- \\
-ESM3-large & 2.451 & 0.421 & $<0.01$ & 2.044 & 0.344 & $<0.01$ & 0.192 & 0.426 & 0.170 & $<0.01$ & --- \\
-ProteinMPNN & 0.992 & 0.279 & $<0.01$ & 0.722 & 0.337 & $<0.01$ & 0.157 & 0.337 & 0.237 & $<0.01$ & --- \\
-ProSST & 1.223 & 0.225 & $<0.01$ & 0.845 & 0.328 & $<0.01$ & 0.146 & 0.285 & 0.251 & $<0.01$ & --- \\
+ESM3-small-open & 1.393 & 0.345 & $<10^{-3}$ & 1.256 & 0.383 & $<10^{-3}$ & 0.152 & 0.248 & 0.280 & $<10^{-3}$ & --- \\
+ESM3-small & 1.440 & 0.360 & $<10^{-3}$ & 1.285 & 0.421 & $<10^{-3}$ & 0.169 & 0.383 & 0.281 & 0.002 & --- \\
+ESM3-medium & 1.665 & 0.441 & $<10^{-3}$ & 1.516 & 0.403 & $<10^{-3}$ & \textbf{0.204} & 0.552 & 0.268 & 0.015 & --- \\
+ESM3-large & 2.451 & 0.421 & $<10^{-3}$ & 2.044 & 0.344 & $<10^{-3}$ & 0.192 & 0.460 & 0.170 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.992 & --- & $<10^{-3}$ & 0.722 & --- & $<10^{-3}$ & 0.157 & 0.315 & 0.237 & $<10^{-3}$ & --- \\
+ProSST & 1.223 & --- & $<10^{-3}$ & 0.845 & --- & $<10^{-3}$ & 0.146 & 0.285 & 0.251 & $<10^{-3}$ & --- \\
 \bottomrule
 \end{tabular}
 }
@@ -425,7 +425,7 @@ ProSST & 1.223 & 0.225 & $<0.01$ & 0.845 & 0.328 & $<0.01$ & 0.146 & 0.285 & 0.2
 \scriptsize
 \setlength{\tabcolsep}{4pt}
 \begin{longtable}{lccccl}
-\caption{\textbf{Comprehensive All-Model Comparison Across All 12 External Thermostability Benchmarks}. Vertical breakdown stacking all 12 external thermostability benchmarks in alphabetical order (K2369, K3822, PTMUL, PTMUL-D, Q3421, S461, S571, S669, S783, S2648, S8754, Ssym; 8 main-text and 4 additional sets), with section headers indicating exact subset/superset relationships ($\subset$/$\supset$) and major compilation overlaps (strict curated pairs: K2369 $\subset$ K3822, PTMUL-D $\subset$ PTMUL, S461 $\subset$ S669, S2648 $\subset$ S8754, and Ssym direct $\subset$ S8754). Every model with available predictions is shown (singles-only heads on single-mutant datasets; multi-mutant heads on PTMUL and PTMUL-D; 3-seed mean for retrained models), including literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large. Columns report pooled Spearman's $\rho$, Pearson's $r$, raw (unrecalibrated) RMSE (kcal/mol, except S571 which measures $\Delta T_m$ in $^\circ$C), one-sided paired bootstrap $p$-values testing $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ under mutation $\times$ seed resampling ($B=100$; uncorrected), and per-(dataset, model) homology / training-set overlap notes. Partial variant coverage is flagged with orange superscripts: on S8754, both GeoDDG-3D$^*$ (8752/8754) and Rosetta (8751/8754) cannot score two C$\alpha$-only crystal residues (\texttt{1GSB} F56S, \texttt{1LZ2} V2A; plus \texttt{4HXJ} A40G absent for Rosetta); all other model--dataset pairs have 100\% coverage. Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}\label{tab:si_thermostability_all} \\
+\caption{\textbf{Comprehensive All-Model Comparison Across All 12 External Thermostability Benchmarks}. Vertical breakdown stacking all 12 external thermostability benchmarks in alphabetical order (K2369, K3822, PTMUL, PTMUL-D, Q3421, S461, S571, S669, S783, S2648, S8754, Ssym; 8 main-text and 4 additional sets), with section headers indicating exact subset/superset relationships ($\subset$/$\supset$) and major compilation overlaps (strict curated pairs: K2369 $\subset$ K3822, PTMUL-D $\subset$ PTMUL, S461 $\subset$ S669, S2648 $\subset$ S8754, and Ssym direct $\subset$ S8754). Every model with available predictions is shown (singles-only heads on single-mutant datasets; multi-mutant heads on PTMUL and PTMUL-D; 3-seed mean for retrained models), including literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large. Columns report pooled Spearman's $\rho$, Pearson's $r$, raw (unrecalibrated) RMSE (kcal/mol, except S571 which measures $\Delta T_m$ in $^\circ$C), one-sided paired bootstrap $p$-values testing $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ under mutation $\times$ seed resampling ($B=1{,}000$; uncorrected), and per-(dataset, model) homology / training-set overlap notes. Partial variant coverage is flagged with orange superscripts: on S8754, both GeoDDG-3D$^*$ (8752/8754) and Rosetta (8751/8754) cannot score two C$\alpha$-only crystal residues (\texttt{1GSB} F56S, \texttt{1LZ2} V2A; plus \texttt{4HXJ} A40G absent for Rosetta); all other model--dataset pairs have 100\% coverage. Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}\label{tab:si_thermostability_all} \\
 \toprule
 Model & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap \\
 \midrule
@@ -444,154 +444,154 @@ Model & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap \\
 \midrule
 ESM-MSR (WT-only default) & 0.719 & 0.755 & \textbf{1.062} & --- & h$<$.001 \\
 ESM-MSR (Dual-view) & \textbf{0.723} & \textbf{0.757} & 1.065 & 0.875 & h$<$.001 \\
-ESM-MSR ($\sigma$=0.5) & 0.656 & 0.688 & 1.247 & $<0.01$ & h$<$.001 \\
-ESM-MSR ($\sigma$=0) & 0.447 & 0.474 & 1.553 & $<0.01$ & h$<$.001 \\
-SPURS & 0.627 & 0.658 & 1.217 & $<0.01$ & h$<$.001 \\
-Mutate Everything & 0.674 & 0.689 & 1.173 & $<0.01$ & h$<$.001 \\
-ThermoMPNN & 0.649 & 0.683 & 1.227 & $<0.01$ & h$<$.001 \\
+ESM-MSR ($\sigma$=0.5) & 0.656 & 0.688 & 1.247 & $<10^{-3}$ & h$<$.001 \\
+ESM-MSR ($\sigma$=0) & 0.447 & 0.474 & 1.553 & $<10^{-3}$ & h$<$.001 \\
+SPURS & 0.627 & 0.658 & 1.217 & $<10^{-3}$ & h$<$.001 \\
+Mutate Everything & 0.674 & 0.689 & 1.173 & $<10^{-3}$ & h$<$.001 \\
+ThermoMPNN & 0.649 & 0.683 & 1.227 & $<10^{-3}$ & h$<$.001 \\
 GeoDDG-3D$^*$ & 0.830 & 0.850 & 0.855 & 1.000 & M.91 P.003 H.003 h.002 \\
-ESM3$\Delta G$$^*$ & 0.598 & 0.545 & 1.425 & $<0.01$ & H.007 h.26 \\
-Rosetta & 0.616 & 0.579 & 1.785 & $<0.01$ & --- \\
+ESM3$\Delta G$$^*$ & 0.598 & 0.545 & 1.425 & $<10^{-3}$ & H.007 h.26 \\
+Rosetta & 0.616 & 0.579 & 1.785 & $<10^{-3}$ & --- \\
 DDGemb$^*$ & 0.702 & 0.702 & 1.143 & 0.102 & M.33 P.17 H.03 h.003 \\
-DDMut$^*$ & 0.682 & 0.672 & 1.186 & $<0.01$ & M.74 P.14 H.03 \\
-ESMtherm$^*$ & 0.393 & 0.235 & 1.662 & $<0.01$ & M.03 P.36 H.03 h.02 V.003 \\
-IFUM (WT backbone)$^*$ & 0.547 & 0.520 & 1.407 & $<0.01$ & M?.21 P.17 H.02 h.01 V?.003 \\
-IFUM (ESMFold)$^*$ & 0.512 & 0.487 & 1.419 & $<0.01$ & M?.21 P.17 H.02 h.01 V?.003 \\
-ESM3-small-open & 0.476 & 0.514 & 5.645 & $<0.01$ & --- \\
-ESM3-small & 0.500 & 0.524 & 5.466 & $<0.01$ & --- \\
-ESM3-medium & 0.503 & 0.530 & 6.476 & $<0.01$ & --- \\
-ESM3-large & 0.364 & 0.328 & 10.889 & $<0.01$ & --- \\
-ProteinMPNN & 0.436 & 0.434 & 2.816 & $<0.01$ & --- \\
-ProSST & 0.497 & 0.558 & 5.358 & $<0.01$ & --- \\
+DDMut$^*$ & 0.682 & 0.672 & 1.186 & 0.006 & M.74 P.14 H.03 \\
+ESMtherm$^*$ & 0.393 & 0.235 & 1.662 & $<10^{-3}$ & M.03 P.36 H.03 h.02 V.003 \\
+IFUM (WT backbone)$^*$ & 0.547 & 0.520 & 1.407 & $<10^{-3}$ & M?.21 P.17 H.02 h.01 V?.003 \\
+IFUM (ESMFold)$^*$ & 0.512 & 0.487 & 1.419 & $<10^{-3}$ & M?.21 P.17 H.02 h.01 V?.003 \\
+ESM3-small-open & 0.476 & 0.514 & 5.645 & $<10^{-3}$ & --- \\
+ESM3-small & 0.500 & 0.524 & 5.466 & $<10^{-3}$ & --- \\
+ESM3-medium & 0.503 & 0.530 & 6.476 & $<10^{-3}$ & --- \\
+ESM3-large & 0.364 & 0.328 & 10.889 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.436 & 0.434 & 2.816 & $<10^{-3}$ & --- \\
+ProSST & 0.497 & 0.558 & 5.358 & $<10^{-3}$ & --- \\
 \midrule
 \multicolumn{6}{l}{\textbf{K3822} (Additional, single-mutant; $\supset$ K2369; 89\% in S8754; $n=3,822$ variants, 201 protein clusters)} \\*
 \midrule
 ESM-MSR (WT-only default) & 0.722 & 0.744 & \textbf{1.048} & --- & h$<$.001 \\
 ESM-MSR (Dual-view) & \textbf{0.724} & \textbf{0.747} & 1.074 & 0.819 & h$<$.001 \\
-ESM-MSR ($\sigma$=0.5) & 0.652 & 0.675 & 1.178 & $<0.01$ & h$<$.001 \\
-ESM-MSR ($\sigma$=0) & 0.426 & 0.452 & 1.457 & $<0.01$ & h$<$.001 \\
-SPURS & 0.612 & 0.639 & 1.239 & $<0.01$ & h$<$.001 \\
-Mutate Everything & 0.696 & 0.700 & 1.156 & $<0.01$ & h$<$.001 \\
-ThermoMPNN & 0.643 & 0.663 & 1.264 & $<0.01$ & h$<$.001 \\
+ESM-MSR ($\sigma$=0.5) & 0.652 & 0.675 & 1.178 & $<10^{-3}$ & h$<$.001 \\
+ESM-MSR ($\sigma$=0) & 0.426 & 0.452 & 1.457 & $<10^{-3}$ & h$<$.001 \\
+SPURS & 0.612 & 0.639 & 1.239 & $<10^{-3}$ & h$<$.001 \\
+Mutate Everything & 0.696 & 0.700 & 1.156 & 0.004 & h$<$.001 \\
+ThermoMPNN & 0.643 & 0.663 & 1.264 & $<10^{-3}$ & h$<$.001 \\
 GeoDDG-3D$^*$ & 0.852 & 0.848 & 0.849 & 1.000 & M.89 P.002 H.002 h.002 \\
-ESM3$\Delta G$$^*$ & 0.589 & 0.539 & 1.513 & $<0.01$ & H.009 h.29 \\
-Rosetta & 0.625 & 0.580 & 1.607 & $<0.01$ & --- \\
+ESM3$\Delta G$$^*$ & 0.589 & 0.539 & 1.513 & $<10^{-3}$ & H.009 h.29 \\
+Rosetta & 0.625 & 0.580 & 1.607 & $<10^{-3}$ & --- \\
 DDGemb$^*$ & 0.745 & 0.737 & 1.062 & 0.987 & M.38 P.19 H.03 h.006 \\
 DDMut$^*$ & 0.708 & 0.674 & 1.175 & 0.105 & M.72 P.15 H.03 \\
-ESMtherm$^*$ & 0.366 & 0.220 & 1.765 & $<0.01$ & M.02 P.29 H.03 h.02 V.002 \\
-IFUM (WT backbone)$^*$ & 0.536 & 0.502 & 1.468 & $<0.01$ & M?.15 P.14 H.02 h.02 V?.002 \\
-IFUM (ESMFold)$^*$ & 0.508 & 0.467 & 1.465 & $<0.01$ & M?.15 P.14 H.02 h.02 V?.002 \\
-ESM3-small-open & 0.464 & 0.501 & 5.298 & $<0.01$ & --- \\
-ESM3-small & 0.475 & 0.503 & 5.123 & $<0.01$ & --- \\
-ESM3-medium & 0.483 & 0.508 & 6.142 & $<0.01$ & --- \\
-ESM3-large & 0.318 & 0.304 & 10.650 & $<0.01$ & --- \\
-ProteinMPNN & 0.420 & 0.420 & 2.610 & $<0.01$ & --- \\
-ProSST & 0.476 & 0.522 & 4.929 & $<0.01$ & --- \\
+ESMtherm$^*$ & 0.366 & 0.220 & 1.765 & $<10^{-3}$ & M.02 P.29 H.03 h.02 V.002 \\
+IFUM (WT backbone)$^*$ & 0.536 & 0.502 & 1.468 & $<10^{-3}$ & M?.15 P.14 H.02 h.02 V?.002 \\
+IFUM (ESMFold)$^*$ & 0.508 & 0.467 & 1.465 & $<10^{-3}$ & M?.15 P.14 H.02 h.02 V?.002 \\
+ESM3-small-open & 0.464 & 0.501 & 5.298 & $<10^{-3}$ & --- \\
+ESM3-small & 0.475 & 0.503 & 5.123 & $<10^{-3}$ & --- \\
+ESM3-medium & 0.483 & 0.508 & 6.142 & $<10^{-3}$ & --- \\
+ESM3-large & 0.318 & 0.304 & 10.650 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.420 & 0.420 & 2.610 & $<10^{-3}$ & --- \\
+ProSST & 0.476 & 0.522 & 4.929 & $<10^{-3}$ & --- \\
 \midrule
 \multicolumn{6}{l}{\textbf{PTMUL} (Main-text, multi-mutant; $\supset$ PTMUL-D; $n=914$ variants, 90 protein clusters)} \\*
 \midrule
 ESM-MSR (Dual-view default) & \textbf{0.592} & 0.599 & \textbf{1.888} & --- & --- \\
 ESM-MSR (WT only) & 0.589 & \textbf{0.604} & 1.969 & 0.426 & --- \\
-ESM-MSR ($\sigma$=0.5) & 0.502 & 0.516 & 2.078 & $<0.01$ & --- \\
-ESM-MSR ($\sigma$=0) & 0.192 & 0.220 & 2.484 & $<0.01$ & --- \\
-ESM-MSR (context control) & 0.590 & 0.603 & 1.879 & 0.386 & --- \\
-SPURS & 0.385 & 0.352 & 2.211 & $<0.01$ & --- \\
-Mutate Everything & 0.510 & 0.477 & 2.062 & $<0.01$ & --- \\
-ThermoMPNN & 0.433 & 0.405 & 2.141 & $<0.01$ & --- \\
+ESM-MSR ($\sigma$=0.5) & 0.502 & 0.516 & 2.078 & $<10^{-3}$ & --- \\
+ESM-MSR ($\sigma$=0) & 0.192 & 0.220 & 2.484 & $<10^{-3}$ & --- \\
+ESM-MSR (context control) & 0.590 & 0.603 & 1.879 & 0.389 & --- \\
+SPURS & 0.385 & 0.352 & 2.211 & $<10^{-3}$ & --- \\
+Mutate Everything & 0.510 & 0.477 & 2.062 & 0.004 & --- \\
+ThermoMPNN & 0.433 & 0.405 & 2.141 & $<10^{-3}$ & --- \\
 GeoDDG-3D$^*$ & 0.717 & 0.711 & 1.810 & 1.000 & m.73 P.24 H.004 \\
-ESM3$\Delta G$$^*$ & 0.409 & 0.411 & 2.264 & $<0.01$ & H.009 h.34 \\
+ESM3$\Delta G$$^*$ & 0.409 & 0.411 & 2.264 & $<10^{-3}$ & H.009 h.34 \\
 Rosetta & 0.544 & 0.508 & 2.356 & 0.039 & --- \\
-DDGemb$^*$ & 0.616 & 0.640 & 1.821 & 0.881 & m.48 P.32 H.03 h.003 \\
+DDGemb$^*$ & 0.616 & 0.640 & 1.821 & 0.859 & m.48 P.32 H.03 h.003 \\
 DDMut$^*$ & 0.725 & 0.721 & 1.696 & 1.000 & M.80 m.11 P.08 H.02 \\
-ESMtherm$^*$ & 0.235 & 0.222 & 2.419 & $<0.01$ & P.13 H.06 h.01 V.001 \\
-IFUM (WT backbone)$^*$ & 0.350 & 0.343 & 2.296 & $<0.01$ & M?.001 P.15 H.03 h.001 \\
-IFUM (ESMFold)$^*$ & 0.391 & 0.363 & 2.250 & $<0.01$ & M?.001 P.15 H.03 h.001 \\
-ESM3-small-open & 0.225 & 0.247 & 10.302 & $<0.01$ & --- \\
-ESM3-small & 0.313 & 0.332 & 8.481 & $<0.01$ & --- \\
-ESM3-medium & 0.264 & 0.241 & 12.662 & $<0.01$ & --- \\
-ESM3-large & 0.011 & $-$0.017 & 22.227 & $<0.01$ & --- \\
-ProteinMPNN & 0.376 & 0.354 & 5.523 & $<0.01$ & --- \\
-ProSST & 0.210 & 0.280 & 4.383 & $<0.01$ & --- \\
+ESMtherm$^*$ & 0.235 & 0.222 & 2.419 & $<10^{-3}$ & P.13 H.06 h.01 V.001 \\
+IFUM (WT backbone)$^*$ & 0.350 & 0.343 & 2.296 & $<10^{-3}$ & M?.001 P.15 H.03 h.001 \\
+IFUM (ESMFold)$^*$ & 0.391 & 0.363 & 2.250 & $<10^{-3}$ & M?.001 P.15 H.03 h.001 \\
+ESM3-small-open & 0.225 & 0.247 & 10.302 & $<10^{-3}$ & --- \\
+ESM3-small & 0.313 & 0.332 & 8.481 & $<10^{-3}$ & --- \\
+ESM3-medium & 0.264 & 0.241 & 12.662 & $<10^{-3}$ & --- \\
+ESM3-large & 0.011 & $-$0.017 & 22.227 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.376 & 0.354 & 5.523 & $<10^{-3}$ & --- \\
+ProSST & 0.210 & 0.280 & 4.383 & $<10^{-3}$ & --- \\
 \midrule
 \multicolumn{6}{l}{\textbf{PTMUL-D} (Additional, multi-mutant; doubles $\subset$ PTMUL; $n=536$ variants, 83 protein clusters)} \\*
 \midrule
 ESM-MSR (Dual-view default) & \textbf{0.596} & 0.550 & \textbf{1.882} & --- & --- \\
 ESM-MSR (WT only) & 0.584 & \textbf{0.558} & 1.923 & 0.228 & --- \\
-ESM-MSR ($\sigma$=0.5) & 0.528 & 0.502 & 1.948 & $<0.01$ & --- \\
-ESM-MSR ($\sigma$=0) & 0.304 & 0.311 & 2.156 & $<0.01$ & --- \\
-ESM-MSR (context control) & 0.590 & 0.555 & 1.892 & 0.168 & --- \\
-SPURS & 0.467 & 0.433 & 2.061 & $<0.01$ & --- \\
-Mutate Everything & 0.489 & 0.438 & 2.096 & $<0.01$ & --- \\
-ThermoMPNN & 0.514 & 0.489 & 2.033 & $<0.01$ & --- \\
-GeoDDG-3D$^*$ & 0.669 & 0.648 & 1.817 & 0.990 & m.78 P.20 H.006 \\
-ESM3$\Delta G$$^*$ & 0.482 & 0.434 & 2.313 & $<0.01$ & H.01 h.32 \\
-Rosetta & 0.473 & 0.422 & 2.338 & 0.020 & --- \\
-DDGemb$^*$ & 0.678 & 0.652 & 1.758 & 1.000 & m.54 P.32 H.04 h.004 \\
+ESM-MSR ($\sigma$=0.5) & 0.528 & 0.502 & 1.948 & $<10^{-3}$ & --- \\
+ESM-MSR ($\sigma$=0) & 0.304 & 0.311 & 2.156 & $<10^{-3}$ & --- \\
+ESM-MSR (context control) & 0.590 & 0.555 & 1.892 & 0.153 & --- \\
+SPURS & 0.467 & 0.433 & 2.061 & $<10^{-3}$ & --- \\
+Mutate Everything & 0.489 & 0.438 & 2.096 & $<10^{-3}$ & --- \\
+ThermoMPNN & 0.514 & 0.489 & 2.033 & 0.002 & --- \\
+GeoDDG-3D$^*$ & 0.669 & 0.648 & 1.817 & 0.997 & m.78 P.20 H.006 \\
+ESM3$\Delta G$$^*$ & 0.482 & 0.434 & 2.313 & $<10^{-3}$ & H.01 h.32 \\
+Rosetta & 0.473 & 0.422 & 2.338 & 0.004 & --- \\
+DDGemb$^*$ & 0.678 & 0.652 & 1.758 & 0.999 & m.54 P.32 H.04 h.004 \\
 DDMut$^*$ & 0.718 & 0.677 & 1.798 & 1.000 & M.95 m.002 P.03 H.02 \\
-ESMtherm$^*$ & 0.270 & 0.204 & 2.504 & $<0.01$ & P.06 H.06 h.02 \\
-IFUM (WT backbone)$^*$ & 0.405 & 0.356 & 2.318 & $<0.01$ & P.07 H.04 h.002 \\
-IFUM (ESMFold)$^*$ & 0.443 & 0.372 & 2.265 & $<0.01$ & P.07 H.04 h.002 \\
-ESM3-small-open & 0.336 & 0.341 & 8.396 & $<0.01$ & --- \\
-ESM3-small & 0.408 & 0.414 & 7.287 & $<0.01$ & --- \\
-ESM3-medium & 0.353 & 0.332 & 9.988 & $<0.01$ & --- \\
-ESM3-large & 0.127 & 0.077 & 17.616 & $<0.01$ & --- \\
-ProteinMPNN & 0.544 & 0.523 & 3.766 & 0.079 & --- \\
-ProSST & 0.317 & 0.378 & 8.104 & $<0.01$ & --- \\
+ESMtherm$^*$ & 0.270 & 0.204 & 2.504 & $<10^{-3}$ & P.06 H.06 h.02 \\
+IFUM (WT backbone)$^*$ & 0.405 & 0.356 & 2.318 & $<10^{-3}$ & P.07 H.04 h.002 \\
+IFUM (ESMFold)$^*$ & 0.443 & 0.372 & 2.265 & $<10^{-3}$ & P.07 H.04 h.002 \\
+ESM3-small-open & 0.336 & 0.341 & 8.396 & $<10^{-3}$ & --- \\
+ESM3-small & 0.408 & 0.414 & 7.287 & $<10^{-3}$ & --- \\
+ESM3-medium & 0.353 & 0.332 & 9.988 & $<10^{-3}$ & --- \\
+ESM3-large & 0.127 & 0.077 & 17.616 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.544 & 0.523 & 3.766 & 0.064 & --- \\
+ProSST & 0.317 & 0.378 & 8.104 & $<10^{-3}$ & --- \\
 \midrule
 \multicolumn{6}{l}{\textbf{Q3421} (Main-text, single-mutant; 98\% in S8754; $n=3,421$ variants, 148 protein clusters)} \\*
 \midrule
 ESM-MSR (WT-only default) & 0.618 & 0.542 & 1.662 & --- & --- \\
 ESM-MSR (Dual-view) & 0.625 & 0.556 & \textbf{1.657} & 0.989 & --- \\
-ESM-MSR ($\sigma$=0.5) & 0.538 & 0.467 & 1.793 & $<0.01$ & --- \\
-ESM-MSR ($\sigma$=0) & 0.388 & 0.326 & 1.931 & $<0.01$ & --- \\
-SPURS & 0.593 & 0.541 & 1.719 & $<0.01$ & --- \\
+ESM-MSR ($\sigma$=0.5) & 0.538 & 0.467 & 1.793 & $<10^{-3}$ & --- \\
+ESM-MSR ($\sigma$=0) & 0.388 & 0.326 & 1.931 & $<10^{-3}$ & --- \\
+SPURS & 0.593 & 0.541 & 1.719 & 0.006 & --- \\
 Mutate Everything & \textbf{0.638} & \textbf{0.560} & 1.691 & 0.965 & --- \\
-ThermoMPNN & 0.591 & 0.541 & 1.752 & $<0.01$ & --- \\
+ThermoMPNN & 0.591 & 0.541 & 1.752 & 0.005 & --- \\
 GeoDDG-3D$^*$ & 0.822 & 0.719 & 1.380 & 1.000 & M.98 P.002 \\
-ESM3$\Delta G$$^*$ & 0.572 & 0.483 & 2.003 & $<0.01$ & H.004 h.37 \\
-Rosetta & 0.554 & 0.482 & 1.917 & $<0.01$ & --- \\
+ESM3$\Delta G$$^*$ & 0.572 & 0.483 & 2.003 & $<10^{-3}$ & H.004 h.37 \\
+Rosetta & 0.554 & 0.482 & 1.917 & $<10^{-3}$ & --- \\
 DDGemb$^*$ & 0.752 & 0.649 & 1.506 & 1.000 & M.63 P.21 H.02 \\
 DDMut$^*$ & 0.652 & 0.549 & 1.671 & 0.994 & M.84 P.11 H.01 \\
-ESMtherm$^*$ & 0.348 & 0.231 & 2.218 & $<0.01$ & M$<$.001 P.06 H.03 h.02 \\
-IFUM (WT backbone)$^*$ & 0.431 & 0.349 & 1.995 & $<0.01$ & M?.01 P.05 H.02 h.01 \\
-IFUM (ESMFold)$^*$ & 0.433 & 0.350 & 1.966 & $<0.01$ & M?.01 P.05 H.02 h.01 \\
-ESM3-small-open & 0.424 & 0.373 & 5.822 & $<0.01$ & --- \\
-ESM3-small & 0.441 & 0.385 & 5.480 & $<0.01$ & --- \\
-ESM3-medium & 0.450 & 0.402 & 6.739 & $<0.01$ & --- \\
-ESM3-large & 0.306 & 0.266 & 10.899 & $<0.01$ & --- \\
-ProteinMPNN & 0.495 & 0.426 & 2.611 & $<0.01$ & --- \\
-ProSST & 0.416 & 0.372 & 5.019 & $<0.01$ & --- \\
+ESMtherm$^*$ & 0.348 & 0.231 & 2.218 & $<10^{-3}$ & M$<$.001 P.06 H.03 h.02 \\
+IFUM (WT backbone)$^*$ & 0.431 & 0.349 & 1.995 & $<10^{-3}$ & M?.01 P.05 H.02 h.01 \\
+IFUM (ESMFold)$^*$ & 0.433 & 0.350 & 1.966 & $<10^{-3}$ & M?.01 P.05 H.02 h.01 \\
+ESM3-small-open & 0.424 & 0.373 & 5.822 & $<10^{-3}$ & --- \\
+ESM3-small & 0.441 & 0.385 & 5.480 & $<10^{-3}$ & --- \\
+ESM3-medium & 0.450 & 0.402 & 6.739 & $<10^{-3}$ & --- \\
+ESM3-large & 0.306 & 0.266 & 10.899 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.495 & 0.426 & 2.611 & $<10^{-3}$ & --- \\
+ProSST & 0.416 & 0.372 & 5.019 & $<10^{-3}$ & --- \\
 \midrule
 \multicolumn{6}{l}{\textbf{S461} (Main-text, single-mutant; $\subset$ S669; $n=461$ variants, 48 protein clusters)} \\*
 \midrule
 ESM-MSR (WT-only default) & \textbf{0.768} & 0.766 & \textbf{0.839} & --- & h.002 \\
 ESM-MSR (Dual-view) & 0.765 & \textbf{0.767} & 0.872 & 0.347 & h.002 \\
-ESM-MSR ($\sigma$=0.5) & 0.688 & 0.682 & 0.927 & $<0.01$ & h.002 \\
-ESM-MSR ($\sigma$=0) & 0.404 & 0.395 & 1.232 & $<0.01$ & h.002 \\
-SPURS & 0.641 & 0.615 & 1.101 & $<0.01$ & h.002 \\
+ESM-MSR ($\sigma$=0.5) & 0.688 & 0.682 & 0.927 & $<10^{-3}$ & h.002 \\
+ESM-MSR ($\sigma$=0) & 0.404 & 0.395 & 1.232 & $<10^{-3}$ & h.002 \\
+SPURS & 0.641 & 0.615 & 1.101 & $<10^{-3}$ & h.002 \\
 Mutate Everything & 0.721 & 0.717 & 0.942 & 0.014 & h.002 \\
-ThermoMPNN & 0.655 & 0.632 & 1.126 & $<0.01$ & h.002 \\
-GeoDDG-3D$^*$ & 0.664 & 0.665 & 1.015 & $<0.01$ & P.11 H.004 h.03 \\
-ESM3$\Delta G$ & 0.682 & 0.654 & 1.348 & $<0.01$ & h.64 \\
-Rosetta & 0.612 & 0.555 & 1.301 & $<0.01$ & --- \\
-DDGemb & 0.654 & 0.662 & 0.976 & $<0.01$ & --- \\
-DDMut$^*$ & 0.524 & 0.477 & 1.268 & $<0.01$ & M.15 P.24 H.004 h.004 \\
-ESMtherm$^*$ & 0.474 & 0.313 & 1.554 & $<0.01$ & P.35 h.14 \\
-IFUM (WT backbone)$^*$ & 0.531 & 0.518 & 1.271 & $<0.01$ & P.21 h.14 \\
-IFUM (ESMFold)$^*$ & 0.542 & 0.525 & 1.259 & $<0.01$ & P.21 h.14 \\
-ESM3-small-open & 0.453 & 0.452 & 4.337 & $<0.01$ & --- \\
-ESM3-small & 0.457 & 0.449 & 4.028 & $<0.01$ & --- \\
-ESM3-medium & 0.445 & 0.437 & 5.024 & $<0.01$ & --- \\
-ESM3-large & 0.334 & 0.364 & 11.110 & $<0.01$ & --- \\
-ProteinMPNN & 0.439 & 0.408 & 2.176 & $<0.01$ & --- \\
-ProSST & 0.561 & 0.540 & 4.437 & $<0.01$ & --- \\
+ThermoMPNN & 0.655 & 0.632 & 1.126 & $<10^{-3}$ & h.002 \\
+GeoDDG-3D$^*$ & 0.664 & 0.665 & 1.015 & $<10^{-3}$ & P.11 H.004 h.03 \\
+ESM3$\Delta G$ & 0.682 & 0.654 & 1.348 & $<10^{-3}$ & h.64 \\
+Rosetta & 0.612 & 0.555 & 1.301 & $<10^{-3}$ & --- \\
+DDGemb & 0.654 & 0.662 & 0.976 & $<10^{-3}$ & --- \\
+DDMut$^*$ & 0.524 & 0.477 & 1.268 & $<10^{-3}$ & M.15 P.24 H.004 h.004 \\
+ESMtherm$^*$ & 0.474 & 0.313 & 1.554 & $<10^{-3}$ & P.35 h.14 \\
+IFUM (WT backbone)$^*$ & 0.531 & 0.518 & 1.271 & $<10^{-3}$ & P.21 h.14 \\
+IFUM (ESMFold)$^*$ & 0.542 & 0.525 & 1.259 & $<10^{-3}$ & P.21 h.14 \\
+ESM3-small-open & 0.453 & 0.452 & 4.337 & $<10^{-3}$ & --- \\
+ESM3-small & 0.457 & 0.449 & 4.028 & $<10^{-3}$ & --- \\
+ESM3-medium & 0.445 & 0.437 & 5.024 & $<10^{-3}$ & --- \\
+ESM3-large & 0.334 & 0.364 & 11.110 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.439 & 0.408 & 2.176 & $<10^{-3}$ & --- \\
+ProSST & 0.561 & 0.540 & 4.437 & $<10^{-3}$ & --- \\
 \midrule
 \multicolumn{6}{l}{\textbf{S571} (Additional, single-mutant $\Delta T_m$ ($^\circ$C); $n=571$ variants, 37 protein clusters)} \\*
 \midrule
 ESM-MSR (WT-only default) & 0.415 & 0.326 & 9.030 & --- & --- \\
 ESM-MSR (Dual-view) & 0.423 & 0.356 & 9.072 & 0.856 & --- \\
-ESM-MSR ($\sigma$=0.5) & 0.377 & 0.286 & 9.011 & $<0.01$ & --- \\
-ESM-MSR ($\sigma$=0) & 0.266 & 0.184 & 9.132 & $<0.01$ & --- \\
+ESM-MSR ($\sigma$=0.5) & 0.377 & 0.286 & 9.011 & 0.004 & --- \\
+ESM-MSR ($\sigma$=0) & 0.266 & 0.184 & 9.132 & $<10^{-3}$ & --- \\
 SPURS & \textbf{0.453} & 0.338 & 9.151 & 0.938 & --- \\
 Mutate Everything & 0.439 & \textbf{0.417} & 9.037 & 0.804 & --- \\
 ThermoMPNN & 0.406 & 0.297 & 9.164 & 0.387 & --- \\
@@ -603,139 +603,139 @@ DDMut$^*$ & 0.350 & 0.276 & 9.081 & 0.055 & M.21 P.26 H.05 \\
 ESMtherm$^*$ & 0.349 & 0.390 & 9.358 & 0.073 & M.02 P.10 H.03 V.009 \\
 IFUM (WT backbone)$^*$ & 0.376 & 0.378 & 9.244 & 0.113 & M?.04 P.01 H.08 \\
 IFUM (ESMFold)$^*$ & 0.385 & 0.376 & 9.201 & 0.167 & M?.04 P.01 H.08 \\
-ESM3-small-open & 0.267 & 0.188 & 8.996 & $<0.01$ & --- \\
-ESM3-small & 0.236 & 0.167 & 9.071 & $<0.01$ & --- \\
-ESM3-medium & 0.332 & 0.278 & 8.723 & $<0.01$ & --- \\
-ESM3-large & 0.220 & 0.147 & 12.113 & $<0.01$ & --- \\
+ESM3-small-open & 0.267 & 0.188 & 8.996 & $<10^{-3}$ & --- \\
+ESM3-small & 0.236 & 0.167 & 9.071 & $<10^{-3}$ & --- \\
+ESM3-medium & 0.332 & 0.278 & 8.723 & 0.002 & --- \\
+ESM3-large & 0.220 & 0.147 & 12.113 & $<10^{-3}$ & --- \\
 ProteinMPNN & 0.322 & 0.272 & \textbf{8.715} & 0.022 & --- \\
-ProSST & 0.310 & 0.218 & \textbf{8.715} & $<0.01$ & --- \\
+ProSST & 0.310 & 0.218 & \textbf{8.715} & 0.002 & --- \\
 \midrule
 \multicolumn{6}{l}{\textbf{S669} (Additional, single-mutant; $\supset$ S461; $n=669$ variants, 94 protein clusters)} \\*
 \midrule
 ESM-MSR (WT-only default) & 0.535 & 0.489 & 1.443 & --- & h.001 \\
 ESM-MSR (Dual-view) & 0.556 & 0.516 & 1.417 & 0.997 & h.001 \\
-ESM-MSR ($\sigma$=0.5) & 0.474 & 0.425 & 1.527 & $<0.01$ & h.001 \\
-ESM-MSR ($\sigma$=0) & 0.303 & 0.270 & 1.658 & $<0.01$ & h.001 \\
+ESM-MSR ($\sigma$=0.5) & 0.474 & 0.425 & 1.527 & $<10^{-3}$ & h.001 \\
+ESM-MSR ($\sigma$=0) & 0.303 & 0.270 & 1.658 & $<10^{-3}$ & h.001 \\
 SPURS & 0.494 & 0.447 & 1.511 & 0.069 & h.001 \\
 Mutate Everything & 0.559 & 0.535 & 1.405 & 0.831 & h.001 \\
 ThermoMPNN & 0.490 & 0.444 & 1.526 & 0.054 & h.001 \\
 GeoDDG-3D$^*$ & 0.615 & 0.602 & 1.330 & 0.995 & M.01 P.07 H.03 h.03 \\
 ESM3$\Delta G$ & 0.563 & 0.479 & 1.663 & 0.858 & h.55 \\
-Rosetta & 0.414 & 0.387 & 1.780 & $<0.01$ & --- \\
+Rosetta & 0.414 & 0.387 & 1.780 & 0.003 & --- \\
 DDGemb & \textbf{0.570} & \textbf{0.540} & \textbf{1.390} & 0.879 & --- \\
-DDMut$^*$ & 0.398 & 0.384 & 1.614 & $<0.01$ & M.10 P.19 H.02 h.004 \\
-ESMtherm$^*$ & 0.414 & 0.261 & 1.797 & $<0.01$ & P.24 H.003 h.09 \\
-IFUM (WT backbone)$^*$ & 0.434 & 0.396 & 1.610 & $<0.01$ & P.14 H.003 h.09 \\
-IFUM (ESMFold)$^*$ & 0.409 & 0.380 & 1.616 & $<0.01$ & P.14 H.003 h.09 \\
-ESM3-small-open & 0.340 & 0.325 & 4.819 & $<0.01$ & --- \\
-ESM3-small & 0.336 & 0.321 & 4.567 & $<0.01$ & --- \\
-ESM3-medium & 0.342 & 0.326 & 5.428 & $<0.01$ & --- \\
-ESM3-large & 0.272 & 0.273 & 10.923 & $<0.01$ & --- \\
-ProteinMPNN & 0.325 & 0.303 & 2.491 & $<0.01$ & --- \\
-ProSST & 0.369 & 0.287 & 4.911 & $<0.01$ & --- \\
+DDMut$^*$ & 0.398 & 0.384 & 1.614 & 0.002 & M.10 P.19 H.02 h.004 \\
+ESMtherm$^*$ & 0.414 & 0.261 & 1.797 & 0.003 & P.24 H.003 h.09 \\
+IFUM (WT backbone)$^*$ & 0.434 & 0.396 & 1.610 & $<10^{-3}$ & P.14 H.003 h.09 \\
+IFUM (ESMFold)$^*$ & 0.409 & 0.380 & 1.616 & $<10^{-3}$ & P.14 H.003 h.09 \\
+ESM3-small-open & 0.340 & 0.325 & 4.819 & $<10^{-3}$ & --- \\
+ESM3-small & 0.336 & 0.321 & 4.567 & $<10^{-3}$ & --- \\
+ESM3-medium & 0.342 & 0.326 & 5.428 & $<10^{-3}$ & --- \\
+ESM3-large & 0.272 & 0.273 & 10.923 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.325 & 0.303 & 2.491 & $<10^{-3}$ & --- \\
+ProSST & 0.369 & 0.287 & 4.911 & $<10^{-3}$ & --- \\
 \midrule
 \multicolumn{6}{l}{\textbf{S783} (Main-text, single-mutant; 88\% in S8754; $n=783$ variants, 55 protein clusters)} \\*
 \midrule
 ESM-MSR (WT-only default) & 0.707 & 0.733 & \textbf{1.375} & --- & --- \\
 ESM-MSR (Dual-view) & \textbf{0.721} & \textbf{0.737} & 1.431 & 0.998 & --- \\
-ESM-MSR ($\sigma$=0.5) & 0.632 & 0.675 & 1.477 & $<0.01$ & --- \\
-ESM-MSR ($\sigma$=0) & 0.497 & 0.536 & 1.682 & $<0.01$ & --- \\
+ESM-MSR ($\sigma$=0.5) & 0.632 & 0.675 & 1.477 & $<10^{-3}$ & --- \\
+ESM-MSR ($\sigma$=0) & 0.497 & 0.536 & 1.682 & $<10^{-3}$ & --- \\
 SPURS & 0.677 & 0.699 & 1.562 & 0.045 & --- \\
 Mutate Everything & 0.706 & 0.724 & 1.530 & 0.490 & --- \\
 ThermoMPNN & 0.689 & 0.703 & 1.636 & 0.179 & --- \\
 GeoDDG-3D$^*$ & 0.865 & 0.839 & 1.132 & 1.000 & M.88 h.07 \\
-ESM3$\Delta G$ & 0.653 & 0.558 & 2.010 & $<0.01$ & h.44 \\
-Rosetta & 0.645 & 0.629 & 1.734 & $<0.01$ & --- \\
+ESM3$\Delta G$ & 0.653 & 0.558 & 2.010 & 0.005 & h.44 \\
+Rosetta & 0.645 & 0.629 & 1.734 & 0.004 & --- \\
 DDGemb$^*$ & 0.689 & 0.667 & 1.517 & 0.205 & P.71 H.02 \\
 DDMut$^*$ & 0.687 & 0.709 & 1.482 & 0.217 & M.61 P.35 H.005 \\
-ESMtherm$^*$ & 0.434 & 0.295 & 2.282 & $<0.01$ & M.004 P.19 h.04 \\
-IFUM (WT backbone)$^*$ & 0.498 & 0.438 & 1.977 & $<0.01$ & M?.03 P.006 H.03 h.11 \\
-IFUM (ESMFold)$^*$ & 0.471 & 0.415 & 1.952 & $<0.01$ & M?.03 P.006 H.03 h.11 \\
-ESM3-small-open & 0.552 & 0.596 & 5.855 & $<0.01$ & --- \\
-ESM3-small & 0.548 & 0.594 & 5.329 & $<0.01$ & --- \\
-ESM3-medium & 0.552 & 0.594 & 6.965 & $<0.01$ & --- \\
-ESM3-large & 0.353 & 0.338 & 10.882 & $<0.01$ & --- \\
-ProteinMPNN & 0.561 & 0.537 & 2.421 & $<0.01$ & --- \\
-ProSST & 0.564 & 0.597 & 4.847 & $<0.01$ & --- \\
+ESMtherm$^*$ & 0.434 & 0.295 & 2.282 & $<10^{-3}$ & M.004 P.19 h.04 \\
+IFUM (WT backbone)$^*$ & 0.498 & 0.438 & 1.977 & $<10^{-3}$ & M?.03 P.006 H.03 h.11 \\
+IFUM (ESMFold)$^*$ & 0.471 & 0.415 & 1.952 & $<10^{-3}$ & M?.03 P.006 H.03 h.11 \\
+ESM3-small-open & 0.552 & 0.596 & 5.855 & $<10^{-3}$ & --- \\
+ESM3-small & 0.548 & 0.594 & 5.329 & $<10^{-3}$ & --- \\
+ESM3-medium & 0.552 & 0.594 & 6.965 & $<10^{-3}$ & --- \\
+ESM3-large & 0.353 & 0.338 & 10.882 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.561 & 0.537 & 2.421 & $<10^{-3}$ & --- \\
+ProSST & 0.564 & 0.597 & 4.847 & $<10^{-3}$ & --- \\
 \midrule
 \multicolumn{6}{l}{\textbf{S2648} (Main-text, single-mutant; $\subset$ S8754; $n=2,648$ variants, 131 protein clusters)} \\*
 \midrule
 ESM-MSR (WT-only default) & 0.664 & 0.634 & 1.148 & --- & --- \\
 ESM-MSR (Dual-view) & 0.674 & 0.656 & 1.124 & 0.996 & --- \\
-ESM-MSR ($\sigma$=0.5) & 0.567 & 0.531 & 1.331 & $<0.01$ & --- \\
-ESM-MSR ($\sigma$=0) & 0.386 & 0.350 & 1.492 & $<0.01$ & --- \\
+ESM-MSR ($\sigma$=0.5) & 0.567 & 0.531 & 1.331 & $<10^{-3}$ & --- \\
+ESM-MSR ($\sigma$=0) & 0.386 & 0.350 & 1.492 & $<10^{-3}$ & --- \\
 SPURS & 0.653 & 0.642 & 1.184 & 0.203 & --- \\
 Mutate Everything & \textbf{0.701} & \textbf{0.690} & \textbf{1.116} & 1.000 & --- \\
 ThermoMPNN & 0.648 & 0.642 & 1.215 & 0.104 & --- \\
 GeoDDG-3D$^*$ & 0.892 & 0.858 & 0.776 & 1.000 & M1 \\
 ESM3$\Delta G$$^*$ & 0.642 & 0.582 & 1.511 & 0.033 & H.02 h.33 \\
-Rosetta & 0.608 & 0.582 & 1.407 & $<0.01$ & --- \\
+Rosetta & 0.608 & 0.582 & 1.407 & $<10^{-3}$ & --- \\
 DDGemb$^*$ & 0.895 & 0.900 & 0.646 & 1.000 & M.92 P.008 H.02 h.001 D \\
 DDMut$^*$ & 0.731 & 0.685 & 1.090 & 1.000 & M.98 P.01 H.007 D \\
-ESMtherm$^*$ & 0.371 & 0.276 & 1.728 & $<0.01$ & P.05 H.02 h.01 \\
-IFUM (WT backbone)$^*$ & 0.485 & 0.448 & 1.475 & $<0.01$ & M?.006 P.05 H.02 h.006 \\
-IFUM (ESMFold)$^*$ & 0.484 & 0.453 & 1.449 & $<0.01$ & M?.006 P.05 H.02 h.006 \\
-ESM3-small-open & 0.431 & 0.416 & 5.452 & $<0.01$ & --- \\
-ESM3-small & 0.441 & 0.419 & 5.304 & $<0.01$ & --- \\
-ESM3-medium & 0.439 & 0.432 & 6.360 & $<0.01$ & --- \\
-ESM3-large & 0.267 & 0.261 & 10.774 & $<0.01$ & --- \\
-ProteinMPNN & 0.506 & 0.488 & 2.375 & $<0.01$ & --- \\
-ProSST & 0.436 & 0.401 & 4.742 & $<0.01$ & --- \\
+ESMtherm$^*$ & 0.371 & 0.276 & 1.728 & $<10^{-3}$ & P.05 H.02 h.01 \\
+IFUM (WT backbone)$^*$ & 0.485 & 0.448 & 1.475 & $<10^{-3}$ & M?.006 P.05 H.02 h.006 \\
+IFUM (ESMFold)$^*$ & 0.484 & 0.453 & 1.449 & $<10^{-3}$ & M?.006 P.05 H.02 h.006 \\
+ESM3-small-open & 0.431 & 0.416 & 5.452 & $<10^{-3}$ & --- \\
+ESM3-small & 0.441 & 0.419 & 5.304 & $<10^{-3}$ & --- \\
+ESM3-medium & 0.439 & 0.432 & 6.360 & $<10^{-3}$ & --- \\
+ESM3-large & 0.267 & 0.261 & 10.774 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.506 & 0.488 & 2.375 & $<10^{-3}$ & --- \\
+ProSST & 0.436 & 0.401 & 4.742 & $<10^{-3}$ & --- \\
 \midrule
 \multicolumn{6}{l}{\textbf{S8754} (Main-text, single-mutant; $\supset$ S2648, Ssym direct; 88--98\% of K2369, K3822, Q3421, S783; $n=8,754$ variants, 301 protein clusters)} \\*
 \midrule
 ESM-MSR (WT-only default) & 0.617 & 0.599 & \textbf{1.593} & --- & --- \\
 ESM-MSR (Dual-view) & \textbf{0.629} & \textbf{0.608} & 1.594 & 1.000 & --- \\
-ESM-MSR ($\sigma$=0.5) & 0.539 & 0.517 & 1.751 & $<0.01$ & --- \\
-ESM-MSR ($\sigma$=0) & 0.372 & 0.357 & 1.926 & $<0.01$ & --- \\
-SPURS & 0.577 & 0.544 & 1.698 & $<0.01$ & --- \\
+ESM-MSR ($\sigma$=0.5) & 0.539 & 0.517 & 1.751 & $<10^{-3}$ & --- \\
+ESM-MSR ($\sigma$=0) & 0.372 & 0.357 & 1.926 & $<10^{-3}$ & --- \\
+SPURS & 0.577 & 0.544 & 1.698 & $<10^{-3}$ & --- \\
 Mutate Everything & 0.623 & 0.571 & 1.665 & 0.810 & --- \\
-ThermoMPNN & 0.602 & 0.576 & 1.705 & $<0.01$ & --- \\
+ThermoMPNN & 0.602 & 0.576 & 1.705 & 0.010 & --- \\
 GeoDDG-3D$^*$ & 0.841\textsuperscript{\textcolor{orange!80!black}{\textbf{8752/8754}}} & 0.775 & 1.267 & 1.000 & M1 \# (train set) \\
-ESM3$\Delta G$$^*$ & 0.543 & 0.475 & 1.939 & $<0.01$ & H.01 h.31 \\
-Rosetta & 0.571\textsuperscript{\textcolor{orange!80!black}{\textbf{8751/8754}}} & 0.517 & 1.945 & $<0.01$ & --- \\
+ESM3$\Delta G$$^*$ & 0.543 & 0.475 & 1.939 & $<10^{-3}$ & H.01 h.31 \\
+Rosetta & 0.571\textsuperscript{\textcolor{orange!80!black}{\textbf{8751/8754}}} & 0.517 & 1.945 & $<10^{-3}$ & --- \\
 DDGemb$^*$ & 0.684 & 0.585 & 1.622 & 1.000 & M.44 P.23 H.04 h.004 \\
 DDMut$^*$ & 0.638 & 0.559 & 1.665 & 0.997 & M.69 P.21 H.03 h.002 D \\
-ESMtherm$^*$ & 0.347 & 0.165 & 2.181 & $<0.01$ & M.01 P.21 H.02 h.008 V.002 \\
-IFUM (WT backbone)$^*$ & 0.477 & 0.411 & 1.914 & $<0.01$ & M?.12 P.10 H.02 h.003 V?.001 \\
-IFUM (ESMFold)$^*$ & 0.451 & 0.375 & 1.917 & $<0.01$ & M?.12 P.10 H.02 h.003 V?.001 \\
-ESM3-small-open & 0.418 & 0.404 & 5.918 & $<0.01$ & --- \\
-ESM3-small & 0.425 & 0.410 & 5.701 & $<0.01$ & --- \\
-ESM3-medium & 0.438 & 0.412 & 6.885 & $<0.01$ & --- \\
-ESM3-large & 0.291 & 0.240 & 10.474 & $<0.01$ & --- \\
-ProteinMPNN & 0.438 & 0.388 & 2.839 & $<0.01$ & --- \\
-ProSST & 0.428 & 0.476 & 5.408 & $<0.01$ & --- \\
+ESMtherm$^*$ & 0.347 & 0.165 & 2.181 & $<10^{-3}$ & M.01 P.21 H.02 h.008 V.002 \\
+IFUM (WT backbone)$^*$ & 0.477 & 0.411 & 1.914 & $<10^{-3}$ & M?.12 P.10 H.02 h.003 V?.001 \\
+IFUM (ESMFold)$^*$ & 0.451 & 0.375 & 1.917 & $<10^{-3}$ & M?.12 P.10 H.02 h.003 V?.001 \\
+ESM3-small-open & 0.418 & 0.404 & 5.918 & $<10^{-3}$ & --- \\
+ESM3-small & 0.425 & 0.410 & 5.701 & $<10^{-3}$ & --- \\
+ESM3-medium & 0.438 & 0.412 & 6.885 & $<10^{-3}$ & --- \\
+ESM3-large & 0.291 & 0.240 & 10.474 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.438 & 0.388 & 2.839 & $<10^{-3}$ & --- \\
+ProSST & 0.428 & 0.476 & 5.408 & $<10^{-3}$ & --- \\
 \midrule
 \multicolumn{6}{l}{\textbf{Ssym} (Main-text, single-mutant; 342 direct/rev.\ pairs; direct $\subset$ S8754; $n=684$ variants, 15 protein clusters)} \\*
 \midrule
 ESM-MSR (WT-only default) & \textbf{0.778} & 0.790 & 1.156 & --- & --- \\
 ESM-MSR (Dual-view) & \textbf{0.778} & \textbf{0.796} & \textbf{1.145} & 0.471 & --- \\
-ESM-MSR ($\sigma$=0.5) & 0.716 & 0.727 & 1.304 & $<0.01$ & --- \\
-ESM-MSR ($\sigma$=0) & 0.578 & 0.591 & 1.546 & $<0.01$ & --- \\
+ESM-MSR ($\sigma$=0.5) & 0.716 & 0.727 & 1.304 & $<10^{-3}$ & --- \\
+ESM-MSR ($\sigma$=0) & 0.578 & 0.591 & 1.546 & $<10^{-3}$ & --- \\
 SPURS & 0.747 & 0.746 & 1.274 & 0.044 & --- \\
-Mutate Everything & 0.674 & 0.688 & 1.428 & $<0.01$ & --- \\
-ThermoMPNN & 0.711 & 0.721 & 1.389 & $<0.01$ & --- \\
+Mutate Everything & 0.674 & 0.688 & 1.428 & $<10^{-3}$ & --- \\
+ThermoMPNN & 0.711 & 0.721 & 1.389 & $<10^{-3}$ & --- \\
 GeoDDG-3D$^*$ & 0.914 & 0.882 & 0.908 & 1.000 & M.50 P.50 \\
-ESM3$\Delta G$ & 0.735 & 0.763 & 1.605 & $<0.01$ & h.72 \\
-Rosetta & 0.619 & 0.580 & 1.812 & $<0.01$ & --- \\
+ESM3$\Delta G$ & 0.735 & 0.763 & 1.605 & 0.004 & h.72 \\
+Rosetta & 0.619 & 0.580 & 1.812 & $<10^{-3}$ & --- \\
 DDGemb$^*$ & 0.891 & 0.879 & 0.874 & 1.000 & M.60 P.40 \\
-DDMut$^*$ & 0.363 & 0.431 & 1.779 & $<0.01$ & M.88 P.12 \\
-ESMtherm & 0.380 & 0.327 & 1.788 & $<0.01$ & --- \\
-IFUM (WT backbone) & 0.574 & 0.625 & 1.555 & $<0.01$ & --- \\
-IFUM (ESMFold) & 0.580 & 0.627 & 1.499 & $<0.01$ & --- \\
-ESM3-small-open & 0.618 & 0.642 & 5.268 & $<0.01$ & --- \\
-ESM3-small & 0.588 & 0.612 & 4.496 & $<0.01$ & --- \\
-ESM3-medium & 0.633 & 0.647 & 6.558 & $<0.01$ & --- \\
-ESM3-large & 0.539 & 0.513 & 7.439 & $<0.01$ & --- \\
-ProteinMPNN & 0.695 & 0.662 & 2.395 & $<0.01$ & --- \\
-ProSST & 0.519 & 0.521 & 4.217 & $<0.01$ & --- \\
+DDMut$^*$ & 0.363 & 0.431 & 1.779 & $<10^{-3}$ & M.88 P.12 \\
+ESMtherm & 0.380 & 0.327 & 1.788 & $<10^{-3}$ & --- \\
+IFUM (WT backbone) & 0.574 & 0.625 & 1.555 & $<10^{-3}$ & --- \\
+IFUM (ESMFold) & 0.580 & 0.627 & 1.499 & $<10^{-3}$ & --- \\
+ESM3-small-open & 0.618 & 0.642 & 5.268 & $<10^{-3}$ & --- \\
+ESM3-small & 0.588 & 0.612 & 4.496 & $<10^{-3}$ & --- \\
+ESM3-medium & 0.633 & 0.647 & 6.558 & $<10^{-3}$ & --- \\
+ESM3-large & 0.539 & 0.513 & 7.439 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.695 & 0.662 & 2.395 & $<10^{-3}$ & --- \\
+ProSST & 0.519 & 0.521 & 4.217 & $<10^{-3}$ & --- \\
 \end{longtable}
 }
 
 \clearpage
 \begin{table}[H]
 \centering
-\caption{\textbf{Raw Calibration RMSE Comparison Across MegaScale and 8 External Thermostability Benchmarks}. Raw (unrecalibrated) RMSE (kcal/mol, lower is better) across Homology-Restricted MegaScale test (33 domains) and 8 external thermostability sets. On MegaScale, ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE and paired $p$-value on MegaScale (external thermostability sets have no cDNA proteolysis $\Delta G_{\mathrm{wt}}$). Zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and ESM3-small/medium/large report raw log-likelihood-ratio RMSE without calibration. One-sided $p$-values test $H_1\colon \text{RMSE}_{\text{ESM-MSR}} < \text{RMSE}_{\text{model}}$ via paired bootstrap (domain-cluster $\times$ seed on MegaScale; mutation $\times$ seed on external sets; $B=100$; uncorrected). Lowest clean (non-overlapping) RMSE per column is bolded. $^*$Documented training overlap (see Table~\ref{tab:si_thermostability_all} for full overlap codes).}
+\caption{\textbf{Raw Calibration RMSE Comparison Across MegaScale and 8 External Thermostability Benchmarks}. Raw (unrecalibrated) RMSE (kcal/mol, lower is better) across Homology-Restricted MegaScale test (33 domains) and 8 external thermostability sets. On MegaScale, ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports raw latent RMSE and paired $p$-value on MegaScale (external thermostability sets have no cDNA proteolysis $\Delta G_{\mathrm{wt}}$). Zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and ESM3-small/medium/large report raw log-likelihood-ratio RMSE without calibration. One-sided $p$-values test $H_1\colon \text{RMSE}_{\text{ESM-MSR}} < \text{RMSE}_{\text{model}}$ via paired bootstrap (domain-cluster $\times$ seed on MegaScale; mutation $\times$ seed on external sets; $B=1{,}000$; uncorrected). Lowest clean (non-overlapping) RMSE per column is bolded. $^*$Documented training overlap (see Table~\ref{tab:si_thermostability_all} for full overlap codes).}
 \label{tab:si_thermo_rmse_raw}
 \adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
 \begin{tabular}{lcccccccccccccccccc}
@@ -745,21 +745,21 @@ ProSST & 0.519 & 0.521 & 4.217 & $<0.01$ & --- \\
 ID & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ & RMSE & $p$ \\
 \midrule
 ESM-MSR & 0.730 & --- & 1.156 & --- & \textbf{0.839} & --- & \textbf{1.062} & --- & \textbf{1.375} & --- & 1.148 & --- & 1.662 & --- & \textbf{1.593} & --- & \textbf{1.888} & --- \\
-ESM-MSR (unlinked) & 0.798 & $<0.01$ & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
-ESM-MSR (Dual View always) & 0.731 & 0.366 & \textbf{1.145} & 0.822 & 0.872 & 0.030 & 1.065 & 0.376 & 1.431 & $<0.01$ & 1.124 & 1.000 & \textbf{1.657} & 0.673 & 1.594 & 0.356 & \textbf{1.888} & --- \\
+ESM-MSR (unlinked) & 0.798 & $<10^{-3}$ & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+ESM-MSR (Dual View always) & 0.731 & 0.442 & \textbf{1.145} & 0.760 & 0.872 & 0.016 & 1.065 & 0.378 & 1.431 & $<10^{-3}$ & 1.124 & 0.999 & \textbf{1.657} & 0.723 & 1.594 & 0.420 & \textbf{1.888} & --- \\
 ESM-MSR (WT-view only) & \textbf{0.698} & 0.584 & 1.156 & --- & \textbf{0.839} & --- & \textbf{1.062} & --- & \textbf{1.375} & --- & 1.148 & --- & 1.662 & --- & \textbf{1.593} & --- & 1.969 & $<0.01$ \\
-ESM-MSR ($\sigma$=0) & 1.000 & $<0.01$ & 1.546 & $<0.01$ & 1.232 & $<0.01$ & 1.553 & $<0.01$ & 1.682 & $<0.01$ & 1.492 & $<0.01$ & 1.931 & $<0.01$ & 1.926 & $<0.01$ & 2.484 & $<0.01$ \\
-ESM-MSR (context control) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & 1.879 & 0.762 \\
-SPURS & 0.717 & 0.495 & 1.274 & $<0.01$ & 1.101 & $<0.01$ & 1.217 & $<0.01$ & 1.562 & $<0.01$ & 1.184 & 0.042 & 1.719 & $<0.01$ & 1.698 & $<0.01$ & 2.211 & $<0.01$ \\
-Mutate Everything & 0.744 & 0.386 & 1.428 & $<0.01$ & 0.942 & $<0.01$ & 1.173 & $<0.01$ & 1.530 & $<0.01$ & \textbf{1.116} & 0.956 & 1.691 & 0.047 & 1.665 & $<0.01$ & 2.062 & $<0.01$ \\
-ThermoMPNN & 0.755 & 0.307 & 1.389 & $<0.01$ & 1.126 & $<0.01$ & 1.227 & $<0.01$ & 1.636 & $<0.01$ & 1.215 & $<0.01$ & 1.752 & $<0.01$ & 1.705 & $<0.01$ & 2.130 & $<0.01$ \\
-GeoDDG-3D & 1.007 & 0.040 & 0.908$^*$ & 1.000 & 1.015$^*$ & $<0.01$ & 0.855$^*$ & 1.000 & 1.132$^*$ & 1.000 & 0.776$^*$ & 1.000 & 1.380$^*$ & 1.000 & 1.267$^*$ & 1.000 & 1.810$^*$ & 0.937 \\
-ESM3$\Delta G$ & --- & --- & 1.605 & $<0.01$ & 1.348 & $<0.01$ & 1.425$^*$ & $<0.01$ & 2.010 & $<0.01$ & 1.511$^*$ & $<0.01$ & 2.003$^*$ & $<0.01$ & 1.939$^*$ & $<0.01$ & 2.264$^*$ & $<0.01$ \\
-Rosetta & 2.117 & $<0.01$ & 1.812 & $<0.01$ & 1.301 & $<0.01$ & 1.785 & $<0.01$ & 1.730 & $<0.01$ & 1.411 & $<0.01$ & 1.917 & $<0.01$ & 1.950 & $<0.01$ & 2.356 & $<0.01$ \\
-ESM3-small-open & 7.830 & $<0.01$ & 5.268 & $<0.01$ & 4.337 & $<0.01$ & 5.645 & $<0.01$ & 5.855 & $<0.01$ & 5.452 & $<0.01$ & 5.822 & $<0.01$ & 5.918 & $<0.01$ & 10.302 & $<0.01$ \\
-ESM3-small & 7.842 & $<0.01$ & 4.496 & $<0.01$ & 4.028 & $<0.01$ & 5.466 & $<0.01$ & 5.329 & $<0.01$ & 5.304 & $<0.01$ & 5.480 & $<0.01$ & 5.701 & $<0.01$ & 8.481 & $<0.01$ \\
-ESM3-medium & 9.326 & $<0.01$ & 6.558 & $<0.01$ & 5.024 & $<0.01$ & 6.476 & $<0.01$ & 6.965 & $<0.01$ & 6.360 & $<0.01$ & 6.739 & $<0.01$ & 6.885 & $<0.01$ & 12.662 & $<0.01$ \\
-ESM3-large & 11.703 & $<0.01$ & 7.439 & $<0.01$ & 11.110 & $<0.01$ & 10.889 & $<0.01$ & 10.882 & $<0.01$ & 10.774 & $<0.01$ & 10.899 & $<0.01$ & 10.474 & $<0.01$ & 22.227 & $<0.01$ \\
+ESM-MSR ($\sigma$=0) & 1.000 & $<10^{-3}$ & 1.546 & $<10^{-3}$ & 1.232 & $<10^{-3}$ & 1.553 & $<10^{-3}$ & 1.682 & $<10^{-3}$ & 1.492 & $<10^{-3}$ & 1.931 & $<10^{-3}$ & 1.926 & $<10^{-3}$ & 2.484 & $<10^{-3}$ \\
+ESM-MSR (context control) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & 1.879 & 0.755 \\
+SPURS & 0.717 & 0.536 & 1.274 & $<10^{-3}$ & 1.101 & $<10^{-3}$ & 1.217 & $<10^{-3}$ & 1.562 & $<10^{-3}$ & 1.184 & 0.042 & 1.719 & 0.007 & 1.698 & $<10^{-3}$ & 2.211 & $<10^{-3}$ \\
+Mutate Everything & 0.744 & 0.393 & 1.428 & $<10^{-3}$ & 0.942 & $<10^{-3}$ & 1.173 & $<10^{-3}$ & 1.530 & $<10^{-3}$ & \textbf{1.116} & 0.956 & 1.691 & 0.047 & 1.665 & $<10^{-3}$ & 2.062 & $<10^{-3}$ \\
+ThermoMPNN & 0.755 & 0.314 & 1.389 & $<10^{-3}$ & 1.126 & $<10^{-3}$ & 1.227 & $<10^{-3}$ & 1.636 & $<10^{-3}$ & 1.215 & $<10^{-3}$ & 1.752 & $<10^{-3}$ & 1.705 & $<10^{-3}$ & 2.130 & $<10^{-3}$ \\
+GeoDDG-3D & 1.007 & 0.034 & 0.908$^*$ & 1.000 & 1.015$^*$ & $<10^{-3}$ & 0.855$^*$ & 1.000 & 1.132$^*$ & 1.000 & 0.776$^*$ & 1.000 & 1.380$^*$ & 1.000 & 1.267$^*$ & 1.000 & 1.810$^*$ & 0.937 \\
+ESM3$\Delta G$ & --- & --- & 1.605 & $<10^{-3}$ & 1.348 & $<10^{-3}$ & 1.425$^*$ & $<10^{-3}$ & 2.010 & $<10^{-3}$ & 1.511$^*$ & $<10^{-3}$ & 2.003$^*$ & $<10^{-3}$ & 1.939$^*$ & $<10^{-3}$ & 2.264$^*$ & $<10^{-3}$ \\
+Rosetta & 2.117 & $<10^{-3}$ & 1.812 & $<10^{-3}$ & 1.301 & $<10^{-3}$ & 1.785 & $<10^{-3}$ & 1.730 & $<10^{-3}$ & 1.411 & $<10^{-3}$ & 1.917 & $<10^{-3}$ & 1.950 & $<10^{-3}$ & 2.356 & $<10^{-3}$ \\
+ESM3-small-open & 7.830 & $<10^{-3}$ & 5.268 & $<10^{-3}$ & 4.337 & $<10^{-3}$ & 5.645 & $<10^{-3}$ & 5.855 & $<10^{-3}$ & 5.452 & $<10^{-3}$ & 5.822 & $<10^{-3}$ & 5.918 & $<10^{-3}$ & 10.302 & $<10^{-3}$ \\
+ESM3-small & 7.842 & $<10^{-3}$ & 4.496 & $<10^{-3}$ & 4.028 & $<10^{-3}$ & 5.466 & $<10^{-3}$ & 5.329 & $<10^{-3}$ & 5.304 & $<10^{-3}$ & 5.480 & $<10^{-3}$ & 5.701 & $<10^{-3}$ & 8.481 & $<10^{-3}$ \\
+ESM3-medium & 9.326 & $<10^{-3}$ & 6.558 & $<10^{-3}$ & 5.024 & $<10^{-3}$ & 6.476 & $<10^{-3}$ & 6.965 & $<10^{-3}$ & 6.360 & $<10^{-3}$ & 6.739 & $<10^{-3}$ & 6.885 & $<10^{-3}$ & 12.662 & $<10^{-3}$ \\
+ESM3-large & 11.703 & $<10^{-3}$ & 7.439 & $<10^{-3}$ & 11.110 & $<10^{-3}$ & 10.889 & $<10^{-3}$ & 10.882 & $<10^{-3}$ & 10.774 & $<10^{-3}$ & 10.899 & $<10^{-3}$ & 10.474 & $<10^{-3}$ & 22.227 & $<10^{-3}$ \\
 \bottomrule
 \end{tabular}
 }
@@ -767,7 +767,7 @@ ESM3-large & 11.703 & $<0.01$ & 7.439 & $<0.01$ & 11.110 & $<0.01$ & 10.889 & $<
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Ssym Direct--Reverse Antisymmetry and Bias Across Models (342 Mutation Pairs)}. Direct--reverse Pearson correlation $r_{\mathrm{dir,rev}}$ (ideal $-1.000$), absolute mean antisymmetry bias $|\langle\delta\rangle|$ (kcal/mol, ideal $0.000$), pooled Ssym Pearson's $r$, and raw RMSE (kcal/mol) across 342 direct/reverse mutation pairs ($n=684$). Includes literal ESM-MSR ($\sigma=0$; Dual-view and WT-view), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large (WT-view; structure-conditioned forward pass per crystal structure). One-sided $p$-values test ESM-MSR (Dual-view) superiority via paired mutation-pair $\times$ seed bootstrap ($B=100$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{Ssym Direct--Reverse Antisymmetry and Bias Across Models (342 Mutation Pairs)}. Direct--reverse Pearson correlation $r_{\mathrm{dir,rev}}$ (ideal $-1.000$), absolute mean antisymmetry bias $|\langle\delta\rangle|$ (kcal/mol, ideal $0.000$), pooled Ssym Pearson's $r$, and raw RMSE (kcal/mol) across 342 direct/reverse mutation pairs ($n=684$). Includes literal ESM-MSR ($\sigma=0$; Dual-view and WT-view), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large (WT-view; structure-conditioned forward pass per crystal structure). One-sided $p$-values test ESM-MSR (Dual-view) superiority via paired mutation-pair $\times$ seed bootstrap ($B=1{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_ssym_antisymmetry}
 \adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
 \begin{tabular}{lccccccl}
@@ -777,21 +777,53 @@ ESM3-large & 11.703 & $<0.01$ & 7.439 & $<0.01$ & 11.110 & $<0.01$ & 10.889 & $<
 ID & $r_{\mathrm{dir,rev}}$ & $p$ & $|\langle\delta\rangle|$ & $p$ & $r$ & RMSE & Homology / Overlap \\
 \midrule
 ESM-MSR (Dual-view) & $-$0.901 & --- & 0.092 & --- & \textbf{0.796} & \textbf{1.145} & --- \\
-ESM-MSR (WT-view) & $-$0.832 & $<0.01$ & 0.221 & $<0.01$ & 0.790 & 1.156 & --- \\
-ESM-MSR ($\sigma$=0) & $-$0.675 & $<0.01$ & 0.171 & $<0.01$ & 0.593 & 1.483 & --- \\
-ESM-MSR ($\sigma$=0, WT-view) & $-$0.549 & $<0.01$ & 0.336 & $<0.01$ & 0.591 & 1.546 & --- \\
-SPURS & $-$0.872 & 0.070 & 0.182 & $<0.01$ & 0.746 & 1.274 & --- \\
-Mutate Everything & $-$0.445 & $<0.01$ & 0.203 & $<0.01$ & 0.688 & 1.428 & --- \\
-ThermoMPNN & $-$0.785 & $<0.01$ & 0.302 & $<0.01$ & 0.721 & 1.389 & --- \\
+ESM-MSR (WT-view) & $-$0.832 & $<10^{-3}$ & 0.221 & $<10^{-3}$ & 0.790 & 1.156 & --- \\
+ESM-MSR ($\sigma$=0) & $-$0.675 & $<10^{-3}$ & 0.171 & $<10^{-3}$ & 0.593 & 1.483 & --- \\
+ESM-MSR ($\sigma$=0, WT-view) & $-$0.549 & $<10^{-3}$ & 0.336 & $<10^{-3}$ & 0.591 & 1.546 & --- \\
+SPURS & $-$0.872 & 0.070 & 0.182 & $<10^{-3}$ & 0.746 & 1.274 & --- \\
+Mutate Everything & $-$0.445 & $<10^{-3}$ & 0.203 & $<10^{-3}$ & 0.688 & 1.428 & --- \\
+ThermoMPNN & $-$0.785 & $<10^{-3}$ & 0.302 & $<10^{-3}$ & 0.721 & 1.389 & --- \\
 GeoDDG-3D$^*$ & $-$0.999 & 1.000 & 0.001 & 1.000 & 0.882 & 0.908 & M.50 P.50 \\
 ESM3$\Delta G$ & \textbf{$-$0.963} & 1.000 & \textbf{0.012} & 1.000 & 0.763 & 1.605 & h.72 \\
-Rosetta & $-$0.323 & $<0.01$ & 0.656 & $<0.01$ & 0.580 & 1.812 & --- \\
-ESM3-small-open & $-$0.654 & $<0.01$ & 1.005 & $<0.01$ & 0.642 & 5.268 & --- \\
-ESM3-small & $-$0.626 & $<0.01$ & 1.030 & $<0.01$ & 0.612 & 4.496 & --- \\
-ESM3-medium & $-$0.563 & $<0.01$ & 1.498 & $<0.01$ & 0.647 & 6.558 & --- \\
-ESM3-large & $-$0.045 & $<0.01$ & 2.377 & $<0.01$ & 0.513 & 7.439 & --- \\
-ProteinMPNN & $-$0.594 & $<0.01$ & 0.665 & $<0.01$ & 0.662 & 2.395 & --- \\
-ProSST & $-$0.783 & $<0.01$ & 3.134 & $<0.01$ & 0.521 & 4.217 & --- \\
+Rosetta & $-$0.323 & $<10^{-3}$ & 0.656 & $<10^{-3}$ & 0.580 & 1.812 & --- \\
+ESM3-small-open & $-$0.654 & $<10^{-3}$ & 1.005 & $<10^{-3}$ & 0.642 & 5.268 & --- \\
+ESM3-small & $-$0.626 & $<10^{-3}$ & 1.030 & $<10^{-3}$ & 0.612 & 4.496 & --- \\
+ESM3-medium & $-$0.563 & $<10^{-3}$ & 1.498 & $<10^{-3}$ & 0.647 & 6.558 & --- \\
+ESM3-large & $-$0.045 & $<10^{-3}$ & 2.377 & $<10^{-3}$ & 0.513 & 7.439 & --- \\
+ProteinMPNN & $-$0.594 & $<10^{-3}$ & 0.665 & $<10^{-3}$ & 0.662 & 2.395 & --- \\
+ProSST & $-$0.783 & $<10^{-3}$ & 3.134 & $<10^{-3}$ & 0.521 & 4.217 & --- \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\clearpage
+\begin{table}[H]
+\centering
+\caption{\textbf{Four-Part Additivity vs.\ Epistasis Counterfactual Decomposition on PTMUL}. Evaluated across the $n=650$ PTMUL multi-mutant variants (62 proteins) whose constituent single mutants are all experimentally measured in curated single-mutant thermostability datasets (excluding 26 variants across three proteins---1OTR, 1CEY, 1CDC---with ProTherm kJ/mol-vs-kcal/mol unit or sign-flip mismatches; retaining all $n=676$ matched variants still yields experimental additive oracle Spearman's $\rho=0.772$). Columns report triplicate-seed mean Spearman's $\rho$ and raw RMSE (kcal/mol) for: (1) each model's strictly additive sum of single-mutant predictions ($\widehat{\Delta\Delta G}_{\mathrm{add}}$); (2) each model's direct multi-mutant prediction ($\widehat{\Delta\Delta G}_{\mathrm{multi}}$); (3) model additive predictions plus exact experimental epistasis ($\widehat{\Delta\Delta G}_{\mathrm{add}} + \delta\Delta\Delta G_{\mathrm{exp}}$); (4) experimental additive sum plus model-predicted epistasis ($\Delta\Delta G_{\mathrm{add,exp}} + \widehat{\delta\Delta\Delta G}$, where $\widehat{\delta\Delta\Delta G} = \widehat{\Delta\Delta G}_{\mathrm{multi}} - \widehat{\Delta\Delta G}_{\mathrm{add}}$); (5) improvement over the experimental additive oracle ($\Delta\rho = \rho_{\text{col.\ 4}} - \rho_{\text{oracle}}$, $\Delta\mathrm{RMSE} = \mathrm{RMSE}_{\text{col.\ 4}} - \mathrm{RMSE}_{\text{oracle}}$; note $\mathrm{RMSE}(\Delta\Delta G_{\mathrm{add,exp}} + \widehat{\delta\Delta\Delta G}, \Delta\Delta G_{\mathrm{multi,exp}}) \equiv \mathrm{RMSE}(\widehat{\delta\Delta\Delta G}, \delta\Delta\Delta G_{\mathrm{exp}})$, so $\Delta\mathrm{RMSE} < 0$ directly tests whether predicted epistasis outperforms predicting zero epistasis); and (6) direct naive epistasis evaluation ($\widehat{\delta\Delta\Delta G}$ vs.\ $\delta\Delta\Delta G_{\mathrm{exp}}$). Experimental epistasis is strongly compensating ($r=-0.53$ against $\Delta\Delta G_{\mathrm{add,exp}}$). One-sided improvement significance vs.\ true additive oracle via paired mutation $\times$ seed bootstrap ($B=1,000$): $^{\S}p \le 0.05$, $^{\ddagger}p \le 0.01$, $^{\ddagger\ddagger}p \le 0.001$. Best clean (non-overlapping) entry per column is bolded (RMSE bolded among calibrated kcal/mol models). $^\dagger$Uncalibrated zero-shot log-odds (not kcal/mol; adding raw log-odds epistasis to kcal/mol additivity mixes units). $^*$Documented training overlap with PTMUL constituent singles or homologs (excluded from clean bolding).}
+\label{tab:si_ptmul_counterfactual}
+\adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
+\begin{tabular}{lccccccccccccc}
+\toprule
+{} & \multicolumn{2}{c}{Model additive} & \multicolumn{2}{c}{Model direct multi} & \multicolumn{2}{c}{Model add.\ + true $\delta\Delta\Delta G$} & \multicolumn{2}{c}{True add.\ + model $\widehat{\delta\Delta\Delta G}$} & \multicolumn{2}{c}{$\Delta$ vs.\ true add.} & \multicolumn{2}{c}{Naive $\delta\Delta\Delta G$} & {} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} \cmidrule(lr){12-13}
+Model (add.\ / multi) & $\rho$ & RMSE & $\rho$ & RMSE & $\rho$ & RMSE & $\rho$ & RMSE & $\Delta\rho$ & $\Delta$RMSE & $\rho_{\mathrm{epi}}$ & RMSE$_{\mathrm{epi}}$ & Overlap \\
+\midrule
+\textit{Experimental additive oracle} ($\sum_i \Delta\Delta G_i$) & 0.839 & 1.56 & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+\textit{Experimental epistasis alone} ($\delta\Delta\Delta G_{\mathrm{exp}}$) & 0.034 & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+\midrule
+ProSST$^\dagger$ (WT-view / Dual-view) & 0.160 & 8.93 & 0.142 & 4.31 & 0.182 & 8.57 & 0.606 & 7.54 & $-$0.233 & +5.98 & +0.179 & 7.54 & --- \\
+ProteinMPNN$^\dagger$ (One-shot / $N$-order) & 0.340 & 5.15 & 0.359 & 4.94 & 0.385 & 4.77 & 0.811 & 1.62 & $-$0.028 & +0.06 & +0.257 & 1.62 & --- \\
+ESM3-small-open$^\dagger$ (Masked / Indep.) & 0.239 & 9.38 & 0.225 & 8.58 & 0.266 & 8.82 & 0.748 & 1.88 & $-$0.090 & +0.32 & \textbf{+0.345} & 1.88 & --- \\
+\midrule
+ESM-MSR (WT-view / Dual-view) & \textbf{0.560} & \textbf{1.94} & 0.573 & \textbf{1.83} & \textbf{0.555} & \textbf{1.91} & \textbf{0.845} & \textbf{1.42} & \textbf{+0.006} & \textbf{$-$0.14}$^{\ddagger\ddagger}$ & +0.255 & \textbf{1.42} & --- \\
+Mutate Everything (Stage 1 / Stage 2) & 0.455 & 2.01 & 0.538 & 1.92 & 0.369 & 2.29 & 0.820 & 1.67 & $-$0.019 & +0.11 & +0.016 & 1.67 & --- \\
+ThermoMPNN (single / -D) & 0.418 & 2.07 & 0.402 & 2.10 & 0.329 & 2.31 & 0.824 & 1.59 & $-$0.015 & +0.03 & +0.033 & 1.59 & --- \\
+SPURS (single / -multi) & 0.387 & 2.11 & 0.389 & 2.09 & 0.357 & 2.27 & 0.815 & 1.63 & $-$0.024 & +0.07 & +0.308 & 1.63 & --- \\
+\midrule
+GeoDDG-3D$^*$ (summed / direct) & 0.745 & 1.66 & 0.760 & 1.60 & 0.780 & 1.49 & 0.847 & 1.56 & +0.008 & +0.00 & +0.184 & 1.56 & m.73 P.24 \\
+Rosetta (summed / direct) & 0.524 & 2.40 & \textbf{0.601} & 2.00 & 0.505 & 2.45 & 0.782 & 1.85 & $-$0.057 & +0.29 & +0.101 & 1.85 & --- \\
+ESM3$\Delta G^*$ (summed / direct) & 0.374 & 2.25 & 0.400 & 2.26 & 0.196 & 2.66 & 0.845 & 1.50 & +0.006$^{\ddagger}$ & $-$0.06$^{\ddagger\ddagger}$ & +0.279 & 1.50 & H.009 h.34 \\
 \bottomrule
 \end{tabular}
 }
@@ -802,7 +834,7 @@ ProSST & $-$0.783 & $<0.01$ & 3.134 & $<0.01$ & 0.521 & 4.217 & --- \\
 \scriptsize
 \setlength{\tabcolsep}{4pt}
 \begin{longtable}{lccccl}
-\caption{\textbf{Comprehensive All-Model Comparison on Large-Scale Held-Out Out-of-Distribution Benchmarks}. Comparison of all models with available predictions across the four 4-part homology-held-out benchmarks (ProteinGym 176 assays, Domainome 436 domains, MGnify pooled, and Rocklin de novo designs pooled). RMSE is omitted on ProteinGym because assays span heterogeneous fitness scales. On MGnify and Rocklin, all calibrated kcal/mol $\Delta\Delta G$ models (including ESM-MSR $\sigma=0$ and 3-iteration Rosetta on Rocklin) use the shared Tobit observation link; ESM-MSR (unlinked) reports all statistics (pooled $\rho$, $r$, RMSE, and paired $p$) without the observation link. ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired bootstrap (category-stratified (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate on ProteinGym, domain $\times$ replicate on Domainome, and mutation $\times$ replicate on pooled MGnify and Rocklin; $B=100$; uncorrected). Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$, unlinked) are excluded from bolding of external comparators. Missing/partial coverage is explicitly flagged: ESM3-small, ESM3-medium, and ESM3-large cover \textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} held-out ProteinGym assays (missing 3 $>1{,}800$-aa OrganismalFitness assays: \texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, \texttt{SCN5A\_HUMAN\_Glazer\_2019}; direct multi-mutant scoring covers 43/47 held-out multi assays for small/medium and 45/47 for large, falling back to additive WT single sums on the remaining large multi assays); \textcolor{red!70!black}{\textit{[n.r.]}} marks Pearson $r$ absent from published summary-only ProteinGym baselines (ESMtherm, ProSST published); \textcolor{red!70!black}{\textit{[not eval.]}} marks MutateEverything on MGnify (180k scaffolds computationally prohibitive). ProteinGym overlap codes for external models reflect the full ProteinGym audit (GeoDDG-3D's encoder was pretrained on GeoFitness, 74 DMS assays); Domainome overlap codes reflect the held-out Domainome audit. Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}\label{tab:si_heldout_ood} \\
+\caption{\textbf{Comprehensive All-Model Comparison on Large-Scale Held-Out Out-of-Distribution Benchmarks}. Comparison of all models with available predictions across the four 4-part homology-held-out benchmarks (ProteinGym 176 assays, Domainome 436 domains, MGnify per-WT avg. across 5,505 WTs with $\ge 10$ variants, and Rocklin de novo designs per-WT avg. across 618 WTs with $\ge 10$ variants). RMSE is omitted on ProteinGym because assays span heterogeneous fitness scales. Because MGnify and Rocklin report mean per-WT Spearman's $\rho$, within-WT rankings are invariant to any monotonic observation link and no Tobit link is required. ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired per-protein / per-WT bootstrap (category-stratified (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate on ProteinGym, domain $\times$ replicate on Domainome, and WT scaffold $\times$ replicate on MGnify and Rocklin; $B=1{,}000$; uncorrected). Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$, unlinked) are excluded from bolding of external comparators. Missing/partial coverage is explicitly flagged: ESM3-small, ESM3-medium, and ESM3-large cover \textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} held-out ProteinGym assays (missing 3 $>1{,}800$-aa OrganismalFitness assays: \texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, \texttt{SCN5A\_HUMAN\_Glazer\_2019}; direct multi-mutant scoring covers 43/47 held-out multi assays for small/medium and 45/47 for large, falling back to additive WT single sums on the remaining large multi assays); \textcolor{red!70!black}{\textit{[n.r.]}} marks Pearson $r$ absent from published summary-only ProteinGym baselines (ESMtherm); \textcolor{red!70!black}{\textit{[not eval.]}} marks MutateEverything on MGnify (180k scaffolds computationally prohibitive). On ProteinGym, ProSST is reported under three scoring modes: \textit{additive, published} (official ProteinGym ProSST-2048 scores across all 176 assays), \textit{additive, reproduced} (local unmasked WT-pass ProSST-2048 on the 47 multi-containing assays, matching published within $-0.001$; published on the 129 single-mutant assays), and \textit{dual-view, unmasked} ($0.5\times[\text{WT}+\text{MT}]$ on the 47 multi-containing assays, where unmasked MT-pass self-copying opposes mutational load across depth $k$). ProteinGym overlap codes for external models reflect the full ProteinGym audit (GeoDDG-3D's encoder was pretrained on GeoFitness, 74 DMS assays); Domainome overlap codes reflect the held-out Domainome audit. Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}\label{tab:si_heldout_ood} \\
 \toprule
 Model & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap \\
 \midrule
@@ -820,108 +852,107 @@ Model & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap \\
 \multicolumn{6}{l}{\textbf{ProteinGym (176 held-out DMS assays; $n=2{,}367{,}688$; category-weighted macro average)}} \\*
 \midrule
 ESM-MSR & \textbf{0.507} & 0.516 & --- & --- & --- (held-out) \\
-ESM-MSR (Dual View always) & 0.500 & 0.509 & --- & $<0.01$ & --- (held-out) \\
+ESM-MSR (Dual View always) & 0.500 & 0.509 & --- & $<10^{-3}$ & --- (held-out) \\
 ESM-MSR ($\sigma$=0.5) & 0.507 & 0.507 & --- & 0.465 & --- (held-out) \\
-ESM-MSR ($\sigma$=0) & 0.446 & 0.437 & --- & $<0.01$ & --- (held-out) \\
-SPURS & 0.454 & 0.463 & --- & $<0.01$ & --- (held-out) \\
-Mutate Everything & 0.453 & 0.461 & --- & $<0.01$ & --- (held-out) \\
-ThermoMPNN & 0.435 & 0.439 & --- & $<0.01$ & --- (held-out) \\
-GeoDDG-3D$^*$ & 0.378 & 0.379 & --- & $<0.01$ & GeoFitness pretrain (74 DMS) \\
-ESM3$\Delta G$$^*$ & 0.372 & 0.390 & --- & $<0.01$ & P.003 H.02 h.33 \\
-Rosetta & 0.369 & 0.372 & --- & $<0.01$ & V.002 \\
-ESMtherm$^*$ & 0.215 & \textcolor{red!70!black}{\textit{[n.r.]}} & --- & $<0.01$ & M.02 P.02 H.004 h$<$.001 V.003 \\
-ESM3-small-open & 0.467 & 0.463 & --- & $<0.01$ & --- \\
-ESM3-small & 0.467\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.464 & --- & $<0.01$ & 173/176 assays (missing 3 $>$1,800-aa Org.Fit.) \\
-ESM3-medium & 0.478\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.472 & --- & $<0.01$ & 173/176 assays (missing 3 $>$1,800-aa Org.Fit.) \\
-ESM3-large & 0.455\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.440 & --- & $<0.01$ & 173/176 assays (missing 3 $>$1,800-aa Org.Fit.) \\
-ProteinMPNN & 0.410 & 0.393 & --- & $<0.01$ & --- \\
-ProSST & 0.495 & \textbf{0.524} & --- & 0.146 & --- \\
-ProSST (published) & 0.506 & \textcolor{red!70!black}{\textit{[n.r.]}} & --- & 0.436 & --- \\
+ESM-MSR ($\sigma$=0) & 0.446 & 0.437 & --- & $<10^{-3}$ & --- (held-out) \\
+SPURS & 0.454 & 0.463 & --- & $<10^{-3}$ & --- (held-out) \\
+Mutate Everything & 0.453 & 0.461 & --- & $<10^{-3}$ & --- (held-out) \\
+ThermoMPNN & 0.435 & 0.439 & --- & $<10^{-3}$ & --- (held-out) \\
+GeoDDG-3D$^*$ & 0.378 & 0.379 & --- & $<10^{-3}$ & GeoFitness pretrain (74 DMS) \\
+ESM3$\Delta G$$^*$ & 0.372 & 0.390 & --- & $<10^{-3}$ & P.003 H.02 h.33 \\
+Rosetta & 0.369 & 0.372 & --- & $<10^{-3}$ & V.002 \\
+ESMtherm$^*$ & 0.215 & \textcolor{red!70!black}{\textit{[n.r.]}} & --- & $<10^{-3}$ & M.02 P.02 H.004 h$<$.001 V.003 \\
+ESM3-small-open & 0.467 & 0.463 & --- & 0.002 & --- \\
+ESM3-small & 0.467\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.464 & --- & $<10^{-3}$ & 173/176 assays (missing 3 $>$1,800-aa Org.Fit.) \\
+ESM3-medium & 0.478\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.472 & --- & 0.007 & 173/176 assays (missing 3 $>$1,800-aa Org.Fit.) \\
+ESM3-large & 0.455\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.440 & --- & 0.004 & 173/176 assays (missing 3 $>$1,800-aa Org.Fit.) \\
+ProteinMPNN & 0.410 & 0.393 & --- & $<10^{-3}$ & --- \\
+ProSST (additive, published) & 0.506 & \textbf{0.524} & --- & 0.425 & --- \\
+ProSST (additive, reproduced) & 0.504 & 0.522 & --- & 0.388 & --- \\
+ProSST (dual-view, unmasked) & 0.495 & 0.514 & --- & 0.158 & --- \\
 \midrule
 \multicolumn{6}{l}{\textbf{Domainome (436 held-out domains; $n=451{,}569$; per-domain mean)}} \\*
 \midrule
 ESM-MSR & 0.540 & \textbf{0.600} & 1.222 & --- & h.03 (held-out) \\
-ESM-MSR (Dual View always) & 0.528 & 0.580 & 1.018 & $<0.01$ & h.03 (held-out) \\
+ESM-MSR (Dual View always) & 0.528 & 0.580 & 1.018 & $<10^{-3}$ & h.03 (held-out) \\
 ESM-MSR ($\sigma$=0.5) & 0.568 & 0.612 & 1.521 & 1.000 & h.03 (held-out) \\
 ESM-MSR ($\sigma$=0) & 0.550 & 0.576 & 1.500 & 0.997 & h.03 (held-out) \\
-SPURS & 0.480 & 0.503 & 0.884 & $<0.01$ & h.03 (held-out) \\
-Mutate Everything & 0.510 & 0.555 & 0.975 & $<0.01$ & h.03 (held-out) \\
-ThermoMPNN & 0.435 & 0.460 & \textbf{0.810} & $<0.01$ & h.03 (held-out) \\
-GeoDDG-3D$^*$ & 0.411 & 0.462 & 1.133 & $<0.01$ & M.001 P.06 H.31 h.08 \\
-ESM3$\Delta G$$^*$ & 0.501 & 0.539 & 0.744 & $<0.01$ & P.006 H.14 h.56 \\
-DDGemb$^*$ & 0.341 & 0.340 & 0.992 & $<0.01$ & M$<$.001 P.03 H.19 h.08 \\
-ESMtherm$^*$ & 0.182 & 0.249 & 0.532 & $<0.01$ & M.002 P.04 H.30 h.04 V$<$.001 \\
-IFUM (WT backbone)$^*$ & 0.457 & 0.514 & 0.602 & $<0.01$ & M?.005 P.04 H.29 h.04 V?.002 \\
-IFUM (ESMFold)$^*$ & 0.465 & 0.520 & 0.671 & $<0.01$ & M?.005 P.04 H.29 h.04 V?.002 \\
+SPURS & 0.480 & 0.503 & 0.884 & $<10^{-3}$ & h.03 (held-out) \\
+Mutate Everything & 0.510 & 0.555 & 0.975 & $<10^{-3}$ & h.03 (held-out) \\
+ThermoMPNN & 0.435 & 0.460 & \textbf{0.810} & $<10^{-3}$ & h.03 (held-out) \\
+GeoDDG-3D$^*$ & 0.411 & 0.462 & 1.133 & $<10^{-3}$ & M.001 P.06 H.31 h.08 \\
+ESM3$\Delta G$$^*$ & 0.501 & 0.539 & 0.744 & $<10^{-3}$ & P.006 H.14 h.56 \\
+DDGemb$^*$ & 0.341 & 0.340 & 0.992 & $<10^{-3}$ & M$<$.001 P.03 H.19 h.08 \\
+ESMtherm$^*$ & 0.182 & 0.249 & 0.532 & $<10^{-3}$ & M.002 P.04 H.30 h.04 V$<$.001 \\
+IFUM (WT backbone)$^*$ & 0.457 & 0.514 & 0.602 & $<10^{-3}$ & M?.005 P.04 H.29 h.04 V?.002 \\
+IFUM (ESMFold)$^*$ & 0.465 & 0.520 & 0.671 & $<10^{-3}$ & M?.005 P.04 H.29 h.04 V?.002 \\
 ESM3-small-open & \textbf{0.564} & 0.592 & 6.770 & 1.000 & --- \\
 ESM3-small & 0.561 & 0.589 & 6.735 & 1.000 & --- \\
 ESM3-medium & 0.556 & 0.580 & 7.916 & 1.000 & --- \\
-ESM3-large & 0.517 & 0.533 & 10.550 & $<0.01$ & --- \\
+ESM3-large & 0.517 & 0.533 & 10.550 & $<10^{-3}$ & --- \\
 ProteinMPNN & 0.544 & 0.536 & 3.012 & 0.851 & --- \\
-ProSST & 0.527 & 0.574 & 7.259 & $<0.01$ & --- \\
+ProSST & 0.527 & 0.574 & 7.259 & $<10^{-3}$ & --- \\
 \midrule
-\multicolumn{6}{l}{\textbf{MGnify Stability (140,694 held-out scaffolds; $n=612{,}406$; pooled)}} \\*
+\multicolumn{6}{l}{\textbf{MGnify Stability (5,505 held-out WTs with $\ge 10$ variants; per-WT mean)}} \\*
 \midrule
-ESM-MSR & \textbf{0.644} & \textbf{0.692} & 0.722 & --- & --- \\
-ESM-MSR (unlinked) & 0.617 & 0.650 & 0.849 & $<0.01$ & --- \\
-ESM-MSR ($\sigma$=0.5) & 0.576 & 0.640 & 0.821 & $<0.01$ & --- \\
-ESM-MSR ($\sigma$=0) & 0.426 & 0.479 & 1.207 & $<0.01$ & --- \\
-SPURS & 0.610 & 0.637 & \textbf{0.717} & $<0.01$ & --- \\
+ESM-MSR & \textbf{0.677} & \textbf{0.681} & 0.813 & --- & --- \\
+ESM-MSR ($\sigma$=0.5) & 0.589 & 0.611 & 0.984 & $<10^{-3}$ & --- \\
+ESM-MSR ($\sigma$=0) & 0.380 & 0.441 & 1.905 & $<10^{-3}$ & --- \\
+SPURS & 0.615 & 0.603 & \textbf{0.757} & $<10^{-3}$ & --- \\
 Mutate Everything & \textcolor{red!70!black}{\textit{[not eval.]}} & \textcolor{red!70!black}{\textit{[not eval.]}} & \textcolor{red!70!black}{\textit{[not eval.]}} & \textcolor{red!70!black}{\textit{[not eval.]}} & Not eval.\ (180k scaffolds) \\
-ThermoMPNN & 0.580 & 0.627 & 0.742 & $<0.01$ & --- \\
-GeoDDG-3D & 0.462 & 0.511 & 0.913 & $<0.01$ & --- \\
-ESM3$\Delta G$$^*$ & 0.697 & 0.765 & 0.631 & 1.000 & Trained on MGnify \\
-ESMtherm$^*$ & 0.453 & 0.435 & 0.979 & $<0.01$ & Trained on MegaScale (unfiltered) \\
-IFUM$^*$ & 0.497 & 0.562 & 0.814 & $<0.01$ & Trained on MegaScale (unfiltered) \\
-ESM3-small-open & 0.394 & 0.458 & 7.278 & $<0.01$ & --- \\
-ESM3-small & 0.394 & 0.452 & 7.648 & $<0.01$ & --- \\
-ESM3-medium & 0.398 & 0.459 & 8.436 & $<0.01$ & --- \\
-ESM3-large & 0.370 & 0.415 & 10.113 & $<0.01$ & --- \\
-ProteinMPNN & 0.388 & 0.417 & 2.927 & $<0.01$ & --- \\
-ProSST & 0.403 & 0.458 & 7.080 & $<0.01$ & --- \\
+ThermoMPNN & 0.599 & 0.599 & 0.807 & $<10^{-3}$ & --- \\
+GeoDDG-3D & 0.483 & 0.487 & 1.053 & $<10^{-3}$ & --- \\
+ESM3$\Delta G$$^*$ & 0.731 & 0.753 & 0.686 & 1.000 & Trained on MGnify \\
+ESMtherm$^*$ & 0.491 & 0.435 & 1.049 & $<10^{-3}$ & Trained on MegaScale (unfiltered) \\
+IFUM$^*$ & 0.547 & 0.570 & 0.866 & $<10^{-3}$ & Trained on MegaScale (unfiltered) \\
+ESM3-small-open & 0.397 & 0.471 & 8.065 & $<10^{-3}$ & --- \\
+ESM3-small & 0.398 & 0.466 & 8.612 & $<10^{-3}$ & --- \\
+ESM3-medium & 0.403 & 0.473 & 9.475 & $<10^{-3}$ & --- \\
+ESM3-large & 0.370 & 0.428 & 11.376 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.390 & 0.445 & 3.135 & $<10^{-3}$ & --- \\
+ProSST & 0.406 & 0.433 & 8.152 & $<10^{-3}$ & --- \\
 \midrule
-\multicolumn{6}{l}{\textbf{Rocklin De Novo Designs (623 held-out scaffolds; $n=109{,}581$; pooled)}} \\*
+\multicolumn{6}{l}{\textbf{Rocklin De Novo Designs (618 held-out WTs with $\ge 10$ variants; per-WT mean)}} \\*
 \midrule
-ESM-MSR & \textbf{0.454} & 0.436 & \textbf{0.748} & --- & --- \\
-ESM-MSR (unlinked) & 0.292 & 0.259 & 1.248 & $<0.01$ & --- \\
-ESM-MSR ($\sigma$=0.5) & 0.417 & 0.417 & 0.811 & $<0.01$ & --- \\
-ESM-MSR ($\sigma$=0) & 0.364 & 0.384 & 0.955 & $<0.01$ & --- \\
-SPURS & 0.440 & \textbf{0.444} & 0.776 & 0.032 & --- \\
-Mutate Everything & 0.433 & 0.436 & 0.760 & $<0.01$ & --- \\
-ThermoMPNN & 0.397 & 0.397 & 0.770 & $<0.01$ & --- \\
-GeoDDG-3D & 0.345 & 0.307 & 0.913 & $<0.01$ & --- \\
-ESM3$\Delta G$$^*$ & 0.510 & 0.475 & 0.674 & 1.000 & Trained on MGnify \\
-Rosetta & 0.345 & 0.323 & 0.966 & $<0.01$ & V (Rocklin cal.) \\
-ESMtherm$^*$ & 0.493 & 0.471 & 0.709 & 1.000 & Trained on MegaScale (unfiltered) \\
-IFUM$^*$ & 0.420 & 0.379 & 0.719 & $<0.01$ & Trained on MegaScale (unfiltered) \\
-ESM3-small-open & 0.116 & 0.106 & 10.120 & $<0.01$ & --- \\
-ESM3-small & 0.130 & 0.116 & 11.150 & $<0.01$ & --- \\
-ESM3-medium & 0.125 & 0.113 & 10.520 & $<0.01$ & --- \\
-ESM3-large & 0.086 & 0.076 & 12.683 & $<0.01$ & --- \\
-ProteinMPNN & 0.114 & 0.094 & 5.801 & $<0.01$ & --- \\
-ProSST & 0.129 & 0.106 & 7.163 & $<0.01$ & --- \\
+ESM-MSR & \textbf{0.273} & \textbf{0.259} & \textbf{1.248} & --- & --- \\
+ESM-MSR ($\sigma$=0.5) & 0.206 & 0.194 & 1.591 & $<10^{-3}$ & --- \\
+ESM-MSR ($\sigma$=0) & 0.090 & 0.104 & 3.018 & $<10^{-3}$ & --- \\
+SPURS & 0.245 & 0.228 & 1.278 & 0.005 & --- \\
+Mutate Everything & 0.238 & 0.211 & 1.338 & $<10^{-3}$ & --- \\
+ThermoMPNN & 0.204 & 0.168 & 1.357 & $<10^{-3}$ & --- \\
+GeoDDG-3D & 0.201 & 0.181 & 1.348 & $<10^{-3}$ & --- \\
+ESM3$\Delta G$$^*$ & 0.362 & 0.343 & 0.748 & 1.000 & Trained on MGnify \\
+Rosetta & 0.159 & 0.145 & 2.953 & $<10^{-3}$ & V (Rocklin cal.) \\
+ESMtherm$^*$ & 0.335 & 0.363 & 0.746 & 1.000 & Trained on MegaScale (unfiltered) \\
+IFUM$^*$ & 0.253 & 0.230 & 0.769 & 0.006 & Trained on MegaScale (unfiltered) \\
+ESM3-small-open & 0.093 & 0.106 & 10.121 & $<10^{-3}$ & --- \\
+ESM3-small & 0.104 & 0.116 & 11.151 & $<10^{-3}$ & --- \\
+ESM3-medium & 0.100 & 0.113 & 10.521 & $<10^{-3}$ & --- \\
+ESM3-large & 0.087 & 0.076 & 12.684 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.087 & 0.094 & 5.802 & $<10^{-3}$ & --- \\
+ProSST & 0.102 & 0.106 & 7.163 & $<10^{-3}$ & --- \\
 \end{longtable}
 }
 
 \clearpage
 \begin{table}[H]
 \centering
-\caption{\textbf{ESM-MSR LoRA Scale ($\sigma$) Breakdown Across the 5 Held-Out ProteinGym Functional Categories}. Per-category mean Spearman's $\rho$ and Pearson's $r$ across all 176 held-out ProteinGym DMS assays under the deployed readout for literal ESM-MSR ($\sigma=0$; pLDDT$=0$, learned calibration heads active, unmasked), ESM-MSR ($\sigma=0.5$), and ESM-MSR ($\sigma=1.0$). One-sided paired (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate bootstrap $p$-values ($B=100$; uncorrected). Best $\rho$ and $r$ per row are indicated in bold. See Table~\ref{tab:si_proteingym_esm3_family} for the distinct zero-shot ESM3 model family.}
+\caption{\textbf{ESM-MSR LoRA Scale ($\sigma$) Breakdown Across the 5 Held-Out ProteinGym Functional Categories}. Per-category UniProt-grouped mean Spearman's $\rho$ across all 176 held-out ProteinGym DMS assays under the deployed readout for unmasked ESM3-small-open (pLDDT$=1$, no calibration; matching Figure~3c's unmasked baseline, alongside Pearson's $r$) and ESM-MSR at $\sigma \in \{0.25, 0.5, 0.75, 1.0\}$. Two-sided paired (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate bootstrap $p$-values ($B=1{,}000$; uncorrected) test $H_0\colon \Delta\rho = 0$ vs.\ $H_1\colon \Delta\rho \ne 0$ against unmasked ESM3-small-open (and between $\sigma=1.0$ and $\sigma=0.5$). All five $\sigma$ values cover all 176/176 held-out assays (at $\sigma=0.25$ and $\sigma=0.75$, 10 and 5 of the 47 multi-mutant assays respectively fall back to WT-view additive predictions pending Dual-view combined scoring). Best $\rho$ per row is indicated in bold. See Table~\ref{tab:si_proteingym_esm3_family} for the independent-masked zero-shot ESM3 model family.}
 \label{tab:si_proteingym_sigma}
 \adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
-\begin{tabular}{lccccccccc}
+\begin{tabular}{lccccccccccc}
 \toprule
-{} & \multicolumn{2}{c}{ESM-MSR ($\sigma=0$)} & \multicolumn{3}{c}{ESM-MSR ($\sigma=0.5$)} & \multicolumn{4}{c}{ESM-MSR ($\sigma=1.0$)} \\
-\cmidrule(lr){2-3} \cmidrule(lr){4-6} \cmidrule(lr){7-10}
-Category & $\rho$ & $r$ & $\rho$ & $r$ & $p_{0.5\text{ vs }0}$ & $\rho$ & $r$ & $p_{1.0\text{ vs }0}$ & $p_{1.0\text{ vs }0.5}$ \\
+{} & \multicolumn{2}{c}{ESM3-small-open (unmasked)} & \multicolumn{2}{c}{ESM-MSR ($\sigma=0.25$)} & \multicolumn{2}{c}{ESM-MSR ($\sigma=0.5$)} & \multicolumn{2}{c}{ESM-MSR ($\sigma=0.75$)} & \multicolumn{2}{c}{ESM-MSR ($\sigma=1$)} & {} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11}
+Category & $\rho$ & $r$ & $\rho$ & $p_{0.25\text{ vs }0}$ & $\rho$ & $p_{0.5\text{ vs }0}$ & $\rho$ & $p_{0.75\text{ vs }0}$ & $\rho$ & $p_{1\text{ vs }0}$ & $p_{1.0\text{ vs }0.5}$ \\
 \midrule
-Stability ($n$=37) & 0.627 & 0.625 & 0.791 & 0.788 & $<0.01$ & \textbf{0.827} & \textbf{0.822} & $<0.01$ & $<0.01$ \\
-Expression ($n$=18) & 0.437 & 0.434 & 0.492 & 0.504 & $<0.01$ & \textbf{0.519} & \textbf{0.547} & $<0.01$ & 0.020 \\
-Activity ($n$=38) & 0.411 & 0.404 & \textbf{0.450} & \textbf{0.449} & $<0.01$ & 0.442 & 0.442 & $<0.01$ & 0.941 \\
-Binding ($n$=13) & 0.379 & 0.350 & \textbf{0.390} & \textbf{0.366} & 0.238 & 0.350 & 0.346 & 0.851 & 0.990 \\
-Org. Fitness ($n$=70) & 0.376 & 0.373 & \textbf{0.412} & \textbf{0.432} & $<0.01$ & 0.397 & 0.430 & 0.069 & 0.970 \\
+Stability ($n$=37) & 0.645 & 0.643 & 0.721 & $<10^{-3}$ & 0.791 & $<10^{-3}$ & 0.818 & $<10^{-3}$ & \textbf{0.827} & $<10^{-3}$ & $<10^{-3}$ \\
+Expression ($n$=18) & 0.463 & 0.463 & 0.462 & 0.952 & 0.492 & $<10^{-3}$ & 0.514 & $<10^{-3}$ & \textbf{0.519} & 0.002 & 0.012 \\
+Activity ($n$=38) & 0.430 & 0.425 & 0.432 & 0.570 & 0.450 & $<10^{-3}$ & \textbf{0.454} & 0.002 & 0.442 & 0.236 & 0.246 \\
+Binding ($n$=13) & \textbf{0.392} & 0.364 & 0.387 & 0.178 & 0.390 & 0.938 & 0.373 & 0.540 & 0.350 & 0.182 & 0.010 \\
+Org. Fitness ($n$=70) & 0.393 & 0.393 & 0.395 & 0.202 & 0.412\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & $<10^{-3}$ & \textbf{0.413} & 0.014 & 0.397\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & 0.716 & 0.068 \\
 \midrule
-Macro average (176 assays) & 0.446 & 0.437 & \textbf{0.507} & 0.508 & $<0.01$ & \textbf{0.507} & \textbf{0.518} & $<0.01$ & 0.535 \\
+Macro average (176 assays) & 0.464 & 0.458 & 0.480 & $<10^{-3}$ & 0.507\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & $<10^{-3}$ & \textbf{0.514} & $<10^{-3}$ & 0.507\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & $<10^{-3}$ & 0.990 \\
 \bottomrule
 \end{tabular}
 }
@@ -929,7 +960,7 @@ Macro average (176 assays) & 0.446 & 0.437 & \textbf{0.507} & 0.508 & $<0.01$ & 
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Zero-Shot ESM3 Model Family Breakdown Across the 5 Held-Out ProteinGym Functional Categories}. Per-category mean Spearman's $\rho$, Pearson's $r$, and one-sided paired bootstrap $p$-values testing $H_1\colon \rho_{\text{ESM-MSR}(\sigma=1.0)} > \rho_{\text{model}}$ ($B=100$; uncorrected) for the zero-shot ESM3 family: ESM3-small-open (pLDDT$=1$, no calibration, independent masking; 176/176 assays) and ESM3-small, ESM3-medium, and ESM3-large (\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} assays; missing 3 $>1{,}800$-aa OrganismalFitness assays: \texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, and \texttt{SCN5A\_HUMAN\_Glazer\_2019}, flagged as \textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} in Org.\ Fitness). Best $\rho$ and $r$ among zero-shot ESM3 models per row are bolded.}
+\caption{\textbf{Zero-Shot ESM3 Model Family Breakdown Across the 5 Held-Out ProteinGym Functional Categories}. Per-category mean Spearman's $\rho$, Pearson's $r$, and one-sided paired bootstrap $p$-values testing $H_1\colon \rho_{\text{ESM-MSR}(\sigma=1.0)} > \rho_{\text{model}}$ ($B=1{,}000$; uncorrected) for the zero-shot ESM3 family: ESM3-small-open (pLDDT$=1$, no calibration, independent masking; 176/176 assays) and ESM3-small, ESM3-medium, and ESM3-large (\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} assays; missing 3 $>1{,}800$-aa OrganismalFitness assays: \texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, and \texttt{SCN5A\_HUMAN\_Glazer\_2019}, flagged as \textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} in Org.\ Fitness). Best $\rho$ and $r$ among zero-shot ESM3 models per row are bolded.}
 \label{tab:si_proteingym_esm3_family}
 \adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
 \begin{tabular}{lcccccccccccc}
@@ -938,13 +969,13 @@ Macro average (176 assays) & 0.446 & 0.437 & \textbf{0.507} & 0.508 & $<0.01$ & 
 \cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-13}
 Category & $\rho$ & $r$ & $p_{\text{vs MSR}}$ & $\rho$ & $r$ & $p_{\text{vs MSR}}$ & $\rho$ & $r$ & $p_{\text{vs MSR}}$ & $\rho$ & $r$ & $p_{\text{vs MSR}}$ \\
 \midrule
-Stability ($n$=37) & 0.649 & 0.652 & $<0.01$ & 0.648 & 0.650 & $<0.01$ & \textbf{0.653} & \textbf{0.655} & $<0.01$ & 0.584 & 0.584 & $<0.01$ \\
-Expression ($n$=18) & 0.472 & 0.473 & $<0.01$ & 0.467 & 0.471 & $<0.01$ & \textbf{0.484} & \textbf{0.490} & 0.030 & 0.468 & 0.461 & $<0.01$ \\
-Activity ($n$=38) & 0.429 & 0.425 & 0.099 & 0.424 & 0.418 & 0.050 & \textbf{0.444} & \textbf{0.432} & 0.564 & 0.426 & 0.404 & 0.168 \\
-Binding ($n$=13) & 0.399 & 0.376 & 0.970 & 0.402 & \textbf{0.384} & 0.980 & \textbf{0.404} & 0.380 & 0.960 & 0.382 & 0.348 & 0.733 \\
-Org. Fitness ($n$=70) & 0.387 & 0.391 & 0.218 & 0.397\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & 0.398 & 0.515 & 0.405\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & \textbf{0.404} & 0.703 & \textbf{0.416}\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & \textbf{0.404} & 0.861 \\
+Stability ($n$=37) & 0.649 & 0.652 & $<10^{-3}$ & 0.648 & 0.650 & $<10^{-3}$ & \textbf{0.653} & \textbf{0.655} & $<10^{-3}$ & 0.584 & 0.584 & $<10^{-3}$ \\
+Expression ($n$=18) & 0.472 & 0.473 & 0.002 & 0.467 & 0.471 & 0.002 & \textbf{0.484} & \textbf{0.490} & 0.015 & 0.468 & 0.461 & 0.010 \\
+Activity ($n$=38) & 0.429 & 0.425 & 0.099 & 0.424 & 0.418 & 0.036 & \textbf{0.444} & \textbf{0.432} & 0.543 & 0.426 & 0.404 & 0.201 \\
+Binding ($n$=13) & 0.399 & 0.376 & 0.897 & 0.402 & \textbf{0.384} & 0.947 & \textbf{0.404} & 0.380 & 0.921 & 0.382 & 0.348 & 0.662 \\
+Org. Fitness ($n$=70) & 0.387 & 0.391 & 0.231 & 0.397\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & 0.398 & 0.494 & 0.405\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & \textbf{0.404} & 0.740 & \textbf{0.416}\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & \textbf{0.404} & 0.870 \\
 \midrule
-Macro average (176 assays) & 0.467 & 0.463 & $<0.01$ & 0.467\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.464 & $<0.01$ & \textbf{0.478}\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & \textbf{0.472} & $<0.01$ & 0.455\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.440 & $<0.01$ \\
+Macro average (176 assays) & 0.467 & 0.463 & 0.002 & 0.467\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.464 & $<10^{-3}$ & \textbf{0.478}\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & \textbf{0.472} & 0.007 & 0.455\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.440 & 0.004 \\
 \bottomrule
 \end{tabular}
 }
@@ -953,7 +984,7 @@ Macro average (176 assays) & 0.467 & 0.463 & $<0.01$ & 0.467\textsuperscript{\te
 \clearpage
 \begin{table}[H]
 \centering
-\caption{\textbf{Main Model Comparison on MegaScale Test Rectified NDCG@96}. Mean per-domain rectified NDCG@96 (relevance $\max(\Delta\Delta G, 0)$) across the 33 Homology-Restricted MegaScale test domains (8 domains with $\ge 1$ stabilizing double for doubles). Includes ESM-MSR (unlinked; all stats and paired $p$), literal ESM-MSR ($\sigma=0$; Tobit-linked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \text{NDCG@96}_{\text{ESM-MSR}} > \text{NDCG@96}_{\text{model}}$ via paired domain-cluster $\times$ replicate bootstrap ($B=100$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{Main Model Comparison on MegaScale Test Rectified NDCG@96}. Mean per-domain rectified NDCG@96 (relevance $\max(\Delta\Delta G, 0)$) across the 33 Homology-Restricted MegaScale test domains (8 domains with $\ge 1$ stabilizing double for doubles). Includes ESM-MSR (unlinked; all stats and paired $p$), literal ESM-MSR ($\sigma=0$; Tobit-linked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \text{NDCG@96}_{\text{ESM-MSR}} > \text{NDCG@96}_{\text{model}}$ via paired domain-cluster $\times$ replicate bootstrap ($B=1{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_megascale_ndcg96}
 \adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
 \begin{tabular}{lccccccl}
@@ -963,21 +994,21 @@ Macro average (176 assays) & 0.467 & 0.463 & $<0.01$ & 0.467\textsuperscript{\te
 ID & NDCG & $p$ & NDCG & $p$ & NDCG & $p$ & Homology / Overlap \\
 \midrule
 ESM-MSR & 0.562 & --- & 0.589 & --- & \textbf{0.714} & --- & h.16 \\
-ESM-MSR (unlinked) & 0.562 & 0.347 & 0.589 & 0.287 & 0.714 & 1.000 & h.16 \\
+ESM-MSR (unlinked) & 0.562 & 0.293 & 0.589 & 0.310 & 0.714 & 1.000 & h.16 \\
 ESM-MSR (Dual View always) & \textbf{0.600} & 1.000 & \textbf{0.625} & 1.000 & \textbf{0.714} & --- & h.16 \\
 ESM-MSR (WT-view only) & 0.568 & 0.861 & 0.589 & --- & 0.586 & 0.040 & h.16 \\
-ESM-MSR ($\sigma$=0) & 0.304 & $<0.01$ & 0.314 & $<0.01$ & 0.395 & $<0.01$ & h.16 \\
-SPURS & 0.525 & 0.045 & 0.540 & $<0.01$ & 0.433 & 0.016 & h.16 \\
-Mutate Everything & 0.395 & $<0.01$ & 0.406 & $<0.01$ & 0.506 & 0.049 & h.16 \\
-ThermoMPNN & 0.475 & $<0.01$ & 0.504 & $<0.01$ & 0.431 & $<0.01$ & h.16 \\
-GeoDDG-3D & 0.338 & $<0.01$ & 0.355 & $<0.01$ & 0.401 & $<0.01$ & h.07 \\
-Rosetta & 0.339 & $<0.01$ & 0.363 & $<0.01$ & 0.288 & $<0.01$ & V.12 (Rocklin cal.) \\
-ESM3-small-open & 0.326 & $<0.01$ & 0.338 & $<0.01$ & 0.434 & $<0.01$ & --- \\
-ESM3-small & 0.327 & $<0.01$ & 0.340 & $<0.01$ & 0.454 & 0.030 & --- \\
-ESM3-medium & 0.342 & $<0.01$ & 0.349 & $<0.01$ & 0.453 & $<0.01$ & --- \\
-ESM3-large & 0.281 & $<0.01$ & 0.288 & $<0.01$ & 0.353 & $<0.01$ & --- \\
-ProteinMPNN & 0.330 & $<0.01$ & 0.341 & $<0.01$ & 0.502 & 0.012 & --- \\
-ProSST & 0.333 & $<0.01$ & 0.341 & $<0.01$ & 0.407 & $<0.01$ & --- \\
+ESM-MSR ($\sigma$=0) & 0.304 & $<10^{-3}$ & 0.314 & $<10^{-3}$ & 0.395 & $<10^{-3}$ & h.16 \\
+SPURS & 0.525 & 0.045 & 0.540 & $<10^{-3}$ & 0.433 & 0.016 & h.16 \\
+Mutate Everything & 0.395 & $<10^{-3}$ & 0.406 & $<10^{-3}$ & 0.506 & 0.049 & h.16 \\
+ThermoMPNN & 0.475 & $<10^{-3}$ & 0.504 & $<10^{-3}$ & 0.431 & $<10^{-3}$ & h.16 \\
+GeoDDG-3D & 0.338 & $<10^{-3}$ & 0.355 & $<10^{-3}$ & 0.401 & $<10^{-3}$ & h.07 \\
+Rosetta & 0.339 & $<10^{-3}$ & 0.363 & $<10^{-3}$ & 0.288 & $<10^{-3}$ & V.12 (Rocklin cal.) \\
+ESM3-small-open & 0.326 & $<10^{-3}$ & 0.338 & $<10^{-3}$ & 0.434 & 0.005 & --- \\
+ESM3-small & 0.327 & $<10^{-3}$ & 0.340 & $<10^{-3}$ & 0.454 & 0.015 & --- \\
+ESM3-medium & 0.342 & $<10^{-3}$ & 0.349 & $<10^{-3}$ & 0.453 & 0.012 & --- \\
+ESM3-large & 0.281 & $<10^{-3}$ & 0.288 & $<10^{-3}$ & 0.353 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.330 & $<10^{-3}$ & 0.341 & $<10^{-3}$ & 0.502 & 0.012 & --- \\
+ProSST & 0.333 & $<10^{-3}$ & 0.341 & $<10^{-3}$ & 0.407 & $<10^{-3}$ & --- \\
 \bottomrule
 \end{tabular}
 }
@@ -985,7 +1016,7 @@ ProSST & 0.333 & $<0.01$ & 0.341 & $<0.01$ & 0.407 & $<0.01$ & --- \\
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Rectified Stabilizing Gain Across Hydrophobicity $\times$ Solvent-Accessibility Quadrants ($k=96$ Picks per Domain)}. Mean per-domain total rectified stabilizing gain ($\sum \max(0, \Delta\Delta G)$, kcal/mol) among the top $k=96$ predicted single mutants across 33 MegaScale test domains. Includes ESM-MSR (unlinked; all stats and paired $p$), literal ESM-MSR ($\sigma=0$; Tobit-linked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \text{Gain}_{\text{ESM-MSR}} > \text{Gain}_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=100$; uncorrected). Oracle (top 96 per domain) is an upper-bound reference and is excluded from bolding. Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{Rectified Stabilizing Gain Across Hydrophobicity $\times$ Solvent-Accessibility Quadrants ($k=96$ Picks per Domain)}. Mean per-domain total rectified stabilizing gain ($\sum \max(0, \Delta\Delta G)$, kcal/mol) among the top $k=96$ predicted single mutants across 33 MegaScale test domains. Includes ESM-MSR (unlinked; all stats and paired $p$), literal ESM-MSR ($\sigma=0$; Tobit-linked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \text{Gain}_{\text{ESM-MSR}} > \text{Gain}_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=1{,}000$; uncorrected). Oracle (top 96 per domain) is an upper-bound reference and is excluded from bolding. Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_property_gain}
 \adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
 \begin{tabular}{lccccccccccl}
@@ -995,21 +1026,20 @@ ProSST & 0.333 & $<0.01$ & 0.341 & $<0.01$ & 0.407 & $<0.01$ & --- \\
 ID & Gain & $p$ & Gain & $p$ & Gain & $p$ & Gain & $p$ & Gain & $p$ & Homology / Overlap \\
 \midrule
 ESM-MSR (WT-view) & 26.57 & --- & 3.47 & --- & 3.63 & --- & 9.36 & --- & 10.11 & --- & h.16 \\
-ESM-MSR (unlinked) & 26.57 & 0.485 & 3.47 & 1.000 & 3.63 & 1.000 & 9.36 & 1.000 & 10.11 & 0.624 & h.16 \\
-ESM-MSR (Dual View always) & \textbf{28.28} & 1.000 & \textbf{3.66} & 0.752 & 3.65 & 0.584 & \textbf{9.63} & 0.881 & \textbf{11.33} & 1.000 & h.16 \\
-ESM-MSR ($\sigma$=0) & 13.46 & $<0.01$ & 2.41 & $<0.01$ & 3.52 & 0.347 & 3.33 & $<0.01$ & 4.20 & $<0.01$ & h.16 \\
-SPURS & 24.75 & $<0.01$ & 3.07 & 0.189 & 3.36 & 0.158 & 8.91 & 0.078 & 9.41 & 0.082 & h.16 \\
-Mutate Everything & 20.26 & $<0.01$ & 2.08 & $<0.01$ & 3.00 & 0.018 & 6.53 & $<0.01$ & 8.65 & $<0.01$ & h.16 \\
-ThermoMPNN & 23.77 & $<0.01$ & 2.80 & 0.018 & 2.82 & $<0.01$ & 8.58 & 0.093 & 9.57 & 0.151 & h.16 \\
-GeoDDG-3D & 16.44 & $<0.01$ & 2.60 & 0.012 & 1.66 & $<0.01$ & 6.74 & $<0.01$ & 5.45 & $<0.01$ & h.07 \\
-Rosetta & 17.22 & $<0.01$ & 2.09 & $<0.01$ & 2.19 & $<0.01$ & 6.38 & $<0.01$ & 6.55 & $<0.01$ & V.12 (Rocklin cal.) \\
-ESM3-small-open & 14.52 & $<0.01$ & 2.56 & $<0.01$ & 3.90 & 0.851 & 3.47 & $<0.01$ & 4.60 & $<0.01$ & --- \\
-ESM3-small & 14.82 & $<0.01$ & 2.40 & $<0.01$ & 3.98 & 0.921 & 3.78 & $<0.01$ & 4.66 & $<0.01$ & --- \\
-ESM3-medium & 15.05 & $<0.01$ & 2.53 & $<0.01$ & 3.82 & 0.743 & 3.55 & $<0.01$ & 5.15 & $<0.01$ & --- \\
-ESM3-large & 13.12 & $<0.01$ & 2.28 & $<0.01$ & 3.44 & 0.248 & 3.03 & $<0.01$ & 4.37 & $<0.01$ & --- \\
-ProteinMPNN & 15.59 & $<0.01$ & 3.04 & 0.110 & \textbf{4.53} & 0.999 & 4.10 & $<0.01$ & 3.92 & $<0.01$ & --- \\
-ProSST & 15.04 & $<0.01$ & 2.87 & $<0.01$ & 3.41 & 0.242 & 4.69 & $<0.01$ & 4.07 & $<0.01$ & --- \\
-Oracle (top 96 per domain) & 42.89 & 1.000 & 6.50 & 1.000 & 6.49 & 1.000 & 13.25 & 1.000 & 16.65 & 1.000 & --- \\
+ESM-MSR (unlinked) & 26.57 & 0.549 & 3.47 & 1.000 & 3.63 & 1.000 & 9.36 & 1.000 & 10.11 & 0.555 & h.16 \\
+ESM-MSR (Dual View always) & \textbf{28.28} & 1.000 & \textbf{3.66} & 0.800 & 3.65 & 0.562 & \textbf{9.63} & 0.870 & \textbf{11.33} & 1.000 & h.16 \\
+ESM-MSR ($\sigma$=0) & 13.46 & $<10^{-3}$ & 2.41 & $<10^{-3}$ & 3.52 & 0.318 & 3.33 & $<10^{-3}$ & 4.20 & $<10^{-3}$ & h.16 \\
+SPURS & 24.75 & 0.003 & 3.07 & 0.189 & 3.36 & 0.158 & 8.91 & 0.078 & 9.41 & 0.082 & h.16 \\
+Mutate Everything & 20.26 & $<10^{-3}$ & 2.08 & $<10^{-3}$ & 3.00 & 0.018 & 6.53 & $<10^{-3}$ & 8.65 & $<10^{-3}$ & h.16 \\
+ThermoMPNN & 23.77 & $<10^{-3}$ & 2.80 & 0.018 & 2.82 & $<10^{-3}$ & 8.58 & 0.093 & 9.57 & 0.151 & h.16 \\
+GeoDDG-3D & 16.44 & $<10^{-3}$ & 2.60 & 0.012 & 1.66 & $<10^{-3}$ & 6.74 & $<10^{-3}$ & 5.45 & $<10^{-3}$ & h.07 \\
+Rosetta & 17.22 & $<10^{-3}$ & 2.09 & 0.002 & 2.19 & $<10^{-3}$ & 6.38 & $<10^{-3}$ & 6.55 & $<10^{-3}$ & V.12 (Rocklin cal.) \\
+ESM3-small-open & 14.52 & $<10^{-3}$ & 2.56 & 0.003 & 3.90 & 0.864 & 3.47 & $<10^{-3}$ & 4.60 & $<10^{-3}$ & --- \\
+ESM3-small & 14.82 & $<10^{-3}$ & 2.40 & $<10^{-3}$ & 3.98 & 0.938 & 3.78 & $<10^{-3}$ & 4.66 & $<10^{-3}$ & --- \\
+ESM3-medium & 15.05 & $<10^{-3}$ & 2.53 & $<10^{-3}$ & 3.82 & 0.757 & 3.55 & $<10^{-3}$ & 5.15 & $<10^{-3}$ & --- \\
+ESM3-large & 13.12 & $<10^{-3}$ & 2.28 & $<10^{-3}$ & 3.44 & 0.259 & 3.03 & $<10^{-3}$ & 4.37 & $<10^{-3}$ & --- \\
+ProteinMPNN & 15.59 & $<10^{-3}$ & 3.04 & 0.110 & \textbf{4.53} & 0.999 & 4.10 & $<10^{-3}$ & 3.92 & $<10^{-3}$ & --- \\
+ProSST & 15.04 & $<10^{-3}$ & 2.87 & 0.003 & 3.41 & 0.242 & 4.69 & $<10^{-3}$ & 4.07 & $<10^{-3}$ & --- \\
 \bottomrule
 \end{tabular}
 }
@@ -1018,7 +1048,7 @@ Oracle (top 96 per domain) & 42.89 & 1.000 & 6.50 & 1.000 & 6.49 & 1.000 & 13.25
 \clearpage
 \begin{table}[H]
 \centering
-\caption{\textbf{Practical Library Screening Performance on MegaScale Singles (33 domains, no-Cys)}. Top-$K$ stabilizing hit rate ($\Delta\Delta G>0.5$ kcal/mol) and probability of at least one hit $P(\ge 1)$ across library budgets $K$, alongside full-pool Pearson's $r$ and raw RMSE (kcal/mol). ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all screening rates, paired $p$-values, and full-pool $r$ and RMSE without the observation link. Includes literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large. One-sided $p$-values test ESM-MSR (WT-view) superiority via paired cluster/assay $\times$ seed bootstrap ($B=100$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{Practical Library Screening Performance on MegaScale Singles (33 domains, no-Cys)}. Top-$K$ stabilizing hit rate ($\Delta\Delta G>0.5$ kcal/mol) and probability of at least one hit $P(\ge 1)$ across library budgets $K$, alongside full-pool Pearson's $r$ and raw RMSE (kcal/mol). ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all screening rates, paired $p$-values, and full-pool $r$ and RMSE without the observation link. Includes literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large. One-sided $p$-values test ESM-MSR (WT-view) superiority via paired domain-cluster $\times$ seed bootstrap ($B=1{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_screening_figure4b_megascale_singles_nocys}
 \adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
 \begin{tabular}{lccccccccccccl}
@@ -1029,19 +1059,19 @@ ID & Rate & $p$ & Rate & $p$ & Rate & $p$ & Rate & $p$ & Rate & $p$ & $r$ & RMSE
 \midrule
 ESM-MSR (WT-view) & 0.586 & --- & 0.446 & --- & 0.270 & --- & \textbf{0.879} & --- & 0.909 & --- & \textbf{0.837} & \textbf{0.537} & h.16 \\
 ESM-MSR (unlinked) & 0.586 & 1.000 & 0.446 & 1.000 & 0.270 & 1.000 & 0.879 & 1.000 & 0.909 & 1.000 & 0.812 & 0.632 & h.16 \\
-ESM-MSR (Dual View always) & \textbf{0.606} & 0.752 & \textbf{0.483} & 0.980 & \textbf{0.289} & 1.000 & 0.869 & 0.535 & \textbf{0.939} & 1.000 & 0.834 & 0.539 & h.16 \\
-ESM-MSR ($\sigma$=0) & 0.424 & 0.069 & 0.197 & $<0.01$ & 0.116 & $<0.01$ & 0.727 & $<0.01$ & 0.879 & 0.129 & 0.597 & 0.902 & h.16 \\
+ESM-MSR (Dual View always) & \textbf{0.606} & 0.662 & \textbf{0.483} & 0.956 & \textbf{0.289} & 0.997 & 0.869 & 0.498 & \textbf{0.939} & 1.000 & 0.834 & 0.539 & h.16 \\
+ESM-MSR ($\sigma$=0) & 0.424 & 0.050 & 0.197 & $<10^{-3}$ & 0.116 & $<10^{-3}$ & 0.727 & 0.002 & 0.879 & 0.128 & 0.597 & 0.902 & h.16 \\
 SPURS & 0.414 & 0.024 & 0.405 & 0.045 & 0.247 & 0.016 & 0.869 & 0.569 & 0.929 & 0.728 & 0.826 & 0.566 & h.16 \\
-Mutate Everything (Stage 1) & 0.323 & $<0.01$ & 0.259 & $<0.01$ & 0.184 & $<0.01$ & 0.717 & $<0.01$ & 0.909 & 0.549 & 0.799 & 0.580 & h.16 \\
-ThermoMPNN & 0.434 & 0.022 & 0.352 & $<0.01$ & 0.230 & $<0.01$ & 0.727 & $<0.01$ & 0.879 & 0.219 & 0.800 & 0.583 & h.16 \\
-GeoDDG-3D & 0.364 & 0.012 & 0.264 & $<0.01$ & 0.155 & $<0.01$ & 0.758 & 0.017 & 0.879 & 0.219 & 0.621 & 0.857 & h.07 \\
-Rosetta & 0.323 & $<0.01$ & 0.262 & $<0.01$ & 0.165 & $<0.01$ & 0.768 & $<0.01$ & 0.859 & 0.132 & 0.629 & 1.884 & V.12 (Rocklin cal.) \\
-ESM3-small-open & 0.455 & 0.079 & 0.233 & $<0.01$ & 0.137 & $<0.01$ & 0.727 & 0.020 & 0.879 & 0.109 & 0.635 & 6.100 & --- \\
-ESM3-small & 0.515 & 0.238 & 0.233 & $<0.01$ & 0.136 & $<0.01$ & 0.667 & $<0.01$ & 0.818 & 0.059 & 0.626 & 6.158 & --- \\
-ESM3-medium & 0.515 & 0.178 & 0.245 & $<0.01$ & 0.128 & $<0.01$ & 0.727 & 0.020 & 0.879 & 0.168 & 0.636 & 6.790 & --- \\
-ESM3-large & 0.333 & $<0.01$ & 0.197 & $<0.01$ & 0.108 & $<0.01$ & 0.636 & $<0.01$ & 0.879 & 0.139 & 0.596 & 7.879 & --- \\
-ProteinMPNN & 0.384 & 0.019 & 0.226 & $<0.01$ & 0.142 & $<0.01$ & 0.747 & 0.017 & 0.909 & 0.567 & 0.545 & 2.544 & --- \\
-ProSST WT-view & 0.273 & $<0.01$ & 0.242 & $<0.01$ & 0.139 & $<0.01$ & 0.697 & $<0.01$ & 0.818 & 0.024 & 0.648 & 5.622 & --- \\
+Mutate Everything (Stage 1) & 0.323 & 0.008 & 0.259 & $<10^{-3}$ & 0.184 & $<10^{-3}$ & 0.717 & 0.003 & 0.909 & 0.549 & 0.799 & 0.580 & h.16 \\
+ThermoMPNN & 0.434 & 0.022 & 0.352 & $<10^{-3}$ & 0.230 & $<10^{-3}$ & 0.727 & 0.003 & 0.879 & 0.219 & 0.800 & 0.583 & h.16 \\
+GeoDDG-3D & 0.364 & 0.012 & 0.264 & 0.002 & 0.155 & $<10^{-3}$ & 0.758 & 0.017 & 0.879 & 0.219 & 0.621 & 0.857 & h.07 \\
+Rosetta & 0.323 & 0.005 & 0.262 & $<10^{-3}$ & 0.165 & $<10^{-3}$ & 0.768 & 0.004 & 0.859 & 0.132 & 0.629 & 1.884 & V.12 (Rocklin cal.) \\
+ESM3-small-open & 0.455 & 0.059 & 0.233 & $<10^{-3}$ & 0.137 & $<10^{-3}$ & 0.727 & 0.006 & 0.879 & 0.157 & 0.635 & 6.100 & --- \\
+ESM3-small & 0.515 & 0.195 & 0.233 & $<10^{-3}$ & 0.136 & $<10^{-3}$ & 0.667 & $<10^{-3}$ & 0.818 & 0.015 & 0.626 & 6.158 & --- \\
+ESM3-medium & 0.515 & 0.200 & 0.245 & $<10^{-3}$ & 0.128 & $<10^{-3}$ & 0.727 & 0.005 & 0.879 & 0.166 & 0.636 & 6.790 & --- \\
+ESM3-large & 0.333 & 0.013 & 0.197 & $<10^{-3}$ & 0.108 & $<10^{-3}$ & 0.636 & $<10^{-3}$ & 0.879 & 0.162 & 0.596 & 7.879 & --- \\
+ProteinMPNN & 0.384 & 0.019 & 0.226 & $<10^{-3}$ & 0.142 & $<10^{-3}$ & 0.747 & 0.017 & 0.909 & 0.567 & 0.545 & 2.544 & --- \\
+ProSST & 0.273 & 0.004 & 0.242 & $<10^{-3}$ & 0.139 & $<10^{-3}$ & 0.697 & $<10^{-3}$ & 0.818 & 0.024 & 0.648 & 5.622 & --- \\
 \bottomrule
 \end{tabular}
 }
@@ -1049,7 +1079,7 @@ ProSST WT-view & 0.273 & $<0.01$ & 0.242 & $<0.01$ & 0.139 & $<0.01$ & 0.697 & $
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Practical Library Screening Performance on Domainome Held-Out (436 domains)}. Top-$K$ stabilizing hit rate ($\Delta\Delta G>0$) and probability of at least one hit $P(\ge 1)$ across library budgets $K$, alongside full-pool Pearson's $r$ and raw RMSE (kcal/mol). Includes literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large. One-sided $p$-values test ESM-MSR (WT-view) superiority via paired cluster/assay $\times$ seed bootstrap ($B=100$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{Practical Library Screening Performance on Domainome Held-Out (436 domains)}. Top-$K$ stabilizing hit rate ($\Delta\Delta G>0$) and probability of at least one hit $P(\ge 1)$ across library budgets $K$, alongside full-pool Pearson's $r$ and raw RMSE (kcal/mol). Includes literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large. One-sided $p$-values test ESM-MSR (WT-view) superiority via paired domain-cluster $\times$ seed bootstrap ($B=1{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_screening_figure4c_domainome_heldout_singles}
 \adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
 \begin{tabular}{lccccccccccccl}
@@ -1059,19 +1089,19 @@ ProSST WT-view & 0.273 & $<0.01$ & 0.242 & $<0.01$ & 0.139 & $<0.01$ & 0.697 & $
 ID & Rate & $p$ & Rate & $p$ & Rate & $p$ & Rate & $p$ & Rate & $p$ & $r$ & RMSE & Homology / Overlap \\
 \midrule
 ESM-MSR (WT-view) & 0.482 & --- & 0.415 & --- & 0.378 & --- & 0.955 & --- & \textbf{1.000} & --- & \textbf{0.600} & 1.222 & h.03 (held-out) \\
-ESM-MSR (Dual View always) & 0.471 & 0.396 & 0.418 & 0.713 & 0.372 & 0.079 & 0.956 & 0.604 & \textbf{1.000} & 1.000 & 0.580 & 1.018 & h.03 (held-out) \\
-ESM-MSR ($\sigma$=0) & 0.544 & 0.911 & 0.520 & 1.000 & 0.458 & 1.000 & 0.984 & 1.000 & 0.998 & 0.416 & 0.576 & 1.500 & h.03 (held-out) \\
-SPURS & 0.440 & 0.112 & 0.386 & 0.029 & 0.352 & $<0.01$ & 0.941 & 0.153 & \textbf{1.000} & 1.000 & 0.503 & 0.884 & h.03 (held-out) \\
-Mutate Everything (Stage 1) & 0.359 & $<0.01$ & 0.337 & $<0.01$ & 0.330 & $<0.01$ & 0.924 & 0.019 & 0.999 & 0.559 & 0.555 & 0.975 & h.03 (held-out) \\
-ThermoMPNN & 0.306 & $<0.01$ & 0.332 & $<0.01$ & 0.325 & $<0.01$ & 0.926 & 0.025 & 0.998 & 0.227 & 0.460 & \textbf{0.810} & h.03 (held-out) \\
-GeoDDG-3D$^*$ & 0.381 & $<0.01$ & 0.340 & $<0.01$ & 0.307 & $<0.01$ & 0.936 & 0.094 & 0.998 & 0.372 & 0.462 & 1.133 & M.001 P.06 H.31 h.08 \\
-ESM3$\Delta G$$^*$ & 0.378 & $<0.01$ & 0.408 & 0.272 & 0.375 & 0.370 & 0.913 & $<0.01$ & 1.000 & 1.000 & 0.539 & 0.744 & P.006 H.14 h.56 \\
-ESM3-small-open & 0.539 & 0.970 & 0.528 & 1.000 & 0.474 & 1.000 & 0.986 & 1.000 & 0.998 & 0.386 & 0.592 & 6.770 & --- \\
-ESM3-small & \textbf{0.564} & 1.000 & 0.529 & 1.000 & 0.476 & 1.000 & 0.986 & 1.000 & 0.998 & 0.347 & 0.589 & 6.735 & --- \\
-ESM3-medium & 0.534 & 0.980 & 0.526 & 1.000 & 0.467 & 1.000 & 0.982 & 1.000 & 0.998 & 0.436 & 0.580 & 7.916 & --- \\
-ESM3-large & 0.489 & 0.564 & 0.458 & 1.000 & 0.413 & 1.000 & 0.970 & 0.931 & 0.998 & 0.287 & 0.533 & 10.550 & --- \\
+ESM-MSR (Dual View always) & 0.471 & 0.318 & 0.418 & 0.676 & 0.372 & 0.094 & 0.956 & 0.543 & \textbf{1.000} & 1.000 & 0.580 & 1.018 & h.03 (held-out) \\
+ESM-MSR ($\sigma$=0) & 0.544 & 0.966 & 0.520 & 1.000 & 0.458 & 1.000 & 0.984 & 0.996 & 0.998 & 0.337 & 0.576 & 1.500 & h.03 (held-out) \\
+SPURS & 0.440 & 0.112 & 0.386 & 0.029 & 0.352 & 0.007 & 0.941 & 0.153 & \textbf{1.000} & 1.000 & 0.503 & 0.884 & h.03 (held-out) \\
+Mutate Everything (Stage 1) & 0.359 & $<10^{-3}$ & 0.337 & $<10^{-3}$ & 0.330 & $<10^{-3}$ & 0.924 & 0.019 & 0.999 & 0.559 & 0.555 & 0.975 & h.03 (held-out) \\
+ThermoMPNN & 0.306 & $<10^{-3}$ & 0.332 & $<10^{-3}$ & 0.325 & $<10^{-3}$ & 0.926 & 0.025 & 0.998 & 0.227 & 0.460 & \textbf{0.810} & h.03 (held-out) \\
+GeoDDG-3D$^*$ & 0.381 & $<10^{-3}$ & 0.340 & $<10^{-3}$ & 0.307 & $<10^{-3}$ & 0.936 & 0.094 & 0.998 & 0.372 & 0.462 & 1.133 & M.001 P.06 H.31 h.08 \\
+ESM3$\Delta G$$^*$ & 0.378 & $<10^{-3}$ & 0.408 & 0.272 & 0.375 & 0.370 & 0.913 & 0.003 & 1.000 & 1.000 & 0.539 & 0.744 & P.006 H.14 h.56 \\
+ESM3-small-open & 0.539 & 0.965 & 0.528 & 1.000 & 0.474 & 1.000 & 0.986 & 0.999 & 0.998 & 0.329 & 0.592 & 6.770 & --- \\
+ESM3-small & \textbf{0.564} & 0.991 & 0.529 & 1.000 & 0.476 & 1.000 & 0.986 & 1.000 & 0.998 & 0.340 & 0.589 & 6.735 & --- \\
+ESM3-medium & 0.534 & 0.945 & 0.526 & 1.000 & 0.467 & 1.000 & 0.982 & 0.988 & 0.998 & 0.309 & 0.580 & 7.916 & --- \\
+ESM3-large & 0.489 & 0.584 & 0.458 & 0.999 & 0.413 & 1.000 & 0.970 & 0.888 & 0.998 & 0.315 & 0.533 & 10.550 & --- \\
 ProteinMPNN & 0.549 & 0.984 & \textbf{0.553} & 1.000 & \textbf{0.492} & 1.000 & \textbf{0.994} & 1.000 & \textbf{1.000} & 1.000 & 0.536 & 3.012 & --- \\
-ProSST WT-view & 0.463 & 0.295 & 0.426 & 0.805 & 0.394 & 0.995 & 0.959 & 0.643 & 0.998 & 0.378 & 0.574 & 7.259 & --- \\
+ProSST & 0.463 & 0.295 & 0.426 & 0.805 & 0.394 & 0.995 & 0.959 & 0.643 & 0.998 & 0.378 & 0.574 & 7.259 & --- \\
 \bottomrule
 \end{tabular}
 }
@@ -1079,7 +1109,7 @@ ProSST WT-view & 0.463 & 0.295 & 0.426 & 0.805 & 0.394 & 0.995 & 0.959 & 0.643 &
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Practical Library Screening Performance on ProteinGym Activity (38 assays)}. Top-$K$ deleterious harm rate ($\text{activity}<\text{WT}-0.5\text{ SD}$, lower is better) across library budgets $K$, alongside full-pool Pearson's $r$. Includes literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large. One-sided $p$-values test ESM-MSR (WT-view) superiority via paired cluster/assay $\times$ seed bootstrap ($B=100$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{Practical Library Screening Performance on ProteinGym Activity (38 assays)}. Top-$K$ deleterious harm rate ($\text{activity}<\text{WT}-0.5\text{ SD}$, lower is better) across library budgets $K$, alongside full-pool Pearson's $r$. Includes literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large. One-sided $p$-values test ESM-MSR (WT-view) superiority via paired \texttt{UniProt\_ID} $\times$ seed bootstrap (collapsing assays sharing a \texttt{UniProt\_ID} for consistency with Fig.~3b/3c; $B=1{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_screening_figure4d_pgym_activity_all_38}
 \adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
 \begin{tabular}{lcccccccccccl}
@@ -1088,20 +1118,20 @@ ProSST WT-view & 0.463 & 0.295 & 0.426 & 0.805 & 0.394 & 0.995 & 0.959 & 0.643 &
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11}
 ID & Rate & $p$ & Rate & $p$ & Rate & $p$ & Rate & $p$ & Rate & $p$ & $r$ & Homology / Overlap \\
 \midrule
-ESM-MSR (WT-view) & 0.333 & --- & 0.320 & --- & 0.325 & --- & 0.305 & --- & 0.288 & --- & 0.448 & --- (held-out) \\
-ESM-MSR (Dual View always) & 0.325 & 0.594 & 0.337 & 0.228 & 0.341 & 0.119 & 0.320 & 0.020 & 0.305 & $<0.01$ & 0.429 & --- (held-out) \\
-ESM-MSR ($\sigma$=0) & 0.368 & 0.455 & 0.250 & 0.950 & 0.249 & 0.980 & 0.244 & 1.000 & 0.250 & 1.000 & 0.385 & --- (held-out) \\
-SPURS & 0.447 & 0.157 & 0.356 & 0.195 & 0.343 & 0.297 & 0.345 & 0.028 & 0.334 & $<0.01$ & 0.382 & --- (held-out) \\
-Mutate Everything (Stage 1) & 0.368 & 0.363 & 0.358 & 0.160 & 0.376 & 0.059 & 0.362 & 0.018 & 0.342 & $<0.01$ & 0.379 & --- (held-out) \\
-ThermoMPNN & 0.447 & 0.127 & 0.445 & $<0.01$ & 0.412 & $<0.01$ & 0.386 & $<0.01$ & 0.372 & $<0.01$ & 0.358 & --- (held-out) \\
-ESM3$\Delta G$$^*$ & 0.500 & 0.063 & 0.418 & $<0.01$ & 0.425 & $<0.01$ & 0.402 & $<0.01$ & 0.373 & $<0.01$ & 0.343 & P.003 H.02 h.33 \\
-Rosetta & 0.544 & 0.024 & 0.517 & $<0.01$ & 0.471 & $<0.01$ & 0.416 & $<0.01$ & 0.403 & $<0.01$ & 0.331 & V.002 \\
-ESM3-small-open & \textbf{0.158} & 1.000 & 0.263 & 0.950 & 0.274 & 0.970 & 0.264 & 1.000 & 0.252 & 0.990 & 0.408 & --- \\
-ESM3-small & 0.289 & 0.693 & 0.274 & 0.950 & 0.263 & 0.970 & 0.248 & 1.000 & 0.260 & 1.000 & 0.400 & --- \\
-ESM3-medium & 0.289 & 0.713 & 0.282 & 0.812 & 0.257 & 0.970 & 0.237 & 1.000 & 0.236 & 1.000 & 0.415 & --- \\
-ESM3-large & 0.184 & 0.921 & \textbf{0.176} & 1.000 & \textbf{0.186} & 1.000 & \textbf{0.196} & 1.000 & \textbf{0.210} & 1.000 & 0.389 & --- \\
-ProteinMPNN & 0.325 & 0.544 & 0.321 & 0.491 & 0.309 & 0.710 & 0.308 & 0.423 & 0.306 & 0.130 & 0.294 & --- \\
-ProSST WT-view & 0.526 & 0.035 & 0.453 & $<0.01$ & 0.418 & 0.013 & 0.379 & $<0.01$ & 0.332 & 0.032 & \textbf{0.506} & --- \\
+ESM-MSR (WT-view) & 0.319 & --- & 0.319 & --- & 0.325 & --- & 0.305 & --- & 0.289 & --- & 0.448 & --- (held-out) \\
+ESM-MSR (Dual View always) & 0.315 & 0.528 & 0.334 & 0.154 & 0.342 & 0.088 & 0.322 & 0.012 & 0.306 & $<10^{-3}$ & 0.429 & --- (held-out) \\
+ESM-MSR ($\sigma$=0) & 0.361 & 0.353 & 0.253 & 0.940 & 0.254 & 0.983 & 0.248 & 0.998 & 0.251 & 1.000 & 0.385 & --- (held-out) \\
+SPURS & 0.431 & 0.142 & 0.355 & 0.200 & 0.343 & 0.257 & 0.345 & 0.043 & 0.336 & 0.002 & 0.382 & --- (held-out) \\
+Mutate Everything (Stage 1) & 0.370 & 0.281 & 0.357 & 0.157 & 0.372 & 0.064 & 0.358 & 0.026 & 0.339 & 0.010 & 0.379 & --- (held-out) \\
+ThermoMPNN & 0.435 & 0.110 & 0.436 & 0.003 & 0.406 & 0.009 & 0.385 & $<10^{-3}$ & 0.372 & $<10^{-3}$ & 0.358 & --- (held-out) \\
+ESM3$\Delta G$$^*$ & 0.472 & 0.062 & 0.424 & $<10^{-3}$ & 0.426 & $<10^{-3}$ & 0.402 & $<10^{-3}$ & 0.375 & $<10^{-3}$ & 0.343 & P.003 H.02 h.33 \\
+Rosetta & 0.532 & 0.023 & 0.510 & $<10^{-3}$ & 0.469 & $<10^{-3}$ & 0.413 & $<10^{-3}$ & 0.401 & $<10^{-3}$ & 0.331 & V.002 \\
+ESM3-small-open & \textbf{0.167} & 0.951 & 0.267 & 0.916 & 0.277 & 0.962 & 0.266 & 0.988 & 0.253 & 0.999 & 0.408 & --- \\
+ESM3-small & 0.278 & 0.669 & 0.274 & 0.896 & 0.263 & 0.984 & 0.250 & 0.998 & 0.261 & 0.986 & 0.400 & --- \\
+ESM3-medium & 0.306 & 0.571 & 0.276 & 0.850 & 0.252 & 0.998 & 0.236 & 1.000 & 0.237 & 1.000 & 0.415 & --- \\
+ESM3-large & 0.194 & 0.871 & \textbf{0.182} & 1.000 & \textbf{0.191} & 1.000 & \textbf{0.198} & 1.000 & \textbf{0.210} & 1.000 & 0.389 & --- \\
+ProteinMPNN & 0.315 & 0.531 & 0.318 & 0.514 & 0.306 & 0.714 & 0.307 & 0.465 & 0.305 & 0.172 & 0.294 & --- \\
+ProSST & 0.528 & 0.027 & 0.463 & 0.004 & 0.430 & 0.003 & 0.390 & 0.002 & 0.341 & 0.014 & \textbf{0.506} & --- \\
 \bottomrule
 \end{tabular}
 }
@@ -1109,7 +1139,7 @@ ProSST WT-view & 0.526 & 0.035 & 0.453 & $<0.01$ & 0.418 & 0.013 & 0.379 & $<0.0
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Practical Library Screening Performance on ProteinGym Enzymes (16 assays)}. Top-$K$ deleterious harm rate ($\text{activity}<\text{WT}-0.5\text{ SD}$, lower is better) across library budgets $K$, alongside full-pool Pearson's $r$. Includes literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large. One-sided $p$-values test ESM-MSR (WT-view) superiority via paired cluster/assay $\times$ seed bootstrap ($B=100$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{Practical Library Screening Performance on ProteinGym Enzymes (16 assays)}. Top-$K$ deleterious harm rate ($\text{activity}<\text{WT}-0.5\text{ SD}$, lower is better) across library budgets $K$, alongside full-pool Pearson's $r$. Includes literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large. One-sided $p$-values test ESM-MSR (WT-view) superiority via paired \texttt{UniProt\_ID} $\times$ seed bootstrap (collapsing assays sharing a \texttt{UniProt\_ID} for consistency with Fig.~3b/3c; $B=1{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_screening_figure4d_pgym_activity_enzymes_16}
 \adjustbox{max width=\textwidth,max totalheight=0.66\textheight}{%
 \begin{tabular}{lcccccccccccl}
@@ -1119,19 +1149,19 @@ ProSST WT-view & 0.526 & 0.035 & 0.453 & $<0.01$ & 0.418 & 0.013 & 0.379 & $<0.0
 ID & Rate & $p$ & Rate & $p$ & Rate & $p$ & Rate & $p$ & Rate & $p$ & $r$ & Homology / Overlap \\
 \midrule
 ESM-MSR (WT-view) & 0.333 & --- & 0.331 & --- & 0.340 & --- & 0.320 & --- & 0.311 & --- & 0.481 & --- (held-out) \\
-ESM-MSR (Dual View always) & 0.458 & 0.188 & 0.354 & 0.109 & 0.359 & 0.079 & 0.331 & 0.208 & 0.324 & $<0.01$ & 0.462 & --- (held-out) \\
-ESM-MSR ($\sigma$=0) & 0.375 & 0.505 & 0.294 & 0.772 & 0.291 & 0.911 & 0.286 & 0.921 & 0.285 & 0.941 & 0.413 & --- (held-out) \\
-SPURS & 0.354 & 0.470 & 0.362 & 0.317 & 0.359 & 0.334 & 0.357 & 0.138 & 0.370 & $<0.01$ & 0.402 & --- (held-out) \\
+ESM-MSR (Dual View always) & 0.458 & 0.187 & 0.354 & 0.136 & 0.359 & 0.078 & 0.331 & 0.160 & 0.324 & 0.010 & 0.462 & --- (held-out) \\
+ESM-MSR ($\sigma$=0) & 0.375 & 0.414 & 0.294 & 0.811 & 0.291 & 0.922 & 0.286 & 0.944 & 0.285 & 0.977 & 0.413 & --- (held-out) \\
+SPURS & 0.354 & 0.470 & 0.362 & 0.317 & 0.359 & 0.334 & 0.357 & 0.138 & 0.370 & 0.009 & 0.402 & --- (held-out) \\
 Mutate Everything (Stage 1) & 0.333 & 0.542 & 0.354 & 0.301 & 0.388 & 0.139 & 0.385 & 0.049 & 0.364 & 0.032 & 0.400 & --- (held-out) \\
-ThermoMPNN & 0.521 & 0.117 & 0.469 & $<0.01$ & 0.435 & 0.027 & 0.422 & 0.013 & 0.423 & $<0.01$ & 0.378 & --- (held-out) \\
-ESM3$\Delta G$$^*$ & 0.500 & 0.124 & 0.475 & $<0.01$ & 0.475 & $<0.01$ & 0.454 & $<0.01$ & 0.429 & $<0.01$ & 0.390 & P.003 H.02 h.33 \\
-Rosetta & 0.542 & 0.139 & 0.556 & $<0.01$ & 0.524 & $<0.01$ & 0.458 & $<0.01$ & 0.456 & $<0.01$ & 0.365 & V.002 \\
-ESM3-small-open & \textbf{0.188} & 0.891 & 0.350 & 0.257 & 0.312 & 0.713 & 0.314 & 0.604 & 0.286 & 0.931 & 0.441 & --- \\
-ESM3-small & 0.438 & 0.327 & 0.306 & 0.723 & 0.278 & 0.960 & 0.281 & 0.950 & 0.289 & 0.832 & 0.436 & --- \\
-ESM3-medium & 0.438 & 0.337 & 0.306 & 0.733 & 0.316 & 0.693 & 0.271 & 0.980 & 0.272 & 1.000 & 0.444 & --- \\
-ESM3-large & \textbf{0.188} & 0.851 & \textbf{0.150} & 1.000 & \textbf{0.166} & 1.000 & \textbf{0.205} & 1.000 & \textbf{0.225} & 0.990 & 0.420 & --- \\
+ThermoMPNN & 0.521 & 0.117 & 0.469 & 0.008 & 0.435 & 0.027 & 0.422 & 0.013 & 0.423 & $<10^{-3}$ & 0.378 & --- (held-out) \\
+ESM3$\Delta G$$^*$ & 0.500 & 0.124 & 0.475 & 0.004 & 0.475 & 0.002 & 0.454 & $<10^{-3}$ & 0.429 & $<10^{-3}$ & 0.390 & P.003 H.02 h.33 \\
+Rosetta & 0.542 & 0.139 & 0.556 & $<10^{-3}$ & 0.524 & $<10^{-3}$ & 0.458 & 0.003 & 0.456 & $<10^{-3}$ & 0.365 & V.002 \\
+ESM3-small-open & \textbf{0.188} & 0.898 & 0.350 & 0.295 & 0.312 & 0.750 & 0.314 & 0.584 & 0.286 & 0.936 & 0.441 & --- \\
+ESM3-small & 0.438 & 0.271 & 0.306 & 0.725 & 0.278 & 0.948 & 0.281 & 0.916 & 0.289 & 0.859 & 0.436 & --- \\
+ESM3-medium & 0.438 & 0.314 & 0.306 & 0.682 & 0.316 & 0.761 & 0.271 & 0.955 & 0.272 & 0.996 & 0.444 & --- \\
+ESM3-large & \textbf{0.188} & 0.806 & \textbf{0.150} & 0.999 & \textbf{0.166} & 1.000 & \textbf{0.205} & 1.000 & \textbf{0.225} & 0.994 & 0.420 & --- \\
 ProteinMPNN & 0.417 & 0.319 & 0.340 & 0.438 & 0.321 & 0.672 & 0.339 & 0.273 & 0.337 & 0.139 & 0.312 & --- \\
-ProSST WT-view & 0.688 & 0.016 & 0.481 & 0.023 & 0.484 & $<0.01$ & 0.446 & $<0.01$ & 0.401 & $<0.01$ & \textbf{0.484} & --- \\
+ProSST & 0.688 & 0.016 & 0.481 & 0.023 & 0.484 & 0.003 & 0.446 & $<10^{-3}$ & 0.401 & 0.009 & \textbf{0.484} & --- \\
 \bottomrule
 \end{tabular}
 }

@@ -840,10 +840,15 @@ def _pgym_all_models_pearson_and_n() -> tuple[dict[str, float], int]:
                 rs_pm.append(safe_pearson(dt['mutant'].map(d).to_numpy(float), y_full))
         per_m['ProteinMPNN'].append(float(np.nanmean(rs_pm)) if rs_pm else np.nan)
 
-        # Row-id models: ProSST (fallback to proteingym_published ProSST-2048), GeoDDG-3D, ESM3dG
+        # Row-id models: ProSST (dual-view unmasked on multi assays matching proteingym.py, fallback to proteingym_published ProSST-2048), GeoDDG-3D, ESM3dG
+        prosst_multi_dir = PUBLIC / 'prosst_multi' / 'dual_unmasked' / 'proteingym_multi'
         for m_nm, folder in (('ProSST', prosst_dir), ('GeoDDG-3D', geo_dir), ('ESM3ΔG', esm3dg_dir)):
+            pm_f = prosst_multi_dir / f'{dms}.csv.gz'
             f = folder / f'{dms}.csv'
-            if f.exists():
+            if m_nm == 'ProSST' and has_mm and pm_f.exists():
+                dpm = pd.read_csv(pm_f, usecols=['comb_pred', 'DMS_score'])
+                per_m[m_nm].append(safe_pearson(dpm['comb_pred'].to_numpy(float), dpm['DMS_score'].to_numpy(float)))
+            elif f.exists():
                 dp = pd.read_csv(f, usecols=['row_id', 'pred'])
                 rid = dp['row_id'].to_numpy(int)
                 per_m[m_nm].append(safe_pearson(dp['pred'].to_numpy(float), y_full[rid]))
