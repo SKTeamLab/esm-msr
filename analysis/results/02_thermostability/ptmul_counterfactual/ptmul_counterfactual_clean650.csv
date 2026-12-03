@@ -1,0 +1,11 @@
+model,group,n_seeds,overlap,is_overlap,is_uncalibrated,add_rho,add_rmse,dir_rho,dir_rmse,add_plus_true_epi_rho,add_plus_true_epi_rmse,true_add_plus_model_epi_rho,true_add_plus_model_epi_rmse,delta_rho_vs_true_add,delta_rho_ci_lo,delta_rho_ci_hi,delta_rho_p_improve,delta_rmse_vs_true_add,delta_rmse_ci_lo,delta_rmse_ci_hi,delta_rmse_p_improve,naive_epi_rho,naive_epi_rmse
+ProSST (WT-view / Dual-view),zeroshot,1,---,False,True,0.1600,8.9287,0.1419,4.3128,0.1820,8.5699,0.6058,7.5440,-0.2329,-0.2867,-0.1849,1.0000,5.9817,5.6978,6.2675,1.0000,0.1794,7.5440
+ProteinMPNN (One-shot / N-order),zeroshot,3,---,False,True,0.3405,5.1459,0.3593,4.9384,0.3847,4.7665,0.8112,1.6198,-0.0276,-0.0437,-0.0117,1.0000,0.0575,-0.0155,0.1319,0.9451,0.2565,1.6198
+ESM3-small-open (Masked / Indep.),zeroshot,1,---,False,True,0.2389,9.3848,0.2249,8.5808,0.2657,8.8200,0.7483,1.8817,-0.0904,-0.1257,-0.0548,1.0000,0.3194,0.1710,0.4703,1.0000,0.3447,1.8817
+ESM-MSR (WT-view / Dual-view),transfer,3,---,False,False,0.5603,1.9416,0.5734,1.8305,0.5548,1.9078,0.8451,1.4210,0.0063,-0.0030,0.0150,0.0939,-0.1413,-0.2019,-0.0892,0.0010,0.2548,1.4210
+Mutate Everything (Stage 1 / Stage 2),transfer,3,---,False,False,0.4552,2.0080,0.5379,1.9196,0.3687,2.2886,0.8198,1.6719,-0.0190,-0.0328,-0.0064,0.9980,0.1096,0.0225,0.1908,0.9910,0.0161,1.6719
+ThermoMPNN (single / -D),transfer,3,---,False,False,0.4178,2.0701,0.4020,2.1027,0.3285,2.3083,0.8239,1.5893,-0.0149,-0.0267,-0.0030,0.9930,0.0270,-0.0168,0.0692,0.8901,0.0328,1.5893
+SPURS (single / -multi),transfer,3,---,False,False,0.3871,2.1085,0.3891,2.0940,0.3569,2.2742,0.8148,1.6329,-0.0240,-0.0420,-0.0069,0.9980,0.0706,-0.0466,0.1791,0.8811,0.3079,1.6329
+GeoDDG-3D* (summed / direct),supervised,1,m.73 P.24,True,False,0.7451,1.6633,0.7599,1.5985,0.7805,1.4856,0.8469,1.5648,0.0081,-0.0019,0.0172,0.0519,0.0025,-0.0388,0.0475,0.5175,0.1836,1.5648
+Rosetta (summed / direct),supervised,3,---,False,False,0.5238,2.4043,0.6005,1.9988,0.5049,2.4479,0.7820,1.8504,-0.0568,-0.0893,-0.0319,1.0000,0.2880,0.1837,0.4355,1.0000,0.1005,1.8504
+ESM3ΔG* (summed / direct),supervised,1,H.009 h.34,True,False,0.3738,2.2542,0.4004,2.2619,0.1962,2.6592,0.8451,1.4999,0.0063,0.0012,0.0119,0.0090,-0.0624,-0.0908,-0.0379,0.0010,0.2786,1.4999

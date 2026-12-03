@@ -151,6 +151,7 @@ def main() -> None:
         'table_S3b_epistasis_calibration_mcc.tex',
         'table_S4_thermostability_all.tex',
         'table_S4c_thermostability_rmse_and_ssym_antisym.tex',
+        'table_S4d_ptmul_additivity_counterfactual.tex',
         'table_S5a_heldout_ood_benchmarks.tex',
         'table_S5b_proteingym_sigma_categories.tex',
         'table_S6a_ndcg96_and_property_gain.tex',
