@@ -4,7 +4,7 @@ Figure / Panel: Main-Text Figure 2, Panel e (Five-level pooled epistasis residua
 
 Metrics Tested:
   All 5 pooled epistasis levels in both regimes (all doubles, n = 12,455; unsaturated doubles dG_add > 0, n = 7,405):
-    1. naive_rho / naive_rho_gt0: raw Spearman rho between predicted and measured dddG.
+    1. naive_rho / naive_rho_gt0: raw Spearman rho between predicted and measured δΔΔG.
     2. beyond_rho / beyond_rho_gt0: saturation-subtracted residual rho (after removing global smooth E[dddG | dG_add]).
     3. pair_rho / pair_rho_gt0: Spearman rho of mean epistasis across position-pair matrices (>= 20 doubles).
     4. line_rho / line_rho_gt0: Spearman rho of row/column main effects within pair-centered matrices (>= 3 cells).
@@ -24,7 +24,7 @@ Hypotheses & One-Sided P-Value Formula:
 
 Multiple-Testing Correction (Bonferroni):
   Within each (level, regime), Bonferroni correction multiplies p_one_sided_uncorrected by m = 7 clean external
-  comparator models (ProteinMPNN, ESM3-small-open, MutateEverything Stage 2, ThermoMPNN-D, SPURS-multi,
+  comparator models (ProteinMPNN, ESM3-small-open, Mutate Everything Stage 2, ThermoMPNN-D, SPURS-multi,
   GeoDDG-3D, Rosetta). Internal controls (`ESM-MSR ctx ctrl` and `−dG_add (floor ceiling)`) are reported with
   their uncorrected one-sided p-values and marked `internal_control_or_variant = True`.
 
