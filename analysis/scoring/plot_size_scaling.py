@@ -375,11 +375,8 @@ def plot_scaling(
         )
     wt_ok = df[(df['model'] == 'esm_msr_wt') & (df['status'] == 'ok')].sort_values('seq_len')
     if len(wt_ok):
-        ax_2m.plot(
-            wt_ok['seq_len'], wt_ok['single_screen_s'],
-            color=C_ESM_BLACK, ls=':', lw=1.6, alpha=0.65,
-            label='ESM-MSR WT-view (additive only)', zorder=3,
-        )
+        wt_spec = next(s for s in SINGLE_SPECS if s['key'] == 'esm_msr_wt')
+        _plot_curve(ax_2m, wt_ok['seq_len'], wt_ok['single_screen_s'], wt_spec, zorder=5, alpha=0.90, label='ESM-MSR WT-view (additive only)')
     ax_2m.axvspan(2048, max_L_scr * 1.30, color='#f2f2f2', zorder=0)
     ax_2m.axvline(2048, color='#aaaaaa', ls=':', lw=0.9, zorder=1)
     ax_2m.axhline(CAP_24H, color=style.RING, ls='--', lw=1.3, zorder=7)
@@ -422,7 +419,7 @@ def plot_scaling(
         Line2D([0], [0], color=C_ESM_BLACK, marker='D', ms=5.6, mfc=C_ESM_BLACK, mec=C_ESM_BLACK, ls='-', lw=2.4, label='ESM-MSR (Dual-view; a: all variants)'),
         Line2D([0], [0], color=C_ESM_DARK, marker='s', ms=5.5, mfc=C_ESM_DARK, mec=C_ESM_DARK, ls='-', lw=2.1, label='ESM-MSR (Indep. masking; b: +Marginal)'),
         Line2D([0], [0], color=C_ESM_LIGHT, marker='^', ms=5.5, mfc=C_ESM_LIGHT, mec=C_ESM_LIGHT, ls='-', lw=2.1, label='ESM-MSR (Masked marginal, c)'),
-        Line2D([0], [0], color=C_ESM_BLACK, marker='D', ms=5.5, mfc='white', mec=C_ESM_BLACK, mew=1.5, ls='--', lw=2.2, label='ESM-MSR (WT-view, GPU; c: dotted additive)'),
+        Line2D([0], [0], color=C_ESM_BLACK, marker='D', ms=5.5, mfc='white', mec=C_ESM_BLACK, mew=1.5, ls='--', lw=2.2, label='ESM-MSR (WT-view, GPU; c: additive only)'),
         Line2D([0], [0], color=C_ESM_MID, marker='o', ms=5.5, mfc='white', mec=C_ESM_MID, mew=1.5, ls=':', lw=2.1, label='ESM-MSR (WT-view, 6-core CPU, b)'),
         Line2D([0], [0], color=BY_NAME['SPURS'].color, marker='s', ms=5.2, mfc=BY_NAME['SPURS'].color, mec=BY_NAME['SPURS'].color, ls='-', lw=2.0, label='SPURS-multi (hollow: single, b)'),
         Line2D([0], [0], color=BY_NAME['ThermoMPNN'].color, marker='p', ms=5.4, mfc=BY_NAME['ThermoMPNN'].color, mec=BY_NAME['ThermoMPNN'].color, ls='-', lw=2.0, label='ThermoMPNN-D (hollow: single SSM)'),
