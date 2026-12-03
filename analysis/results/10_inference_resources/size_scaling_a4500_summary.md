@@ -4,7 +4,7 @@
 
 | Model Family | Final 3 Empirical Points `(L, GB)` | Est. `L_max` @ 16 GB | Est. `L_max` @ 24 GB | Est. `L_max` @ 32 GB | Est. `L_max` @ 40 GB |
 |---|---|---:|---:|---:|---:|
-| MutateEverything (St1 / St2) | (512, 5.80), (1,024, 12.41), (1,536, 23.13) | 1,219 | 1,570 | 1,858 | 2,108 |
+| Mutate Everything (St1 / St2) | (512, 5.80), (1,024, 12.41), (1,536, 23.13) | 1,219 | 1,570 | 1,858 | 2,108 |
 | ESM-MSR (all variants) | (512, 6.59), (1,024, 10.00), (2,048, 23.62) | 1,560 | 2,069 | 2,476 | 2,825 |
 | ProSST-2048 | (2,048, 5.21), (4,096, 5.69), (8,192, 20.89) | 7,056 | 8,947 | 10,503 | 11,856 |
 | SPURS (single / multi) | (4,096, 5.33), (8,192, 13.44), (12,288, 26.86) | 9,114 | 11,536 | 13,534 | 15,275 |
@@ -25,6 +25,7 @@
 | ThermoMPNN (SSM single) | 16,384 | 32768 | 0.02 | 0.08 GB | 0.27 GB | 0.53 GB | 14 ms | 30 ms | — | — |
 | ThermoMPNN-D (SSM double) | 16,384 | 32768 | 0.01 | 0.08 GB | 0.28 GB | 0.55 GB | — | — | 3.6 s | 1.0 m |
 | ProteinMPNN (zero-shot) | 16,384 | 32768 | 0.02 | 0.09 GB | 0.28 GB | 0.54 GB | 398 ms | 6.2 s | 31.3 m | 1.4 d (cap) |
-| MutateEverything (Stage 1) | 1,024 | 2048 | 0.37 | 0.90 GB | 5.80 GB | 12.41 GB | 12.8 s | 5.9 m | — | — |
-| MutateEverything (Stage 2) | 1,024 | 2048 | 0.37 | 2.81 GB | 5.80 GB | 12.41 GB | 12.8 s | 5.9 m | 12.8 s | 5.9 m |
+| Mutate Everything (Stage 1) | 1,024 | 2048 | 0.37 | 0.90 GB | 5.80 GB | 12.41 GB | 12.8 s | 5.9 m | — | — |
+| Mutate Everything (Stage 2) | 1,024 | 2048 | 0.37 | 2.81 GB | 5.80 GB | 12.41 GB | 12.8 s | 5.9 m | 12.8 s | 5.9 m |
 | ProSST-2048 (zero-shot) | 4,096 | 8192 | 0.47 | 0.68 GB | 1.34 GB | 1.65 GB | 519 ms | 4.9 s | — | — |
+| GeoDDG-3D (FASPR) | 4,096 | >4096 | 2.50 | 2.52 GB | 2.57 GB | 2.72 GB | 6.5 m | 1.8 h | impractical (>24 h) | impractical (>24 h) |
