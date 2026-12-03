@@ -1,0 +1,9 @@
+subset,model,scale,epi_rho,lo,hi,p_one_gt0,delta_msr_minus_model,p_one_msr_gt_model,epi_rho_raw_latent,epi_rho_dg_add_gt0,neg_dg_add_rho,neg_dg_add_rho_gt0,n_doubles,n_scaffolds,n_doubles_dg_add_gt0,n_seeds,B,overlap
+measured_epistasis,ProSST,raw_logodds,0.08508,0.04180,0.12863,0.00100,0.00655,0.43257,0.08508,0.08287,0.41578,0.30249,2523,2062,2252,1,1000,False
+measured_epistasis,ProteinMPNN,raw_logodds,0.01701,-0.02120,0.05696,0.18382,0.07462,0.00500,0.01701,0.01279,0.41578,0.30249,2523,2062,2252,3,1000,False
+measured_epistasis,ESM3-small-open,raw_logodds,0.01965,-0.02002,0.05885,0.17283,0.07199,0.00799,0.01965,0.00526,0.41578,0.30249,2523,2062,2252,1,1000,False
+measured_epistasis,ESM-MSR,raw_latent,0.09163,0.04776,0.13210,0.00100,0.00000,,0.09163,0.06057,0.41578,0.30249,2523,2062,2252,3,1000,False
+measured_epistasis,ThermoMPNN,raw_latent,0.03685,-0.00542,0.07573,0.04595,0.05478,0.01998,0.03685,0.00374,0.41578,0.30249,2523,2062,2252,3,1000,False
+measured_epistasis,SPURS,raw_latent,0.03292,-0.00942,0.07749,0.08392,0.05871,0.02498,0.03292,-0.08228,0.41578,0.30249,2523,2062,2252,3,1000,False
+measured_epistasis,GeoDDG-3D,raw_latent,0.03250,-0.00755,0.07037,0.05295,0.05913,0.02697,0.03250,0.01652,0.41578,0.30249,2523,2062,2252,1,1000,False
+measured_epistasis,ESM3ΔG,raw_latent,0.15744,0.11369,0.20105,0.00100,-0.06581,0.99401,0.15744,0.10027,0.41578,0.30249,2523,2062,2252,1,1000,True
