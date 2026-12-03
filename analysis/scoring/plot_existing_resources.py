@@ -20,6 +20,7 @@ analysis/results/10_inference_resources/:
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -135,9 +136,25 @@ FIG1_MODELS = [
         line='ESM-MSR (Dual-view)',
         color=BY_NAME['ESM-MSR'].color, marker='D', hollow=False, ls='-', lw=2.5, batched=True,
     ),
+    dict(
+        key='geoddg_faspr',
+        mgnify_dir=None,
+        line='GeoDDG-3D (FASPR)',
+        color=BY_NAME['GeoDDG-3D'].color, marker='v', hollow=False, ls='--', lw=2.0, batched=False,
+        vram_excluded=True,
+        custom_source='geoddg',
+    ),
+    dict(
+        key='rosetta_6cpu',
+        mgnify_dir=None,
+        line='Rosetta (6-CPU est.)',
+        color=BY_NAME['Rosetta'].color, marker='P', hollow=False, ls='--', lw=2.0, batched=False,
+        vram_excluded=True,
+        custom_source='rosetta',
+    ),
 ]
 
-# Models shown in Figure 2 (ProteinGym scaling: ME St1 only, St2 removed; includes ESM-MSR masking variants & ProSST)
+# Models shown in Figure 2 (ProteinGym scaling: ME St1 only, St2 removed; includes ESM-MSR masking variants, ProSST, GeoDDG-3D & Rosetta)
 FIG2_MODELS = [
     dict(key='esm_msr_final_p0_wt_s1', line='ESM-MSR (WT-view)', color=BY_NAME['ESM-MSR'].color, marker='D', hollow=True, ls='--', lw=2.2, batched=False, est_mode='oneshot'),
     dict(key='spurs_retrain_s1', line='SPURS (+multi)', color=BY_NAME['SPURS'].color, marker='s', hollow=False, ls='-', lw=2.0, batched=False, est_mode='spurs_single'),
@@ -148,6 +165,8 @@ FIG2_MODELS = [
     dict(key='esm_msr_final_p1_marg_s1_full', line='ESM-MSR (Masked marginal)', color='#8c8c8c', marker='^', hollow=False, ls='-', lw=2.0, batched=True, est_mode=None),
     dict(key='esm_msr_final_p1_s1_indep', line='ESM-MSR (Indep. masking)', color='#4d4d4d', marker='s', hollow=False, ls='-', lw=2.1, batched=True, est_mode=None),
     dict(key='esm_msr_final_p0_s1_full', fallback_key='esm_msr_devel_s1', line='ESM-MSR (Dual-view)', color=BY_NAME['ESM-MSR'].color, marker='D', hollow=False, ls='-', lw=2.5, batched=True, est_mode='linear'),
+    dict(key='geoddg_faspr', line='GeoDDG-3D (FASPR)', color=BY_NAME['GeoDDG-3D'].color, marker='v', hollow=False, ls='--', lw=2.0, batched=False, est_mode='geoddg_linear', vram_excluded=True),
+    dict(key='rosetta_6cpu', line='Rosetta (6-CPU est.)', color=BY_NAME['Rosetta'].color, marker='P', hollow=False, ls='--', lw=2.0, batched=False, est_mode='rosetta_empirical', vram_excluded=True),
 ]
 
 
@@ -158,7 +177,114 @@ def fmt_time_s(sec: float) -> str:
         return f'{sec:.1f} s'
     if sec < 3600:
         return f'{sec / 60:.1f} m'
-    return f'{sec / 3600:.2f} h'
+    if sec < 100 * 3600:
+        return f'{sec / 3600:.2f} h' if sec < 10 * 3600 else f'{sec / 3600:.1f} h'
+    if sec < 365 * 86400:
+        return f'{sec / 86400:.0f} d'
+    return f'{sec / (365 * 86400):.1f} yr'
+
+
+def _fmt_hours_bar(h: float) -> str:
+    if not np.isfinite(h):
+        return '—'
+    if h >= 24 * 365:
+        return f'{h / (24 * 365):.1f} yr'
+    if h >= 1000:
+        return f'{h / 1000:.1f}k h'
+    return f'{h:.2f} h' if h < 100 else f'{h:.1f} h'
+
+
+def _load_geoddg_existing() -> tuple[dict[str, dict], pd.DataFrame]:
+    """Load existing GeoDDG-3D (FASPR) wall times across all 6 manuscript groups and 217 ProteinGym assays."""
+    gdir = TRACKED_ROOT / 'geoddg_existing'
+    if not gdir.is_dir():
+        return {}, pd.DataFrame()
+    tf = pd.read_csv(gdir / 'timing_faspr.csv')
+    tm = pd.read_csv(gdir / 'timing_mgnify.csv')
+
+    pat = re.compile(r'^\[([^\]]+)\] done: (\d+) rows, nan preds: (\d+), (\d+)s')
+    ext_rows, ext_s = 0, 0.0
+    dom_rows, dom_s = 0, 0.0
+    for fn in ('geoddg_full-380304.out', 'geoddg_s669-380302.out'):
+        fp = gdir / fn
+        if not fp.exists():
+            continue
+        for line in open(fp, errors='ignore'):
+            m = pat.match(line)
+            if not m:
+                continue
+            ds, nr, s = m.group(1), int(m.group(2)), float(m.group(4))
+            if ds in EXT_SETS:
+                ext_rows += nr
+                ext_s += s
+            elif ds == 'domainome':
+                dom_rows, dom_s = nr, s
+
+    per_g: dict[str, dict] = {}
+    ms = tf[tf['dataset'] == 'splits_oct06_capped-test']
+    if len(ms):
+        w, nr = float(ms['wall_s'].sum()), float(ms['n_rows'].sum())
+        per_g['MegaScale Test'] = dict(wall_s=w, n_rows=nr, rows_per_s=nr / w, source='geoddg_gpu4_386277')
+    if ext_s > 0:
+        per_g['External'] = dict(wall_s=ext_s, n_rows=float(ext_rows), rows_per_s=ext_rows / ext_s, source='geoddg_gpu4_380304+380302')
+    if dom_s > 0:
+        per_g['Domainome'] = dict(wall_s=dom_s, n_rows=float(dom_rows), rows_per_s=dom_rows / dom_s, source='geoddg_gpu4_380304')
+    pg = tf[tf['dataset'].str.startswith('pg_')].copy()
+    if len(pg):
+        w, nr = float(pg['wall_s'].sum()), float(pg['n_rows'].sum())
+        per_g['ProteinGym'] = dict(wall_s=w, n_rows=nr, rows_per_s=nr / w, source='geoddg_gpu4_386277+386804')
+        pg['assay'] = pg['dataset'].str.replace('^pg_', '', regex=True)
+        pg['status'] = 'ok'
+    rk = tm[tm['dataset'].str.startswith('mg_rocklin_')]
+    if len(rk):
+        w, nr = float(rk['wall_s'].sum()), float(rk['n_rows'].sum())
+        per_g['Rocklin'] = dict(wall_s=w, n_rows=nr, rows_per_s=nr / w, source='geoddg_mgnify_timing')
+    mg = tm[tm['dataset'].str.startswith('mg_mgnify_')]
+    if len(mg):
+        w, nr = float(mg['wall_s'].sum()), float(mg['n_rows'].sum())
+        per_g['MGnify'] = dict(wall_s=w, n_rows=nr, rows_per_s=nr / w, source='geoddg_mgnify_timing')
+    return per_g, pg
+
+
+def _load_rosetta_empirical(pgym_names: set[str]) -> tuple[dict[str, dict], pd.DataFrame, pd.DataFrame]:
+    """Fit empirical Rosetta Cartesian ddG 1-CPU per-mutant scaling from 6,922 single mutations (317 PDBs) and project 6-CPU benchmark times."""
+    csv_p = MSR_ROOT / 'rosetta_empirical_runtimes.csv'
+    if not csv_p.exists():
+        return {}, pd.DataFrame(), pd.DataFrame()
+    rdf = pd.read_csv(csv_p).dropna(subset=['L', 'runtime_s'])
+    per_pdb = rdf.groupby('pdb', as_index=False).agg(L=('L', 'first'), n=('runtime_s', 'size'), med_s=('runtime_s', 'median'))
+    # Standalone FireProt/S669 runs execute 3 WT + 3 MUT iterations -> amortized per-mutant time = med_s / 2
+    per_pdb['per_mut_1cpu_s'] = per_pdb['med_s'] / 2.0
+    per_pdb['est_19L_6cpu_s'] = 19.0 * per_pdb['L'] * per_pdb['per_mut_1cpu_s'] / 6.0
+    slope, intercept = np.polyfit(np.log(per_pdb['L']), np.log(per_pdb['per_mut_1cpu_s']), 1)
+    A, B = float(np.exp(intercept)), float(slope)
+
+    per_g: dict[str, dict] = {}
+    pg_rows = pd.DataFrame()
+    sp, _ = _load_tracked_dir('spurs_retrain_s1')
+    if not sp.empty:
+        prot = sp[(sp['level'] == 'protein') & (sp['status'] == 'ok')].copy()
+        prot['group'] = prot['dataset'].map(lambda x: _group_of_dataset(x, pgym_names))
+        prot = prot[prot['group'].notna()].copy()
+        prot['wall_s'] = prot['n_rows'] * A * (prot['seq_len'] ** B) / 6.0
+        for g, sub in prot.groupby('group'):
+            w, nr = float(sub['wall_s'].sum()), float(sub['n_rows'].sum())
+            per_g[g] = dict(wall_s=w, n_rows=nr, rows_per_s=nr / w, source='rosetta_6cpu_emp_fit')
+        pg_sub = prot[prot['group'] == 'ProteinGym'].copy()
+        pg_sub['assay'] = pg_sub['name']
+        pg_sub['status'] = 'ok'
+        pg_rows = pg_sub[['assay', 'seq_len', 'n_rows', 'wall_s', 'status']].copy()
+
+    mg_sc, _ = _load_tracked_dir('esm_msr_final_p0_wt_s1_mgnify')
+    if not mg_sc.empty:
+        mp = mg_sc[(mg_sc['level'] == 'protein') & (mg_sc['status'] == 'ok')].copy()
+        for rid, gdf in mp.groupby('run_id'):
+            ds_vals = set(gdf['dataset'].astype(str))
+            grp = 'Rocklin' if ('rocklin_denovo' in ds_vals or len(gdf) <= 2000) else 'MGnify'
+            w = float((gdf['n_rows'] * A * (gdf['seq_len'] ** B) / 6.0).sum())
+            nr = float(gdf['n_rows'].sum())
+            per_g[grp] = dict(wall_s=w, n_rows=nr, rows_per_s=nr / w, source='rosetta_6cpu_emp_fit')
+    return per_g, pg_rows, per_pdb
 
 
 def _load_tracked_dir(dir_name: str | None) -> tuple[pd.DataFrame, list[dict]]:
@@ -208,13 +334,23 @@ def collect_fig1_table(pgym_names: set[str]) -> tuple[pd.DataFrame, pd.DataFrame
     """Build per-(model, group) and per-model summary tables across all 6 manuscript groups."""
     group_rows = []
     model_rows = []
+    geoddg_per_g, _ = _load_geoddg_existing()
+    rosetta_per_g, _, _ = _load_rosetta_empirical(pgym_names)
     for spec in FIG1_MODELS:
         key = spec['key']
-        sc, metas = _load_tracked_dir(key)
-        if sc.empty and spec.get('fallback_key'):
-            sc, metas = _load_tracked_dir(spec['fallback_key'])
+        custom = spec.get('custom_source')
+        if custom == 'geoddg':
+            sc, metas = pd.DataFrame(), []
+            per_g = dict(geoddg_per_g)
+        elif custom == 'rosetta':
+            sc, metas = pd.DataFrame(), []
+            per_g = dict(rosetta_per_g)
+        else:
+            sc, metas = _load_tracked_dir(key)
+            if sc.empty and spec.get('fallback_key'):
+                sc, metas = _load_tracked_dir(spec['fallback_key'])
+            per_g = {}
 
-        per_g: dict[str, dict] = {}
         n_failed_core = 0
         ram_peak = np.nan
         vram_dev_peak = np.nan
@@ -330,26 +466,31 @@ def plot_fig1_overview(g_df: pd.DataFrame, m_df: pd.DataFrame) -> Path:
             ax_tot.plot([core_h, all6_h], [i, i], color=s['color'], lw=2.2, ls=':', zorder=4)
             ax_tot.scatter([all6_h], [i], marker='|', s=95, color=s['color'], linewidths=2.0, zorder=5)
         ratio = dual_core_h / core_h
-        tag = f'{core_h:.2f} h'
+        tag = _fmt_hours_bar(core_h)
         if np.isfinite(all6_h):
-            tag += f'  (all 6: {all6_h:.2f} h)'
+            tag += f'  (all 6: {_fmt_hours_bar(all6_h)})'
         if s['key'] == 'esm_msr_final_p0_wt_s1':
             tag += f'  [{ratio:.0f}× faster]'
         elif s['key'] != 'esm_msr_final_p0_s1_full':
-            tag += f'  [{ratio:.1f}×]'
+            if ratio >= 1.0:
+                tag += f'  [{ratio:.1f}×]'
+            elif (1.0 / ratio) >= 100:
+                tag += f'  [{1.0 / ratio:,.0f}× slower]'
+            else:
+                tag += f'  [{1.0 / ratio:.1f}× slower]'
         if int(r['n_failed']) > 0:
             tag += f'  ({int(r["n_failed"])} OOM)'
         anchor_x = max(core_h, all6_h) if np.isfinite(all6_h) else core_h
-        ax_tot.text(anchor_x * 1.16, i, tag, va='center', ha='left', fontsize=7.8,
+        ax_tot.text(anchor_x * 1.22, i, tag, va='center', ha='left', fontsize=7.5,
                     fontweight='bold' if 'esm_msr' in s['key'] else 'normal', color='#222222')
 
     ax_tot.set_xscale('log')
-    ax_tot.set_xlim(0.04, 1500)
+    ax_tot.set_xlim(0.04, 4.0e8)
     ax_tot.set_ylim(len(ordered_specs) - 0.35, -0.60)
     ax_tot.set_yticks(y_pos)
-    ax_tot.set_yticklabels([s['line'] for s in ordered_specs], fontsize=8.5)
+    ax_tot.set_yticklabels([s['line'] for s in ordered_specs], fontsize=8.3)
     ax_tot.set_xlabel('Inference wall time: bar = 4 core benchmarks; dotted = + Rocklin & MGnify (h, log)')
-    ax_tot.set_title('A. Benchmark inference time (RTX A4500 20 GB)', loc='left')
+    ax_tot.set_title('A. Benchmark inference time (RTX A4500 20 GB; Rosetta 6-CPU est.)', loc='left')
     ax_tot.grid(axis='x', color=style.GRID, lw=0.6, which='major', zorder=0)
 
     # ---- Panel B: Per-group wall time heatmap across all 6 manuscript groups ----
@@ -359,14 +500,14 @@ def plot_fig1_overview(g_df: pd.DataFrame, m_df: pd.DataFrame) -> Path:
     mat_log = np.where(np.isfinite(raw), np.log10(np.maximum(raw, 0.5)), np.nan)
     cmap = plt.get_cmap('YlOrRd').copy()
     cmap.set_bad(color='#f0f0f0')
-    im = ax_hm.imshow(mat_log, aspect='auto', cmap=cmap, vmin=0.3, vmax=5.2)
+    im = ax_hm.imshow(mat_log, aspect='auto', cmap=cmap, vmin=0.3, vmax=7.2)
     for i in range(len(keys_ord)):
         for j in range(len(GROUPS)):
             val = raw[i, j]
             if np.isfinite(val):
                 txt = fmt_time_s(val)
-                dark = mat_log[i, j] > 3.2
-                ax_hm.text(j, i, txt, ha='center', va='center', fontsize=7.6,
+                dark = mat_log[i, j] > 4.2
+                ax_hm.text(j, i, txt, ha='center', va='center', fontsize=7.4,
                            color='white' if dark else '#111111',
                            fontweight='bold' if val > 3600 else 'normal')
             else:
@@ -376,7 +517,7 @@ def plot_fig1_overview(g_df: pd.DataFrame, m_df: pd.DataFrame) -> Path:
     ax_hm.set_xticks(range(len(GROUPS)))
     ax_hm.set_xticklabels(GROUPS, fontsize=8.3, rotation=24, ha='right')
     ax_hm.set_yticks(range(len(keys_ord)))
-    ax_hm.set_yticklabels([s['line'] for s in ordered_specs], fontsize=8.2)
+    ax_hm.set_yticklabels([s['line'] for s in ordered_specs], fontsize=8.0)
     ax_hm.set_title('B. Wall time across all 6 manuscript benchmark groups', loc='left')
     for sp in ax_hm.spines.values():
         sp.set_visible(False)
@@ -388,26 +529,26 @@ def plot_fig1_overview(g_df: pd.DataFrame, m_df: pd.DataFrame) -> Path:
     piv_rps = g_df.pivot(index='key', columns='group', values='rows_per_s').loc[keys_ord, GROUPS]
     x_g = np.arange(len(GROUPS))
     style.band_axis(ax_rps, len(GROUPS))
-    offs = np.linspace(-0.32, 0.32, len(ordered_specs))
+    offs = np.linspace(-0.34, 0.34, len(ordered_specs))
     for k, s in enumerate(ordered_specs):
         ys = piv_rps.loc[s['key'], GROUPS].to_numpy(dtype=float)
         if not np.isfinite(ys).any():
             continue
         ok_m = np.isfinite(ys)
         mk = dict(
-            marker=s['marker'], ms=6.6, color=s['color'], mec=s['color'],
-            mfc='white' if s['hollow'] else s['color'], mew=1.7 if s['hollow'] else 0.9,
+            marker=s['marker'], ms=6.2, color=s['color'], mec=s['color'],
+            mfc='white' if s['hollow'] else s['color'], mew=1.6 if s['hollow'] else 0.9,
             ls=s['ls'], lw=1.2, alpha=0.92,
         )
         ax_rps.plot(x_g[ok_m] + offs[k], ys[ok_m], label=s['line'], zorder=5 if 'esm_msr' in s['key'] else 3, **mk)
     ax_rps.set_yscale('log')
-    ax_rps.set_ylim(0.10, 1.5e5)
+    ax_rps.set_ylim(2e-5, 1.5e5)
     ax_rps.set_xticks(x_g)
     ax_rps.set_xticklabels(GROUPS, fontsize=8.3, rotation=20, ha='right')
     ax_rps.set_ylabel('Throughput (variants / second, log scale)')
     ax_rps.set_title('C. Scoring throughput across all 6 benchmark groups', loc='left')
     ax_rps.grid(axis='y', color=style.GRID, lw=0.6, which='major', zorder=0)
-    ax_rps.legend(loc='lower left', ncol=2, fontsize=7.0, framealpha=0.94, handlelength=1.8, columnspacing=0.9)
+    ax_rps.legend(loc='lower left', ncol=2, fontsize=6.4, frameon=True, facecolor='white', edgecolor='#dddddd', framealpha=0.95, handlelength=1.8, columnspacing=0.8)
 
     # ---- Panel D: Peak Device VRAM & Host RAM ----
     bar_h = 0.36
@@ -416,6 +557,10 @@ def plot_fig1_overview(g_df: pd.DataFrame, m_df: pd.DataFrame) -> Path:
         vd = float(r['vram_device_peak_gb'])
         rp = float(r['ram_peak_gb'])
         ls = float(r['model_load_s'])
+        if s.get('vram_excluded'):
+            note_ex = 'CPU-only (VRAM excluded)' if s['key'] == 'rosetta_6cpu' else 'VRAM excluded'
+            ax_mem.text(0.4, i, note_ex, va='center', fontsize=7.6, style='italic', color='#777777')
+            continue
         if not np.isfinite(vd):
             ax_mem.text(0.4, i, 'queued on gpu4 (RTX A4500)', va='center', fontsize=7.8, style='italic', color='#777777')
             continue
@@ -465,10 +610,28 @@ def plot_fig1_overview(g_df: pd.DataFrame, m_df: pd.DataFrame) -> Path:
 
 
 def plot_fig2_proteingym_scaling(pgym_seqlen: dict[str, float]) -> Path:
-    """Per-protein length scaling on the 217 ProteinGym assays (ME St1 only; St2 omitted)."""
+    """Per-protein length scaling on the 217 ProteinGym assays (ME St1 only; St2 omitted; adds GeoDDG-3D & Rosetta)."""
     pg_data = {}
     present_specs = []
+    _, geoddg_pg = _load_geoddg_existing()
+    _, rosetta_pg, rosetta_per_pdb = _load_rosetta_empirical(set(pgym_seqlen.keys()))
     for s in FIG2_MODELS:
+        if s['key'] == 'geoddg_faspr':
+            if geoddg_pg.empty:
+                continue
+            pg = geoddg_pg.copy()
+            pg['seq_len'] = pg['assay'].map(pgym_seqlen)
+            # Exclude cached duplicate-protein assays (< 5 ms/row) when plotting per-assay length scaling
+            pg = pg[pg['ms_per_row'] >= 5.0].copy()
+            pg_data[s['key']] = pg
+            present_specs.append(s)
+            continue
+        if s['key'] == 'rosetta_6cpu':
+            if rosetta_pg.empty:
+                continue
+            pg_data[s['key']] = rosetta_pg.copy()
+            present_specs.append(s)
+            continue
         sc, _ = _load_tracked_dir(s['key'])
         if sc.empty and s.get('fallback_key'):
             sc, _ = _load_tracked_dir(s['fallback_key'])
@@ -501,7 +664,7 @@ def plot_fig2_proteingym_scaling(pgym_seqlen: dict[str, float]) -> Path:
         pg_data[s['key']] = pg
         present_specs.append(s)
 
-    fig, axes = plt.subplots(1, 3, figsize=(15.8, 5.2))
+    fig, axes = plt.subplots(1, 3, figsize=(15.8, 5.8))
     ax_time, ax_est, ax_vram = axes
 
     # ---- Panel A: Raw per-assay inference time vs L ----
@@ -543,17 +706,22 @@ def plot_fig2_proteingym_scaling(pgym_seqlen: dict[str, float]) -> Path:
             ok = ok[ok['wall_s_single'].notna() & (ok['n_rows_single'] >= 50)]
             ok['est_19L_s'] = ok['wall_s_single'] * (19.0 * ok['seq_len'] / ok['n_rows_single'])
             leg = 'ThermoMPNN single (scaled 19L)'
-        elif mode == 'linear':
+        elif mode in ('linear', 'geoddg_linear'):
             ok = ok[ok['n_rows'] >= 50]
             ok['est_19L_s'] = ok['wall_s'] * (19.0 * ok['seq_len'] / ok['n_rows'])
             leg = f"{s['line']} (scaled 19L)"
+        elif mode == 'rosetta_empirical':
+            if rosetta_per_pdb.empty:
+                continue
+            ok = rosetta_per_pdb.rename(columns={'L': 'seq_len', 'est_19L_6cpu_s': 'est_19L_s'}).copy()
+            leg = 'Rosetta (6-CPU, 317 PDBs)'
         ok = ok.sort_values('seq_len')
         ax_est.scatter(
             ok['seq_len'], ok['est_19L_s'], s=13, marker=s['marker'],
             facecolors='none' if s['hollow'] else s['color'], edgecolors=s['color'],
             linewidths=0.9 if s['hollow'] else 0.3, alpha=0.35, zorder=3,
         )
-        bins = np.geomspace(32, 3000, 14)
+        bins = np.geomspace(32, 3000, 14) if mode != 'rosetta_empirical' else np.array([20, 48, 96, 160, 256, 384, 512, 768], dtype=float)
         ok['bin'] = pd.cut(ok['seq_len'], bins)
         med = ok.groupby('bin', observed=True).agg(L=('seq_len', 'median'), t=('est_19L_s', 'median')).dropna()
         ax_est.plot(
@@ -583,14 +751,18 @@ def plot_fig2_proteingym_scaling(pgym_seqlen: dict[str, float]) -> Path:
     ax_est.set_ylabel('Estimated full 1-mut screen (19$L$ variants) time (s)')
     ax_est.set_title('B. Estimated full single-mutant screen time (from PG)', loc='left')
     ax_est.grid(True, color=style.GRID, lw=0.6, which='major', zorder=0)
-    for yref, txt in [(1.0, '1 s'), (60.0, '1 min'), (3600.0, '1 h')]:
+    for yref, txt in [(1.0, '1 s'), (60.0, '1 min'), (3600.0, '1 h'), (86400.0, '1 d'), (86400.0 * 30, '1 mo')]:
         ax_est.axhline(yref, color='#888888', ls=':', lw=0.8, zorder=1)
-        ax_est.text(2850, yref * 1.15, txt, fontsize=7.4, color='#666666', ha='right')
-    ax_est.legend(loc='upper left', fontsize=6.9, framealpha=0.94)
+        ax_est.text(2850, yref * 1.15, txt, fontsize=7.2, color='#666666', ha='right')
+    ax_est.set_ylim(8e-3, 1.5e7)
 
-    # ---- Panel C: Observed peak allocated GPU VRAM vs L ----
+    # ---- Panel C: Observed peak allocated GPU VRAM vs L (GeoDDG-3D & Rosetta excluded from VRAM) ----
     for s in present_specs:
+        if s.get('vram_excluded'):
+            continue
         pg = pg_data[s['key']]
+        if 'vram_alloc_peak_gb' not in pg.columns:
+            continue
         ok = pg[(pg['status'] == 'ok') & pg['seq_len'].notna() & pg['vram_alloc_peak_gb'].notna()].sort_values('seq_len')
         fail = pg[(pg['status'] != 'ok') & pg['seq_len'].notna()]
         ax_vram.scatter(
@@ -618,20 +790,32 @@ def plot_fig2_proteingym_scaling(pgym_seqlen: dict[str, float]) -> Path:
     ax_vram.set_ylabel('Peak PyTorch allocated VRAM (GB)')
     ax_vram.set_title('C. Observed VRAM vs $L$ (batched models fill card)', loc='left')
     ax_vram.grid(True, color=style.GRID, lw=0.6, which='major', zorder=0)
-    ax_vram.legend(loc='center left', bbox_to_anchor=(0.01, 0.49), fontsize=6.6, framealpha=0.94, markerscale=1.1)
 
     for ax in (ax_time, ax_est, ax_vram):
         ax.set_xticks([32, 64, 128, 256, 512, 1024, 2048])
         ax.get_xaxis().set_major_formatter(mticker.ScalarFormatter())
         ax.xaxis.set_minor_formatter(mticker.NullFormatter())
 
+    from matplotlib.lines import Line2D
+    fig2_handles = [
+        Line2D(
+            [0], [0], color=s['color'], marker=s['marker'], ms=5.5,
+            mfc='white' if s['hollow'] else s['color'], mec=s['color'],
+            mew=1.4 if s['hollow'] else 0.7, ls=s['ls'], lw=1.8,
+            label=s['line'] + (' [VRAM excl.]' if s.get('vram_excluded') else (' [batch]' if s['batched'] else ' [B=1]')),
+        )
+        for s in present_specs
+    ]
+    fig.legend(handles=fig2_handles, loc='upper center', bbox_to_anchor=(0.5, 0.945), ncol=4, fontsize=7.2, frameon=False, columnspacing=1.0)
+
     stem = OUT_DIR / '02_existing_proteingym_scaling_a4500'
     style.finish_figure(
-        fig, stem=stem, top=0.88,
-        title='Length Scaling Extracted From Existing ProteinGym Fixed-Slot Runs (RTX A4500 20 GB)',
+        fig, stem=stem, top=0.80,
+        title='Length Scaling Extracted From Existing ProteinGym Fixed-Slot Runs (RTX A4500 20 GB; Rosetta 6-CPU est.)',
         note=(
-            'Per-protein scopes across the 217 ProteinGym assays (L = 37–2,832) on gpu4 (RTX A4500 20 GB). '
-            'Mutate Everything St2 omitted (St1 shown); ProSST-2048, ESM-MSR Independent masking, and ESM-MSR Masked marginal included.'
+            'Per-protein scopes across the 217 ProteinGym assays (L = 37–2,832) on gpu4 (RTX A4500 20 GB), plus GeoDDG-3D (FASPR, uncached PG assays) '
+            'and Rosetta (6-CPU estimate from 6,922 empirical Cartesian ddG runtimes across 317 PDBs; Panel B shows empirical per-PDB 19L estimates). '
+            'GeoDDG-3D and Rosetta are excluded from Panel C VRAM reporting.'
         ),
     )
     return stem

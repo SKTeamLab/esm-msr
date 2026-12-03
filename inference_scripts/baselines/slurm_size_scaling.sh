@@ -31,7 +31,7 @@ export HF_HUB_OFFLINE=1
 export TRANSFORMERS_OFFLINE=1
 export TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1
 
-if [[ "$MODEL" != me_* ]]; then
+if [[ "$MODEL" != me_* && "$MODEL" != geoddg ]]; then
   export PYTORCH_CUDA_ALLOC_CONF=${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}
 fi
 
@@ -69,6 +69,11 @@ case "$MODEL" in
     activate spurs_higher
     PY=$(which python)
     export SPURS_CKPT_DIR=${SPURS_CKPT_DIR:-$HOME/spurs_retrain/harness_spurs_dir/checkpoints}
+    ;;
+  geoddg)
+    activate ifum
+    PY=$(which python)
+    export PYTHONNOUSERSITE=1
     ;;
   *)
     echo "Unknown MODEL=$MODEL" >&2

@@ -21,6 +21,7 @@ import gc
 import json
 import math
 import os
+import shutil
 import socket
 import sys
 import tempfile
@@ -1413,12 +1414,226 @@ def bench_esm_msr_cpu(panel: list[dict], args) -> list[dict]:
     return rows
 
 
+def bench_geoddg(panel: list[dict], args) -> list[dict]:
+    """GeoDDG-3D (ESM2-650M + FASPR 6-CPU repacking + 32-neighbor geometric GNN, exact adapters/geoddg.py recipe)."""
+    harness_dir = os.path.expanduser(args.geoddg_harness)
+    if harness_dir not in sys.path:
+        sys.path.insert(0, harness_dir)
+    from adapters import geoddg as G
+
+    workers = int(os.environ.get('SLURM_CPUS_PER_TASK', 6))
+    t0 = time.perf_counter()
+    ctx = G.load(['--struct', 'faspr', '--workers', str(workers), '--esm_bs', '16'])
+    torch.cuda.synchronize()
+    load_s = round(time.perf_counter() - t0, 3)
+    vram_weights = round(torch.cuda.memory_allocated() / GB, 4)
+
+    rows = []
+    double_impractical = False
+    try:
+        for item in panel:
+            L = item['seq_len']
+            pdb_path = item['pdb_path']
+            seq = load_seq(item['fasta_path'])
+            row = _base_row('geoddg', item, load_s)
+            row['vram_weights_gb'] = vram_weights
+            tmp = tempfile.mkdtemp(prefix=f'geoddg_L{L}_')
+            try:
+                g = dict(pdb_file=pdb_path, chain='A', ref_seq=seq, backbone_mutation='')
+                # 1. Measure B=1 WT + 1 single mutant (also detects B=1 CUDA OOM / FASPR length failure)
+                ctx['a'].esm_bs = 1
+                ctx['wt'] = {}
+                ctx['cache'].clear()
+                m1_probe = make_single_muts(seq, limit=1)
+
+                def _b1_run():
+                    ctx['wt'] = {}
+                    ctx['cache'].clear()
+                    G.predict(ctx, g, m1_probe, None)
+
+                _, m_b1 = measure_stable(_b1_run, max_repeats=1, force_warmup=False)
+                row.update(
+                    status='ok',
+                    vram_min_alloc_gb=m_b1['vram_alloc_peak_gb'],
+                    vram_min_reserved_gb=m_b1['vram_reserved_peak_gb'],
+                    vram_min_device_gb=m_b1['vram_device_peak_gb'],
+                    wall_b1_s=m_b1['wall_s'],
+                )
+
+                if getattr(args, 'vram_only', False):
+                    rows.append(row)
+                    _flush_row(args, row)
+                    cleanup_cuda()
+                    continue
+
+                # 2. Prepare WT once and time WT setup (clean_chain + WT FASPR + ESM2-650M WT embedding)
+                ctx['wt'] = {}
+                ctx['cache'].clear()
+                wt_tmp = os.path.join(tmp, 'wt_run')
+                os.makedirs(wt_tmp, exist_ok=True)
+                wt, m_wt = measure_stable(lambda: G.group_wt(ctx, g, wt_tmp), max_repeats=1, force_warmup=False)
+                wt_setup_s = m_wt['wall_s']
+
+                # 3. Pick optimal ESM2-650M batch size fitting within 88% of GPU VRAM
+                def _probe_esm_bs(b):
+                    ctx['a'].esm_bs = b
+                    _ = G.esm2_embed(ctx, [seq] * b)
+                    torch.cuda.synchronize()
+
+                b_opt, _ = find_opt_batch(_probe_esm_bs, [1, 2, 4, 8, 16, 32], vram_cap_frac=0.88, max_probe_s=5.0)
+                ctx['a'].esm_bs = b_opt
+
+                ph = torch.tensor(min(max(ctx['a'].pH, 0), 11)).float()
+                tp = torch.tensor(min(max(ctx['a'].temp / 10, 0), 12)).float()
+                plddt_t = torch.ones(L)
+                wt_ca = wt['pos14'][:, 1]
+                fx = lambda seq_fixed: torch.cat((seq_fixed, torch.stack([ph.expand(L), tp.expand(L), plddt_t], 1)), dim=-1)
+                wt_fx = fx(wt['fixed'])
+                job_counter = [0]
+
+                def _score_mut_list(sub_muts):
+                    mseqs = [G.apply(seq, m) for m in sub_muts]
+                    base_id = job_counter[0]
+                    job_counter[0] += len(sub_muts)
+                    jobs = [
+                        ('faspr', wt['clean'], wt['dir'], seq, m, os.path.join(tmp, f'm{base_id + j}'), None)
+                        for j, m in enumerate(sub_muts)
+                    ]
+                    built = [(torch.from_numpy(p_), torch.from_numpy(q_)) for p_, q_ in ctx['pool'].map(G._build_worker, jobs, chunksize=4)]
+                    embs = G.esm2_embed(ctx, mseqs)
+                    items = []
+                    for k, (m, ms) in enumerate(zip(sub_muts, mseqs)):
+                        mpos = torch.tensor([seq[j] != ms[j] for j in range(L)])
+                        d = (wt_ca[mpos].view(1, -1, 3) - wt_ca.view(-1, 1, 3)).norm(dim=-1).min(dim=1)[0]
+                        sel = torch.zeros(L, dtype=torch.bool)
+                        sel[d.argsort()[:G.NEIGH]] = True
+                        p14m, am_m = built[k]
+                        w = dict(
+                            dynamic_embedding=wt['emb'][sel.cuda()],
+                            fixed_embedding=wt_fx[sel],
+                            pair=G.pair_feat(wt['pos14'][sel]),
+                            pos14=wt['pos14'][sel],
+                            atom_mask=wt['amask'][sel],
+                            mut_pos=mpos[sel],
+                        )
+                        u = dict(
+                            dynamic_embedding=embs[k][sel.cuda()],
+                            fixed_embedding=fx(G.phychem(ms))[sel],
+                            pair=G.pair_feat(p14m[sel]),
+                            pos14=p14m[sel],
+                            atom_mask=am_m[sel],
+                            mut_pos=mpos[sel],
+                        )
+                        items.append((int(sel.sum()), w, u))
+                    del embs
+                    bysize = {}
+                    for k, (n_s, w_d, u_d) in enumerate(items):
+                        bysize.setdefault(n_s, []).append(k)
+                    for n_s, ks in bysize.items():
+                        for b0 in range(0, len(ks), 64):
+                            kk = ks[b0:b0 + 64]
+                            stack = lambda side: {key: torch.stack([items[k][side][key] for k in kk]).cuda() for key in items[kk[0]][side]}
+                            w_b, u_b = stack(1), stack(2)
+                            w_b['mut_pos'] = w_b['mut_pos'].float()
+                            u_b['mut_pos'] = u_b['mut_pos'].float()
+                            _ = ctx['model'](w_b, u_b)
+                    del items
+
+                # 4. Single-mutant throughput
+                all_1 = make_single_muts(seq)
+                chunk_sz = max(12, min(64, b_opt * 4))
+                s_idx = [0]
+
+                def _run_s_batch(cur):
+                    st = s_idx[0] % len(all_1)
+                    sub = [all_1[(st + j) % len(all_1)] for j in range(cur)]
+                    s_idx[0] += cur
+                    _score_mut_list(sub)
+
+                tp_s = timed_throughput(_run_s_batch, chunk_sz, len(all_1), max_wall_s=12.0, min_batches=2)
+                s_total = wt_setup_s + (tp_s['elapsed_s'] if tp_s['measured_full'] else (n_singles(L) / tp_s['rate_vps']))
+                row.update(
+                    single_capable=True,
+                    single_screen_s=round(s_total, 4),
+                    single_screen_method='measured_full' if tp_s['measured_full'] else 'timed_rate_opt_batch',
+                    single_batch_opt=b_opt,
+                    single_rate_vps=tp_s['rate_vps'],
+                    single_vram_opt_alloc_gb=tp_s['vram_alloc_peak_gb'],
+                    double_capable=True,
+                    wt_pass_s=wt_setup_s,
+                    extra_note=f'workers={workers};esm_bs={b_opt};chunk={chunk_sz}',
+                )
+
+                # 5. Double-mutant throughput (with 24 h practicality cap)
+                if double_impractical:
+                    row.update(
+                        double_screen_s=np.nan,
+                        double_screen_method='impractical_gt_24h',
+                        double_impractical=True,
+                    )
+                else:
+                    dbl_pool = make_double_muts(seq, min(n_doubles(L), 512))
+                    d_idx = [0]
+
+                    def _run_d_batch(cur):
+                        st = d_idx[0] % len(dbl_pool)
+                        sub = [dbl_pool[(st + j) % len(dbl_pool)] for j in range(cur)]
+                        d_idx[0] += cur
+                        _score_mut_list(sub)
+
+                    tp_d = timed_throughput(_run_d_batch, chunk_sz, n_doubles(L), max_wall_s=12.0, min_batches=2)
+                    d_total = wt_setup_s + (tp_d['elapsed_s'] if tp_d['measured_full'] else (n_doubles(L) / tp_d['rate_vps']))
+                    hit_cap = bool(d_total >= args.double_cap_s)
+                    row.update(
+                        double_screen_s=round(d_total, 4),
+                        double_screen_method='timed_rate_opt_batch_cap_reached' if hit_cap else ('measured_full' if tp_d['measured_full'] else 'timed_rate_opt_batch'),
+                        double_batch_opt=b_opt,
+                        double_rate_vps=tp_d['rate_vps'],
+                        double_vram_opt_alloc_gb=tp_d['vram_alloc_peak_gb'],
+                        double_impractical=hit_cap,
+                    )
+                    if hit_cap:
+                        double_impractical = True
+            except (torch.cuda.OutOfMemoryError, RuntimeError) as e:
+                if 'out of memory' in str(e).lower():
+                    row.update(status='oom', error_msg=str(e)[:240])
+                    rows.append(row)
+                    _flush_row(args, row)
+                    cleanup_cuda()
+                    break
+                row.update(status=f'error:{type(e).__name__}', error_msg=str(e)[:240])
+                rows.append(row)
+                _flush_row(args, row)
+                cleanup_cuda()
+                break
+            except Exception as e:
+                row.update(status=f'error:{type(e).__name__}', error_msg=str(e)[:240])
+                rows.append(row)
+                _flush_row(args, row)
+                cleanup_cuda()
+                break
+            finally:
+                ctx['wt'] = {}
+                ctx['cache'].clear()
+                shutil.rmtree(tmp, ignore_errors=True)
+            rows.append(row)
+            _flush_row(args, row)
+            cleanup_cuda()
+    finally:
+        try:
+            ctx['pool'].close()
+            ctx['pool'].join()
+        except Exception:
+            pass
+    return rows
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--model', required=True, choices=[
         'esm_msr_wt', 'esm_msr_wt_cpu', 'esm_msr_dual', 'esm_msr_indep', 'esm_msr_marg', 'me_st1', 'me_st2',
         'thermompnn_single', 'thermompnn_d', 'spurs_single', 'spurs_multi',
-        'proteinmpnn', 'prosst',
+        'proteinmpnn', 'prosst', 'geoddg',
     ])
     ap.add_argument('--panel', required=True, help='Path to panel.json from size_scaling_panel.py')
     ap.add_argument('--out', required=True, help='Root output directory (writes <out>/<model>/*)')
@@ -1438,6 +1653,7 @@ def main() -> None:
     ap.add_argument('--spurs_single_ckpt', default='oct06_leg_seed1.ckpt')
     ap.add_argument('--spurs_multi_ckpt', default='oct06_legmulti_seed1.ckpt')
     ap.add_argument('--prosst_dir', default=os.path.expanduser('~/software/ProSST'))
+    ap.add_argument('--geoddg_harness', default=os.path.expanduser('~/stability-baselines/harness'))
     args = ap.parse_args()
 
     # Check fixed-slot resource limits if set via sbatch_fixed_slot.sh
@@ -1492,6 +1708,8 @@ def main() -> None:
         rows = bench_proteinmpnn(panel, args)
     elif args.model == 'prosst':
         rows = bench_prosst(panel, args)
+    elif args.model == 'geoddg':
+        rows = bench_geoddg(panel, args)
     else:
         raise ValueError(args.model)
 
