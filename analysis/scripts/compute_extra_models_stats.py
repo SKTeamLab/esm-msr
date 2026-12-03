@@ -949,6 +949,109 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
     return rows
 
 
+def compute_pgym_all_models_categories(B: int | None = None) -> pd.DataFrame:
+    """Compute per-category (5 functional categories + Macro Avg.) UniProt-grouped mean Spearman's rho
+    and one-sided paired bootstrap p-values vs ESM-MSR for ALL 19 ProteinGym models (Table S5c)."""
+    B_use = int(B if B is not None else B_FAST)
+    print(f'[PGym S5c] Computing all-model 5-category ProteinGym breakdown (B={B_use})...', flush=True)
+    from msr_analysis.paths import PUBLIC as _PG_PUBLIC
+    from msr_analysis.proteingym import boot_pgym_categories
+
+    meta_df, pg_dict = load_all_models_pgym(heldout=True)
+    cats_ser = meta_df['category'].astype(str)
+    ups_ser = meta_df['uniprot'].astype(str)
+    msr_df = pg_dict['ESM-MSR']
+    assays_pg = list(msr_df.index)
+
+    boot_models: dict[str, pd.DataFrame] = {}
+    # All core models from pg_dict (excluding legacy ProSST/ProSST published and legacy ESM3-small-open)
+    for mname in (
+        'ESM-MSR', 'ESM-MSR σ=0.5', 'SPURS', 'MutateEverything', 'ThermoMPNN',
+        'GeoDDG-3D', 'ESM3ΔG', 'Rosetta', 'ESMtherm', 'ProteinMPNN',
+    ):
+        if mname in pg_dict:
+            boot_models[mname] = pg_dict[mname].reindex(assays_pg)
+
+    # ESM-MSR Dual-View (incl. singles) from final_pgym_comb/FINAL_p0/s{1,2,3}
+    M_cb_rho = np.full((len(assays_pg), 3), np.nan, dtype=float)
+    for s_idx, s in enumerate((1, 2, 3)):
+        pg_dir = ROOT / 'final_pgym_comb/FINAL_p0' / f's{s}'
+        if not pg_dir.exists():
+            continue
+        for a_i, assay in enumerate(assays_pg):
+            f_a = pg_dir / f'{assay}.csv'
+            if not f_a.exists():
+                ms = list(pg_dir.glob(f'{assay}*.csv'))
+                f_a = ms[0] if ms else None
+            if f_a is not None and f_a.exists():
+                da = pd.read_csv(f_a, usecols=['DMS_score', 'combined_pred'])
+                M_cb_rho[a_i, s_idx] = safe_spearman(da['combined_pred'].to_numpy(float), da['DMS_score'].to_numpy(float))
+    if bool(np.isfinite(M_cb_rho).all()):
+        boot_models['ESM-MSR Dual-View (incl. singles)'] = pd.DataFrame(
+            M_cb_rho, index=assays_pg, columns=['s1', 's2', 's3']
+        )
+
+    # All 5 SI ESM3 models (ESM-MSR σ=0, independent true-ZS ESM3-small-open, ESM3-small/medium/large)
+    for mname in ALL_ESM3_SI_MODELS:
+        rho_s, _, _ = load_pgym_per_assay(mname, assays_pg)
+        boot_models[mname] = pd.DataFrame({'s1': rho_s}, index=assays_pg)
+
+    # Three explicit ProSST scoring modes
+    _pg_pub_dir = _PG_PUBLIC / 'proteingym_published'
+    _pg_prosst_unm_dir = _PG_PUBLIC / 'prosst_multi' / 'dual_unmasked' / 'proteingym_multi'
+    prosst_pg_specs = (
+        'ProSST (additive, published)',
+        'ProSST (additive, reproduced)',
+        'ProSST (dual-view, unmasked)',
+    )
+    prosst_rhos: dict[str, dict[str, float]] = {k: {} for k in prosst_pg_specs}
+    for dms_a in assays_pg:
+        p_pub = _pg_pub_dir / f'{dms_a}.csv'
+        if p_pub.exists():
+            dp = pd.read_csv(p_pub, usecols=['DMS_score', 'ProSST-2048'])
+            pub_rho = safe_spearman(dp['ProSST-2048'].to_numpy(float), dp['DMS_score'].to_numpy(float))
+        else:
+            pub_rho = float(pg_dict['ProSST published'].loc[dms_a].iloc[0]) if 'ProSST published' in pg_dict else np.nan
+        prosst_rhos['ProSST (additive, published)'][dms_a] = pub_rho
+        p_mm = _pg_prosst_unm_dir / f'{dms_a}.csv.gz'
+        if p_mm.exists():
+            dm = pd.read_csv(p_mm, usecols=['DMS_score', 'wt_pred', 'comb_pred'])
+            ym = dm['DMS_score'].to_numpy(float)
+            prosst_rhos['ProSST (additive, reproduced)'][dms_a] = safe_spearman(dm['wt_pred'].to_numpy(float), ym)
+            prosst_rhos['ProSST (dual-view, unmasked)'][dms_a] = safe_spearman(dm['comb_pred'].to_numpy(float), ym)
+        else:
+            prosst_rhos['ProSST (additive, reproduced)'][dms_a] = pub_rho
+            prosst_rhos['ProSST (dual-view, unmasked)'][dms_a] = pub_rho
+    for pname in prosst_pg_specs:
+        boot_models[pname] = pd.DataFrame({'s1': pd.Series(prosst_rhos[pname], index=assays_pg)}, index=assays_pg)
+
+    all_pg_cols = tuple(PG_CATEGORIES) + ('PG avg',)
+    sum_pg, reps_pg = boot_pgym_categories(
+        boot_models, cats_ser, B=B_use, seed=123, columns=all_pg_cols, uniprots=ups_ser
+    )
+
+    out_rows: list[dict] = []
+    for mname in boot_models:
+        for col_c in all_pg_cols:
+            sub_sc = sum_pg[(sum_pg['model'] == mname) & (sum_pg['column'] == col_c)]
+            rho_val = float(sub_sc['value'].iloc[0]) if len(sub_sc) else np.nan
+            n_dms_c = int(sub_sc['n_dms'].iloc[0]) if len(sub_sc) else 0
+            p_val = np.nan if mname == 'ESM-MSR' else one_sided_p(reps_pg['ESM-MSR'][col_c] - reps_pg[mname][col_c])
+            out_rows.append({
+                'model': mname,
+                'category': col_c,
+                'value': rho_val,
+                'p_one_sided': p_val,
+                'n_dms': n_dms_c,
+                'B': B_use,
+            })
+    out_df = pd.DataFrame(out_rows)
+    out_path = OUT_CSV.parent / '_pgym_all_models_categories.csv'
+    out_df.to_csv(out_path, index=False)
+    print(f'Saved {len(out_df)} rows ({out_df["model"].nunique()} models x {out_df["category"].nunique()} cols) to {out_path}', flush=True)
+    return out_df
+
+
 def compute_mgnify_rocklin_extras() -> list[dict]:
     print('[5/7] Computing extra models (ESMtherm, IFUM) for Held-Out MGnify & Rocklin (per-WT scaffold x seed)...')
     from msr_analysis.stats import boot_domain_seeds
@@ -1423,14 +1526,20 @@ def main() -> None:
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument('--B', type=int, default=1000, help='Bootstrap replicates (use 10000 for final publication)')
+    ap.add_argument('--only', type=str, default='', choices=('', 'pgym_cats'),
+                    help='Run only a single helper target without regenerating all CSVs')
     args = ap.parse_args()
     B_FAST = int(args.B)
     B_MGNIFY = int(args.B)
+    if args.only == 'pgym_cats':
+        compute_pgym_all_models_categories(B=B_FAST)
+        return
     all_rows: list[dict] = []
     all_rows.extend(compute_thermostability_extras())
     all_rows.extend(compute_megascale_extras())
     all_rows.extend(compute_epistasis_extras())
     all_rows.extend(compute_domainome_and_pgym_extras())
+    compute_pgym_all_models_categories(B=B_FAST)
     all_rows.extend(compute_mgnify_rocklin_extras())
     all_rows.extend(compute_thermo_rmse_dualview_extras())
     all_rows.extend(compute_s6_dualview_extras())

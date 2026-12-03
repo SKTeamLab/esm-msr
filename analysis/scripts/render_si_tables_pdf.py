@@ -154,6 +154,7 @@ def main() -> None:
         'table_S4d_ptmul_additivity_counterfactual.tex',
         'table_S5a_heldout_ood_benchmarks.tex',
         'table_S5b_proteingym_sigma_categories.tex',
+        'table_S5c_proteingym_all_models_categories.tex',
         'table_S6a_ndcg96_and_property_gain.tex',
         'table_S6b_screening_enrichment.tex',
         'table_S7_leakage_audit_summary.tex',
