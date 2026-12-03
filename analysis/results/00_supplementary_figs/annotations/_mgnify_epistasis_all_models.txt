@@ -18,11 +18,11 @@ Model readouts compared (additive sum of constituent singles [hatched in a] vs. 
   - SPURS: single additive -> SPURS-multi (3 training seeds averaged).
   - GeoDDG-3D: summed singles -> direct double-mutant prediction.
 
-Panels & statistics (B = 100 joint scaffold x seed/replicate bootstrap):
+Panels & statistics (B = 1,000 joint scaffold x seed/replicate bootstrap):
   - Panel a: Held-out MGnify doubles (n = 127,869 variants across 5,464 scaffolds; 5,439 scaffolds with >= 10 doubles).
     Mean within-scaffold Spearman's ρ; error bars show 95% bootstrap CIs; brackets show paired one-sided bootstrap
     p-values testing H1: ρ_epistatic > ρ_additive. ESM-MSR is the only retrained model that significantly improves
-    over its own additive singles (0.655 -> 0.668, p<0.0099), whereas ThermoMPNN-D (0.609 -> 0.588) and SPURS-multi
+    over its own additive singles (0.655 -> 0.668, p<1.0e-03), whereas ThermoMPNN-D (0.609 -> 0.588) and SPURS-multi
     (0.634 -> 0.615) degrade relative to their single-mutant additive sums.
   - Panel b: Directly measured epistasis on held-out MGnify doubles (n = 2,523 doubles across 2,062 scaffolds where
     the double and both constituent singles are experimentally measured and uncensored). Pooled Spearman's ρ of raw/latent
