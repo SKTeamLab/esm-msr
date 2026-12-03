@@ -657,6 +657,8 @@ class MSRModel(ESM3PredictorBase):
         missing_trainable = set(missing).intersection(trainable_names)
         if load_wt_only:
             missing_trainable = {k for k in missing_trainable if not any(x in k for x in ['mt_adapter', 'peft_mt', 'calibration_head_mt'])}
+        if getattr(self, 'disable_calibration', False):
+            missing_trainable = {k for k in missing_trainable if 'calibration_head' not in k}
         
         logging.info(f"Checkpoint Keys Found: {len(new_state_dict) + len(unexpected)}")
         logging.info(f"Keys Mapped to Model: {len(new_state_dict)}")

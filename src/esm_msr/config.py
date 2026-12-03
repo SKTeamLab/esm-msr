@@ -145,6 +145,9 @@ def parse_arguments(argv=None) -> argparse.Namespace:
     arch.add_argument('--sequence_only', action=argparse.BooleanOptionalAction, default=False,
                       help="Opt-in sequence-only ablation: omit structure_coords, structure_tokens, and per_res_plddt from every ESM3 forward pass, "
                            "letting the base ESM3 model handle missing structure inputs with its built-in defaults (default False).")
+    arch.add_argument('--disable_calibration', action=argparse.BooleanOptionalAction, default=False,
+                      help="Opt-in no-calibration ablation: omit the affine calibration heads (scale & bias) during training and validation so raw logit "
+                           "differences enter the regression and ranking losses directly, forcing the LoRA adapters alone to rescale logits (default False).")
 
     obj = parser.add_argument_group("Objective")
     obj.add_argument('--lambda_rank_wt', type=float, default=1.0)

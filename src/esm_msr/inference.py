@@ -144,6 +144,7 @@ def parse_hparams_to_lora_config(hparams_path: str, sigma: float = 1.0) -> dict:
         'plddt_mode': plddt_mode_from_hparams(hparams),
         'default_plddt_one': plddt_mode_from_hparams(hparams) == 'one',
         'sequence_only': bool(hparams.get('sequence_only', False)),
+        'disable_calibration': bool(hparams.get('disable_calibration', False)),
     }
 
 
@@ -712,6 +713,7 @@ if __name__ == "__main__":
     native_cond_for_mt = False
     ckpt_plddt_mode = 'zero'
     ckpt_sequence_only = False
+    ckpt_disable_calibration = False
 
     if args.lora_config:
         try:
@@ -730,6 +732,7 @@ if __name__ == "__main__":
             fused_antisymmetric = bool(lora_config.get('fused_antisymmetric', False))
             ckpt_plddt_mode = plddt_mode_from_hparams(lora_config)
             ckpt_sequence_only = bool(lora_config.get('sequence_only', False))
+            ckpt_disable_calibration = bool(lora_config.get('disable_calibration', False))
 
             # Apply sigma
             if args.sigma < 0:
@@ -756,6 +759,7 @@ if __name__ == "__main__":
         fused_antisymmetric = bool(parsed_config.get('fused_antisymmetric', False))
         ckpt_plddt_mode = plddt_mode_from_hparams(parsed_config)
         ckpt_sequence_only = bool(parsed_config.get('sequence_only', False))
+        ckpt_disable_calibration = bool(parsed_config.get('disable_calibration', False))
         lora_config = {
             'wt_config': parsed_config['wt_config'],
             'mt_config': parsed_config['mt_config']
@@ -770,6 +774,7 @@ if __name__ == "__main__":
     else:
         eff_plddt_mode = ckpt_plddt_mode
     eff_sequence_only = ckpt_sequence_only if args.sequence_only is None else bool(args.sequence_only)
+    eff_disable_calibration = bool(args.disable_calibration) or ckpt_disable_calibration
 
     if args.mask_strategy_wt is not None or args.mask_strategy_mt is not None:
         m_wt = None if args.mask_strategy_wt in (None, 'none') else args.mask_strategy_wt
@@ -787,13 +792,13 @@ if __name__ == "__main__":
     cal = resolve_calibration(checkpoint_cal, args.tie_mt_scale, args.per_mutation_bias)
     warn_sigma_zero_settings(
         sigma=args.sigma,
-        disable_calibration=args.disable_calibration,
+        disable_calibration=eff_disable_calibration,
         plddt_mode=eff_plddt_mode,
         has_checkpoint=(args.checkpoint_path is not None),
         sequence_only=eff_sequence_only,
     )
     logging.info(f"Initializing MSRModel on {device} (dtype: {model_dtype}, adapter: {adapter_mode}, lora: {lora_mode}, "
-                 f"plddt_mode: {eff_plddt_mode}, disable_calibration: {args.disable_calibration}, "
+                 f"plddt_mode: {eff_plddt_mode}, disable_calibration: {eff_disable_calibration}, "
                  f"tie_mt_scale: {cal['tie_mt_scale']}, per_mutation_bias: {cal['per_mutation_bias']}, mask_strategy: {eff_mask_strategy})...")
 
     model = MSRModel(
@@ -814,7 +819,7 @@ if __name__ == "__main__":
         mask_native_cond_struct=mask_native_cond_struct,
         fused_antisymmetric=fused_antisymmetric,
         epistasis_weight=args.epistasis_weight,
-        disable_calibration=args.disable_calibration,
+        disable_calibration=eff_disable_calibration,
     )
 
     if args.base_model_loc:

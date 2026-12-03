@@ -584,6 +584,7 @@ def main_(args):
         fused_antisymmetric = bool(parsed_config.get('fused_antisymmetric', False))
         ckpt_plddt_mode = parsed_config.get('plddt_mode', 'one' if parsed_config.get('default_plddt_one', False) else 'zero')
         ckpt_sequence_only = bool(parsed_config.get('sequence_only', False))
+        ckpt_disable_calibration = bool(parsed_config.get('disable_calibration', False))
         if args.sigma != 1:
             parsed_config['wt_config']['lora_alpha'] *= args.sigma
             parsed_config['mt_config']['lora_alpha'] *= args.sigma
@@ -615,6 +616,7 @@ def main_(args):
         fused_antisymmetric = False
         ckpt_plddt_mode = 'zero'
         ckpt_sequence_only = False
+        ckpt_disable_calibration = False
         lora_config = {'wt_config': wt_lora_config, 'mt_config': mt_lora_config, 'seed': args.seed}        
 
     if args.plddt_mode is not None:
@@ -624,12 +626,13 @@ def main_(args):
     else:
         eff_plddt_mode = ckpt_plddt_mode
     eff_sequence_only = ckpt_sequence_only if args.sequence_only is None else bool(args.sequence_only)
+    eff_disable_calibration = bool(args.disable_calibration) or ckpt_disable_calibration
     model_dtype = torch.bfloat16 if args.dtype == 'bf16' else torch.float32
     eff_sigma = 0.0 if CHECKPOINT_STR == 'zeroshot' else float(args.sigma)
-    print(f"[MODEL] inference dtype = {args.dtype} ({model_dtype}), plddt_mode = {eff_plddt_mode}, sequence_only = {eff_sequence_only}, disable_calibration = {bool(args.disable_calibration)}")
+    print(f"[MODEL] inference dtype = {args.dtype} ({model_dtype}), plddt_mode = {eff_plddt_mode}, sequence_only = {eff_sequence_only}, disable_calibration = {eff_disable_calibration}")
     for _wmsg in inference.warn_sigma_zero_settings(
         sigma=eff_sigma,
-        disable_calibration=bool(args.disable_calibration),
+        disable_calibration=eff_disable_calibration,
         plddt_mode=eff_plddt_mode,
         has_checkpoint=bool(args.checkpoint),
         sequence_only=eff_sequence_only,
@@ -646,14 +649,14 @@ def main_(args):
               'skip_reverse': bool(args.skip_reverse),
               'plddt_mode': eff_plddt_mode,
               'default_plddt_one': (eff_plddt_mode == 'one'),
-              'disable_calibration': bool(args.disable_calibration),
+              'disable_calibration': eff_disable_calibration,
               'sequence_only': eff_sequence_only,
               'batch_mode': args.batch_mode or ('auto' if args.auto_batch_size else 'legacy'), 'batch_size_arg': args.batch_size,
               'auto_batch_headroom': args.auto_batch_headroom if (args.batch_mode in ('auto', 'table') or args.auto_batch_size) else None})
     _model_load = tracker.stage('model_load')
     _model_load.__enter__()
     cal = inference.resolve_calibration(checkpoint_cal, args.tie_mt_scale, args.per_mutation_bias)
-    print(f"[MODEL] calibration: disabled={bool(args.disable_calibration)} tie_mt_scale={cal['tie_mt_scale']} per_mutation_bias={cal['per_mutation_bias']}")
+    print(f"[MODEL] calibration: disabled={eff_disable_calibration} tie_mt_scale={cal['tie_mt_scale']} per_mutation_bias={cal['per_mutation_bias']}")
     target_device = args.device or ('cuda:0' if torch.cuda.is_available() else 'cpu')
     model = models.MSRModel(
         lora_config=lora_config, shared_scale_init=1, shared_bias_init=0, adapter_mode=adapter_mode,
@@ -665,7 +668,7 @@ def main_(args):
         mask_native_cond_struct=mask_native_cond_struct,
         fused_antisymmetric=fused_antisymmetric,
         epistasis_weight=args.epistasis_weight,
-        disable_calibration=bool(args.disable_calibration),
+        disable_calibration=eff_disable_calibration,
     ).to(target_device)
 
     # ---------------------------------------------------------
