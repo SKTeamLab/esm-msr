@@ -1,16 +1,16 @@
 model,version,column,value,lo,hi,delta_ours_minus_published,delta_lo,delta_hi,n_assays,n_seeds
-ESM3-small-open,ours,Stability,0.6446,0.6044,0.6887,-0.0031,-0.0100,0.0060,37,1
-ESM3-small-open,published,Stability,0.6478,0.6061,0.6911,-0.0031,-0.0100,0.0060,37,1
-ESM3-small-open,ours,Expression,0.4627,0.3993,0.5256,-0.0076,-0.0149,-0.0007,18,1
-ESM3-small-open,published,Expression,0.4703,0.4060,0.5325,-0.0076,-0.0149,-0.0007,18,1
-ESM3-small-open,ours,Activity,0.4296,0.3815,0.4778,0.0020,-0.0035,0.0079,38,1
-ESM3-small-open,published,Activity,0.4276,0.3779,0.4752,0.0020,-0.0035,0.0079,38,1
-ESM3-small-open,ours,Binding,0.3921,0.3146,0.4799,-0.0077,-0.0242,0.0098,13,1
-ESM3-small-open,published,Binding,0.3997,0.3256,0.4855,-0.0077,-0.0242,0.0098,13,1
-ESM3-small-open,ours,OrganismalFitness,0.3926,0.3541,0.4320,0.0034,-0.0022,0.0089,70,1
-ESM3-small-open,published,OrganismalFitness,0.3892,0.3495,0.4299,0.0034,-0.0022,0.0089,70,1
-ESM3-small-open,ours,PG avg,0.4643,0.4384,0.4902,-0.0026,-0.0067,0.0020,176,1
-ESM3-small-open,published,PG avg,0.4669,0.4412,0.4914,-0.0026,-0.0067,0.0020,176,1
+ESM3-small-open,ours,Stability,0.6488,0.6083,0.6921,0.0011,-0.0052,0.0081,37,1
+ESM3-small-open,published,Stability,0.6478,0.6061,0.6911,0.0011,-0.0052,0.0081,37,1
+ESM3-small-open,ours,Expression,0.4720,0.4076,0.5337,0.0017,-0.0001,0.0040,18,1
+ESM3-small-open,published,Expression,0.4703,0.4060,0.5325,0.0017,-0.0001,0.0040,18,1
+ESM3-small-open,ours,Activity,0.4287,0.3794,0.4764,0.0011,-0.0001,0.0029,38,1
+ESM3-small-open,published,Activity,0.4276,0.3779,0.4752,0.0011,-0.0001,0.0029,38,1
+ESM3-small-open,ours,Binding,0.3993,0.3248,0.4854,-0.0004,-0.0027,0.0016,13,1
+ESM3-small-open,published,Binding,0.3997,0.3256,0.4855,-0.0004,-0.0027,0.0016,13,1
+ESM3-small-open,ours,OrganismalFitness,0.3872,0.3471,0.4280,-0.0021,-0.0051,-0.0000,70,1
+ESM3-small-open,published,OrganismalFitness,0.3892,0.3495,0.4299,-0.0021,-0.0051,-0.0000,70,1
+ESM3-small-open,ours,PG avg,0.4672,0.4414,0.4917,0.0003,-0.0013,0.0019,176,1
+ESM3-small-open,published,PG avg,0.4669,0.4412,0.4914,0.0003,-0.0013,0.0019,176,1
 ProteinMPNN,ours,Stability,0.6243,0.5820,0.6671,0.0612,0.0476,0.0750,37,3
 ProteinMPNN,published,Stability,0.5632,0.5161,0.6096,0.0612,0.0476,0.0750,37,1
 ProteinMPNN,ours,Expression,0.4373,0.3788,0.4972,0.2397,0.1868,0.2950,18,3

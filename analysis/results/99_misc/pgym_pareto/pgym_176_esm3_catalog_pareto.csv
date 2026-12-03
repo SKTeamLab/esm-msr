@@ -1,0 +1,5 @@
+model,n_scored,Biophys2_macro,Biophys2_lo,Biophys2_hi,Func3_macro,Func3_lo,Func3_hi,PG_avg,B
+"ESM3-small (unmasked, pLDDT=0, cal.)",176,0.53214,0.49360,0.56894,0.38866,0.35576,0.42064,0.44605,1000
+"ESM3-small (indep., pLDDT=1, nocal)",176,0.56041,0.52186,0.59488,0.40506,0.37345,0.43822,0.46720,1000
+ESM3-medium (indep.),173,0.56824,0.52976,0.60622,0.41749,0.38313,0.45184,0.47779,1000
+ESM3-large (indep.),173,0.52595,0.48495,0.56694,0.40819,0.37192,0.44452,0.45530,1000

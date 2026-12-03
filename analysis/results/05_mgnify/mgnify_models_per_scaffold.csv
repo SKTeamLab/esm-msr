@@ -9,7 +9,7 @@ MGnify,GeoDDG-3D,direct,0.4830,,1,0.4768,0.4894,5505,5505,1.0000,False
 MGnify,ESM3dG,direct,0.7312,,1,0.7251,0.7373,5505,5505,1.0000,True
 MGnify,ESMtherm,direct,0.4909,,1,0.4847,0.4971,5505,5505,1.0000,False
 MGnify,IFUM,direct,0.5473,,1,0.5394,0.5550,5505,5505,1.0000,False
-MGnify,ESM3-small-open,WT head (sigma 0),0.3891,,1,0.3815,0.3972,5505,5505,1.0000,False
+MGnify,ESM3-small-open,independent masking,0.3970,,1,0.3892,0.4053,5505,5505,1.0000,False
 Rocklin designs,ESM-MSR,combined (latent),0.2732,0.0068,3,0.2529,0.2941,618,618,1.0000,False
 Rocklin designs,ESM-MSR σ=0.5,combined (latent),0.2058,0.0019,3,0.1876,0.2251,618,618,1.0000,False
 Rocklin designs,SPURS,SPURS-multi,0.2448,0.0196,3,0.2189,0.2706,618,618,1.0000,False
@@ -22,4 +22,4 @@ Rocklin designs,GeoDDG-3D,direct,0.2008,,1,0.1853,0.2176,618,618,1.0000,False
 Rocklin designs,ESM3dG,direct,0.3622,,1,0.3417,0.3841,618,618,1.0000,True
 Rocklin designs,ESMtherm,direct,0.3350,,1,0.3153,0.3558,618,618,1.0000,False
 Rocklin designs,IFUM,direct,0.2529,,1,0.2341,0.2708,618,618,1.0000,False
-Rocklin designs,ESM3-small-open,WT head (sigma 0),0.0860,,1,0.0694,0.1030,618,618,1.0000,False
+Rocklin designs,ESM3-small-open,independent masking,0.0928,,1,0.0757,0.1104,618,618,1.0000,False

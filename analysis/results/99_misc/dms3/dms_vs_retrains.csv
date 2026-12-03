@@ -7,10 +7,10 @@ DLG4_HUMAN_Faure_2021_binding_domain,ProteinMPNN,pmpnn,0.6145,0.6008,0.6285
 GRB2_HUMAN_Faure_2021_binding_domain,ProteinMPNN,pmpnn,0.5374,0.5294,0.5455
 MYO_HUMAN_Kung_2025_display,ProteinMPNN,pmpnn,0.4997,0.4791,0.5186
 mean of 3 DMS,ProteinMPNN,wt|comb,0.5505,0.5418,0.5590
-DLG4_HUMAN_Faure_2021_binding_domain,ESM3-small-open,msrrel@0:comb,0.7499,0.7405,0.7594
-GRB2_HUMAN_Faure_2021_binding_domain,ESM3-small-open,msrrel@0:comb,0.7115,0.7057,0.7176
-MYO_HUMAN_Kung_2025_display,ESM3-small-open,msrrel@0:comb,0.5254,0.5058,0.5440
-mean of 3 DMS,ESM3-small-open,wt|comb,0.6623,0.6550,0.6696
+DLG4_HUMAN_Faure_2021_binding_domain,ESM3-small-open,msrrel@0:comb,0.7694,0.7607,0.7781
+GRB2_HUMAN_Faure_2021_binding_domain,ESM3-small-open,msrrel@0:comb,0.7374,0.7318,0.7433
+MYO_HUMAN_Kung_2025_display,ESM3-small-open,msrrel@0:comb,0.5522,0.5335,0.5701
+mean of 3 DMS,ESM3-small-open,wt|comb,0.6863,0.6793,0.6936
 DLG4_HUMAN_Faure_2021_binding_domain,ESM-MSR,msrp0:comb,0.7342,0.7220,0.7461
 GRB2_HUMAN_Faure_2021_binding_domain,ESM-MSR,msrp0:comb,0.6314,0.6240,0.6391
 MYO_HUMAN_Kung_2025_display,ESM-MSR,msrp0:comb,0.6381,0.6192,0.6556

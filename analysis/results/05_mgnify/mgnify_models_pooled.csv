@@ -9,7 +9,7 @@ MGnify,GeoDDG-3D,"direct, Tobit-linked",0.4625,,1,0.4602,0.4647,612406,612406,1.
 MGnify,ESM3dG,"direct, Tobit-linked",0.6971,,1,0.6955,0.6987,612406,612406,1.0000,True
 MGnify,ESMtherm,"direct, Tobit-linked",0.4526,,1,0.4506,0.4548,612406,612406,1.0000,False
 MGnify,IFUM,"direct, Tobit-linked",0.4971,,1,0.4949,0.4990,612406,612406,1.0000,False
-MGnify,ESM3-small-open,WT head (sigma 0),0.3887,,1,0.3865,0.3909,612406,612406,1.0000,False
+MGnify,ESM3-small-open,independent masking,0.3939,,1,0.3917,0.3961,612406,612406,1.0000,False
 Rocklin designs,ESM-MSR,"combined (latent), Tobit-linked",0.4539,0.0046,3,0.4474,0.4608,109581,109581,1.0000,False
 Rocklin designs,ESM-MSR σ=0.5,"combined (latent), Tobit-linked",0.4166,0.0004,3,0.4110,0.4218,109581,109581,1.0000,False
 Rocklin designs,SPURS,"SPURS-multi, Tobit-linked",0.4402,0.0135,3,0.4270,0.4535,109581,109581,1.0000,False
@@ -22,4 +22,4 @@ Rocklin designs,GeoDDG-3D,"direct, Tobit-linked",0.3450,,1,0.3395,0.3505,109581,
 Rocklin designs,ESM3dG,"direct, Tobit-linked",0.5096,,1,0.5045,0.5144,109581,109581,1.0000,True
 Rocklin designs,ESMtherm,"direct, Tobit-linked",0.4931,,1,0.4884,0.4981,109581,109581,1.0000,False
 Rocklin designs,IFUM,"direct, Tobit-linked",0.4200,,1,0.4148,0.4251,109581,109581,1.0000,False
-Rocklin designs,ESM3-small-open,WT head (sigma 0),0.1126,,1,0.1070,0.1184,109581,109581,1.0000,False
+Rocklin designs,ESM3-small-open,independent masking,0.1160,,1,0.1103,0.1223,109581,109581,1.0000,False
