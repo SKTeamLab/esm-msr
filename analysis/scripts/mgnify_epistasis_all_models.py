@@ -3,7 +3,7 @@
 
 Companion to ``rocklin_epistasis_all_models.py`` for the 4-part held-out MGnify Stability dataset
 (which contains n = 127,869 uncensored double mutants across 5,464 scaffolds [5,439 scaffolds with
->= 10 doubles] and only 3 triples, plus n = 2,574 doubles across 2,097 scaffolds with both
+>= 10 doubles] and only 3 triples, plus n = 2,523 doubles across 2,062 scaffolds with both
 constituent single mutants experimentally measured and uncensored).
 
 Compares all 7 clean main models evaluated on MGnify (plus ESM3ΔG in CSVs, flagged for direct
@@ -12,10 +12,10 @@ evaluated on MGnify):
   - Panel a: Held-out MGnify doubles (n = 127,869 across 5,439 scaffolds with >= 10 doubles),
              mean within-scaffold Spearman's ρ comparing additive (sum of constituent singles)
              against direct double-mutant scoring.
-  - Panel b: Directly measured epistasis on held-out MGnify doubles (n = 2,574 across 2,097
-             scaffolds where both constituent singles are measured & uncensored), pooled
-             Spearman's ρ of predicted epistasis (Tobit-linked for calibrated kcal/mol models;
-             raw log-odds difference for zero-shot models) against measured δΔΔG_ML.
+  - Panel b: Directly measured epistasis on held-out MGnify doubles (n = 2,523 across 2,062
+             scaffolds where the double and both constituent singles are measured & uncensored),
+             pooled Spearman's ρ of raw/latent predicted epistasis (pred_AB - pred_add, no Tobit
+             link, matching Main-Text Figure 2e left panel) against measured δΔΔG_ML.
 
 Exports:
   - analysis/results/05_mgnify/mgnify_epistasis/mgnify_doubles_additive_vs_direct.csv
@@ -63,7 +63,6 @@ from msr_analysis.boot import ci  # noqa: E402
 from msr_analysis.mgnify import RUNS, load_mgnify  # noqa: E402
 from msr_analysis.paths import ESM3_ZS_CATALOG, PUBLIC, atomic_to_csv, atomic_write_text, results_dir  # noqa: E402
 from msr_analysis.stats import boot_domain_seeds, fmt_p  # noqa: E402
-from msr_analysis.tobit import TOBIT, linked  # noqa: E402
 
 MIN_SCAFFOLD_VARIANTS = 10
 KCAL_MODELS = frozenset({'ESM-MSR', 'ThermoMPNN', 'SPURS', 'GeoDDG-3D', 'ESM3ΔG'})
@@ -115,28 +114,11 @@ def _read_harness_filtered(model_dir: str, cols: list[str], keep_ids: set[str]) 
 
 
 def _load_all_mgnify_models(u: pd.DataFrame, epi_mask: np.ndarray) -> dict[str, dict]:
-    """Load all clean main models (+ ESM3ΔG for CSV) on held-out MGnify doubles & uncensored epi singles."""
+    """Load all clean main models (+ ESM3ΔG for CSV) on held-out MGnify doubles (raw/latent scale)."""
     ids = u['id'].to_numpy()
-    dg_wt = u['dG_wt'].to_numpy(float)
     epi_idx = np.flatnonzero(epi_mask)
-    epi_ids = ids[epi_idx]
-    epi_dg_wt = dg_wt[epi_idx]
-
-    codes_e = u.loc[epi_idx, 'code_wt'].astype(str).tolist()
-    muts_e = u.loc[epi_idx, 'mut'].astype(str).tolist()
-    k0_e = [f'{c}_{m.split(":")[0]}' for c, m in zip(codes_e, muts_e)]
-    k1_e = [f'{c}_{m.split(":")[1]}' for c, m in zip(codes_e, muts_e)]
-
     keep_dbl = set(ids)
-    keep_all = keep_dbl | set(k0_e) | set(k1_e)
     models: dict[str, dict] = {}
-
-    def _tobit_epi_from_map(df_idx: pd.DataFrame, col_dir: str, col_single: str) -> np.ndarray:
-        comb = df_idx.reindex(epi_ids)[col_dir].to_numpy(float)
-        s_map = df_idx[col_single].to_dict()
-        sa = np.array([s_map.get(k, np.nan) for k in k0_e], dtype=float)
-        sb = np.array([s_map.get(k, np.nan) for k in k1_e], dtype=float)
-        return linked(comb, epi_dg_wt, **TOBIT) - linked(sa, epi_dg_wt, **TOBIT) - linked(sb, epi_dg_wt, **TOBIT)
 
     # 1. ProSST (WT-view additive -> Dual-view multi)
     print('[mgnify_epi] Loading ProSST...', flush=True)
@@ -186,77 +168,74 @@ def _load_all_mgnify_models(u: pd.DataFrame, epi_mask: np.ndarray) -> dict[str, 
         epi_eval=[(e_dir - e_add)[epi_idx]],
     )
 
-    # 4. ESM-MSR (3 seeds: WT-view additive -> Dual-view; Tobit-linked observed epistasis)
+    # 4. ESM-MSR (3 seeds: WT-view additive -> Dual-view; raw/latent epistasis, no Tobit link)
     print('[mgnify_epi] Loading ESM-MSR (3 seeds)...', flush=True)
-    msr_dir, msr_add, msr_epi_raw, msr_epi_tob = [], [], [], []
+    msr_dir, msr_add, msr_epi_raw = [], [], []
     for s in (1, 2, 3):
         df_s = pd.read_csv(
             RUNS / 'FINAL_p0' / f's{s}' / 'all' / 'predictions.csv.gz',
             usecols=['uid', 'combined_pred', 'wt_lora_pred', 'wt_lora_pred_additive'],
             low_memory=False,
         )
-        df_s = df_s[df_s['uid'].isin(keep_all)].drop_duplicates('uid').set_index('uid')
+        df_s = df_s[df_s['uid'].isin(keep_dbl)].drop_duplicates('uid').set_index('uid')
         sub = df_s.reindex(ids)
         pd_ = sub['combined_pred'].to_numpy(float)
         pa_ = sub['wt_lora_pred_additive'].fillna(sub['wt_lora_pred']).to_numpy(float)
         msr_dir.append(pd_)
         msr_add.append(pa_)
         msr_epi_raw.append((pd_ - pa_)[epi_idx])
-        msr_epi_tob.append(_tobit_epi_from_map(df_s, 'combined_pred', 'wt_lora_pred'))
     models['ESM-MSR'] = dict(
         group='transfer', color=M.color('ESM-MSR'),
         label_pair='ESM-MSR\nWT → Dual',
         dir=msr_dir, add=msr_add,
-        epi_raw=msr_epi_raw, epi_eval=msr_epi_tob,
+        epi_raw=msr_epi_raw, epi_eval=msr_epi_raw,
     )
 
-    # 5. ThermoMPNN (3 seeds: single additive -> ThermoMPNN-D)
+    # 5. ThermoMPNN (3 seeds: single additive -> ThermoMPNN-D; raw/latent epistasis)
     print('[mgnify_epi] Loading ThermoMPNN (3 seeds)...', flush=True)
-    tm_dir, tm_add, tm_epi_raw, tm_epi_tob = [], [], [], []
+    tm_dir, tm_add, tm_epi_raw = [], [], []
     for s in (1, 2, 3):
         dt = _read_chunks_filtered(
             RUNS / 'baselines' / f'thermompnn_s{s}' / 'mgnify' / 'mgnify',
             ['pred_combined', 'pred_single_additive'],
-            keep_all,
+            keep_dbl,
         )
         sub = dt.reindex(ids)
         pd_, pa_ = sub['pred_combined'].to_numpy(float), sub['pred_single_additive'].to_numpy(float)
         tm_dir.append(pd_)
         tm_add.append(pa_)
         tm_epi_raw.append((pd_ - pa_)[epi_idx])
-        tm_epi_tob.append(_tobit_epi_from_map(dt, 'pred_combined', 'pred_single_additive'))
     models['ThermoMPNN'] = dict(
         group='transfer', color=M.color('ThermoMPNN'),
         label_pair='ThermoMPNN\n1 → -D',
         dir=tm_dir, add=tm_add,
-        epi_raw=tm_epi_raw, epi_eval=tm_epi_tob,
+        epi_raw=tm_epi_raw, epi_eval=tm_epi_raw,
     )
 
-    # 6. SPURS (3 seeds: single additive -> SPURS-multi)
+    # 6. SPURS (3 seeds: single additive -> SPURS-multi; raw/latent epistasis)
     print('[mgnify_epi] Loading SPURS (3 seeds)...', flush=True)
-    sp_dir, sp_add, sp_epi_raw, sp_epi_tob = [], [], [], []
+    sp_dir, sp_add, sp_epi_raw = [], [], []
     for s in (1, 2, 3):
         ds = _read_chunks_filtered(
             RUNS / 'baselines' / f'spurs_unfrozen_s{s}' / 'mgnify' / 'mgnify',
             ['SPURS_multi', 'SPURS_single_additive'],
-            keep_all,
+            keep_dbl,
         )
         sub = ds.reindex(ids)
         pd_, pa_ = sub['SPURS_multi'].to_numpy(float), sub['SPURS_single_additive'].to_numpy(float)
         sp_dir.append(pd_)
         sp_add.append(pa_)
         sp_epi_raw.append((pd_ - pa_)[epi_idx])
-        sp_epi_tob.append(_tobit_epi_from_map(ds, 'SPURS_multi', 'SPURS_single_additive'))
     models['SPURS'] = dict(
         group='transfer', color=M.color('SPURS'),
         label_pair='SPURS\nsingle → -multi',
         dir=sp_dir, add=sp_add,
-        epi_raw=sp_epi_raw, epi_eval=sp_epi_tob,
+        epi_raw=sp_epi_raw, epi_eval=sp_epi_raw,
     )
 
-    # 7. GeoDDG-3D
+    # 7. GeoDDG-3D (raw/latent epistasis)
     print('[mgnify_epi] Loading GeoDDG-3D...', flush=True)
-    dg = _read_harness_filtered('geoddg', ['pred', 'pred_additive'], keep_all)
+    dg = _read_harness_filtered('geoddg', ['pred', 'pred_additive'], keep_dbl)
     sub_g = dg.reindex(ids)
     gd, ga = sub_g['pred'].to_numpy(float), sub_g['pred_additive'].to_numpy(float)
     models['GeoDDG-3D'] = dict(
@@ -264,12 +243,12 @@ def _load_all_mgnify_models(u: pd.DataFrame, epi_mask: np.ndarray) -> dict[str, 
         label_pair='GeoDDG-3D\nadd → direct',
         dir=[gd], add=[ga],
         epi_raw=[(gd - ga)[epi_idx]],
-        epi_eval=[_tobit_epi_from_map(dg, 'pred', 'pred')],
+        epi_eval=[(gd - ga)[epi_idx]],
     )
 
     # 8. ESM3ΔG (training overlap: fine-tuned on MGnify stability; CSV only, omitted from figure)
     print('[mgnify_epi] Loading ESM3ΔG (CSV only; training overlap)...', flush=True)
-    de = _read_harness_filtered('esm3dg', ['pred', 'pred_additive'], keep_all)
+    de = _read_harness_filtered('esm3dg', ['pred', 'pred_additive'], keep_dbl)
     sub_e = de.reindex(ids)
     ed, ea = sub_e['pred'].to_numpy(float), sub_e['pred_additive'].to_numpy(float)
     models['ESM3ΔG'] = dict(
@@ -277,7 +256,7 @@ def _load_all_mgnify_models(u: pd.DataFrame, epi_mask: np.ndarray) -> dict[str, 
         label_pair='ESM3ΔG*\nadd → direct',
         dir=[ed], add=[ea],
         epi_raw=[(ed - ea)[epi_idx]],
-        epi_eval=[_tobit_epi_from_map(de, 'pred', 'pred')],
+        epi_eval=[(ed - ea)[epi_idx]],
     )
 
     return models
@@ -291,7 +270,6 @@ def eval_mgnify_doubles_and_epistasis(
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Evaluate Panel a (doubles additive vs. direct) and Panel b (direct measured epistasis)."""
     y = u['y'].to_numpy(float)
-    dg_wt = u['dG_wt'].to_numpy(float)
     code, uniq = pd.factorize(u['code_wt'].astype(str).to_numpy())
     code = code.astype(np.int64)
     n_scaf = len(uniq)
@@ -320,16 +298,10 @@ def eval_mgnify_doubles_and_epistasis(
 
         pool_add_raw = float(np.mean([_safe_rho(p, y) for p in P_add]))
         pool_dir_raw = float(np.mean([_safe_rho(p, y) for p in P_dir]))
-        if mn in KCAL_MODELS:
-            pool_add_lnk = float(np.mean([_safe_rho(linked(p, dg_wt, **TOBIT), y) for p in P_add]))
-            pool_dir_lnk = float(np.mean([_safe_rho(linked(p, dg_wt, **TOBIT), y) for p in P_dir]))
-        else:
-            pool_add_lnk = np.nan
-            pool_dir_lnk = np.nan
 
-        for form, val, rps, pr_raw, pr_lnk in (
-            ('additive', pt_add, reps_add, pool_add_raw, pool_add_lnk),
-            ('epistatic', pt_dir, reps_dir, pool_dir_raw, pool_dir_lnk),
+        for form, val, rps, pr_raw in (
+            ('additive', pt_add, reps_add, pool_add_raw),
+            ('epistatic', pt_dir, reps_dir, pool_dir_raw),
         ):
             lo, hi = ci(rps)
             dbl_rows.append(dict(
@@ -338,7 +310,7 @@ def eval_mgnify_doubles_and_epistasis(
                 delta_dir_minus_add=d_pt,
                 delta_lo=float(ci(d_reps)[0]), delta_hi=float(ci(d_reps)[1]),
                 p_one_dir_gt_add=p_one,
-                pooled_rho_raw=pr_raw, pooled_rho_tobit=pr_lnk,
+                pooled_rho_raw=pr_raw,
                 n_variants=len(u), n_scaffolds=n_scaf, n_scaffolds_ge10=n_big,
                 n_seeds=ns, B=B, overlap=(mn in OVERLAP_MODELS),
             ))
@@ -399,7 +371,7 @@ def eval_mgnify_doubles_and_epistasis(
             d_vs_msr = float(pts_by_model['ESM-MSR'] - pts_by_model[mn])
         epi_rows.append(dict(
             subset='measured_epistasis', model=mn,
-            scale='tobit_linked' if mn in KCAL_MODELS else 'raw_logodds',
+            scale='raw_latent' if mn in KCAL_MODELS else 'raw_logodds',
             epi_rho=pts_by_model[mn], lo=float(lo), hi=float(hi),
             p_one_gt0=p_gt0,
             delta_msr_minus_model=d_vs_msr,
@@ -425,7 +397,7 @@ def make_figure(
 ) -> None:
     """Clean 2x1 vertically stacked companion figure to _rocklin_epistasis_all_models (no embedded title/caption):
       a: Held-out MGnify doubles (n = 127,869), additive vs. direct within-scaffold Spearman's ρ.
-      b: Directly measured MGnify epistasis (n = 2,574), pooled Spearman's ρ vs. δΔΔG_ML.
+      b: Directly measured MGnify epistasis (n = 2,523), pooled Spearman's ρ vs. δΔΔG_ML.
     """
     plot_models = [mn for mn in models if mn not in OVERLAP_MODELS]
     cols = [dict(name=mn, cat=models[mn]['group'], color=models[mn]['color'], label=models[mn]['label_pair']) for mn in plot_models]
@@ -494,14 +466,14 @@ def make_figure(
     ]
     ax_a.legend(handles=leg_handles, loc='upper left', fontsize=8.2, frameon=True, facecolor='white', edgecolor='#cccccc')
 
-    # --- Panel b: Direct measured epistasis (n = 2,574) with ΔG_add > 0 dashes and -ΔG_add ceiling ---
+    # --- Panel b: Direct measured epistasis (n = 2,523) with ΔG_add > 0 dashes and -ΔG_add ceiling ---
     df_b = df_epi[df_epi['model'].isin(plot_models)]
     neg_dg_val = float(df_b['neg_dg_add_rho'].iloc[0]) if 'neg_dg_add_rho' in df_b.columns else np.nan
     sub0_vals = df_b['epi_rho_dg_add_gt0'].to_numpy(float)
     ylo_b = min(-0.11, float(df_b['lo'].min()) - 0.025, float(np.nanmin(sub0_vals)) - 0.035)
     yhi_b = max(
         float(df_b['hi'].max()) + 0.085,
-        (neg_dg_val + 0.095) if np.isfinite(neg_dg_val) else 0.25,
+        (neg_dg_val + 0.155) if np.isfinite(neg_dg_val) else 0.25,
     )
 
     if 'transfer' in spans:
@@ -566,6 +538,10 @@ def make_figure(
     n_dbl_sc = int(df_a['n_scaffolds'].iloc[0])
     ann_dir = out_supp / 'annotations'
     ann_dir.mkdir(parents=True, exist_ok=True)
+    msr_p_a = _fmt_p_floor(
+        float(df_a[(df_a['model'] == 'ESM-MSR') & (df_a['form'] == 'epistatic')]['p_one_dir_gt_add'].iloc[0]),
+        B=B,
+    )
     ann_txt = (
         "Supplementary Figure — Additive vs. Direct Double-Mutant Ranking and Measured Epistasis on Held-Out MGnify\n"
         "==========================================================================================================\n\n"
@@ -588,15 +564,13 @@ def make_figure(
         f"  - Panel a: Held-out MGnify doubles (n = {n_dbl:,} variants across {n_dbl_sc:,} scaffolds; {n_sc_big:,} scaffolds with >= 10 doubles).\n"
         "    Mean within-scaffold Spearman's ρ; error bars show 95% bootstrap CIs; brackets show paired one-sided bootstrap\n"
         "    p-values testing H1: ρ_epistatic > ρ_additive. ESM-MSR is the only retrained model that significantly improves\n"
-        "    over its own additive singles (0.655 -> 0.668, p < 0.001), whereas ThermoMPNN-D (0.609 -> 0.588) and SPURS-multi\n"
+        f"    over its own additive singles (0.655 -> 0.668, {msr_p_a}), whereas ThermoMPNN-D (0.609 -> 0.588) and SPURS-multi\n"
         "    (0.634 -> 0.615) degrade relative to their single-mutant additive sums.\n"
-        f"  - Panel b: Directly measured epistasis on held-out MGnify doubles (n = {n_epi:,} doubles across {n_epi_sc:,} scaffolds with both\n"
-        "    constituent singles experimentally measured and uncensored). Pooled Spearman's ρ of predicted epistasis against\n"
-        "    measured δΔΔG_ML = ΔΔG_AB - ΔΔG_A - ΔΔG_B, evaluated on the Tobit-linked observed scale\n"
-        "    h(ΔG_wt + ΔΔG_AB) - h(ΔG_wt + ΔΔG_A) - h(ΔG_wt + ΔΔG_B) for calibrated kcal/mol models (ESM-MSR, ThermoMPNN,\n"
-        "    SPURS, GeoDDG-3D) and raw log-odds difference for uncalibrated zero-shot models (ProSST, ProteinMPNN,\n"
-        "    ESM3-small-open). Black horizontal dashes show the unsaturated subset (ΔG_add > 0, n = "
-        f"{n_epi_gt0:,}); red dotted line marks the -ΔG_add global floor-saturation baseline (ρ = {neg_dg_val:.3f}).\n"
+        f"  - Panel b: Directly measured epistasis on held-out MGnify doubles (n = {n_epi:,} doubles across {n_epi_sc:,} scaffolds where\n"
+        "    the double and both constituent singles are experimentally measured and uncensored). Pooled Spearman's ρ of raw/latent\n"
+        "    predicted epistasis (pred_AB - pred_add, with no Tobit observation link for any model, matching Main-Text Figure 2e\n"
+        "    left panel) against measured δΔΔG_ML = ΔΔG_AB - ΔΔG_A - ΔΔG_B. Black horizontal dashes show the unsaturated subset\n"
+        f"    (ΔG_add > 0, n = {n_epi_gt0:,}); red dotted line marks the -ΔG_add global floor-saturation baseline (ρ = {neg_dg_val:.3f}).\n"
         "    Error bars show 95% joint scaffold x seed bootstrap CIs; p-values above non-reference bars test paired one-sided\n"
         "    H1: ρ(ESM-MSR) > ρ(model).\n"
     )
@@ -667,7 +641,6 @@ def main(argv: list[str] | None = None) -> int:
         rows_p.append(dict(
             model=mn, ws_add=ra['within_scaf_rho'], ws_dir=rd['within_scaf_rho'],
             delta_ws=rd['delta_dir_minus_add'], p_one=rd['p_one_dir_gt_add'],
-            pool_add_tobit=ra['pooled_rho_tobit'], pool_dir_tobit=rd['pooled_rho_tobit'],
             pool_add_raw=ra['pooled_rho_raw'], pool_dir_raw=rd['pooled_rho_raw'],
         ))
     print(pd.DataFrame(rows_p).to_string(index=False, float_format=lambda x: f'{x:.4f}'))

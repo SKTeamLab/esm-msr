@@ -7,10 +7,8 @@ scaffolds; ESM3ΔG is omitted from the figure due to direct training overlap wit
 and retained in CSV outputs).
 
 Metric & overlays (matching Main-Text Figure 2e left panel and _mgnify_epistasis_all_models Panel b):
-  - Solid bars: pooled Spearman's ρ of predicted epistasis against measured δΔΔG_ML = ΔΔG_AB - ΔΔG_A - ΔΔG_B,
-    evaluated on the Tobit-linked observed scale h(ΔG_wt + ΔΔG_AB) - h(ΔG_wt + ΔΔG_A) - h(ΔG_wt + ΔΔG_B) for
-    calibrated kcal/mol models (ESM-MSR, Mutate Everything, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta) and raw
-    log-odds difference for uncalibrated zero-shot models (ProSST, ProteinMPNN, ESM3-small-open).
+  - Solid bars: pooled Spearman's ρ of raw/latent predicted epistasis (pred_AB - pred_add, with no Tobit
+    observation link for any model) against measured δΔΔG_ML = ΔΔG_AB - ΔΔG_A - ΔΔG_B.
   - Black horizontal dashes: unsaturated subset ΔG_add > 0 (n = 174 doubles).
   - Red dotted horizontal line: -ΔG_add global assay-floor baseline (ρ = 0.486).
   - Error bars: 95% joint scaffold x seed bootstrap CIs (B = 100); p-values above non-reference bars test

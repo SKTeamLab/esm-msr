@@ -2,13 +2,13 @@
 """Directly measured epistasis on held-out Rocklin de novo double mutants (all 9 clean models).
 
 Companion third epistasis figure matching Figure 2e (left panel) and MGnify Panel b:
-evaluates predicted epistasis against directly measured δΔΔG_ML = ΔΔG_AB - ΔΔG_A - ΔΔG_B
-on all 4-part held-out Rocklin de novo double mutants whose constituent singles are
-experimentally measured (n = 261 across 202 scaffolds), with:
-  - Solid bars: pooled Spearman's ρ across all measured epistasis doubles (Tobit-linked
-    observed scale h(ΔG_wt + ΔΔG_AB) - h(ΔG_wt + ΔΔG_A) - h(ΔG_wt + ΔΔG_B) for calibrated
-    kcal/mol models; raw log-odds difference for uncalibrated zero-shot models).
-  - Black horizontal dashes: unsaturated subset ΔG_add > 0 (n = 177).
+evaluates raw/latent predicted epistasis (pred_AB - pred_add, with no Tobit link anywhere)
+against directly measured δΔΔG_ML = ΔΔG_AB - ΔΔG_A - ΔΔG_B on all 4-part held-out Rocklin
+de novo double mutants whose constituent singles are experimentally measured and uncensored
+(n = 230 across 178 scaffolds), with:
+  - Solid bars: pooled Spearman's ρ across all measured epistasis doubles (raw/latent
+    pred_AB - pred_add for all models).
+  - Black horizontal dashes: unsaturated subset ΔG_add > 0 (n = 174).
   - Red dotted horizontal line: -ΔG_add global floor-saturation ceiling baseline.
   - Red whiskers: 95% joint [scaffold x seed] bootstrap CIs; p-values test paired
     one-sided H1: ρ(ESM-MSR) > ρ(model).
@@ -56,7 +56,6 @@ from msr_analysis.boot import ci  # noqa: E402
 from msr_analysis.mgnify import RUNS, load_mgnify  # noqa: E402
 from msr_analysis.paths import ESM3_ZS_CATALOG, MSR_ROOT, PUBLIC, atomic_to_csv, atomic_write_text, results_dir  # noqa: E402
 from msr_analysis.stats import fmt_p  # noqa: E402
-from msr_analysis.tobit import TOBIT, linked  # noqa: E402
 
 KCAL_MODELS = frozenset({'ESM-MSR', 'Mutate Everything', 'ThermoMPNN', 'SPURS', 'GeoDDG-3D', 'Rosetta', 'ESM3ΔG'})
 OVERLAP_MODELS = frozenset({'ESM3ΔG'})
@@ -92,21 +91,12 @@ def _read_chunks_filtered(base_dir: Path, cols: list[str], keep_ids: set[str]) -
 def _load_rocklin_epi_models(ue: pd.DataFrame) -> dict[str, dict]:
     """Load all 9 clean models (+ ESM3ΔG for CSV) on held-out Rocklin measured-epistasis doubles."""
     epi_ids = ue['id'].to_numpy()
-    epi_dg_wt = ue['dG_wt'].to_numpy(float)
     codes = ue['code_wt'].astype(str).tolist()
     muts = ue['mut'].astype(str).tolist()
     k0 = [f'{c}_{m.split(":")[0]}' for c, m in zip(codes, muts)]
     k1 = [f'{c}_{m.split(":")[1]}' for c, m in zip(codes, muts)]
     keep_dbl = set(epi_ids)
-    keep_all = keep_dbl | set(k0) | set(k1)
     models: dict[str, dict] = {}
-
-    def _tobit_epi_from_map(df_idx: pd.DataFrame, col_dir: str, col_single: str) -> np.ndarray:
-        comb = df_idx.reindex(epi_ids)[col_dir].to_numpy(float)
-        s_map = df_idx[col_single].to_dict()
-        sa = np.array([s_map.get(k, np.nan) for k in k0], dtype=float)
-        sb = np.array([s_map.get(k, np.nan) for k in k1], dtype=float)
-        return linked(comb, epi_dg_wt, **TOBIT) - linked(sa, epi_dg_wt, **TOBIT) - linked(sb, epi_dg_wt, **TOBIT)
 
     # 1. ProSST (WT-view additive -> Dual-view)
     dp = _read_chunks_filtered(PUBLIC / 'prosst_multi' / 'dual_unmasked' / 'mgnify' / 'rocklin_denovo', ['wt_pred', 'comb_pred'], keep_dbl).reindex(epi_ids)
@@ -142,27 +132,26 @@ def _load_rocklin_epi_models(ue: pd.DataFrame) -> dict[str, dict]:
         epi_raw=[e_epi], epi_eval=[e_epi],
     )
 
-    # 4. ESM-MSR (3 seeds: WT-view -> Dual-view; Tobit-linked observed epistasis)
-    msr_raw, msr_tob = [], []
+    # 4. ESM-MSR (3 seeds: WT-view -> Dual-view; raw/latent epistasis, no Tobit link)
+    msr_raw = []
     for s in (1, 2, 3):
         df_s = pd.read_csv(
             RUNS / 'FINAL_p0' / f's{s}' / 'rdenovo' / 'predictions.csv.gz',
             usecols=['uid', 'combined_pred', 'wt_lora_pred', 'wt_lora_pred_additive'],
             low_memory=False,
         )
-        df_s = df_s[df_s['uid'].isin(keep_all)].drop_duplicates('uid').set_index('uid')
+        df_s = df_s[df_s['uid'].isin(keep_dbl)].drop_duplicates('uid').set_index('uid')
         sub = df_s.reindex(epi_ids)
         pa_ = sub['wt_lora_pred_additive'].fillna(sub['wt_lora_pred']).to_numpy(float)
         msr_raw.append(sub['combined_pred'].to_numpy(float) - pa_)
-        msr_tob.append(_tobit_epi_from_map(df_s, 'combined_pred', 'wt_lora_pred'))
     models['ESM-MSR'] = dict(
         group='transfer', color=M.color('ESM-MSR'),
         label_pair='ESM-MSR\nWT → Dual',
-        epi_raw=msr_raw, epi_eval=msr_tob,
+        epi_raw=msr_raw, epi_eval=msr_raw,
     )
 
-    # 5. Mutate Everything (3 seeds: Stage 1 summed singles -> Stage 2 direct)
-    me_raw, me_tob = [], []
+    # 5. Mutate Everything (3 seeds: Stage 1 summed singles -> Stage 2 direct; raw/latent)
+    me_raw = []
     for s in (1, 2, 3):
         d2 = pd.read_csv(RUNS / 'baselines' / f'me_st2_s{s}' / 'results_rocklin_denovo.csv', usecols=['pdb_id', 'mut_info', 'scores'])
         s2 = pd.Series(d2['scores'].to_numpy(float), index=(d2['pdb_id'].astype(str) + '_' + d2['mut_info'].astype(str)))
@@ -174,96 +163,79 @@ def _load_rocklin_epi_models(ue: pd.DataFrame) -> dict[str, dict]:
         sa = np.array([m1_map.get(k, np.nan) for k in k0], dtype=float)
         sb = np.array([m1_map.get(k, np.nan) for k in k1], dtype=float)
         me_raw.append(comb - (sa + sb))
-        me_tob.append(linked(comb, epi_dg_wt, **TOBIT) - linked(sa, epi_dg_wt, **TOBIT) - linked(sb, epi_dg_wt, **TOBIT))
     models['Mutate Everything'] = dict(
         group='transfer', color=M.color('MutateEverything'),
         label_pair='Mutate Everything\nSt1 → St2',
-        epi_raw=me_raw, epi_eval=me_tob,
+        epi_raw=me_raw, epi_eval=me_raw,
     )
 
-    # 6. ThermoMPNN (3 seeds)
-    tm_raw, tm_tob = [], []
+    # 6. ThermoMPNN (3 seeds; raw/latent)
+    tm_raw = []
     for s in (1, 2, 3):
-        dt = _read_chunks_filtered(RUNS / 'baselines' / f'thermompnn_s{s}' / 'mgnify' / 'rocklin_denovo', ['pred_combined', 'pred_single_additive'], keep_all)
+        dt = _read_chunks_filtered(RUNS / 'baselines' / f'thermompnn_s{s}' / 'mgnify' / 'rocklin_denovo', ['pred_combined', 'pred_single_additive'], keep_dbl)
         sub = dt.reindex(epi_ids)
         tm_raw.append(sub['pred_combined'].to_numpy(float) - sub['pred_single_additive'].to_numpy(float))
-        tm_tob.append(_tobit_epi_from_map(dt, 'pred_combined', 'pred_single_additive'))
     models['ThermoMPNN'] = dict(
         group='transfer', color=M.color('ThermoMPNN'),
         label_pair='ThermoMPNN\n1 → -D',
-        epi_raw=tm_raw, epi_eval=tm_tob,
+        epi_raw=tm_raw, epi_eval=tm_raw,
     )
 
-    # 7. SPURS (3 seeds)
-    sp_raw, sp_tob = [], []
+    # 7. SPURS (3 seeds; raw/latent)
+    sp_raw = []
     for s in (1, 2, 3):
-        ds = _read_chunks_filtered(RUNS / 'baselines' / f'spurs_unfrozen_s{s}' / 'mgnify' / 'rocklin_denovo', ['SPURS_multi', 'SPURS_single_additive'], keep_all)
+        ds = _read_chunks_filtered(RUNS / 'baselines' / f'spurs_unfrozen_s{s}' / 'mgnify' / 'rocklin_denovo', ['SPURS_multi', 'SPURS_single_additive'], keep_dbl)
         sub = ds.reindex(epi_ids)
         sp_raw.append(sub['SPURS_multi'].to_numpy(float) - sub['SPURS_single_additive'].to_numpy(float))
-        sp_tob.append(_tobit_epi_from_map(ds, 'SPURS_multi', 'SPURS_single_additive'))
     models['SPURS'] = dict(
         group='transfer', color=M.color('SPURS'),
         label_pair='SPURS\nsingle → -multi',
-        epi_raw=sp_raw, epi_eval=sp_tob,
+        epi_raw=sp_raw, epi_eval=sp_raw,
     )
 
-    # 8. GeoDDG-3D
+    # 8. GeoDDG-3D (raw/latent)
     fs_g = sorted(glob.glob(str(PUBLIC / 'geoddg' / 'mgnify' / 'mg_rocklin_*.csv')))
     dg = pd.concat([pd.read_csv(f, usecols=['id', 'pred', 'pred_additive']) for f in fs_g], ignore_index=True)
-    dg = dg[dg['id'].isin(keep_all)].drop_duplicates('id').set_index('id')
+    dg = dg[dg['id'].isin(keep_dbl)].drop_duplicates('id').set_index('id')
     sub_g = dg.reindex(epi_ids)
+    g_raw = sub_g['pred'].to_numpy(float) - sub_g['pred_additive'].to_numpy(float)
     models['GeoDDG-3D'] = dict(
         group='supervised', color=M.color('GeoDDG-3D'),
         label_pair='GeoDDG-3D\nadd → direct',
-        epi_raw=[sub_g['pred'].to_numpy(float) - sub_g['pred_additive'].to_numpy(float)],
-        epi_eval=[_tobit_epi_from_map(dg, 'pred', 'pred')],
+        epi_raw=[g_raw], epi_eval=[g_raw],
     )
 
-    # 9. Rosetta (3 iterations, scaled by 1/2.94)
+    # 9. Rosetta (3 iterations, scaled by 1/2.94; raw/latent)
     ros_f = MSR_ROOT / 'rosetta_rocklin_results' / 'rosetta_rocklin.csv'
     hdr = pd.read_csv(ros_f, nrows=0).columns
     dir_cols = [c for c in ('pred_1', 'pred_2', 'pred_3') if c in hdr]
     add_cols = [c for c in ('pred_additive_1', 'pred_additive_2', 'pred_additive_3') if c in hdr]
     if len(dir_cols) == 3 and len(add_cols) == 3:
         dr = pd.read_csv(ros_f, usecols=['uid'] + dir_cols + add_cols, low_memory=False)
-        dr = dr[dr['uid'].isin(keep_all)].drop_duplicates('uid').set_index('uid')
-        ros_raw, ros_tob = [], []
-        for cd, ca in zip(dir_cols, add_cols):
-            sub_r = dr.reindex(epi_ids)
-            comb = sub_r[cd].to_numpy(float) * ROSETTA_SCALE
-            add_s = sub_r[ca].to_numpy(float) * ROSETTA_SCALE
-            s_map = (dr[cd] * ROSETTA_SCALE).to_dict()
-            sa = np.array([s_map.get(k, np.nan) for k in k0], dtype=float)
-            sb = np.array([s_map.get(k, np.nan) for k in k1], dtype=float)
-            ros_raw.append(comb - add_s)
-            ros_tob.append(linked(comb, epi_dg_wt, **TOBIT) - linked(sa, epi_dg_wt, **TOBIT) - linked(sb, epi_dg_wt, **TOBIT))
+        dr = dr[dr['uid'].isin(keep_dbl)].drop_duplicates('uid').set_index('uid')
+        sub_r = dr.reindex(epi_ids)
+        ros_raw = [(sub_r[cd].to_numpy(float) - sub_r[ca].to_numpy(float)) * ROSETTA_SCALE for cd, ca in zip(dir_cols, add_cols)]
     else:
         dr = pd.read_csv(ros_f, usecols=['uid', 'pred', 'pred_additive'], low_memory=False)
-        dr = dr[dr['uid'].isin(keep_all)].drop_duplicates('uid').set_index('uid')
+        dr = dr[dr['uid'].isin(keep_dbl)].drop_duplicates('uid').set_index('uid')
         sub_r = dr.reindex(epi_ids)
-        comb = sub_r['pred'].to_numpy(float) * ROSETTA_SCALE
-        add_s = sub_r['pred_additive'].to_numpy(float) * ROSETTA_SCALE
-        s_map = (dr['pred'] * ROSETTA_SCALE).to_dict()
-        sa = np.array([s_map.get(k, np.nan) for k in k0], dtype=float)
-        sb = np.array([s_map.get(k, np.nan) for k in k1], dtype=float)
-        ros_raw = [comb - add_s]
-        ros_tob = [linked(comb, epi_dg_wt, **TOBIT) - linked(sa, epi_dg_wt, **TOBIT) - linked(sb, epi_dg_wt, **TOBIT)]
+        ros_raw = [(sub_r['pred'].to_numpy(float) - sub_r['pred_additive'].to_numpy(float)) * ROSETTA_SCALE]
     models['Rosetta'] = dict(
         group='supervised', color=M.color('Rosetta'),
         label_pair='Rosetta\nadd → sim.',
-        epi_raw=ros_raw, epi_eval=ros_tob,
+        epi_raw=ros_raw, epi_eval=ros_raw,
     )
 
-    # 10. ESM3ΔG (CSV only; training overlap)
+    # 10. ESM3ΔG (CSV only; training overlap; raw/latent)
     fs_e = sorted(glob.glob(str(PUBLIC / 'esm3dg' / 'mgnify' / 'mg_rocklin_*.csv')))
     de = pd.concat([pd.read_csv(f, usecols=['id', 'pred', 'pred_additive']) for f in fs_e], ignore_index=True)
-    de = de[de['id'].isin(keep_all)].drop_duplicates('id').set_index('id')
+    de = de[de['id'].isin(keep_dbl)].drop_duplicates('id').set_index('id')
     sub_e = de.reindex(epi_ids)
+    e_raw = sub_e['pred'].to_numpy(float) - sub_e['pred_additive'].to_numpy(float)
     models['ESM3ΔG'] = dict(
         group='supervised', color=M.color('ESM3ΔG'),
         label_pair='ESM3ΔG*\nadd → direct',
-        epi_raw=[sub_e['pred'].to_numpy(float) - sub_e['pred_additive'].to_numpy(float)],
-        epi_eval=[_tobit_epi_from_map(de, 'pred', 'pred')],
+        epi_raw=[e_raw], epi_eval=[e_raw],
     )
     return models
 
@@ -322,7 +294,7 @@ def eval_rocklin_measured_epistasis(ue: pd.DataFrame, models: dict[str, dict], B
             d_vs = float(pts_by_model['ESM-MSR'] - pts_by_model[mn])
         rows.append(dict(
             subset='measured_epistasis', model=mn,
-            scale='tobit_linked' if mn in KCAL_MODELS else 'raw_logodds',
+            scale='raw_latent' if mn in KCAL_MODELS else 'raw_logodds',
             epi_rho=pts_by_model[mn], lo=float(lo), hi=float(hi),
             p_one_gt0=p_gt0,
             delta_msr_minus_model=d_vs,
@@ -346,7 +318,7 @@ def make_figure(
     B: int,
 ) -> None:
     """Clean standalone publication figure (no embedded title/caption):
-    Held-out Rocklin de novo measured epistasis (n = 261) with ΔG_add > 0 dashes and -ΔG_add ceiling.
+    Held-out Rocklin de novo measured epistasis (n = 230) with ΔG_add > 0 dashes and -ΔG_add ceiling.
     """
     plot_models = [mn for mn in models if mn not in OVERLAP_MODELS]
     cols = [dict(name=mn, cat=models[mn]['group'], color=models[mn]['color'], label=models[mn]['label_pair']) for mn in plot_models]
@@ -429,10 +401,8 @@ def make_figure(
         "scaffolds; ESM3ΔG is omitted from the figure due to direct training overlap with MGnify/Rocklin stability data\n"
         "and retained in CSV outputs).\n\n"
         "Metric & overlays (matching Main-Text Figure 2e left panel and _mgnify_epistasis_all_models Panel b):\n"
-        "  - Solid bars: pooled Spearman's ρ of predicted epistasis against measured δΔΔG_ML = ΔΔG_AB - ΔΔG_A - ΔΔG_B,\n"
-        "    evaluated on the Tobit-linked observed scale h(ΔG_wt + ΔΔG_AB) - h(ΔG_wt + ΔΔG_A) - h(ΔG_wt + ΔΔG_B) for\n"
-        "    calibrated kcal/mol models (ESM-MSR, Mutate Everything, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta) and raw\n"
-        "    log-odds difference for uncalibrated zero-shot models (ProSST, ProteinMPNN, ESM3-small-open).\n"
+        "  - Solid bars: pooled Spearman's ρ of raw/latent predicted epistasis (pred_AB - pred_add, with no Tobit\n"
+        "    observation link for any model) against measured δΔΔG_ML = ΔΔG_AB - ΔΔG_A - ΔΔG_B.\n"
         f"  - Black horizontal dashes: unsaturated subset ΔG_add > 0 (n = {n_epi_gt0:,} doubles).\n"
         f"  - Red dotted horizontal line: -ΔG_add global assay-floor baseline (ρ = {neg_dg_val:.3f}).\n"
         f"  - Error bars: 95% joint scaffold x seed bootstrap CIs (B = {B:,}); p-values above non-reference bars test\n"
