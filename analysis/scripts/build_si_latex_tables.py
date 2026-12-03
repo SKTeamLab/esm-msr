@@ -260,7 +260,8 @@ class HomologyLookup:
     def inventory_for(self, model: str, multi: bool = False) -> str:
         m = model.strip()
         if m in (
-            'ESM-MSR', 'ESM-MSR (Dual-view)', 'ESM-MSR Dual-View (incl. singles)', 'ESM-MSR (σ=1)', 'ESM-MSR WT-view',
+            'ESM-MSR', 'ESM-MSR (Dual-view)', 'ESM-MSR Dual-View (incl. singles)', 'ESM-MSR (WT-view only)',
+            'ESM-MSR (σ=1)', 'ESM-MSR WT-view',
             'ESM-MSR (WT-view)', 'ESM-MSR σ=0.5', 'ESM-MSR σ=0', 'ESM-MSR σ=0 WT-view', 'ESM-MSR ctx ctrl',
             'ESM-MSR (unlinked)',
             'SPURS', 'SPURS-multi', 'MutateEverything', 'MutateEverything Stage 2',
@@ -381,6 +382,7 @@ CANONICAL_MODEL_ORDER = [
     'ESM-MSR (WT-view)',
     'ESM-MSR (unlinked)',
     'ESM-MSR Dual-View (incl. singles)',
+    'ESM-MSR (WT-view only)',
     'ESM-MSR σ=0.5',
     'ESM-MSR σ=0',
     'ESM-MSR σ=0 WT-view',
@@ -1286,6 +1288,7 @@ def _load_tobit_df() -> pd.DataFrame:
 
 _SI_OVERRIDE_MODELS = {
     'ESM-MSR Dual-View (incl. singles)',
+    'ESM-MSR (WT-view only)',
     'ESM-MSR ctx ctrl',
     'ESM-MSR σ=0.5',
     'ESM-MSR σ=0',

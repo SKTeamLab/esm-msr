@@ -1105,6 +1105,7 @@ def render_delta_tables(
     n_pg_held: int = 176,
     n_pg_mm: int = 47,
     z: float = 2.0,
+    cvw_df: pd.DataFrame | None = None,
 ) -> None:
     noise_note = (
         f'Bold: |Δ| > {z:g} SE, where SE is the paired bootstrap over proteins / sites / assays with triplicate seeds '
@@ -1155,7 +1156,36 @@ def render_delta_tables(
         if D is not None and head != 'primary':
             D = pd.concat([D, deltas[deltas['head'] == 'primary'].set_index(['family', 'column'])]).loc[lambda x: ~x.index.duplicated()]
 
+        S_wt = summ[summ['head'] == 'wt'].set_index(['family', 'column'])
+        cvw_p0 = None
+        if cvw_df is not None and len(cvw_df):
+            cvw_p0 = cvw_df[cvw_df['family'] == REF].set_index('column')
+
         rows = []
+        if name == 'main':
+            for col in cols:
+                if col.endswith(('|beyond_rho', '|cell_mag')) or (REF, col) not in S.index or (REF, col) not in S_wt.index:
+                    continue
+                f = S_wt.loc[(REF, col)]
+                r = S.loc[(REF, col)]
+                pooled = pooled_seed_sd(summ, col, head)
+                sd_f = f['sd'] if f['n_seeds'] > 1 and np.isfinite(f['sd']) else pooled
+                sd_r = r['sd'] if r['n_seeds'] > 1 and np.isfinite(r['sd']) else pooled
+                se_seed = float(np.sqrt(sd_f ** 2 / f['n_seeds'] + sd_r ** 2 / r['n_seeds']))
+                delta = float(f['mean'] - r['mean'])
+                se_boot = np.nan
+                if abs(delta) < 1e-12:
+                    se_boot = 0.0
+                elif cvw_p0 is not None and col in cvw_p0.index:
+                    b = cvw_p0.loc[col]
+                    se_boot = float((b['hi'] - b['lo']) / 3.92) if np.isfinite(b.get('hi', np.nan)) and np.isfinite(b.get('lo', np.nan)) else float(b.get('se', np.nan))
+                se = float(se_boot if np.isfinite(se_boot) else se_seed)
+                rows.append(dict(
+                    family='FINAL_p0_WT', column=col, head='wt', value=float(f['mean']),
+                    n_seeds=int(f['n_seeds']), seeds=f['seeds'], delta=delta,
+                    se_seed=se_seed, se_boot=se_boot, se=se,
+                    flag=bool(np.isfinite(se) and se > 0 and abs(delta) > z * se),
+                ))
         for fam in FAMILIES:
             if fam in spec['exclude']:
                 continue
@@ -1210,6 +1240,13 @@ def render_delta_tables(
         tex = ['\\begin{tabular}{ll' + 'r' * len(cols) + '}', '\\toprule', 'Ablation & Change & ' + ' & '.join(_esc_tex(COL_LABEL[c]) for c in cols) + ' \\\\', '\\midrule']
         md.append(f"| **{FAMILIES[REF]['short']}** | {FAMILIES[REF]['change']} | {_seeds(REF)} | " + ' | '.join(_cell(REF, c) for c in cols) + ' |')
         tex.append('ESM-MSR (reference) & -- & ' + ' & '.join(_cell(REF, c, True) for c in cols) + ' \\\\')
+        if name == 'main' and 'FINAL_p0_WT' in set(T['family']):
+            md.append('| *Readout (evaluation only)* |' + ' |' * (len(hdr) - 1))
+            tex.append('\\midrule\n\\multicolumn{' + str(len(cols) + 2) + '}{l}{\\textit{Readout (evaluation only)}} \\\\')
+            wt_short = 'ESM-MSR (WT-view only)'
+            wt_chg = 'WT-view adapter only (wt_lora_pred on every variant)'
+            md.append(f"| {wt_short} | {wt_chg} | {_seeds('FINAL_p0_WT')} | " + ' | '.join(_cell('FINAL_p0_WT', c) for c in cols) + ' |')
+            tex.append(f"{_esc_tex(wt_short)} & {_esc_tex(wt_chg)} & " + ' & '.join(_cell('FINAL_p0_WT', c, True) for c in cols) + ' \\\\')
         for grp, glabel in GROUP_LABEL.items():
             fams = [f for f, m in FAMILIES.items() if m['group'] == grp and f not in spec['exclude']]
             if not fams:
@@ -1227,9 +1264,17 @@ def render_delta_tables(
         atomic_write_text(out_98 / f'table_{name}_delta.tex', '\n'.join(tex) + '\n% ' + full_note + '\n')
 
 
-def render_candidate_layouts(out_98: Path, summ: pd.DataFrame, deltas: pd.DataFrame, mega_own: pd.DataFrame | None, B: int) -> None:
+def render_candidate_layouts(
+    out_98: Path,
+    summ: pd.DataFrame,
+    deltas: pd.DataFrame,
+    mega_own: pd.DataFrame | None,
+    B: int,
+    cvw_df: pd.DataFrame | None = None,
+) -> None:
     S = summ.set_index(['family', 'head', 'column'])
     D = deltas.set_index(['family', 'head', 'column']) if len(deltas) else None
+    cvw_p0 = cvw_df[cvw_df['family'] == REF].set_index('column') if (cvw_df is not None and len(cvw_df)) else None
 
     def _fmt(r, dl=None):
         if r is None or not np.isfinite(r['mean']):
@@ -1266,6 +1311,29 @@ def render_candidate_layouts(out_98: Path, summ: pd.DataFrame, deltas: pd.DataFr
                         seeds.add(str(r['seeds']))
             sd = '/'.join(sorted(seeds)) if seeds else '—'
             lines.append(f"| {meta['short']} | {meta['change']} | {sd} | " + ' | '.join(cells) + ' |')
+            if fam == REF and heads == ['primary']:
+                wt_cells, wt_seeds = [], set()
+                for c in cols:
+                    if c.endswith('|dddG'):
+                        wt_cells.append('—')
+                        continue
+                    r_w = S.loc[(REF, 'wt', c)] if (REF, 'wt', c) in S.index else None
+                    r_p = S.loc[(REF, 'primary', c)] if (REF, 'primary', c) in S.index else None
+                    dl_w = None
+                    if r_w is not None and r_p is not None:
+                        d_val = float(r_w['mean'] - r_p['mean'])
+                        if abs(d_val) < 1e-12:
+                            dl_w = {'delta': 0.0, 'lo': 0.0, 'hi': 0.0}
+                        elif cvw_p0 is not None and c in cvw_p0.index:
+                            b = cvw_p0.loc[c]
+                            dl_w = {'delta': d_val, 'lo': float(-b['hi']), 'hi': float(-b['lo'])}
+                        else:
+                            dl_w = {'delta': d_val, 'lo': d_val, 'hi': d_val} if abs(d_val) >= 0.001 else {'delta': d_val, 'lo': -1.0, 'hi': 1.0}
+                    wt_cells.append(_fmt(r_w, dl_w))
+                    if r_w is not None:
+                        wt_seeds.add(str(r_w['seeds']))
+                wt_sd = '/'.join(sorted(wt_seeds)) if wt_seeds else '—'
+                lines.append(f"| ESM-MSR (WT-view only) | WT-view adapter only (wt_lora_pred on every variant) | {wt_sd} | " + ' | '.join(wt_cells) + ' |')
         note = (
             f"Cells: seed mean ± seed SD (ddof=1; Spearman's ρ). Parentheses: paired bootstrap Δ vs ESM-MSR across seeds 1–3 "
             f'(B = {B:,}; bold: 95% CI excludes 0). † Full MegaScale split evaluated on its own mega_splits test set.'
@@ -1823,8 +1891,8 @@ def main(argv: list[str] | None = None) -> int:
     atomic_to_csv(deltas_main, out_abl / 'delta_paired.csv', index=False, float_format='%.5f')
     atomic_to_csv(deltas_dms, out_dms / 'ablation_delta_paired.csv', index=False, float_format='%.5f')
 
-    render_delta_tables(out_abl, summ_main, deltas_main, B=B, n_pg_held=n_pg_held, n_pg_mm=n_pg_mm)
-    render_candidate_layouts(out_abl, summ_main, deltas_main, mega_own, B=B)
+    render_delta_tables(out_abl, summ_main, deltas_main, B=B, n_pg_held=n_pg_held, n_pg_mm=n_pg_mm, cvw_df=cvw_df)
+    render_candidate_layouts(out_abl, summ_main, deltas_main, mega_own, B=B, cvw_df=cvw_df)
 
     # Write merged 09_ablation/ tables & Extended Data Figure 1 (zero 3-DMS columns!)
     is_dms_bench = deltas_bench['column'].isin(DMS3_COLS)

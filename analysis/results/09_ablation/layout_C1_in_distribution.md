@@ -1,9 +1,10 @@
 ### C1_in_distribution
 
-| Family | Change | Seeds | Tsu test | Tsu test singles | Tsu test doubles | Tsu test ΔΔΔG |
+| Family | Change | Seeds | MegaScale test | MegaScale test singles | MegaScale test doubles | MegaScale test δΔΔG |
 |---|---|---|---|---|---|---|
 | p0 (reference) | reference recipe: unmasked WT and MT passes | 1,2,3 | 0.845 ± 0.000 | 0.833 ± 0.003 | 0.777 ± 0.005 | 0.479 ± 0.009 |
-| p1 masked | block_mask_wt/mt 0 -> 1 (independent single-site masking) | 1,2,3 | 0.835 ± 0.001 (**-0.010**) | 0.834 ± 0.003 (+0.001) | 0.747 ± 0.004 (**-0.030**) | 0.446 ± 0.034 (-0.033) |
+| ESM-MSR (WT-view only) | WT-view adapter only (wt_lora_pred on every variant) | 1,2,3 | 0.827 ± 0.003 (**-0.018**) | 0.833 ± 0.003 (+0.000) | 0.723 ± 0.004 (**-0.054**) | — |
+| p1 masked | block_mask_wt/mt 0 -> 1 (independent single-site masking) | 1,2,3 | 0.835 ± 0.001 (**-0.010**) | 0.834 ± 0.003 (+0.001) | 0.747 ± 0.004 (**-0.030**) | 0.447 ± 0.034 (-0.033) |
 | p1 MT marginal | p1 + MT pass marginal (block_marginal_mt) | 1,2,3 | 0.836 ± 0.002 (**-0.009**) | 0.835 ± 0.002 (+0.002) | 0.721 ± 0.006 (**-0.056**) | 0.429 ± 0.018 (**-0.050**) |
 | no pair loss | block_pair_weight 0.38 -> 0 | 1,2,3 | 0.843 ± 0.002 (-0.002) | 0.835 ± 0.002 (+0.002) | 0.768 ± 0.002 (-0.009) | 0.441 ± 0.018 (-0.038) |
 | no rank loss | lambda_rank_wt/mt 0.5 -> 0 | 1,2,3 | 0.840 ± 0.005 (-0.005) | 0.830 ± 0.003 (-0.003) | 0.765 ± 0.008 (-0.012) | 0.448 ± 0.007 (-0.031) |
@@ -25,7 +26,7 @@
 | AF2 pLDDT (infer) | plddt_mode=infer (predicted AF2 per-residue pLDDT) | 1,2,3 | 0.846 ± 0.002 (+0.001) | 0.832 ± 0.002 (-0.000) | 0.775 ± 0.010 (-0.002) | 0.441 ± 0.036 (-0.038) |
 | combined ablations | no range cells + floor (0, 0.5) + rank censor 0 + no pair loss + no seq. head | 1,2,3 | 0.843 ± 0.002 (-0.002) | 0.832 ± 0.004 (-0.001) | 0.768 ± 0.006 (-0.009) | 0.448 ± 0.010 (-0.031) |
 | full MegaScale | train split splits_oct06_capped -> mega_splits (evaluated on its own test split) | 1,2,3 | 0.827 ± 0.002† | 0.821 ± 0.000† | 0.662 ± 0.014† | 0.507 ± 0.014† |
-| p0, tested masked | FINAL_p0 checkpoint evaluated with independent masking | 1,2,3 | 0.820 ± 0.001 (**-0.025**) | 0.824 ± 0.003 (**-0.009**) | 0.704 ± 0.003 (**-0.073**) | 0.427 ± 0.012 (**-0.052**) |
-| p1, tested unmasked | FINAL_p1 checkpoint evaluated unmasked | 1,2,3 | 0.819 ± 0.003 (**-0.026**) | 0.825 ± 0.001 (**-0.008**) | 0.729 ± 0.006 (**-0.048**) | 0.448 ± 0.033 (-0.031) |
+| ESM-MSR, tested masked | ESM-MSR checkpoint evaluated with independent masking | 1,2,3 | 0.820 ± 0.001 (**-0.025**) | 0.824 ± 0.003 (**-0.009**) | 0.704 ± 0.003 (**-0.073**) | 0.427 ± 0.012 (**-0.052**) |
+| Indep. mask., tested unmasked | Independent-masking checkpoint evaluated unmasked | 1,2,3 | 0.819 ± 0.003 (**-0.026**) | 0.825 ± 0.001 (**-0.008**) | 0.729 ± 0.006 (**-0.048**) | 0.448 ± 0.033 (-0.031) |
 
-Cells: seed mean ± seed SD (ddof=1; Spearman ρ). Parentheses: paired bootstrap Δ vs ESM-MSR across seeds 1–3 (B = 100; bold: 95% CI excludes 0). † FINAL_p0_mega on its own mega_splits test set.
+Cells: seed mean ± seed SD (ddof=1; Spearman's ρ). Parentheses: paired bootstrap Δ vs ESM-MSR across seeds 1–3 (B = 100; bold: 95% CI excludes 0). † Full MegaScale split evaluated on its own mega_splits test set.

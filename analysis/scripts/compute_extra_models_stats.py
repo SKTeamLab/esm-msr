@@ -277,7 +277,7 @@ def compute_thermostability_extras() -> list[dict]:
 
     def model_list(is_multi: bool, include_main: bool) -> list[tuple[str, str]]:
         hd = 'comb' if is_multi else 'wt'
-        extras = [] if is_multi else [('ESM-MSR Dual-View (incl. singles)', 'msrp0:comb')]
+        extras = [('ESM-MSR (WT-view only)', 'msrp0:wt')] if is_multi else [('ESM-MSR Dual-View (incl. singles)', 'msrp0:comb')]
         extras += [
             ('ESM-MSR σ=0.5', 'msrp0@0.5:comb' if is_multi else 'msrp0@0.5:wt'),
             (MSR_S0_NAME, f'si_msr_s0:{hd}'),
@@ -907,7 +907,10 @@ def compute_thermo_rmse_dualview_extras() -> list[dict]:
         y = sp['y'].to_numpy(float)
         is_multi = ds in ('ptmul', 'ptmuld')
         msr_ref = np.atleast_2d(fr.preds['msrp0:comb' if is_multi else 'msrp0:wt'])
-        cands: list[tuple[str, np.ndarray]] = [('ESM-MSR Dual-View (incl. singles)', np.atleast_2d(fr.preds['msrp0:comb']))]
+        cands: list[tuple[str, np.ndarray]] = [
+            ('ESM-MSR Dual-View (incl. singles)', np.atleast_2d(fr.preds['msrp0:comb'])),
+            ('ESM-MSR (WT-view only)', np.atleast_2d(fr.preds['msrp0:wt'])),
+        ]
         hd = 'comb' if is_multi else 'wt'
         for mname, kbase in _SI_ESM3_KEY_MAP.items():
             k = f'{kbase}:{hd}'
@@ -932,7 +935,7 @@ def compute_thermo_rmse_dualview_extras() -> list[dict]:
         for cname, carr in cands:
             c_ok = carr[:, ok]
             rm_c = float(np.mean([safe_rmse(c_ok[s], yv) for s in range(c_ok.shape[0])]))
-            if cname == 'ESM-MSR Dual-View (incl. singles)' and is_multi:
+            if (cname == 'ESM-MSR Dual-View (incl. singles)' and is_multi) or (cname == 'ESM-MSR (WT-view only)' and not is_multi):
                 p_val = np.nan
             else:
                 se_c = (c_ok - yv[None, :]) ** 2
@@ -1089,6 +1092,7 @@ def compute_s6_dualview_extras() -> list[dict]:
         ndcg_cands = [
             ('ESM-MSR (unlinked)', un_k),
             (DV_NAME, 'msrp0:comb_lk'),
+            ('ESM-MSR (WT-view only)', 'msrp0:wt_lk'),
         ] + [(mn, f'{kb}:{esm3_sub}') for mn, kb in _SI_ESM3_KEY_MAP.items() if f'{kb}:{esm3_sub}' in fr.preds]
         for c_idx, (cname, ckey) in enumerate(ndcg_cands):
             df_d = per_library(fr, ckey, mask_s, ndcg96_rectified, MIN_N)
@@ -1096,7 +1100,7 @@ def compute_s6_dualview_extras() -> list[dict]:
             am = df_m.reindex(common).to_numpy(float)
             ad = df_d.reindex(common).to_numpy(float)
             pt_m, pt_d, p_v = _boot_dom_pair(am, ad, True, seed=7110 + idx_s * 20 + c_idx)
-            if cname == DV_NAME and sub_tag == 'doubles':
+            if (cname == DV_NAME and sub_tag == 'doubles') or (cname == 'ESM-MSR (WT-view only)' and sub_tag == 'singles'):
                 p_v = np.nan
             rows.append({
                 'section': 'ndcg96_s6a',
