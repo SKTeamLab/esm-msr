@@ -326,7 +326,7 @@ def make_figure(
     out_local: Path,
     B: int,
 ) -> None:
-    """Clean 1x2 publication figure (no embedded title/caption):
+    """Clean 2x1 vertically stacked publication figure (no embedded title/caption):
       a: Held-out Rocklin doubles (n = 24,645), additive vs. direct multi-mutant within-scaffold rho.
       b: Held-out Rocklin triples (n = 79,010), additive vs. direct multi-mutant within-scaffold rho.
     """
@@ -336,11 +336,11 @@ def make_figure(
     w = 0.36
     short_cats = {'zeroshot': 'Zero-shot', 'transfer': 'Retrained', 'supervised': 'Supervised'}
 
-    fig = plt.figure(figsize=(16.8, 5.7), facecolor='white')
-    gs = fig.add_gridspec(1, 2, left=0.056, right=0.988, top=0.875, bottom=0.225, wspace=0.12)
+    fig = plt.figure(figsize=(9.6, 8.2), facecolor='white')
+    gs = fig.add_gridspec(2, 1, left=0.100, right=0.978, top=0.918, bottom=0.155, hspace=0.14)
     ax_a = fig.add_subplot(gs[0, 0])
-    ax_b = fig.add_subplot(gs[0, 1], sharey=ax_a)
-    ax_b.tick_params(axis='y', labelleft=False)
+    ax_b = fig.add_subplot(gs[1, 0], sharex=ax_a, sharey=ax_a)
+    ax_a.tick_params(axis='x', labelbottom=False)
 
     df_plot = df_multi[df_multi['model'].isin(plot_models)]
     ymax = float(df_plot[df_plot['subset'].isin(['doubles', 'triples'])]['hi'].max()) + 0.14
@@ -350,7 +350,7 @@ def make_figure(
         (ax_b, 'b', 'triples', 'Triples (n = 79,010)'),
     )
 
-    for ax, _letter, sub_k, tag_txt in panel_specs:
+    for ax, letter, sub_k, tag_txt in panel_specs:
         if 'transfer' in spans:
             tx0, tx1 = spans['transfer']
             ax.axvspan(tx0 - 0.55, tx1 + 0.55, color='#f3f3f3', zorder=0)
@@ -370,44 +370,45 @@ def make_figure(
             ax.bar(x_p + w / 2, vd, width=w, color=c['color'], alpha=0.92, edgecolor='#222222', lw=0.8, zorder=3)
             ax.errorbar(x_p + w / 2, vd, yerr=[[max(0.0, vd - lod)], [max(0.0, hid - vd)]], fmt='none', ecolor='#b03a2e', elinewidth=1.05, capsize=2.2, zorder=5)
 
-            ax.text(x_p - w / 2, hia + 0.008, f'{va:.2f}', ha='center', va='bottom', fontsize=7.3, color='#444444', rotation=90)
-            ax.text(x_p + w / 2, hid + 0.008, f'{vd:.2f}', ha='center', va='bottom', fontsize=7.5, fontweight='bold', color='#111111', rotation=90)
+            ax.text(x_p - w / 2, hia + 0.008, f'{va:.2f}', ha='center', va='bottom', fontsize=7.6, color='#444444', rotation=90)
+            ax.text(x_p + w / 2, hid + 0.008, f'{vd:.2f}', ha='center', va='bottom', fontsize=7.8, fontweight='bold', color='#111111', rotation=90)
 
             if not (sub_k == 'triples' and c['name'] == 'ThermoMPNN'):
                 yb = max(hia, hid) + 0.068
                 ax.plot([x_p - w / 2, x_p - w / 2, x_p + w / 2, x_p + w / 2], [yb - 0.008, yb, yb, yb - 0.008], color='#333333', lw=0.9, zorder=6)
-                ax.text(x_p, yb + 0.005, fmt_p(p_one, B=B, prefix='p='), ha='center', va='bottom', fontsize=7.0, color='#222222', zorder=7)
+                ax.text(x_p, yb + 0.005, fmt_p(p_one, B=B, prefix='p='), ha='center', va='bottom', fontsize=7.3, color='#222222', zorder=7)
             else:
-                ax.text(x_p, max(hia, hid) + 0.068, 'add. only', ha='center', va='bottom', fontsize=6.8, color='#666666', style='italic')
+                ax.text(x_p, max(hia, hid) + 0.068, 'add. only', ha='center', va='bottom', fontsize=7.0, color='#666666', style='italic')
 
         ax.set_ylim(0.0, ymax)
         ax.set_xlim(xs[0] - 0.85, xs[-1] + 0.85)
         ax.set_xticks(xs)
-        ax.set_xticklabels([c['label'] for c in cols], rotation=32, ha='right', fontsize=8.0)
+        ax.set_ylabel("Mean within-scaffold Spearman's ρ", fontsize=10.2)
         ax.spines['top'].set_visible(False)
         ax.spines['right'].set_visible(False)
-        for cat, (x0, x1) in spans.items():
-            ax.plot([x0 - 0.4, x1 + 0.4], [1.02, 1.02], transform=ax.get_xaxis_transform(), color='#333333', lw=0.9, clip_on=False)
-            ax.text(0.5 * (x0 + x1), 1.036, short_cats[cat], transform=ax.get_xaxis_transform(), ha='center', va='bottom', fontsize=8.8, fontweight='bold')
+        if letter == 'a':
+            for cat, (x0, x1) in spans.items():
+                ax.plot([x0 - 0.4, x1 + 0.4], [1.03, 1.03], transform=ax.get_xaxis_transform(), color='#333333', lw=0.9, clip_on=False)
+                ax.text(0.5 * (x0 + x1), 1.052, short_cats[cat], transform=ax.get_xaxis_transform(), ha='center', va='bottom', fontsize=9.2, fontweight='bold')
         ax.text(
-            0.985, 0.965, tag_txt,
+            0.985, 0.960, tag_txt,
             transform=ax.transAxes, ha='right', va='top',
-            fontsize=8.6, fontweight='semibold', color='#222222',
+            fontsize=8.8, fontweight='semibold', color='#222222',
             bbox=dict(boxstyle='round,pad=0.28', fc='white', ec='#cccccc', lw=0.8, alpha=0.92),
             zorder=8,
         )
 
-    ax_a.set_ylabel("Mean within-scaffold Spearman's ρ", fontsize=10.5)
+    ax_b.set_xticklabels([c['label'] for c in cols], rotation=32, ha='right', fontsize=8.4)
     leg_handles = [
         Patch(fc='#888888', alpha=0.40, ec='#555555', hatch='///', lw=1.0, label='additive: constituent singles summed'),
         Patch(fc='#444444', alpha=0.92, ec='#222222', lw=0.8, label='epistatic: model scores multi-mutant directly'),
     ]
-    ax_a.legend(handles=leg_handles, loc='upper left', fontsize=8.0, frameon=True, facecolor='white', edgecolor='#cccccc')
+    ax_a.legend(handles=leg_handles, loc='upper left', fontsize=8.3, frameon=True, facecolor='white', edgecolor='#cccccc')
 
     fig.canvas.draw()
-    for ax_p, letter in ((ax_a, 'a'), (ax_b, 'b')):
+    for ax_p, letter, dy in ((ax_a, 'a', 0.052), (ax_b, 'b', 0.022)):
         pos = ax_p.get_position()
-        fig.text(pos.x0 - 0.036, pos.y1 + 0.088, letter, ha='left', va='top', fontsize=15, fontweight='bold')
+        fig.text(0.018, pos.y1 + dy, letter, ha='left', va='top', fontsize=15, fontweight='bold')
 
     style.save(fig, out_supp / '_rocklin_epistasis_all_models', close=False)
     style.save(fig, out_local / 'rocklin_epistasis_all_models')
