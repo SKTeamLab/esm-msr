@@ -46,6 +46,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from scipy.stats import spearmanr
 
@@ -113,11 +114,10 @@ def _read_harness_filtered(model_dir: str, cols: list[str], keep_ids: set[str]) 
     return pd.concat(parts, ignore_index=True).drop_duplicates('id').set_index('id')
 
 
-def _load_all_mgnify_models(u: pd.DataFrame) -> dict[str, dict]:
-    """Load all clean main models (+ ESM3ΔG for CSV) on held-out MGnify doubles & epi singles."""
+def _load_all_mgnify_models(u: pd.DataFrame, epi_mask: np.ndarray) -> dict[str, dict]:
+    """Load all clean main models (+ ESM3ΔG for CSV) on held-out MGnify doubles & uncensored epi singles."""
     ids = u['id'].to_numpy()
     dg_wt = u['dG_wt'].to_numpy(float)
-    epi_mask = np.isfinite(u['dddG_ML'].to_numpy(float))
     epi_idx = np.flatnonzero(epi_mask)
     epi_ids = ids[epi_idx]
     epi_dg_wt = dg_wt[epi_idx]
@@ -285,6 +285,7 @@ def _load_all_mgnify_models(u: pd.DataFrame) -> dict[str, dict]:
 
 def eval_mgnify_doubles_and_epistasis(
     u: pd.DataFrame,
+    epi_mask: np.ndarray,
     models: dict[str, dict],
     B: int,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -342,8 +343,8 @@ def eval_mgnify_doubles_and_epistasis(
                 n_seeds=ns, B=B, overlap=(mn in OVERLAP_MODELS),
             ))
 
-    # --- Panel b: Direct measured epistasis (n = 2,574 across 2,097 scaffolds) ---
-    epi_idx = np.flatnonzero(np.isfinite(u['dddG_ML'].to_numpy(float)))
+    # --- Panel b: Direct measured epistasis (double + both constituent singles uncensored) ---
+    epi_idx = np.flatnonzero(epi_mask)
     ue = u.iloc[epi_idx].reset_index(drop=True)
     ye = ue['dddG_ML'].to_numpy(float)
     dg_add = ue['dG_ML'].to_numpy(float) - ye
@@ -382,6 +383,8 @@ def eval_mgnify_doubles_and_epistasis(
         gt0_by_model[mn] = pt_gt0
 
     msr_reps = reps_by_model['ESM-MSR']
+    neg_dg_add_rho = float(_safe_rho(-dg_add, ye))
+    neg_dg_add_rho_gt0 = float(_safe_rho(-dg_add[gt0], ye[gt0]))
     epi_rows = []
     for mn, cfg in models.items():
         reps = reps_by_model[mn]
@@ -403,6 +406,8 @@ def eval_mgnify_doubles_and_epistasis(
             p_one_msr_gt_model=p_vs_msr,
             epi_rho_raw_latent=raw_by_model[mn],
             epi_rho_dg_add_gt0=gt0_by_model[mn],
+            neg_dg_add_rho=neg_dg_add_rho,
+            neg_dg_add_rho_gt0=neg_dg_add_rho_gt0,
             n_doubles=len(ye), n_scaffolds=n_scaf_e, n_doubles_dg_add_gt0=int(gt0.sum()),
             n_seeds=len(cfg['epi_eval']), B=B, overlap=(mn in OVERLAP_MODELS),
         ))
@@ -489,29 +494,40 @@ def make_figure(
     ]
     ax_a.legend(handles=leg_handles, loc='upper left', fontsize=8.2, frameon=True, facecolor='white', edgecolor='#cccccc')
 
-    # --- Panel b: Direct measured epistasis (n = 2,574) ---
+    # --- Panel b: Direct measured epistasis (n = 2,574) with ΔG_add > 0 dashes and -ΔG_add ceiling ---
     df_b = df_epi[df_epi['model'].isin(plot_models)]
-    ylo_b = min(-0.035, float(df_b['lo'].min()) - 0.025)
-    yhi_b = float(df_b['hi'].max()) + 0.068
+    neg_dg_val = float(df_b['neg_dg_add_rho'].iloc[0]) if 'neg_dg_add_rho' in df_b.columns else np.nan
+    sub0_vals = df_b['epi_rho_dg_add_gt0'].to_numpy(float)
+    ylo_b = min(-0.11, float(df_b['lo'].min()) - 0.025, float(np.nanmin(sub0_vals)) - 0.035)
+    yhi_b = max(
+        float(df_b['hi'].max()) + 0.085,
+        (neg_dg_val + 0.095) if np.isfinite(neg_dg_val) else 0.25,
+    )
 
     if 'transfer' in spans:
         tx0, tx1 = spans['transfer']
         ax_b.axvspan(tx0 - 0.55, tx1 + 0.55, color='#f3f3f3', zorder=0)
     ax_b.axhline(0.0, color='#444444', lw=0.9, zorder=2)
     ax_b.grid(axis='y', color=style.GRID, lw=0.6, zorder=0)
+    if np.isfinite(neg_dg_val):
+        ax_b.axhline(neg_dg_val, color='#c0392b', ls=':', lw=1.8, zorder=2.6)
 
+    dash_hw = 0.39
     for x_p, c in zip(xs, cols):
         rb = df_b[df_b['model'] == c['name']].iloc[0]
         v, lo, hi = float(rb['epi_rho']), float(rb['lo']), float(rb['hi'])
+        v_gt0 = float(rb['epi_rho_dg_add_gt0'])
         p_vs = float(rb['p_one_msr_gt_model']) if np.isfinite(rb['p_one_msr_gt_model']) else np.nan
-        ax_b.bar(x_p, v, width=w_single, color=c['color'], alpha=0.90, edgecolor='#222222', lw=0.85, zorder=3)
+        if np.isfinite(v_gt0):
+            ax_b.plot([x_p - dash_hw, x_p + dash_hw], [v_gt0, v_gt0], color='#111111', lw=2.2, zorder=2.2, solid_capstyle='butt')
+        ax_b.bar(x_p, v, width=w_single, color=c['color'], alpha=0.88, edgecolor='#222222', lw=0.85, zorder=3)
         ax_b.errorbar(x_p, v, yerr=[[max(0.0, v - lo)], [max(0.0, hi - v)]], fmt='none', ecolor='#b03a2e', elinewidth=1.1, capsize=2.6, zorder=5)
-        lbl_y = max(hi, 0.0) + 0.006
-        ax_b.text(x_p, lbl_y, f'{v:+.3f}', ha='center', va='bottom', fontsize=8.2, fontweight='bold', color='#111111', zorder=6)
+        lbl_y = max(hi, v, v_gt0 if np.isfinite(v_gt0) else 0.0, 0.0) + 0.012
+        ax_b.text(x_p, lbl_y, f'{v:+.3f}', ha='center', va='bottom', fontsize=8.1, fontweight='bold', color='#111111', zorder=6)
         if c['name'] != 'ESM-MSR' and np.isfinite(p_vs):
-            ax_b.text(x_p, lbl_y + 0.021, _fmt_p_floor(p_vs, B=B), ha='center', va='bottom', fontsize=7.2, color='#444444', zorder=6)
+            ax_b.text(x_p, lbl_y + 0.038, _fmt_p_floor(p_vs, B=B), ha='center', va='bottom', fontsize=7.2, color='#444444', zorder=6)
         elif c['name'] == 'ESM-MSR':
-            ax_b.text(x_p, lbl_y + 0.021, 'ref.', ha='center', va='bottom', fontsize=7.2, color='#444444', style='italic', zorder=6)
+            ax_b.text(x_p, lbl_y + 0.038, 'ref.', ha='center', va='bottom', fontsize=7.2, color='#444444', style='italic', zorder=6)
 
     ax_b.set_ylim(ylo_b, yhi_b)
     ax_b.set_xticks(xs)
@@ -522,6 +538,7 @@ def make_figure(
 
     n_epi = int(df_b['n_doubles'].iloc[0])
     n_epi_sc = int(df_b['n_scaffolds'].iloc[0])
+    n_epi_gt0 = int(df_b['n_doubles_dg_add_gt0'].iloc[0])
     ax_b.text(
         0.985, 0.955, f'Measured epistasis (n = {n_epi:,})',
         transform=ax_b.transAxes, ha='right', va='top',
@@ -529,6 +546,14 @@ def make_figure(
         bbox=dict(boxstyle='round,pad=0.28', fc='white', ec='#cccccc', lw=0.8, alpha=0.92),
         zorder=8,
     )
+    leg_b_handles = [
+        Line2D([0], [0], color='#111111', lw=2.2, label=rf'$\Delta G_{{\mathrm{{add}}}} > 0$ (n = {n_epi_gt0:,})'),
+    ]
+    if np.isfinite(neg_dg_val):
+        leg_b_handles.append(
+            Line2D([0], [0], color='#c0392b', ls=':', lw=1.8, label=rf'$-\Delta G_{{\mathrm{{add}}}}$ ({neg_dg_val:.2f})'),
+        )
+    ax_b.legend(handles=leg_b_handles, loc='upper left', fontsize=8.2, frameon=True, facecolor='white', edgecolor='#cccccc')
 
     fig.canvas.draw()
     for ax_p, letter, dy in ((ax_a, 'a', 0.052), (ax_b, 'b', 0.022)):
@@ -570,8 +595,10 @@ def make_figure(
         "    measured δΔΔG_ML = ΔΔG_AB - ΔΔG_A - ΔΔG_B, evaluated on the Tobit-linked observed scale\n"
         "    h(ΔG_wt + ΔΔG_AB) - h(ΔG_wt + ΔΔG_A) - h(ΔG_wt + ΔΔG_B) for calibrated kcal/mol models (ESM-MSR, ThermoMPNN,\n"
         "    SPURS, GeoDDG-3D) and raw log-odds difference for uncalibrated zero-shot models (ProSST, ProteinMPNN,\n"
-        "    ESM3-small-open). Error bars show 95% joint scaffold x seed bootstrap CIs; p-values above non-reference bars test\n"
-        "    paired one-sided H1: ρ(ESM-MSR) > ρ(model).\n"
+        "    ESM3-small-open). Black horizontal dashes show the unsaturated subset (ΔG_add > 0, n = "
+        f"{n_epi_gt0:,}); red dotted line marks the -ΔG_add global floor-saturation baseline (ρ = {neg_dg_val:.3f}).\n"
+        "    Error bars show 95% joint scaffold x seed bootstrap CIs; p-values above non-reference bars test paired one-sided\n"
+        "    H1: ρ(ESM-MSR) > ρ(model).\n"
     )
     atomic_write_text(ann_dir / '_mgnify_epistasis_all_models.txt', ann_txt)
 
@@ -614,11 +641,16 @@ def main(argv: list[str] | None = None) -> int:
     print('[mgnify_epi] Loading 4-part held-out MGnify doubles...', flush=True)
     fr = load_mgnify(run='all', heldout=True)
     sp = fr.spine
+    s1_unc = set(sp.loc[(sp['n_mut'] == 1) & sp['use'], 'id'].astype(str))
     u = sp[sp['use'] & (sp['n_mut'] == 2)].reset_index(drop=True)
-    models = _load_all_mgnify_models(u)
+    k0_all = [f'{c}_{str(m).split(":")[0]}' for c, m in zip(u['code_wt'], u['mut'])]
+    k1_all = [f'{c}_{str(m).split(":")[1]}' for c, m in zip(u['code_wt'], u['mut'])]
+    both_s1_unc = np.array([(a in s1_unc) and (b in s1_unc) for a, b in zip(k0_all, k1_all)], dtype=bool)
+    epi_mask = np.isfinite(u['dddG_ML'].to_numpy(float)) & both_s1_unc
+    models = _load_all_mgnify_models(u, epi_mask)
     print(f'[mgnify_epi] Loaded {len(models)} models: {", ".join(models.keys())}', flush=True)
 
-    df_dbl, df_epi = eval_mgnify_doubles_and_epistasis(u, models, B=B)
+    df_dbl, df_epi = eval_mgnify_doubles_and_epistasis(u, epi_mask, models, B=B)
 
     atomic_to_csv(df_dbl, out_local / 'mgnify_doubles_additive_vs_direct.csv', index=False, float_format='%.5f')
     atomic_to_csv(df_epi, out_local / 'mgnify_measured_epistasis.csv', index=False, float_format='%.5f')
@@ -640,7 +672,7 @@ def main(argv: list[str] | None = None) -> int:
         ))
     print(pd.DataFrame(rows_p).to_string(index=False, float_format=lambda x: f'{x:.4f}'))
 
-    print('\n=== Panel b: MGnify Direct Measured Epistasis (n = 2,574) ===')
+    print(f'\n=== Panel b: MGnify Direct Measured Epistasis (n = {int(df_epi["n_doubles"].iloc[0]):,}) ===')
     print(df_epi[['model', 'scale', 'epi_rho', 'lo', 'hi', 'p_one_gt0', 'p_one_msr_gt_model', 'epi_rho_raw_latent', 'epi_rho_dg_add_gt0']].to_string(index=False, float_format=lambda x: f'{x:.4f}'))
     return 0
 

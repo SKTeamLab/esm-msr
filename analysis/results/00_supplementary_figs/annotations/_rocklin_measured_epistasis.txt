@@ -1,0 +1,17 @@
+Supplementary Figure — Directly Measured Epistasis on Held-Out Rocklin de novo Double Mutants
+=============================================================================================
+
+Evaluates all 9 clean main models in canonical roster order on all 4-part held-out Rocklin de novo
+double mutants with both constituent single mutants experimentally measured (n = 230 doubles across 178
+scaffolds; ESM3ΔG is omitted from the figure due to direct training overlap with MGnify/Rocklin stability data
+and retained in CSV outputs).
+
+Metric & overlays (matching Main-Text Figure 2e left panel and _mgnify_epistasis_all_models Panel b):
+  - Solid bars: pooled Spearman's ρ of predicted epistasis against measured δΔΔG_ML = ΔΔG_AB - ΔΔG_A - ΔΔG_B,
+    evaluated on the Tobit-linked observed scale h(ΔG_wt + ΔΔG_AB) - h(ΔG_wt + ΔΔG_A) - h(ΔG_wt + ΔΔG_B) for
+    calibrated kcal/mol models (ESM-MSR, Mutate Everything, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta) and raw
+    log-odds difference for uncalibrated zero-shot models (ProSST, ProteinMPNN, ESM3-small-open).
+  - Black horizontal dashes: unsaturated subset ΔG_add > 0 (n = 174 doubles).
+  - Red dotted horizontal line: -ΔG_add global assay-floor baseline (ρ = 0.486).
+  - Error bars: 95% joint scaffold x seed bootstrap CIs (B = 100); p-values above non-reference bars test
+    paired one-sided H1: ρ(ESM-MSR) > ρ(model).

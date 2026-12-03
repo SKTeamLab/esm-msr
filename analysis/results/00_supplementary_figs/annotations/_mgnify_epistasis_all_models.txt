@@ -6,7 +6,7 @@ MGnify Stability (MMseqs2 E <= 1e-3, identity > 0.40, Foldseek E <= 1e-3, TM > 0
 libraries; ESM3ΔG is omitted from the figure due to direct MGnify training overlap and retained in CSV outputs;
 Mutate Everything and Rosetta were not evaluated on the 612k-variant MGnify dataset). Unlike Rocklin de novo designs,
 held-out MGnify contains almost exclusively single and double mutants (n = 127,869 uncensored doubles, only 3 triples),
-including n = 2,574 doubles across 2,097 scaffolds with both constituent singles experimentally measured.
+including n = 2,523 doubles across 2,062 scaffolds with both constituent singles experimentally measured.
 
 Model readouts compared (additive sum of constituent singles [hatched in a] vs. direct double-mutant prediction [solid]):
   - ProSST: WT-view additive -> Dual-view.
@@ -18,16 +18,17 @@ Model readouts compared (additive sum of constituent singles [hatched in a] vs. 
   - SPURS: single additive -> SPURS-multi (3 training seeds averaged).
   - GeoDDG-3D: summed singles -> direct double-mutant prediction.
 
-Panels & statistics (B = 1,000 joint scaffold x seed/replicate bootstrap):
+Panels & statistics (B = 100 joint scaffold x seed/replicate bootstrap):
   - Panel a: Held-out MGnify doubles (n = 127,869 variants across 5,464 scaffolds; 5,439 scaffolds with >= 10 doubles).
     Mean within-scaffold Spearman's ρ; error bars show 95% bootstrap CIs; brackets show paired one-sided bootstrap
     p-values testing H1: ρ_epistatic > ρ_additive. ESM-MSR is the only retrained model that significantly improves
     over its own additive singles (0.655 -> 0.668, p < 0.001), whereas ThermoMPNN-D (0.609 -> 0.588) and SPURS-multi
     (0.634 -> 0.615) degrade relative to their single-mutant additive sums.
-  - Panel b: Directly measured epistasis on held-out MGnify doubles (n = 2,574 doubles across 2,097 scaffolds with both
+  - Panel b: Directly measured epistasis on held-out MGnify doubles (n = 2,523 doubles across 2,062 scaffolds with both
     constituent singles experimentally measured and uncensored). Pooled Spearman's ρ of predicted epistasis against
     measured δΔΔG_ML = ΔΔG_AB - ΔΔG_A - ΔΔG_B, evaluated on the Tobit-linked observed scale
     h(ΔG_wt + ΔΔG_AB) - h(ΔG_wt + ΔΔG_A) - h(ΔG_wt + ΔΔG_B) for calibrated kcal/mol models (ESM-MSR, ThermoMPNN,
     SPURS, GeoDDG-3D) and raw log-odds difference for uncalibrated zero-shot models (ProSST, ProteinMPNN,
-    ESM3-small-open). Error bars show 95% joint scaffold x seed bootstrap CIs; p-values above non-reference bars test
-    paired one-sided H1: ρ(ESM-MSR) > ρ(model).
+    ESM3-small-open). Black horizontal dashes show the unsaturated subset (ΔG_add > 0, n = 2,252); red dotted line marks the -ΔG_add global floor-saturation baseline (ρ = 0.416).
+    Error bars show 95% joint scaffold x seed bootstrap CIs; p-values above non-reference bars test paired one-sided
+    H1: ρ(ESM-MSR) > ρ(model).
