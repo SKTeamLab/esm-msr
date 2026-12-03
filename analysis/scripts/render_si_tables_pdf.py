@@ -151,6 +151,7 @@ def main() -> None:
         'table_S3b_epistasis_calibration_mcc.tex',
         'table_S4_thermostability_all.tex',
         'table_S4c_thermostability_rmse_and_ssym_antisym.tex',
+        'table_S4d_ptmul_additivity_counterfactual.tex',
         'table_S5a_heldout_ood_benchmarks.tex',
         'table_S5b_proteingym_sigma_categories.tex',
         'table_S6a_ndcg96_and_property_gain.tex',
@@ -210,7 +211,7 @@ def main() -> None:
         comp_parts.append(_fit_table_boxes(_sanitize_companion_tex(inf_p.read_text(encoding='utf-8'))))
 
     for stem, cap_t, lbl in (
-        ('table_main_delta', r'\textbf{Paired-Bootstrap Ablation $\Delta\rho$ Matrix (Deployed Readout)}. ESM-MSR reference row reports 3-seed mean Spearman'"'"'s $\rho$; ablation rows report $\Delta\rho = \rho_{\text{ablation}} - \rho_{\text{ESM-MSR}}$ with bold $|\Delta\rho| > 2\text{ SE}$ ($B=100$).', 'tab:si_abl_main_delta'),
+        ('table_main_delta', r"\textbf{Paired-Bootstrap Ablation $\Delta\rho$ Matrix (Deployed Readout)}. ESM-MSR reference row reports 3-seed mean Spearman's $\rho$; ablation rows report $\Delta\rho = \rho_{\text{ablation}} - \rho_{\text{ESM-MSR}}$ with bold $|\Delta\rho| > 2\,\text{SE}$ ($B=100$).", 'tab:si_abl_main_delta'),
         ('table_wt_delta', r'\textbf{Paired-Bootstrap Ablation $\Delta\rho$ Matrix (WT-View Readout)}. Same convention as Table~\ref{tab:si_abl_main_delta} evaluated under the WT-view head across all WT-relevant benchmarks including ProteinGym WT ($B=100$).', 'tab:si_abl_wt_delta'),
     ):
         ap = WT / f'analysis/results/09_ablation/{stem}.tex'

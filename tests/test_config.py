@@ -107,7 +107,7 @@ def test_domain_steps_set_the_step_themselves():
 def test_the_number_of_flags_is_small():
     """The point of the strip. A new flag is allowed, but it has to be a decision: raise this bound on purpose."""
     keys = set(vars(parse()))
-    assert len(keys) <= 74, sorted(keys)      # 70 + --plddt_mode/--default_plddt_one/--sequence_only + --disable_calibration
+    assert len(keys) <= 68, sorted(keys)      # 64 + --plddt_mode/--default_plddt_one/--sequence_only + --disable_calibration
     with pytest.raises(SystemExit):
         parse('--block_marginal_mt', '--block_mask_mt', '0.0')
     with pytest.raises(SystemExit):

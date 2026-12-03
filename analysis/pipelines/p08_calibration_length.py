@@ -369,44 +369,111 @@ def build_supp_figure6() -> Path:
 
 COMBINED_LEN_MODELS = [
     ('msrp0:comb', 'ESM-MSR', '#000000', 'Retrained'),
-    ('me2', 'Mutate Everything Stage 2', '#1b8a4b', 'Retrained'),
-    ('tmpnnd', 'ThermoMPNN-D', '#1f5f8b', 'Retrained'),
-    ('spursm', 'SPURS-multi', '#d35400', 'Retrained'),
+    ('me2', 'Mutate Everything', '#1b8a4b', 'Retrained'),
+    ('tmpnnd', 'ThermoMPNN', '#1f5f8b', 'Retrained'),
+    ('spursm', 'SPURS', '#d35400', 'Retrained'),
     ('pmpnn', 'ProteinMPNN', '#34495e', 'Zero-shot'),
     ('msrrel@0:comb', 'ESM3-small-open', '#7f8c8d', 'Zero-shot'),
     ('geoddg', 'GeoDDG-3D', '#117a65', 'Supervised'),
     ('rosetta', 'Rosetta', '#8c564b', 'Supervised'),
 ]
 
+# Central deployed paradigm: singles-for-singles, doubles/multi-mutant head for multi-mutants
+DEPLOYED_LEN_MODELS = [
+    ('msrp0:wt', 'msrp0:comb', 'ESM-MSR', '#000000', 'Retrained'),
+    ('me1', 'me2', 'Mutate Everything', '#1b8a4b', 'Retrained'),
+    ('tmpnn', 'tmpnnd', 'ThermoMPNN', '#1f5f8b', 'Retrained'),
+    ('spurs', 'spursm', 'SPURS', '#d35400', 'Retrained'),
+    ('pmpnn', 'pmpnn', 'ProteinMPNN', '#34495e', 'Zero-shot'),
+    ('msrrel@0:wt', 'msrrel@0:comb', 'ESM3-small-open', '#7f8c8d', 'Zero-shot'),
+    ('geoddg', 'geoddg', 'GeoDDG-3D', '#117a65', 'Supervised'),
+    ('rosetta', 'rosetta', 'Rosetta', '#8c564b', 'Supervised'),
+]
+
+
+def _deployed_preds_for_frame(fr: Frame, single_key: str, multi_key: str) -> np.ndarray | None:
+    """Return 2D (n_seeds, n_rows) predictions under the deployed singles-for-singles / doubles-for-doubles paradigm."""
+    if single_key == multi_key:
+        return np.atleast_2d(fr.preds[single_key]) if single_key in fr.preds else None
+    n_mut = fr.spine['n_mut'].to_numpy(int)
+    has_s = bool((n_mut == 1).any())
+    has_m = bool((n_mut > 1).any())
+    if has_s and not has_m:
+        return np.atleast_2d(fr.preds[single_key]) if single_key in fr.preds else None
+    if has_m and not has_s:
+        return np.atleast_2d(fr.preds[multi_key]) if multi_key in fr.preds else None
+    if single_key not in fr.preds or multi_key not in fr.preds:
+        return None
+    ps = np.atleast_2d(fr.preds[single_key])
+    pm = np.atleast_2d(fr.preds[multi_key])
+    n_s = min(ps.shape[0], pm.shape[0])
+    return np.where((n_mut == 1)[None, :], ps[:n_s], pm[:n_s])
+
 
 def build_supp_sequence_length_combined():
     """Build combined SI sequence-length figure (`00_supplementary_figs/_sequence_length.{png,pdf}`):
-    a: sequence length distribution across EXT12 + Domainome + Tsuboyama test.
-    b: 2x4 per-protein Spearman vs sequence length across all 8 main models (combined/multi-mutant heads,
-       including PTMUL/PTMUL-D multimutant proteins highlighted with a thin red outline).
+    a: Actual structure C-alpha sequence lengths across the 9 thermostability benchmarks.
+    b: Actual structure C-alpha sequence lengths across MegaScale splits & held-out benchmarks (all 176 PGym).
+    c: 2x4 per-protein Spearman's rho vs wild-type sequence length across all 12 external thermostability sets
+       under the deployed singles-for-singles / doubles-for-doubles paradigm across the 8 main models.
     """
+    from scipy.stats import pearsonr
+    from audits.homology_and_splits.active_builders import set_overlap_matrix as som
+
     out_supp = results_dir('supplementary_figs')
     out_len = results_dir('sequence_length')
 
-    # --- Data for panel a ---
-    order_a = EXT12 + ['domainome', TSU_CAPPED[1]]
-    frames_ext = {ds: load_frame(ds) for ds in EXT12}
-    per_prot = {}
-    for ds in order_a:
-        fr = frames_ext[ds] if ds in frames_ext else load_frame(ds)
-        sp = fr.spine[fr.spine['use']]
-        per_prot[ds] = sp.groupby('cluster')['seq_len'].mean()
+    # --- Data for panels a & b (matching supp_figure6; no PG_DROP, all 176 unseen ProteinGym assays) ---
+    sets, seqs, _pdbs = som.members()
 
-    # --- Data for panel b (all EXT12 including PTMUL & PTMUL-D) ---
-    rows_b = []
-    for key, label, _col, _grp in COMBINED_LEN_MODELS:
+    thermo_order = [
+        ('ssym', 'Ssym'),
+        ('ptmul', 'PTMUL'),
+        ('s461', 'S461'),
+        ('k2369', 'K2369'),
+        ('q3421', 'Q3421'),
+        ('s571', 'S571'),
+        ('s783', 'S783'),
+        ('s2648', 'S2648'),
+        ('s8754', 'S8754'),
+    ]
+    other_order = [
+        ('train', 'Train'),
+        ('val', 'Validation'),
+        ('test', 'Test'),
+        ('ProteinGym', 'ProteinGym*'),
+        ('Domainome', 'Domainome*'),
+        ('MGnify', 'MGnify*'),
+        ('Rocklin designs', 'Rocklin\ndesigns*'),
+    ]
+
+    lengths_by_key: dict[str, np.ndarray] = {}
+    summary_rows = []
+    for panel_tag, group_list in (('a_thermostability', thermo_order), ('b_splits_and_benchmarks', other_order)):
+        for ds_key, disp in group_list:
+            arr = np.array([len(seqs[k]) for k in sets[ds_key]], dtype=float)
+            lengths_by_key[ds_key] = arr
+            q25, med, q75 = np.percentile(arr, [25, 50, 75])
+            summary_rows.append(dict(
+                panel=panel_tag, dataset=ds_key, label=disp.replace('\n', ' '),
+                n_structures=int(len(arr)), median=float(med), q25=float(q25), q75=float(q75),
+                min=int(arr.min()), max=int(arr.max()),
+            ))
+    atomic_to_csv(pd.DataFrame(summary_rows), out_len / 'structure_length_summary.csv', index=False, float_format='%.1f')
+
+    # --- Data for panel c (all EXT12 under central singles-for-singles / doubles-for-doubles paradigm) ---
+    frames_ext = {ds: load_frame(ds) for ds in EXT12}
+    rows_c = []
+    for s_key, m_key, label, _col, _grp in DEPLOYED_LEN_MODELS:
+        key_tag = s_key if s_key == m_key else f'{s_key}|{m_key}'
         for ds in EXT12:
             fr = frames_ext[ds]
-            if key not in fr.preds:
+            preds = _deployed_preds_for_frame(fr, s_key, m_key)
+            if preds is None:
                 continue
             sp = fr.spine
-            ok = _valid(fr, key)
             y = sp['y'].to_numpy(float)
+            ok = sp['use'].to_numpy(bool) & np.isfinite(y) & np.isfinite(preds).all(axis=0)
             n_mut = sp['n_mut'].to_numpy()
             seq_len = sp['seq_len'].to_numpy(float)
             idx = np.flatnonzero(ok)
@@ -415,64 +482,91 @@ def build_supp_sequence_length_combined():
                 m_idx = idx[cl == c_nm]
                 if len(m_idx) < MIN_PROT_N:
                     continue
-                rhos = [spearmanr(p[m_idx], y[m_idx])[0] for p in fr.preds[key]]
+                rhos = [spearmanr(p[m_idx], y[m_idx])[0] for p in preds]
                 rho_val = float(np.nanmean(rhos))
                 if not np.isfinite(rho_val):
                     continue
-                rows_b.append(dict(
-                    model=label, key=key, dataset=ds, cluster=c_nm,
+                pr_vals = [
+                    float(pearsonr(p[m_idx], y[m_idx])[0])
+                    if np.std(p[m_idx]) > 0 and np.std(y[m_idx]) > 0 else np.nan
+                    for p in preds
+                ]
+                rm_vals = [float(np.sqrt(np.mean((p[m_idx] - y[m_idx]) ** 2))) for p in preds]
+                rows_c.append(dict(
+                    model=label, key=key_tag, dataset=ds, cluster=c_nm,
                     length=float(seq_len[m_idx].mean()), n=len(m_idx),
-                    rho=rho_val, has_multi=bool((n_mut[m_idx] > 1).any()),
+                    rho=rho_val, pearson_r=float(np.nanmean(pr_vals)), rmse=float(np.nanmean(rm_vals)),
+                    has_multi=bool((n_mut[m_idx] > 1).any()),
                 ))
-    D_b = pd.DataFrame(rows_b)
-    atomic_to_csv(D_b, out_len / 'per_protein_metrics_8models.csv', index=False, float_format='%.4f')
+    D_c = pd.DataFrame(rows_c)
+    atomic_to_csv(D_c, out_len / 'per_protein_metrics_8models.csv', index=False, float_format='%.4f')
 
-    # --- Layout: panel a on top, panel b (2x4) below, no overall figure title ---
-    fig = plt.figure(figsize=(14.4, 9.8), facecolor='white')
-    outer = fig.add_gridspec(2, 1, height_ratios=[1.0, 1.85], hspace=0.34)
-    ax_a = fig.add_subplot(outer[0])
-    gs_b = outer[1].subgridspec(2, 4, hspace=0.30, wspace=0.14)
+    # --- Layout: panels a & b on top (thermostability / MegaScale & held-out), panel c (2x4) below ---
+    fig = plt.figure(figsize=(15.4, 10.6), facecolor='white')
+    outer = fig.add_gridspec(2, 1, height_ratios=[1.12, 1.78], hspace=0.38)
+    gs_top = outer[0].subgridspec(1, 2, width_ratios=[len(thermo_order), len(other_order)], wspace=0.055)
+    ax_a = fig.add_subplot(gs_top[0, 0])
+    ax_b = fig.add_subplot(gs_top[0, 1], sharey=ax_a)
+    gs_c = outer[1].subgridspec(2, 4, hspace=0.28, wspace=0.14)
 
-    # Panel a: sequence length distribution
-    style.band_axis(ax_a, len(order_a))
-    rng = np.random.default_rng(0)
-    for i, ds in enumerate(order_a):
-        L = per_prot[ds].to_numpy()
-        col = '#2c7fb8' if ds in EXT12 else '#7f7f7f'
-        ax_a.scatter(i + rng.uniform(-0.28, 0.28, len(L)), L, s=7, color=col, alpha=0.55, lw=0, zorder=3, rasterized=True)
-        q = np.percentile(L, [25, 50, 75])
-        ax_a.plot([i - 0.36, i + 0.36], [q[1]] * 2, color='k', lw=1.8, zorder=4)
-        ax_a.plot([i, i], [q[0], q[2]], color='k', lw=0.9, zorder=4)
-        ax_a.text(i, 920, f'{int(np.median(L))}\n({int(L.min())}–{int(L.max())})', ha='center', va='top', fontsize=7.6)
-    ax_a.set_yscale('log')
-    ax_a.set_ylim(15, 1050)
-    ax_a.set_xlim(-0.55, len(order_a) - 0.45)
-    ax_a.set_xticks(range(len(order_a)))
-    ax_a.set_xticklabels([LABEL[o] for o in order_a], rotation=26, ha='right', fontsize=9.2)
-    ax_a.set_ylabel('wild-type sequence length\n(residues)', fontsize=10.2)
-    ax_a.tick_params(axis='y', labelsize=9.2)
-    ax_a.spines['top'].set_visible(False)
-    ax_a.spines['right'].set_visible(False)
-    ax_a.legend(
-        handles=[
-            Line2D([0], [0], marker='o', ls='', color='#2c7fb8', ms=5, alpha=0.75, label='External thermostability sets'),
-            Line2D([0], [0], marker='o', ls='', color='#7f7f7f', ms=5, alpha=0.75, label='Small-domain benchmarks (Domainome, MegaScale test)'),
-            Line2D([0], [0], color='k', lw=1.8, label='Median & IQR'),
-        ],
-        loc='lower left', ncol=3, fontsize=8.2, frameon=True, framealpha=0.9, edgecolor='#dddddd',
+    # Panels a & b: actual structure sequence-length distributions
+    rng = np.random.default_rng(7)
+    y_min_all = min(float(v.min()) for v in lengths_by_key.values())
+    y_max_all = max(float(v.max()) for v in lengths_by_key.values())
+    ylo = 10 ** (np.log10(y_min_all) - 0.10)
+    yhi = 10 ** (np.log10(y_max_all) + 0.38)
+
+    def _plot_group(ax, items: list[tuple[str, str]], color_fn, title_txt: str) -> None:
+        style.band_axis(ax, len(items))
+        for i, (ds_key, _disp) in enumerate(items):
+            arr = lengths_by_key[ds_key]
+            col = color_fn(ds_key)
+            pts = rng.choice(arr, 1800, replace=False) if len(arr) > 2500 else arr
+            jit = rng.uniform(-0.28, 0.28, size=len(pts))
+            ax.scatter(
+                i + jit, pts, s=6.5 if len(pts) < 600 else 3.5, color=col,
+                alpha=0.52 if len(pts) < 600 else 0.22, lw=0, zorder=3, rasterized=True,
+            )
+            q25, med, q75 = np.percentile(arr, [25, 50, 75])
+            ax.plot([i, i], [q25, q75], color='#111111', lw=1.6, zorder=5)
+            ax.plot([i - 0.32, i + 0.32], [med, med], color='#111111', lw=2.3, zorder=6)
+            n_str = f'{len(arr):,}' if len(arr) < 10000 else f'{len(arr) / 1000:.1f}k'
+            ax.text(
+                i, 0.984, f'{med:.0f}\n({int(arr.min())}–{int(arr.max())})\nn={n_str}',
+                transform=ax.get_xaxis_transform(), ha='center', va='top',
+                fontsize=7.3, color='#222222', linespacing=1.16, zorder=7,
+            )
+        ax.set_yscale('log')
+        ax.set_xlim(-0.55, len(items) - 0.45)
+        ax.set_ylim(ylo, yhi)
+        ax.set_xticks(range(len(items)))
+        ax.set_xticklabels([disp for _, disp in items], rotation=26, ha='right', fontsize=9.0)
+        ax.set_title(title_txt, fontsize=10.6, fontweight='bold', loc='left', pad=8)
+        ax.grid(axis='y', color=style.GRID, lw=0.6, zorder=0)
+        ax.spines['top'].set_visible(False)
+        ax.spines['right'].set_visible(False)
+
+    _plot_group(ax_a, thermo_order, lambda _k: '#4c86b8', 'Thermostability benchmarks')
+    _plot_group(
+        ax_b, other_order,
+        lambda k: '#555555' if k in ('train', 'val', 'test') else '#1b8a6b',
+        'MegaScale splits & held-out benchmarks',
     )
+    ax_a.set_ylabel('Structure sequence length\n(residues, log scale)', fontsize=10.2)
+    ax_a.tick_params(axis='y', labelsize=9.2)
+    ax_b.tick_params(axis='y', labelleft=False)
 
-    # Panel b: 2x4 per-protein Spearman vs sequence length
-    axes_b = np.empty((2, 4), dtype=object)
-    for idx, (key, label, col, grp) in enumerate(COMBINED_LEN_MODELS):
+    # Panel c: 2x4 per-protein Spearman vs sequence length (deployed singles-for-singles / doubles-for-doubles)
+    axes_c = np.empty((2, 4), dtype=object)
+    for idx, (_sk, _mk, label, col, grp) in enumerate(DEPLOYED_LEN_MODELS):
         r_i, c_i = divmod(idx, 4)
         ax = fig.add_subplot(
-            gs_b[r_i, c_i],
-            sharex=axes_b[0, 0] if idx > 0 else None,
-            sharey=axes_b[0, 0] if idx > 0 else None,
+            gs_c[r_i, c_i],
+            sharex=axes_c[0, 0] if idx > 0 else None,
+            sharey=axes_c[0, 0] if idx > 0 else None,
         )
-        axes_b[r_i, c_i] = ax
-        dm = D_b[D_b['model'] == label]
+        axes_c[r_i, c_i] = ax
+        dm = D_c[D_c['model'] == label]
         d_s = dm[~dm['has_multi']]
         d_m = dm[dm['has_multi']]
 
@@ -511,29 +605,47 @@ def build_supp_sequence_length_combined():
             ax.tick_params(axis='x', labelbottom=False)
         ax.tick_params(axis='both', labelsize=8.8)
 
-    # Legend for multimutant outline in Panel b (aligned right above the 2x4 grid)
-    fig.subplots_adjust(left=0.068, right=0.985, top=0.975, bottom=0.060)
+    # Panel letters a, b, c and legend above Panel c (clean figure: no embedded caption)
+    fig.subplots_adjust(left=0.062, right=0.988, top=0.948, bottom=0.060)
     fig.canvas.draw()
     pa = ax_a.get_position()
-    pb0 = axes_b[0, 0].get_position()
-    fig.text(0.012, pa.y1 + 0.012, 'a', ha='left', va='top', fontsize=14, fontweight='bold')
-    fig.text(0.012, pb0.y1 + 0.032, 'b', ha='left', va='top', fontsize=14, fontweight='bold')
+    pb = ax_b.get_position()
+    pc0 = axes_c[0, 0].get_position()
+    fig.text(0.012, pa.y1 + 0.032, 'a', ha='left', va='top', fontsize=14, fontweight='bold')
+    fig.text(pb.x0 - 0.022, pb.y1 + 0.032, 'b', ha='left', va='top', fontsize=14, fontweight='bold')
+    fig.text(0.012, pc0.y1 + 0.032, 'c', ha='left', va='top', fontsize=14, fontweight='bold')
 
-    b_handles = [
-        Line2D([0], [0], marker='o', ls='', color='#444444', ms=4.5, alpha=0.55, label='Single-mutant protein (n = 664)'),
-        Line2D([0], [0], marker='o', ls='', color='#444444', markeredgecolor='#e31a1c', markeredgewidth=0.95, ms=5.8, alpha=0.85, label='Contains multi-mutants: PTMUL / PTMUL-D (n = 59)'),
+    d_ref = D_c[D_c['model'] == DEPLOYED_LEN_MODELS[0][2]]
+    n_single = int((~d_ref['has_multi']).sum())
+    n_multi = int(d_ref['has_multi'].sum())
+    c_handles = [
+        Line2D([0], [0], marker='o', ls='', color='#444444', ms=4.5, alpha=0.55, label=f'Single-mutant protein (n = {n_single})'),
+        Line2D([0], [0], marker='o', ls='', color='#444444', markeredgecolor='#e31a1c', markeredgewidth=0.95, ms=5.8, alpha=0.85, label=f'Contains multi-mutants: PTMUL / PTMUL-D (n = {n_multi})'),
     ]
     fig.legend(
-        handles=b_handles, loc='lower right',
-        bbox_to_anchor=(0.985, pb0.y1 + 0.018),
+        handles=c_handles, loc='lower right',
+        bbox_to_anchor=(0.988, pc0.y1 + 0.016),
         ncol=2, fontsize=8.4, frameon=True, framealpha=0.92, edgecolor='#dddddd',
     )
 
-    n_tot = len(D_b[D_b['model'] == COMBINED_LEN_MODELS[0][1]])
+    n_tot = len(d_ref)
+    n_pg = len(lengths_by_key['ProteinGym'])
+    n_dom = len(lengths_by_key['Domainome'])
+    n_mgn = len(lengths_by_key['MGnify'])
+    n_rk = len(lengths_by_key['Rocklin designs'])
     note = (
-        f'a. Wild-type sequence length per protein cluster across external thermostability sets and small-domain benchmarks (top annotations: median and min–max).\n'
-        f"b. Per-protein Spearman's ρ vs wild-type sequence length across all 12 external thermostability sets (proteins with ≥ {MIN_PROT_N} mutations, n = {n_tot}); "
-        f'retrained models use their combined/multi-mutant head (3-seed mean ρ); red-outlined points contain multi-mutants.\n'
+        'Supplementary Figure — Benchmark structure sequence lengths and per-protein length dependence\n'
+        '============================================================================================\n\n'
+        'a–b. Actual PDB / AlphaFold structure Cα sequence lengths (horizontal bar = median, vertical line = IQR, '
+        'top annotations = median, min–max, and structure count n) across:\n'
+        '  - a. External thermostability benchmarks (Ssym includes both wild-type and reverse-mutation structures).\n'
+        '  - b. Homology-Restricted MegaScale splits (grey: Train, Validation, Test) and reduced, held-out external benchmarks (teal): '
+        f'ProteinGym* ({n_pg}/217 assays), Domainome* ({n_dom}/522 domains), MGnify* ({n_mgn:,}/180,367 scaffolds; 1,800-point subsample plotted), '
+        f'and Rocklin designs* ({n_rk}/1,000 designs).\n'
+        f"c. Per-protein Spearman's ρ vs wild-type sequence length across all 12 external thermostability sets (proteins with ≥ {MIN_PROT_N} mutations, "
+        f'n = {n_tot}: {n_single} single-mutant proteins and {n_multi} proteins containing multi-mutants from PTMUL / PTMUL-D, red outline); '
+        'all models use the deployed singles-for-singles / doubles-for-doubles readout (3-seed mean ρ for retrained models and ProteinMPNN; '
+        'independent-masked true zero-shot for ESM3-small-open).\n'
     )
     ann_dir = out_supp / 'annotations'
     ann_dir.mkdir(parents=True, exist_ok=True)

@@ -257,12 +257,13 @@ def eval_per_group_panel(
         Mc = np.vstack([c_rho[g] for g in common])
         reps_m = np.einsum('bg,gs,bs->b', gw_c, Mm, s_w3) if Mm.shape[1] == 3 else (gw_c @ Mm.mean(axis=1))
         reps_c = np.einsum('bg,gs,bs->b', gw_c, Mc, s_w3) if Mc.shape[1] == 3 else (gw_c @ Mc.mean(axis=1))
+        p_cmp = np.nan if (Mm.shape == Mc.shape and np.allclose(Mm, Mc, atol=1e-12, rtol=0.0)) else one_sided_p(reps_m - reps_c)
         out.append(_row(
             section, benchmark, subset, cname,
             val=float(np.mean(Mc)),
             r=float(np.nanmean([c_r[g] for g in common])),
             rmse=float(np.nanmean([c_rm[g] for g in common])),
-            p=one_sided_p(reps_m - reps_c),
+            p=p_cmp,
         ))
     return out
 
@@ -282,11 +283,13 @@ def compute_s2_megascale() -> list[dict]:
     msr_dep_un = deployed_arr(fr, 'msrp0:wt', 'msrp0:comb')
     msr_dep_lk = apply_link(msr_dep_un, dg)
     msr_cb_all_lk = apply_link(fr.preds['msrp0:comb'], dg)
+    msr_wt_all_lk = apply_link(fr.preds['msrp0:wt'], dg)
     msr05_dep_lk = apply_link(deployed_arr(fr, 'msrp0@0.5:wt', 'msrp0@0.5:comb'), dg)
     esm3_cap = {m: load_model_on_frame(fr, 'tsuboyama_capped_test', m) for m in ALL_ESM3_SI_MODELS}
 
     comps_dep = [
         ('ESM-MSR Dual-View (incl. singles)', msr_cb_all_lk),
+        ('ESM-MSR (WT-view only)', msr_wt_all_lk),
         ('ESM-MSR σ=0.5', msr05_dep_lk),
         (MSR_S0_NAME, apply_link(esm3_cap[MSR_S0_NAME]['dep'], dg)),
         ('SPURS', deployed_arr(fr, 'spurs', 'spursm')),
@@ -402,9 +405,11 @@ def compute_s2_megascale() -> list[dict]:
     m_dep_un = deployed_arr(fr_m, 'msrp0:wt', 'msrp0:comb')
     m_dep_lk = apply_link(m_dep_un, dg_m)
     m_cb_all_lk = apply_link(fr_m.preds['msrp0:comb'], dg_m)
+    m_wt_all_lk = apply_link(fr_m.preds['msrp0:wt'], dg_m)
     esm3_mega = {m: load_model_on_frame(fr_m, 'tsuboyama_mega_test', m) for m in ALL_ESM3_SI_MODELS}
     comps_m_dep = [
         ('ESM-MSR Dual-View (incl. singles)', m_cb_all_lk),
+        ('ESM-MSR (WT-view only)', m_wt_all_lk),
         (MSR_S0_NAME, apply_link(esm3_mega[MSR_S0_NAME]['dep'], dg_m)),
     ]
     for cname, ks, km in (
@@ -716,10 +721,12 @@ def compute_s4c_megascale_rmse() -> list[dict]:
     msr_un = deployed_arr(fr, 'msrp0:wt', 'msrp0:comb')[:, ok]
     msr_lk = apply_link(msr_un, dg)
     msr_cb_lk = apply_link(np.atleast_2d(fr.preds['msrp0:comb'])[:, ok], dg)
+    msr_wt_lk = apply_link(np.atleast_2d(fr.preds['msrp0:wt'])[:, ok], dg)
     esm3_cap = {m: load_model_on_frame(fr, 'tsuboyama_capped_test', m) for m in ALL_ESM3_SI_MODELS}
 
     comps = [
         ('ESM-MSR Dual-View (incl. singles)', msr_cb_lk),
+        ('ESM-MSR (WT-view only)', msr_wt_lk),
         (MSR_S0_NAME, apply_link(esm3_cap[MSR_S0_NAME]['dep'][:, ok], dg)),
         ('SPURS', deployed_arr(fr, 'spurs', 'spursm')[:, ok]),
         ('MutateEverything', deployed_arr(fr, 'me1', 'me2')[:, ok]),

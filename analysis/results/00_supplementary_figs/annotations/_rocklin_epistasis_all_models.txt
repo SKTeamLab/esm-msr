@@ -1,0 +1,27 @@
+Supplementary Figure — Additive vs. Direct Multi-Mutant Ranking on Held-Out Rocklin de novo Designs
+====================================================================================================
+
+Evaluates all 9 clean main models in canonical roster order on 4-part held-out Rocklin de novo
+designs (MMseqs2 E <= 1e-3, identity > 0.40, Foldseek E <= 1e-3, TM > 0.70 against the 172 training libraries;
+ESM3dG is omitted from the figure due to direct training overlap with MGnify/Rocklin stability data).
+
+Model readouts compared (additive sum of constituent singles [hatched] vs. direct multi-mutant prediction [solid]):
+  - ProSST: WT-view additive -> Dual-view.
+  - ProteinMPNN: One-shot additive -> Dual-path (3 stochastic decoding-order replicate seeds averaged).
+  - ESM3-small-open: true zero-shot (pLDDT = 1.0, calibration disabled); independent single-site masked additive
+    (independent/mgnify) -> joint multi-site masked marginal (marginal/mgnify).
+  - ESM-MSR: WT-view additive -> Dual-view (3 training seeds averaged).
+  - Mutate Everything: Stage 1 summed singles -> Stage 2 direct (3 training seeds averaged).
+  - ThermoMPNN: single additive -> ThermoMPNN-D (3 training seeds averaged; *ThermoMPNN-D models pairwise epistasis
+    for doubles only and reduces identically to additive singles on triples).
+  - SPURS: single additive -> SPURS-multi (3 training seeds averaged).
+  - GeoDDG-3D: summed singles -> direct multi-mutant.
+  - Rosetta: 3-iteration Cartesian ddG summed singles -> direct multi-mutant simulation (scaled by 1/2.94; 3 replicates).
+
+Metric & statistics (B = 1,000 joint scaffold x seed/replicate bootstrap):
+  Mean within-scaffold Spearman's rho on scaffolds with >= 10 variants; error bars show 95% bootstrap CIs;
+  brackets show paired one-sided bootstrap p-values testing H1: rho_epistatic > rho_additive.
+  - Panel a: Held-out Rocklin doubles (n = 24,645 variants across 620 scaffolds; 598 scaffolds with >= 10 variants).
+  - Panel b: Held-out Rocklin triples (n = 79,010 variants across 619 scaffolds; 615 scaffolds with >= 10 variants).
+  Note: Direct measured epistasis (dddG_ML = ddG_AB - ddG_A - ddG_B) is omitted because only n = 230 sparse
+  held-out Rocklin doubles have both constituent singles experimentally assayed and uncensored (max 1 double/pair).

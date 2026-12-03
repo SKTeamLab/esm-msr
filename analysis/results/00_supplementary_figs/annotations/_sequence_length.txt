@@ -1,2 +1,7 @@
-a. Wild-type sequence length per protein cluster across external thermostability sets and small-domain benchmarks (top annotations: median and min–max).
-b. Per-protein Spearman ρ vs wild-type sequence length across all 12 external thermostability sets (proteins with ≥ 5 mutations, n = 723); retrained models use their combined/multi-mutant head (3-seed mean ρ); red-outlined points contain multi-mutants.
+Supplementary Figure — Benchmark structure sequence lengths and per-protein length dependence
+============================================================================================
+
+a–b. Actual PDB / AlphaFold structure Cα sequence lengths (horizontal bar = median, vertical line = IQR, top annotations = median, min–max, and structure count n) across:
+  - a. External thermostability benchmarks (Ssym includes both wild-type and reverse-mutation structures).
+  - b. Homology-Restricted MegaScale splits (grey: Train, Validation, Test) and reduced, held-out external benchmarks (teal): ProteinGym* (176/217 assays), Domainome* (436/522 domains), MGnify* (152,680/180,367 scaffolds; 1,800-point subsample plotted), and Rocklin designs* (742/1,000 designs).
+c. Per-protein Spearman's ρ vs wild-type sequence length across all 12 external thermostability sets (proteins with ≥ 5 mutations, n = 723: 664 single-mutant proteins and 59 proteins containing multi-mutants from PTMUL / PTMUL-D, red outline); all models use the deployed singles-for-singles / doubles-for-doubles readout (3-seed mean ρ for retrained models and ProteinMPNN; independent-masked true zero-shot for ESM3-small-open).

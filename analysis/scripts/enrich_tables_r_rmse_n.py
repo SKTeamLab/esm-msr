@@ -1265,26 +1265,27 @@ def enrich_epi_rmse_and_seqlen() -> None:
     if (SUPP_PVAL / '_epi_rmse_pvalues.csv').exists():
         _attach_companion_cols_to_pval(SUPP_PVAL / '_epi_rmse_pvalues.csv', _lk_rmse)
 
-    # _sequence_length panel b: add per-protein pearson_r and rmse
+    # _sequence_length panel c: add per-protein pearson_r and rmse (deployed singles-for-singles / doubles-for-doubles)
     from pipelines import p08_calibration_length as p08
     frames_ext = {ds: load_frame(ds) for ds in EXT12}
     sl_lookup = {}
-    for key, label, _col, _grp in p08.COMBINED_LEN_MODELS:
+    for s_key, m_key, label, _col, _grp in p08.DEPLOYED_LEN_MODELS:
         for ds in EXT12:
             fr_e = frames_ext[ds]
-            if key not in fr_e.preds:
+            preds = p08._deployed_preds_for_frame(fr_e, s_key, m_key)
+            if preds is None:
                 continue
             sp_e = fr_e.spine
-            ok = sp_e['use'].to_numpy() & np.isfinite(sp_e['y'].to_numpy()) & np.isfinite(fr_e.preds[key]).all(axis=0)
             y_e = sp_e['y'].to_numpy(float)
+            ok = sp_e['use'].to_numpy(bool) & np.isfinite(y_e) & np.isfinite(preds).all(axis=0)
             idx = np.flatnonzero(ok)
             cl = sp_e['cluster'].to_numpy()[idx]
             for c_nm in pd.unique(cl):
                 m_idx = idx[cl == c_nm]
                 if len(m_idx) < p08.MIN_PROT_N:
                     continue
-                rs = [safe_pearson(p[m_idx], y_e[m_idx]) for p in fr_e.preds[key]]
-                rms = [safe_rmse(p[m_idx], y_e[m_idx]) for p in fr_e.preds[key]]
+                rs = [safe_pearson(p[m_idx], y_e[m_idx]) for p in preds]
+                rms = [safe_rmse(p[m_idx], y_e[m_idx]) for p in preds]
                 sl_lookup[(label, ds, str(c_nm))] = (float(np.nanmean(rs)), float(np.nanmean(rms)))
 
     for csv_p in (

@@ -1,0 +1,30 @@
+\begin{table}[H]
+\centering
+\caption{\textbf{Four-Part Additivity vs.\ Epistasis Counterfactual Decomposition on PTMUL}. Evaluated across the $n=650$ PTMUL multi-mutant variants (62 proteins) whose constituent single mutants are all experimentally measured in curated single-mutant thermostability datasets (excluding 26 variants across three proteins---1OTR, 1CEY, 1CDC---with ProTherm kJ/mol-vs-kcal/mol unit or sign-flip mismatches; retaining all $n=676$ matched variants still yields experimental additive oracle Spearman's $\rho=0.772$). Columns report triplicate-seed mean Spearman's $\rho$ and raw RMSE (kcal/mol) for: (1) each model's strictly additive sum of single-mutant predictions ($\widehat{\Delta\Delta G}_{\mathrm{add}}$); (2) each model's direct multi-mutant prediction ($\widehat{\Delta\Delta G}_{\mathrm{multi}}$); (3) model additive predictions plus exact experimental epistasis ($\widehat{\Delta\Delta G}_{\mathrm{add}} + \delta\Delta\Delta G_{\mathrm{exp}}$); (4) experimental additive sum plus model-predicted epistasis ($\Delta\Delta G_{\mathrm{add,exp}} + \widehat{\delta\Delta\Delta G}$, where $\widehat{\delta\Delta\Delta G} = \widehat{\Delta\Delta G}_{\mathrm{multi}} - \widehat{\Delta\Delta G}_{\mathrm{add}}$); (5) improvement over the experimental additive oracle ($\Delta\rho = \rho_{\text{col.\ 4}} - \rho_{\text{oracle}}$, $\Delta\mathrm{RMSE} = \mathrm{RMSE}_{\text{col.\ 4}} - \mathrm{RMSE}_{\text{oracle}}$; note $\mathrm{RMSE}(\Delta\Delta G_{\mathrm{add,exp}} + \widehat{\delta\Delta\Delta G}, \Delta\Delta G_{\mathrm{multi,exp}}) \equiv \mathrm{RMSE}(\widehat{\delta\Delta\Delta G}, \delta\Delta\Delta G_{\mathrm{exp}})$, so $\Delta\mathrm{RMSE} < 0$ directly tests whether predicted epistasis outperforms predicting zero epistasis); and (6) direct naive epistasis evaluation ($\widehat{\delta\Delta\Delta G}$ vs.\ $\delta\Delta\Delta G_{\mathrm{exp}}$). Experimental epistasis is strongly compensating ($r=-0.53$ against $\Delta\Delta G_{\mathrm{add,exp}}$). One-sided improvement significance vs.\ true additive oracle via paired mutation $\times$ seed bootstrap ($B=1,000$): $^{\S}p \le 0.05$, $^{\ddagger}p \le 0.01$, $^{\ddagger\ddagger}p \le 0.001$. Best clean (non-overlapping) entry per column is bolded (RMSE bolded among calibrated kcal/mol models). $^\dagger$Uncalibrated zero-shot log-odds (not kcal/mol; adding raw log-odds epistasis to kcal/mol additivity mixes units). $^*$Documented training overlap with PTMUL constituent singles or homologs (excluded from clean bolding).}
+\label{tab:si_ptmul_counterfactual}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccccccc}
+\toprule
+{} & \multicolumn{2}{c}{Model additive} & \multicolumn{2}{c}{Model direct multi} & \multicolumn{2}{c}{Model add.\ + true $\delta\Delta\Delta G$} & \multicolumn{2}{c}{True add.\ + model $\widehat{\delta\Delta\Delta G}$} & \multicolumn{2}{c}{$\Delta$ vs.\ true add.} & \multicolumn{2}{c}{Naive $\delta\Delta\Delta G$} & {} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} \cmidrule(lr){12-13}
+Model (add.\ / multi) & $\rho$ & RMSE & $\rho$ & RMSE & $\rho$ & RMSE & $\rho$ & RMSE & $\Delta\rho$ & $\Delta$RMSE & $\rho_{\mathrm{epi}}$ & RMSE$_{\mathrm{epi}}$ & Overlap \\
+\midrule
+\textit{Experimental additive oracle} ($\sum_i \Delta\Delta G_i$) & 0.839 & 1.56 & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+\textit{Experimental epistasis alone} ($\delta\Delta\Delta G_{\mathrm{exp}}$) & 0.034 & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+\midrule
+ProSST$^\dagger$ (WT-view / Dual-view) & 0.160 & 8.93 & 0.142 & 4.31 & 0.182 & 8.57 & 0.606 & 7.54 & $-$0.233 & +5.98 & +0.179 & 7.54 & --- \\
+ProteinMPNN$^\dagger$ (One-shot / $N$-order) & 0.340 & 5.15 & 0.359 & 4.94 & 0.385 & 4.77 & 0.811 & 1.62 & $-$0.028 & +0.06 & +0.257 & 1.62 & --- \\
+ESM3-small-open$^\dagger$ (Masked / Indep.) & 0.239 & 9.38 & 0.225 & 8.58 & 0.266 & 8.82 & 0.748 & 1.88 & $-$0.090 & +0.32 & \textbf{+0.345} & 1.88 & --- \\
+\midrule
+ESM-MSR (WT-view / Dual-view) & \textbf{0.560} & \textbf{1.94} & 0.573 & \textbf{1.83} & \textbf{0.555} & \textbf{1.91} & \textbf{0.845} & \textbf{1.42} & \textbf{+0.006} & \textbf{$-$0.14}$^{\ddagger\ddagger}$ & +0.255 & \textbf{1.42} & --- \\
+Mutate Everything (Stage 1 / Stage 2) & 0.455 & 2.01 & 0.538 & 1.92 & 0.369 & 2.29 & 0.820 & 1.67 & $-$0.019 & +0.11 & +0.016 & 1.67 & --- \\
+ThermoMPNN (single / -D) & 0.418 & 2.07 & 0.402 & 2.10 & 0.329 & 2.31 & 0.824 & 1.59 & $-$0.015 & +0.03 & +0.033 & 1.59 & --- \\
+SPURS (single / -multi) & 0.387 & 2.11 & 0.389 & 2.09 & 0.357 & 2.27 & 0.815 & 1.63 & $-$0.024 & +0.07 & +0.308 & 1.63 & --- \\
+\midrule
+GeoDDG-3D$^*$ (summed / direct) & 0.745 & 1.66 & 0.760 & 1.60 & 0.780 & 1.49 & 0.847 & 1.56 & +0.008 & +0.00 & +0.184 & 1.56 & m.73 P.24 \\
+Rosetta (summed / direct) & 0.524 & 2.40 & \textbf{0.601} & 2.00 & 0.505 & 2.45 & 0.782 & 1.85 & $-$0.057 & +0.29 & +0.101 & 1.85 & --- \\
+ESM3$\Delta G^*$ (summed / direct) & 0.374 & 2.25 & 0.400 & 2.26 & 0.196 & 2.66 & 0.845 & 1.50 & +0.006$^{\ddagger}$ & $-$0.06$^{\ddagger\ddagger}$ & +0.279 & 1.50 & H.009 h.34 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

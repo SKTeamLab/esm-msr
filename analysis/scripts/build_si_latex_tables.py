@@ -260,7 +260,8 @@ class HomologyLookup:
     def inventory_for(self, model: str, multi: bool = False) -> str:
         m = model.strip()
         if m in (
-            'ESM-MSR', 'ESM-MSR (Dual-view)', 'ESM-MSR Dual-View (incl. singles)', 'ESM-MSR (σ=1)', 'ESM-MSR WT-view',
+            'ESM-MSR', 'ESM-MSR (Dual-view)', 'ESM-MSR Dual-View (incl. singles)', 'ESM-MSR (WT-view only)',
+            'ESM-MSR (σ=1)', 'ESM-MSR WT-view',
             'ESM-MSR (WT-view)', 'ESM-MSR σ=0.5', 'ESM-MSR σ=0', 'ESM-MSR σ=0 WT-view', 'ESM-MSR ctx ctrl',
             'ESM-MSR (unlinked)',
             'SPURS', 'SPURS-multi', 'MutateEverything', 'MutateEverything Stage 2',
@@ -381,6 +382,7 @@ CANONICAL_MODEL_ORDER = [
     'ESM-MSR (WT-view)',
     'ESM-MSR (unlinked)',
     'ESM-MSR Dual-View (incl. singles)',
+    'ESM-MSR (WT-view only)',
     'ESM-MSR σ=0.5',
     'ESM-MSR σ=0',
     'ESM-MSR σ=0 WT-view',
@@ -1286,6 +1288,7 @@ def _load_tobit_df() -> pd.DataFrame:
 
 _SI_OVERRIDE_MODELS = {
     'ESM-MSR Dual-View (incl. singles)',
+    'ESM-MSR (WT-view only)',
     'ESM-MSR ctx ctrl',
     'ESM-MSR σ=0.5',
     'ESM-MSR σ=0',
@@ -2049,8 +2052,22 @@ def build_table_s4_thermostability_longtable(extra_df: pd.DataFrame, tobit_df: p
             mv = int(d.get('n_variants', n_var) or n_var)
             if 0 < mv < n_var:
                 rho_s = fmt_partial(rho_s, f'{mv}/{n_var}')
+            if is_multi:
+                if m == msr_name:
+                    disp_m = 'ESM-MSR (Dual-view default)' + (r'$^*$' if d['overlap'] else '')
+                elif m == 'ESM-MSR (WT-view only)':
+                    disp_m = 'ESM-MSR (WT only)' + (r'$^*$' if d['overlap'] else '')
+                else:
+                    disp_m = clean_model_display(m, overlap=d['overlap'])
+            else:
+                if m == msr_name:
+                    disp_m = 'ESM-MSR (WT-only default)' + (r'$^*$' if d['overlap'] else '')
+                elif m == 'ESM-MSR Dual-View (incl. singles)':
+                    disp_m = 'ESM-MSR (Dual-view)' + (r'$^*$' if d['overlap'] else '')
+                else:
+                    disp_m = clean_model_display(m, overlap=d['overlap'])
             cells = [
-                clean_model_display(m, overlap=d['overlap']),
+                disp_m,
                 rho_s,
                 fmt_num(d['pearson'], 3, bold=(m in b_r)),
                 fmt_num(d['rmse'], 3, bold=(m in b_rm)),
@@ -3157,6 +3174,9 @@ def main() -> None:
 
     print('[4/7] Building Table S4 (Vertical Multi-Page Thermostability Longtable: All 12 Sets x All 19 Models) & S4c...')
     generated.extend(build_table_s4_thermostability_longtable(extra_df, tobit_df))
+    s4d_p = OUT_DIR / 'table_S4d_ptmul_additivity_counterfactual.tex'
+    if s4d_p.exists():
+        generated.append(s4d_p)
 
     print('[5/7] Building Tables S5a–S5b (Held-Out OOD All Models Longtable & ProteinGym Sigma)...')
     generated.extend(build_table_s5_heldout_ood(extra_df, tobit_df))

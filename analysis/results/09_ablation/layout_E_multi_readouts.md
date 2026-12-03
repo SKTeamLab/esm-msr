@@ -1,6 +1,6 @@
 ### E_multi_readouts
 
-| Family | Change | Seeds | Tsu test doubles [wt] | Tsu test doubles [wt+] | Tsu test doubles [comb] | PTMUL [wt] | PTMUL [wt+] | PTMUL [comb] | PTMUL-D [wt] | PTMUL-D [wt+] | PTMUL-D [comb] |
+| Family | Change | Seeds | MegaScale test doubles [wt] | MegaScale test doubles [wt+] | MegaScale test doubles [comb] | PTMUL [wt] | PTMUL [wt+] | PTMUL [comb] | PTMUL-D [wt] | PTMUL-D [wt+] | PTMUL-D [comb] |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | p0 (reference) | reference recipe: unmasked WT and MT passes | 1,2,3 | 0.723 ± 0.004 | 0.723 ± 0.004 | 0.777 ± 0.005 | 0.589 ± 0.004 | — | 0.592 ± 0.008 | 0.584 ± 0.002 | — | 0.596 ± 0.005 |
 | p1 masked | block_mask_wt/mt 0 -> 1 (independent single-site masking) | 1,2,3 | 0.712 ± 0.009 (-0.011) | 0.713 ± 0.009 | 0.747 ± 0.004 (**-0.030**) | 0.558 ± 0.017 (-0.030) | — | 0.560 ± 0.010 (-0.032) | 0.572 ± 0.006 (-0.012) | — | 0.577 ± 0.004 (-0.019) |
@@ -18,14 +18,14 @@
 | no seq. head | incl_sequence_head_wt/mt True -> False | 1,2,3 | 0.724 ± 0.005 (+0.000) | 0.724 ± 0.005 | 0.763 ± 0.004 (-0.015) | 0.568 ± 0.013 (-0.021) | — | 0.584 ± 0.010 (-0.007) | 0.570 ± 0.010 (-0.015) | — | 0.589 ± 0.010 (-0.008) |
 | MT LoRA r2 | lora_rank/alpha_mt 16/16 -> 2/4 | 1,2,3 | 0.720 ± 0.005 (-0.004) | 0.719 ± 0.005 | 0.752 ± 0.008 (**-0.025**) | 0.586 ± 0.001 (-0.003) | — | 0.590 ± 0.003 (-0.002) | 0.582 ± 0.002 (-0.003) | — | 0.595 ± 0.001 (-0.002) |
 | WT+MT LoRA r1/a2 | lora_rank/alpha_wt & mt -> 1/2 | 1,2,3 | 0.718 ± 0.001 (-0.005) | 0.718 ± 0.002 | 0.742 ± 0.005 (**-0.035**) | 0.592 ± 0.003 (+0.004) | — | 0.599 ± 0.007 (+0.007) | 0.586 ± 0.004 (+0.002) | — | 0.599 ± 0.003 (+0.003) |
-| last 4 layers | LoRA applied only to last 4 transformer layers (last_n_layers_wt/mt = 4) | 1,2,3 | 0.725 ± 0.005 (+0.002) | 0.725 ± 0.005 | 0.747 ± 0.003 (-0.030) | 0.548 ± 0.008 (-0.041) | — | 0.581 ± 0.005 (-0.011) | 0.564 ± 0.005 (-0.020) | — | 0.578 ± 0.005 (-0.019) |
+| last 4 layers | LoRA applied only to last 4 transformer layers (last_n_layers_wt/mt = 4) | 1,2,3 | 0.725 ± 0.005 (+0.002) | 0.725 ± 0.005 | 0.747 ± 0.003 (-0.030) | 0.547 ± 0.008 (-0.041) | — | 0.581 ± 0.005 (-0.011) | 0.564 ± 0.005 (-0.020) | — | 0.578 ± 0.005 (-0.019) |
 | QKV + out_proj only | LoRA targets restricted to attention QKV + out_proj (no MLP) | 1,2,3 | 0.722 ± 0.002 (-0.001) | 0.722 ± 0.002 | 0.756 ± 0.002 (-0.022) | 0.547 ± 0.010 (**-0.042**) | — | 0.581 ± 0.012 (-0.011) | 0.555 ± 0.007 (**-0.029**) | — | 0.591 ± 0.004 (-0.005) |
 | sequence only | sequence_only=True (structure coordinates/tokens omitted) | 1,2,3 | 0.686 ± 0.007 (-0.037) | 0.686 ± 0.007 | 0.719 ± 0.009 (**-0.058**) | 0.554 ± 0.013 (-0.035) | — | 0.557 ± 0.004 (-0.035) | 0.506 ± 0.016 (**-0.079**) | — | 0.516 ± 0.008 (**-0.080**) |
 | pLDDT = 1.0 | default_plddt_one=True (per_res_plddt = 1.0) | 1,2,3 | 0.729 ± 0.006 (+0.006) | 0.729 ± 0.006 | 0.786 ± 0.006 (+0.009) | 0.558 ± 0.011 (-0.031) | — | 0.575 ± 0.014 (-0.017) | 0.576 ± 0.004 (-0.008) | — | 0.598 ± 0.006 (+0.002) |
 | AF2 pLDDT (infer) | plddt_mode=infer (predicted AF2 per-residue pLDDT) | 1,2,3 | 0.723 ± 0.006 (-0.001) | 0.722 ± 0.007 | 0.775 ± 0.010 (-0.002) | 0.532 ± 0.019 (**-0.057**) | — | 0.547 ± 0.012 (**-0.044**) | 0.544 ± 0.009 (-0.040) | — | 0.569 ± 0.009 (-0.028) |
 | combined ablations | no range cells + floor (0, 0.5) + rank censor 0 + no pair loss + no seq. head | 1,2,3 | 0.719 ± 0.009 (-0.004) | 0.719 ± 0.008 | 0.768 ± 0.006 (-0.009) | 0.578 ± 0.012 (**-0.011**) | — | 0.593 ± 0.010 (+0.001) | 0.573 ± 0.010 (-0.012) | — | 0.599 ± 0.012 (+0.003) |
 | full MegaScale | train split splits_oct06_capped -> mega_splits (evaluated on its own test split) | 1,2,3 | 0.569 ± 0.015† | 0.564 ± 0.014† | 0.662 ± 0.014† | 0.553 ± 0.006 (-0.035) | — | 0.564 ± 0.011 (-0.028) | 0.580 ± 0.010 (-0.004) | — | 0.603 ± 0.012 (+0.006) |
-| p0, tested masked | FINAL_p0 checkpoint evaluated with independent masking | 1,2,3 | 0.695 ± 0.004 (**-0.028**) | 0.697 ± 0.004 | 0.704 ± 0.003 (**-0.073**) | 0.563 ± 0.004 (-0.026) | — | 0.571 ± 0.005 (-0.020) | 0.562 ± 0.003 (-0.022) | — | 0.577 ± 0.006 (-0.019) |
-| p1, tested unmasked | FINAL_p1 checkpoint evaluated unmasked | 1,2,3 | 0.720 ± 0.004 (-0.003) | 0.719 ± 0.004 | 0.729 ± 0.006 (**-0.048**) | 0.568 ± 0.017 (-0.021) | — | 0.568 ± 0.011 (-0.024) | 0.590 ± 0.005 (+0.005) | — | 0.588 ± 0.003 (-0.009) |
+| ESM-MSR, tested masked | ESM-MSR checkpoint evaluated with independent masking | 1,2,3 | 0.695 ± 0.004 (**-0.028**) | 0.697 ± 0.004 | 0.704 ± 0.003 (**-0.073**) | 0.563 ± 0.004 (-0.026) | — | 0.571 ± 0.005 (-0.020) | 0.562 ± 0.003 (-0.022) | — | 0.577 ± 0.006 (-0.019) |
+| Indep. mask., tested unmasked | Independent-masking checkpoint evaluated unmasked | 1,2,3 | 0.720 ± 0.004 (-0.003) | 0.719 ± 0.004 | 0.729 ± 0.006 (**-0.048**) | 0.568 ± 0.017 (-0.021) | — | 0.568 ± 0.011 (-0.024) | 0.590 ± 0.005 (+0.005) | — | 0.588 ± 0.003 (-0.009) |
 
-Cells: seed mean ± seed SD (ddof=1; Spearman ρ). Parentheses: paired bootstrap Δ vs ESM-MSR across seeds 1–3 (B = 100; bold: 95% CI excludes 0). † FINAL_p0_mega on its own mega_splits test set.
+Cells: seed mean ± seed SD (ddof=1; Spearman's ρ). Parentheses: paired bootstrap Δ vs ESM-MSR across seeds 1–3 (B = 100; bold: 95% CI excludes 0). † Full MegaScale split evaluated on its own mega_splits test set.

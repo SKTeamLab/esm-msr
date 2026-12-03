@@ -13,13 +13,12 @@ no reg. loss (rank only) & lambda\_reg\_wt/mt 15 $\to$ 0 (rank loss only) & $-$0
 rank censor 0 & rank\_censor\_threshold -1 $\to$ 0 & \textbf{+0.003} & \textbf{+0.002} & +0.004 & $-$0.001 & $-$0.002 & \textbf{+0.001} & +0.001 \\
 no range-tagged cells & Tobit regression without the assay's range-tagged ($<$-1 / $>$5) cells & $-$0.002 & 0.000 & $-$0.003 & $-$0.001 & $-$0.013 & \textbf{+0.003} & 0.000 \\
 MSE (no range-tagged) & Tobit NLL $\to$ plain MSE on ddG, range-tagged cells excluded & \textbf{$-$0.004} & \textbf{$-$0.003} & $-$0.005 & 0.000 & $-$0.013 & $-$0.001 & $-$0.002 \\
-sigmoid head + MSE & Tobit NLL $\to$ sigmoid range head + MSE & $-$0.001 & 0.000 & $-$0.005 & +0.004 & $-$0.010 & \textbf{+0.004} & 0.000 \\
 naive (MSE, measured TF) & plain MSE + measured teacher-forcing labels + range-tagged excluded + rank censor -1 & $-$0.004 & $-$0.003 & $-$0.006 & +0.001 & \textbf{$-$0.018} & 0.000 & $-$0.001 \\
 deep floor (-1, 1) & Tobit floor mu\_f/sigma\_f -0.14/0.5 $\to$ -1.0/1.0 (also the posterior teacher-forcing label); sigma\_y unchanged & $-$0.002 & $-$0.001 & $-$0.004 & +0.001 & +0.002 & +0.001 & $-$0.001 \\
 flat floor (0, 0.5) & Tobit floor mu\_f/sigma\_f -0.14/0.5 $\to$ 0.0/0.5 (also the posterior teacher-forcing label); sigma\_y unchanged & 0.000 & 0.000 & $-$0.001 & +0.001 & +0.002 & 0.000 & 0.000 \\
 \midrule
 \multicolumn{9}{l}{\textit{Architecture}} \\
-no seq. head & incl\_sequence\_head\_wt/mt True $\to$ False & +0.001 & +0.001 & 0.000 & +0.001 & \textbf{$-$0.018} & \textbf{+0.005} & 0.000 \\
+no seq. head & incl\_sequence\_head\_wt/mt True $\to$ False & +0.001 & +0.001 & 0.000 & +0.001 & \textbf{$-$0.018} & \textbf{+0.005} & +0.001 \\
 WT+MT LoRA r1/a2 & lora\_rank/alpha\_wt \& mt $\to$ 1/2 & \textbf{$-$0.004} & $-$0.003 & $-$0.005 & +0.001 & +0.003 & +0.001 & \textbf{$-$0.003} \\
 last 4 layers & LoRA applied only to last 4 transformer layers (last\_n\_layers\_wt/mt = 4) & +0.001 & $-$0.002 & +0.002 & $-$0.008 & $-$0.031 & \textbf{$-$0.011} & $-$0.005 \\
 QKV + out\_proj only & LoRA targets restricted to attention QKV + out\_proj (no MLP) & $-$0.001 & 0.000 & $-$0.001 & \textbf{$-$0.010} & \textbf{$-$0.035} & \textbf{$-$0.005} & 0.000 \\
@@ -33,8 +32,8 @@ AF2 pLDDT (infer) & plddt\_mode=infer (predicted AF2 per-residue pLDDT) & $-$0.0
 combined ablations & no range cells + floor (0, 0.5) + rank censor 0 + no pair loss + no seq. head & $-$0.001 & $-$0.001 & $-$0.004 & $-$0.005 & $-$0.011 & \textbf{+0.004} & +0.002 \\
 \midrule
 \multicolumn{9}{l}{\textit{Cross-masking (evaluation only)}} \\
-p0, tested masked & ESM-MSR checkpoint evaluated with independent masking & \textbf{$-$0.010} & \textbf{$-$0.009} & $-$0.028 & $-$0.006 & \textbf{$-$0.024} & \textbf{+0.012} & \textbf{$-$0.005} \\
-p1, tested unmasked & ESM-MSR (p1 masked) checkpoint evaluated unmasked & $-$0.005 & \textbf{$-$0.008} & $-$0.003 & \textbf{$-$0.013} & $-$0.008 & \textbf{$-$0.018} & \textbf{$-$0.004} \\
+ESM-MSR, tested masked & ESM-MSR checkpoint evaluated with independent masking & \textbf{$-$0.010} & \textbf{$-$0.009} & $-$0.028 & $-$0.006 & \textbf{$-$0.024} & \textbf{+0.012} & \textbf{$-$0.005} \\
+Indep. mask., tested unmasked & Independent-masking checkpoint evaluated unmasked & $-$0.005 & \textbf{$-$0.008} & $-$0.003 & \textbf{$-$0.013} & $-$0.008 & \textbf{$-$0.018} & \textbf{$-$0.004} \\
 \bottomrule
 \end{tabular}
-% WT head alone on every row (wt_lora_pred). ESM-MSR row: Spearman ρ (seed mean). Other rows: Δρ = family seed mean − ESM-MSR under the WT head (joint [cluster/assay × 3-seed] bootstrap). Left out: MT-only ablations (no pair loss, MT LoRA rank 2, p1 MT marginal) and epistasis columns. Bold: |Δ| > 2 SE, where SE is the paired bootstrap over proteins / sites / assays with triplicate seeds resampled jointly (B = 100; pooled column seed SD fallback where no bootstrap exists). ‡: fewer seeds than the rest of the row (exact seeds in table_wt_delta.csv). —: not run.
+% WT head alone on every row (wt_lora_pred). ESM-MSR row: Spearman's ρ (seed mean). Other rows: Δρ = family seed mean − ESM-MSR under the WT head (joint [cluster/assay × 3-seed] bootstrap). Left out: MT-only ablations (no pair loss, MT LoRA rank 2, p1 MT marginal) and epistasis columns. Bold: |Δ| > 2 SE, where SE is the paired bootstrap over proteins / sites / assays with triplicate seeds resampled jointly (B = 100; pooled column seed SD fallback where no bootstrap exists). ‡: fewer seeds than the rest of the row (exact seeds in table_wt_delta.csv). —: not run.
