@@ -1,0 +1,11 @@
+dataset,label,group,n_evaluated,count__dh_le0_bur,pct__dh_le0_bur,count__dh_gt0_bur,pct__dh_gt0_bur,count__dh_le0_exp,pct__dh_le0_exp,count__dh_gt0_exp,pct__dh_gt0_exp,pct__total_buried,pct__total_exposed
+megascale_train,MegaScale Train,Homology-Restricted MegaScale,154335,49169,31.8586,31424,20.3609,24077,15.6005,49665,32.1800,52.2195,47.7805
+megascale_test,MegaScale Test,Homology-Restricted MegaScale,35295,11577,32.8007,7647,21.6660,5908,16.7389,10163,28.7944,54.4666,45.5334
+ssym,Ssym,External thermostability benchmarks,684,262,38.3041,244,35.6725,92,13.4503,86,12.5731,73.9766,26.0234
+s461,S461,External thermostability benchmarks,461,199,43.1670,138,29.9349,36,7.8091,88,19.0889,73.1020,26.8980
+k2369,K2369,External thermostability benchmarks,2369,823,34.7404,760,32.0810,317,13.3812,469,19.7974,66.8214,33.1786
+s783,S783,External thermostability benchmarks,783,292,37.2925,284,36.2708,78,9.9617,129,16.4751,73.5632,26.4368
+s2648,S2648,External thermostability benchmarks,2648,1085,40.9743,1012,38.2175,217,8.1949,334,12.6133,79.1918,20.8082
+q3421,Q3421,External thermostability benchmarks,3421,1317,38.4975,1306,38.1760,307,8.9740,491,14.3525,76.6735,23.3265
+s8754,S8754,External thermostability benchmarks,8752,3477,39.7281,3031,34.6321,884,10.1005,1360,15.5393,74.3601,25.6399
+ptmul,PTMUL*,External thermostability benchmarks,2448,1109,45.3023,888,36.2745,198,8.0882,253,10.3350,81.5768,18.4232

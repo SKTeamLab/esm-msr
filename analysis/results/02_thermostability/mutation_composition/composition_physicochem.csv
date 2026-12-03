@@ -1,0 +1,11 @@
+dataset,label,group,n_evaluated,count__hydro_cavity,pct__hydro_cavity,count__hydro_pack,pct__hydro_pack,count__polarity_switch,pct__polarity_switch,count__polar_conserv,pct__polar_conserv,count__charge_loss,pct__charge_loss,count__charge_gain_rev,pct__charge_gain_rev,count__backbone_pg,pct__backbone_pg
+megascale_train,MegaScale Train,Homology-Restricted MegaScale,154358,3770,2.4424,13706,8.8794,31647,20.5023,13485,8.7362,42513,27.5418,23623,15.3040,25614,16.5939
+megascale_test,MegaScale Test,Homology-Restricted MegaScale,35421,946,2.6707,3236,9.1358,7475,21.1033,3007,8.4893,8715,24.6040,5453,15.3948,6589,18.6020
+ssym,Ssym,External thermostability benchmarks,684,71,10.3801,195,28.5088,158,23.0994,50,7.3099,57,8.3333,71,10.3801,82,11.9883
+s461,S461,External thermostability benchmarks,461,107,23.2104,49,10.6291,67,14.5336,20,4.3384,120,26.0304,24,5.2061,74,16.0521
+k2369,K2369,External thermostability benchmarks,2369,133,5.6142,254,10.7218,476,20.0929,242,10.2153,441,18.6154,350,14.7742,473,19.9662
+s783,S783,External thermostability benchmarks,783,109,13.9208,100,12.7714,162,20.6897,59,7.5351,101,12.8991,49,6.2580,203,25.9259
+s2648,S2648,External thermostability benchmarks,2648,385,14.5393,386,14.5770,594,22.4320,199,7.5151,448,16.9184,204,7.7039,432,16.3142
+q3421,Q3421,External thermostability benchmarks,3421,523,15.2879,411,12.0140,708,20.6957,250,7.3078,584,17.0710,283,8.2724,662,19.3511
+s8754,S8754,External thermostability benchmarks,8754,1143,13.0569,946,10.8065,1791,20.4592,677,7.7336,1526,17.4320,1111,12.6913,1560,17.8204
+ptmul,PTMUL*,External thermostability benchmarks,2448,255,10.4167,829,33.8644,427,17.4428,145,5.9232,266,10.8660,287,11.7239,239,9.7631

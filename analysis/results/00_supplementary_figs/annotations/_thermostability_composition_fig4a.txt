@@ -1,0 +1,25 @@
+Supplementary Figure — Physicochemical mutation composition across the 8 external thermostability benchmarks (Figure 4a criteria)
+================================================================================================================================
+
+Stacked percentage composition of mutations across the 8 external thermostability datasets from main-text Figure 3a
+(ordered from highest to lowest ESM-MSR performance: Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL), shown alongside
+Homology-Restricted MegaScale Train (172 wild-type domains, n = 154,335 single mutants with finite DSSP features) and
+Homology-Restricted MegaScale Test (33 wild-type domains, n = 35,295 single mutants) as reference distributions.
+
+Stratification criteria (identical to main-text Figure 4a):
+  - Hydrophobicity change: Kyte-Doolittle (1982) delta-hydrophobicity (kdh_mut - kdh_wt <= 0 vs > 0).
+  - Solvent accessibility: DSSP (mkdssp) relative solvent-accessible surface area normalized by Sander & Rost (1994) maxASA
+    (relative ASA <= 0.5 [buried, lower blue segments] vs relative ASA > 0.5 [exposed, upper warm segments]);
+    a horizontal black bar marks the buried/exposed boundary within each bar.
+  - External thermostability structures: computed with mkdssp on each dataset's processed PDB structure using exact chain-aware
+    residue matching (0 amino acid mismatches; 2 of 8,754 S8754 rows—1GSB_A and 1LZ2_A—lack backbone/side-chain atoms in
+    C-alpha-only PDBs and are omitted from ASA percentages, leaving n = 8,752).
+  - *PTMUL contains 914 multi-mutant variants (2–10 mutations each), decomposed into 2,448 constituent single-site substitutions
+    for site-level ASA/hydrophobicity assignment (variant-weighted 1/k shares agree closely: dh_le0_bur=47.2%, dh_gt0_bur=36.1%, dh_le0_exp=6.5%, dh_gt0_exp=10.2%).
+
+Key pattern:
+  Homology-Restricted MegaScale Train and Test single mutants are nearly evenly split between buried (52.2–54.5%)
+  and exposed (45.5–47.8%) positions, reflecting exhaustive mutagenesis of small 40–72 aa domains. In contrast, all 8
+  curated external thermostability benchmarks are strongly enriched for buried positions (66.8–81.6% with relative ASA <= 0.5,
+  peaking at 79.2% in S2648 and 81.6% in PTMUL), while Ssym reflects its paired direct/reverse construction with near-50/50
+  symmetry across delta-hydrophobicity <= 0 (51.8%) vs > 0 (48.2%).

@@ -1,0 +1,30 @@
+Supplementary Figure — Physicochemical mutation composition across the 8 external thermostability benchmarks (mutational chemistry taxonomy)
+==========================================================================================================================================
+
+Stacked percentage composition of mutations across the 8 external thermostability datasets from main-text Figure 3a
+(ordered from highest to lowest ESM-MSR performance: Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL), shown alongside
+Homology-Restricted MegaScale Train (n = 154,358 single mutants) and Test (n = 35,421 single mutants) as reference distributions.
+
+Mutually exclusive 7-class physicochemical substitution taxonomy (evaluated in strict priority order, independent of ASA):
+  Amino acid classes: apolar = {A, V, I, L, M, F, W}; polar uncharged = {S, T, N, Q, Y, C, H};
+  formally charged = {D, E} (-1) and {K, R} (+1); backbone-special = {P, G}.
+  Side-chain volume uses the Fauchere et al. (1988) normalized van der Waals volume scale (G = 0.0, A = 1.0, ..., W = 8.08),
+  matching the delta-volume threshold (ΔV < -1) used in MegaScale property-gain analyses:
+  1. Backbone-perturbing (Pro / Gly involved): wild-type or mutant residue in {P, G}.
+  2. Charge loss: formally charged {D, E, K, R} -> uncharged non-Pro/Gly residue.
+  3. Charge gain or reversal: uncharged non-Pro/Gly -> {D, E, K, R}, or opposite-sign reversal ({D, E} <-> {K, R}).
+  4. Hydrophobic cavity (apolar -> apolar, ΔV < -1): cavity-creating hydrophobic truncation (e.g., L/I/V/F/W -> A).
+  5. Hydrophobic packing / conservative (apolar -> apolar, ΔV >= -1): isosteric or steric-increasing apolar substitution.
+  6. Hydrophobic <-> polar: uncharged polarity switch between apolar and polar uncharged classes.
+  7. Polar / same-charge conservative: polar -> polar or same-sign charge substitution (D <-> E, K <-> R).
+  *PTMUL contains 914 multi-mutant variants (2–10 mutations each), decomposed into 2,448 constituent single-site substitutions.
+
+Key patterns revealed beyond Figure 4a's ASA x hydrophobicity quadrants:
+  - S461 is heavily skewed toward alanine scanning (45.1% X -> A), yielding 23.2% hydrophobic cavity-creating mutations
+    (nearly 10x MegaScale's 2.4–2.7%) and a 5:1 charge-loss vs charge-gain/reversal asymmetry (26.0% vs 5.2%).
+  - PTMUL (44.3% apolar -> apolar, led by 33.9% packing/conservative) and Ssym (38.9% apolar -> apolar) are strongly
+    enriched for hydrophobic core repacking relative to MegaScale (11.3–11.8%), with lowest Pro/Gly shares (9.8–12.0%).
+  - S783 has the highest share of backbone-perturbing Pro/Gly substitutions (25.9%), whereas K2369 most closely mirrors
+    saturation mutagenesis (5.6% hydrophobic cavity, 18.6% charge loss vs 14.8% charge gain/reversal, 20.0% Pro/Gly).
+  - Classic ProTherm-derived benchmarks (S2648, Q3421, S8754) consistently show 5–6x higher hydrophobic cavity fractions
+    (13.1–15.3%) and stronger charge-loss skew than exhaustive deep mutational scanning in MegaScale.
