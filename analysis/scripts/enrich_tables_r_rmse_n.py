@@ -217,6 +217,9 @@ def enrich_megascale_tables() -> None:
 
     def _lk_1b(row):
         sub = str(row.subset_or_metric).replace('per_domain_mean_spearman_', '')
+        if row.test_type == 'above_zero':
+            rm_m, rms_m, _, _ = stats_1b.get((sub, str(row.msr_model)), (np.nan,) * 4)
+            return rm_m, np.nan, rms_m, np.nan
         rm_m, rms_m, _, _ = stats_1b.get((sub, 'ESM-MSR'), (np.nan,) * 4)
         comp = str(row.comparator)
         if row.test_type == 'pairwise':
@@ -601,8 +604,10 @@ def enrich_epistasis_hierarchy() -> None:
         'ESM-MSR p0 (unmasked)': p06.P0_EPI_NAME,
         'ESM-MSR ctx ctrl': p06.P0_CTX_NAME,
         'MutateEverything Stage 2': 'ME stage 2',
+        'Mutate Everything Stage 2': 'ME stage 2',
         'ThermoMPNN-D': 'ThermoMPNN-D',
         'SPURS-multi': 'SPURS multi',
+        'ProSST': 'ProSST',
         'ESM3-small-open': 'ESM3-small-open',
         'ProteinMPNN': 'ProteinMPNN',
         'GeoDDG-3D': 'GeoDDG-3D',
@@ -612,6 +617,8 @@ def enrich_epistasis_hierarchy() -> None:
 
     # Enrich Fig 2e & Supp Fig 5 source data
     for src_csv in (MAIN_SRC / 'figure2_panel_e_epistasis_hierarchy_sourcedata.csv', SUPP_SRC / 'supp_figure5_epistasis_masking_sourcedata.csv'):
+        if not src_csv.exists():
+            continue
         df = pd.read_csv(src_csv)
         df['pearson_r'] = [epi_stats.get((r.model, r.metric), (np.nan, np.nan, np.nan))[0] for r in df.itertuples()]
         df['rmse'] = [epi_stats.get((r.model, r.metric), (np.nan, np.nan, np.nan))[1] for r in df.itertuples()]
@@ -620,8 +627,14 @@ def enrich_epistasis_hierarchy() -> None:
 
     # Enrich Fig 2e & Supp Fig 5 p-value tables
     for pval_csv in (MAIN_PVAL / 'figure2e_epistasis_hierarchy_pvalues.csv', SUPP_PVAL / 'supp_figure5_epistasis_masking_pvalues.csv'):
+        if not pval_csv.exists():
+            continue
         def _lk_epi(row):
             met = str(row.subset_or_metric).split(' ')[0]
+            if row.test_type == 'above_zero_floor':
+                raw_m = disp_to_raw.get(str(row.msr_model), str(row.msr_model))
+                rm_m, rms_m, _ = epi_stats.get((raw_m, met), (np.nan,) * 3)
+                return rm_m, np.nan, rms_m, np.nan
             rm_m, rms_m, _ = epi_stats.get((p06.P0_EPI_NAME, met), (np.nan,) * 3)
             if row.test_type == 'pairwise':
                 raw_c = disp_to_raw.get(str(row.comparator), str(row.comparator))
@@ -753,14 +766,14 @@ def _pgym_all_models_pearson_and_n() -> tuple[dict[str, float], int]:
                         rs.append(safe_pearson(d['wt_lora_pred'].to_numpy(float), d['DMS_score'].to_numpy(float)))
             per_m[m_nm].append(float(np.nanmean(rs)) if rs else np.nan)
 
-        # ESM3-small-open (sigma=0)
+        # ESM3-small-open (independent-masked true zero-shot, pLDDT=1, nocal)
         e3_f = pg_mod.ESM3_S0_PGYM_COMB / f'{dms}.csv'
         if has_mm and e3_f.exists():
             d = pd.read_csv(e3_f, usecols=['combined_pred', 'DMS_score'])
             per_m['ESM3-small-open'].append(safe_pearson(d['combined_pred'].to_numpy(float), d['DMS_score'].to_numpy(float)))
         else:
-            p0 = pg_mod._wt_csv_path('FINAL_p0', 1, dms, 0.0)
-            if p0 is not None and p0.exists():
+            p0 = pg_mod.ESM3_S0_PGYM_WT / f'{dms}.csv'
+            if p0.exists():
                 d = pd.read_csv(p0, usecols=['wt_lora_pred', 'DMS_score'])
                 per_m['ESM3-small-open'].append(safe_pearson(d['wt_lora_pred'].to_numpy(float), d['DMS_score'].to_numpy(float)))
             else:
@@ -878,8 +891,8 @@ def enrich_figure3bc() -> None:
         df_r, df_rm, s_n = per_domain_r_rmse_n(dom_s, m, keep_d, min_n=MIN_N)
         dom_stats[m] = (float(df_r.mean(axis=1).mean()), float(df_rm.mean(axis=1).mean()), int(s_n.sum()), int(len(s_n)))
 
-    # (c) MGnify Pooled (612k) & Rocklin Pooled (110k)
-    mg_stats: dict[tuple[str, str], tuple[float, float, int, int]] = {}  # (x0/x1 or ds, model) -> (r, rmse, n_var, n_scaf)
+    # (c) MGnify & Rocklin: BOTH pooled and per-WT companion metrics
+    mg_stats: dict[tuple[str, str], tuple[float, float, int, int]] = {}  # (bm/key, model) -> (r, rmse, n_var, n_scaf)
     for g_key, ds_name, cfg in (
         ('x0', 'MGnify', dict(run='all', src='mgnify')),
         ('x1', 'Rocklin designs', dict(run='rdenovo', src='rocklin_denovo')),
@@ -887,14 +900,25 @@ def enrich_figure3bc() -> None:
         d_df, preds_mg = p04._prepare_heldout_models(cfg)
         y_mg = d_df['y'].to_numpy(float)
         n_scaf = int(d_df['code_wt'].nunique())
-        for mn, (_, _, P_pool) in preds_mg.items():
+        code_mg, uniq_mg = pd.factorize(d_df['code_wt'])
+        cnt_mg = np.bincount(code_mg, minlength=len(uniq_mg))
+        big_ids = set(np.flatnonzero(cnt_mg >= p04.MIN_VARIANTS))
+        n_big_scaf = len(big_ids)
+        big_mask = np.isin(code_mg, list(big_ids))
+        n_big_var = int(big_mask.sum())
+        ds_slug = ds_name.replace(' ', '_')
+        for mn, (_, P_raw, P_pool) in preds_mg.items():
             if mn not in p05.INFERRED_MODEL:
                 continue
             disp = p05.INFERRED_MODEL[mn]
             arr = np.vstack(P_pool)
             r_v, rm_v, n_v = pooled_r_rmse_n(arr, y_mg)
             mg_stats[(g_key, disp)] = (r_v, rm_v, n_v, n_scaf)
-            mg_stats[(f'{ds_name.replace(" ", "_")}_heldout_pooled', disp)] = (r_v, rm_v, n_v, n_scaf)
+            mg_stats[(f'{ds_slug}_heldout_pooled', disp)] = (r_v, rm_v, n_v, n_scaf)
+            # Per-WT companion metrics on big_ids (>= 10 variants)
+            arr_raw = np.vstack(P_raw)
+            r_wt_v, rm_wt_v, _ = pooled_r_rmse_n(arr_raw, y_mg, big_mask)
+            mg_stats[(f'{ds_slug}_heldout_per_wt', disp)] = (r_wt_v, rm_wt_v, n_big_var, n_big_scaf)
 
     # Enrich Figure 3b source data
     p_s3b = MAIN_SRC / 'figure3_panel_b_heldout_benchmarks_sourcedata.csv'
@@ -911,7 +935,8 @@ def enrich_figure3bc() -> None:
             rv, rmv, nv, nu = dom_stats.get(m, (np.nan, np.nan, np.nan, np.nan))
             r_col.append(rv); rm_col.append(rmv); nv_col.append(nv); nu_col.append(nu)
         else:
-            rv, rmv, nv, nu = mg_stats.get((gk, m), (np.nan, np.nan, np.nan, np.nan))
+            ds_slug = 'MGnify' if gk == 'x0' else 'Rocklin_designs'
+            rv, rmv, nv, nu = mg_stats.get((f'{ds_slug}_heldout_per_wt', m), mg_stats.get((gk, m), (np.nan, np.nan, np.nan, np.nan)))
             r_col.append(rv); rm_col.append(rmv); nv_col.append(nv); nu_col.append(nu)
     df_s3b['pearson_r'] = r_col
     df_s3b['rmse'] = rm_col
@@ -929,14 +954,15 @@ def enrich_figure3bc() -> None:
     def _lk_3b(row):
         bm = str(row.benchmark)
         comp = str(row.comparator)
-        is_pair = row.test_type == 'pairwise'
+        is_pair = str(row.test_type) in ('pairwise', 'pairwise_sigma05')
+        msr_key = 'ESM-MSR σ=0.5' if '0.5' in str(row.msr_model) else 'ESM-MSR'
         if bm == 'ProteinGym_heldout_176_assays':
-            return pg_r_map.get('ESM-MSR', np.nan), (pg_r_map.get(comp, np.nan) if is_pair else np.nan), np.nan, np.nan
+            return pg_r_map.get(msr_key, np.nan), (pg_r_map.get(comp, np.nan) if is_pair else np.nan), np.nan, np.nan
         if bm == 'Domainome_heldout_436_domains':
-            rm_m, rms_m, _, _ = dom_stats.get('ESM-MSR', (np.nan,) * 4)
+            rm_m, rms_m, _, _ = dom_stats.get(msr_key, (np.nan,) * 4)
             rm_c, rms_c, _, _ = dom_stats.get(comp, (np.nan,) * 4) if is_pair else (np.nan,) * 4
             return rm_m, rm_c, rms_m, rms_c
-        rm_m, rms_m, _, _ = mg_stats.get((bm, 'ESM-MSR'), (np.nan,) * 4)
+        rm_m, rms_m, _, _ = mg_stats.get((bm, msr_key), (np.nan,) * 4)
         rm_c, rms_c, _, _ = mg_stats.get((bm, comp), (np.nan,) * 4) if is_pair else (np.nan,) * 4
         return rm_m, rm_c, rms_m, rms_c
 
@@ -953,27 +979,29 @@ def enrich_figure3bc() -> None:
         '  DMS assay scores are on heterogeneous, non-kcal/mol scales (whereas Pearson r is scale-invariant).',
     )
 
-    # --- Figure 3c: ProteinGym per-assay Pearson r across sigma = 0, 0.5, 1.0 ---
+    # --- Figure 3c: ProteinGym per-assay Pearson r across unmasked ESM3-small-open (sigma=0) and available positive sigmas ---
     p_s3c = MAIN_SRC / 'figure3_panel_c_proteingym_sigma_sourcedata.csv'
     df_s3c = pd.read_csv(p_s3c)
     seeds = (1, 2, 3)
-    pr0, pr05, pr1 = [], [], []
+    pos_sigs_3c = [s for s in pg_mod.SIGMAS if s > 0.0]
+    pr_by_sig: dict[float, list[float]] = {sg: [] for sg in pg_mod.SIGMAS}
     for row in df_s3c.itertuples():
         dms = str(row.assay)
         has_mm = bool(row.has_multi)
-        # sigma = 0
-        e3_f = pg_mod.ESM3_S0_PGYM_COMB / f'{dms}.csv'
-        if has_mm and e3_f.exists():
-            d = pd.read_csv(e3_f, usecols=['combined_pred', 'DMS_score'])
-            pr0.append(safe_pearson(d['combined_pred'].to_numpy(float), d['DMS_score'].to_numpy(float)))
+        # sigma = 0: unmasked ESM3-small-open (per_res_plddt = 1.0, calibration disabled) via pg_mod._comb/_wt_csv_path(..., 0.0)
+        p0_c = pg_mod._comb_csv_path('FINAL_p0', 1, dms, 0.0) if has_mm else None
+        if p0_c is not None and p0_c.exists():
+            d = pd.read_csv(p0_c)
+            col = 'combined_pred' if 'combined_pred' in d.columns else 'wt_lora_pred'
+            pr_by_sig[0.0].append(safe_pearson(d[col].to_numpy(float), d['DMS_score'].to_numpy(float)))
         else:
             p0 = pg_mod._wt_csv_path('FINAL_p0', 1, dms, 0.0)
             if p0 is not None and p0.exists():
                 d = pd.read_csv(p0, usecols=['wt_lora_pred', 'DMS_score'])
-                pr0.append(safe_pearson(d['wt_lora_pred'].to_numpy(float), d['DMS_score'].to_numpy(float)))
+                pr_by_sig[0.0].append(safe_pearson(d['wt_lora_pred'].to_numpy(float), d['DMS_score'].to_numpy(float)))
             else:
-                pr0.append(np.nan)
-        for sg, dest in ((0.5, pr05), (1.0, pr1)):
+                pr_by_sig[0.0].append(np.nan)
+        for sg in pos_sigs_3c:
             rs = []
             for k in seeds:
                 p_c = pg_mod._comb_csv_path('FINAL_p0', k, dms, sg) if has_mm else None
@@ -986,29 +1014,33 @@ def enrich_figure3bc() -> None:
                     if p_w is not None and p_w.exists():
                         d = pd.read_csv(p_w, usecols=['wt_lora_pred', 'DMS_score'])
                         rs.append(safe_pearson(d['wt_lora_pred'].to_numpy(float), d['DMS_score'].to_numpy(float)))
-            dest.append(float(np.nanmean(rs)) if rs else np.nan)
-    df_s3c['pearson_r_dep_0.0'] = pr0
-    df_s3c['pearson_r_dep_0.5'] = pr05
-    df_s3c['pearson_r_dep_1.0'] = pr1
+            pr_by_sig[sg].append(float(np.nanmean(rs)) if rs else np.nan)
+    for sg in pg_mod.SIGMAS:
+        df_s3c[f'pearson_r_dep_{sg}'] = pr_by_sig[sg]
     df_s3c['rmse_note'] = 'NA_non_kcal_mol_DMS_scale'
     atomic_to_csv(df_s3c, p_s3c, index=False, float_format='%.6g')
 
     held_3c = df_s3c[~df_s3c['leaked'].astype(bool)]
+    pr_cols = [f'pearson_r_dep_{sg}' for sg in pg_mod.SIGMAS]
     cat_3c = {}
     for cat in pg_mod.PG_CATEGORIES:
         g = held_3c[held_3c['category'] == cat]
-        gu = g.groupby('uniprot')[['pearson_r_dep_0.0', 'pearson_r_dep_0.5', 'pearson_r_dep_1.0']].mean()
-        cat_3c[cat] = dict(
-            r0=float(np.nanmean(gu['pearson_r_dep_0.0'])),
-            r05=float(np.nanmean(gu['pearson_r_dep_0.5'])),
-            r1=float(np.nanmean(gu['pearson_r_dep_1.0'])),
-            n_var=int(g['n'].sum()),
-        )
+        gu = g.groupby('uniprot')[pr_cols].mean()
+        rec_c = {f'r_{sg:g}': float(np.nanmean(gu[f'pearson_r_dep_{sg}'])) for sg in pg_mod.SIGMAS}
+        rec_c['n_var'] = int(g['n'].sum())
+        cat_3c[cat] = rec_c
+    mac_c = {f'r_{sg:g}': float(np.mean([cat_3c[c][f'r_{sg:g}'] for c in pg_mod.PG_CATEGORIES])) for sg in pg_mod.SIGMAS}
+    mac_c['n_var'] = int(sum(cat_3c[c]['n_var'] for c in pg_mod.PG_CATEGORIES))
+    cat_3c['Macro_average_5_categories'] = mac_c
 
     def _lk_3c(row):
         cat = str(row.subset_or_metric).split(':')[0]
         c = cat_3c.get(cat, {})
-        m_map = {'ESM3-small-open': 'r0', 'ESM3-small-open (σ=0)': 'r0', 'ESM-MSR (σ=0.5)': 'r05', 'ESM-MSR (σ=1.0)': 'r1'}
+        m_map = {
+            'ESM3-small-open': 'r_0', 'ESM3-small-open (σ=0)': 'r_0', 'ESM-MSR (σ=0)': 'r_0',
+            'ESM-MSR (σ=0.25)': 'r_0.25', 'ESM-MSR (σ=0.5)': 'r_0.5',
+            'ESM-MSR (σ=0.75)': 'r_0.75', 'ESM-MSR (σ=1.0)': 'r_1', 'ESM-MSR (σ=1)': 'r_1',
+        }
         return c.get(m_map.get(str(row.msr_model), ''), np.nan), c.get(m_map.get(str(row.comparator), ''), np.nan), np.nan, np.nan
 
     def _nv_3c(row):
@@ -1134,16 +1166,19 @@ def enrich_figure4_and_supp7() -> None:
     def _lk_4bcd(row):
         bm = str(row.benchmark)
         comp = str(row.comparator)
-        is_pair = row.test_type == 'pairwise'
+        tt = str(row.test_type)
+        is_pair = tt in ('pairwise', 'curve_mean_pairwise')
+        is_rand = tt in ('vs_random', 'curve_mean_vs_random')
+        msr_k = str(row.msr_model) if is_rand else 'msr'
         if bm == 'Figure4b_MegaScale_singles_nocys':
-            rm_m, rms_m, _ = mega_nocys_r_rm.get('msr', (np.nan,) * 3)
+            rm_m, rms_m, _ = mega_nocys_r_rm.get(msr_k, mega_nocys_r_rm.get('msr', (np.nan,) * 3))
             rm_c, rms_c, _ = mega_nocys_r_rm.get(comp, (np.nan,) * 3) if is_pair else (np.nan,) * 3
             return rm_m, rm_c, rms_m, rms_c
         if bm == 'Figure4c_Domainome_heldout_singles':
-            rm_m, rms_m, _ = dom_r_rm.get('msr', (np.nan,) * 3)
+            rm_m, rms_m, _ = dom_r_rm.get(msr_k, dom_r_rm.get('msr', (np.nan,) * 3))
             rm_c, rms_c, _ = dom_r_rm.get(comp, (np.nan,) * 3) if is_pair else (np.nan,) * 3
             return rm_m, rm_c, rms_m, rms_c
-        rm_m, rms_m, _ = pg_act_r.get((bm, 'msr'), (np.nan,) * 3)
+        rm_m, rms_m, _ = pg_act_r.get((bm, msr_k), pg_act_r.get((bm, 'msr'), (np.nan,) * 3))
         rm_c, rms_c, _ = pg_act_r.get((bm, comp), (np.nan,) * 3) if is_pair else (np.nan,) * 3
         return rm_m, rm_c, rms_m, rms_c
 
@@ -1170,7 +1205,8 @@ def enrich_figure4_and_supp7() -> None:
             return rm_m, rm_c, rms_m, rms_c
         return rm_m, np.nan, rms_m, np.nan
 
-    _attach_companion_cols_to_pval(SUPP_PVAL / 'supp_figure7_gain_law_pvalues.csv', _lk_s7)
+    if (SUPP_PVAL / 'supp_figure7_gain_law_pvalues.csv').exists():
+        _attach_companion_cols_to_pval(SUPP_PVAL / 'supp_figure7_gain_law_pvalues.csv', _lk_s7)
 
 
 # --------------------------------------------------------------------------------------
@@ -1210,6 +1246,8 @@ def enrich_epi_rmse_and_seqlen() -> None:
         SUPP_SRC / '_epi_rmse_bars_sourcedata.csv',
         results_dir('epistasis', split='capped', create=False) / 'dddG_scatters' / 'main_models_dddG_rmse_bars.csv',
     ):
+        if not csv_p.exists():
+            continue
         df = pd.read_csv(csv_p)
         df['spearman_rho'] = [epi_metrics.get((r.subset, alias_to_main.get(str(r.column), str(r.column))), (np.nan,) * 4)[0] for r in df.itertuples()]
         df['pearson_r'] = [epi_metrics.get((r.subset, alias_to_main.get(str(r.column), str(r.column))), (np.nan,) * 4)[1] for r in df.itertuples()]
@@ -1224,7 +1262,8 @@ def enrich_epi_rmse_and_seqlen() -> None:
             return rm_m, rm_c, rms_m, rms_c
         return rm_m, np.nan, rms_m, np.nan
 
-    _attach_companion_cols_to_pval(SUPP_PVAL / '_epi_rmse_pvalues.csv', _lk_rmse)
+    if (SUPP_PVAL / '_epi_rmse_pvalues.csv').exists():
+        _attach_companion_cols_to_pval(SUPP_PVAL / '_epi_rmse_pvalues.csv', _lk_rmse)
 
     # _sequence_length panel b: add per-protein pearson_r and rmse
     from pipelines import p08_calibration_length as p08
@@ -1252,6 +1291,8 @@ def enrich_epi_rmse_and_seqlen() -> None:
         SUPP_SRC / '_sequence_length_panel_b_sourcedata.csv',
         results_dir('sequence_length', create=False) / 'per_protein_metrics_8models.csv',
     ):
+        if not csv_p.exists():
+            continue
         df = pd.read_csv(csv_p)
         df['pearson_r'] = [sl_lookup.get((str(r.model), str(r.dataset), str(r.cluster)), (np.nan, np.nan))[0] for r in df.itertuples()]
         df['rmse'] = [sl_lookup.get((str(r.model), str(r.dataset), str(r.cluster)), (np.nan, np.nan))[1] for r in df.itertuples()]

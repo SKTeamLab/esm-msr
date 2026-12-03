@@ -7,22 +7,25 @@ Metrics Tested:
      Mean per-domain Spearman's rho across the 13 test domains with >= 10 double mutants (13,319 doubles).
   2. Within-model comparisons (within_model_epistatic_minus_additive):
      Whether scoring the double mutant directly (epistatic) improves over summing singles predictions (additive)
-     for each non-additive model (reproducing the bracket tests in Figure 1d).
+     for each model with both additive and epistatic views (reproducing the one-sided bracket tests in Figure 1d).
 
 Statistical Test & Resampling Procedure:
   Paired nonparametric domain-cluster x seed bootstrap (B = 1,000).
   All 13 doubles domains are resampled identically across models and modes via shared Multinomial(13, 1/13)
   weights; 3-seed retrained models jointly resample training seeds via shared Multinomial(3, 1/3) weights.
 
-Hypotheses & One-Sided P-Value Formula:
-  - Between-model: H0: rho_ESM-MSR <= rho_X vs H1: rho_ESM-MSR > rho_X.
-  - Within-model:  H0: rho_epistatic <= rho_additive vs H1: rho_epistatic > rho_additive.
+Hypotheses & P-Value Formulas:
+  - Between-model pairwise: H0: rho_ESM-MSR <= rho_X vs H1 (one-sided): rho_ESM-MSR > rho_X (and two-sided !=).
+  - Between-model IUT (`iut_beats_all_clean`): H1: ESM-MSR strictly beats all 8 clean comparators simultaneously
+    (p_IUT = max_j p_j; zero multiplicity penalty).
+  - Within-model (`within_model_epistatic_vs_additive`): H0: rho_epistatic <= rho_additive vs H1 (one-sided, primary):
+    rho_epistatic > rho_additive (matching Figure 1d brackets); two-sided p-values are also reported.
   Exact Monte Carlo one-sided p-value: p = (1 + #{b: delta^(b) <= 0}) / (B + 1).
 
-Multiple-Testing Correction (Bonferroni):
-  - Between-model epistatic: Bonferroni over m = 8 clean comparators (ProSST is additive-only and included in additive & epistatic panels).
-  - Between-model additive: Bonferroni over m = 8 clean comparators.
-  - Within-model epistatic vs additive: Bonferroni over m = 9 non-additive models.
+Auxiliary Multiple-Testing Adjustment (Holm-Bonferroni):
+  - Between-model epistatic: Holm-Bonferroni over m = 8 clean comparators (all 9 models including ProSST Dual-view have both views).
+  - Between-model additive: Holm-Bonferroni over m = 8 clean comparators.
+  - Within-model epistatic vs additive: Holm-Bonferroni over m = 9 models (both one-sided and two-sided).
 
 Key Assumptions & Limitations:
   - Only N = 13 independent test domains contain double mutants, so domain-level bootstrap CIs are naturally

@@ -1,6 +1,6 @@
 Statistical Annotation: figure4bcd_screening_pvalues.csv
 ========================================================
-Figure / Panel: Main-Text Figure 4, Panels b, c, and d (Single-mutant screening performance across budgets K in {1, 3, 5, 10, 20, 50, 100}).
+Figure / Panel: Main-Text Figure 4, Panels b, c, and d (Single-mutant screening performance across budgets K in {1, 3, 5, 10, 20, 50, 100} plus 7-budget curve-average summaries).
 
 Metrics Tested:
   - Panel b (MegaScale capped test, 33 domains, singles excl. Cys):
@@ -9,24 +9,29 @@ Metrics Tested:
   - Panel c (Held-out Domainome, 436 domains, singles):
       * hit_rate_gt_WT: mean over domains of fraction of top-K picks with abundance > wild type (higher is better).
       * P_at_least_one_hit: fraction of domains with >= 1 stabilizing hit in top K (higher is better).
-  - Panel d (Held-out ProteinGym Activity, 38 all assays and 16 enzyme assays, singles):
-      * harm_rate_lt_WT_minus_0.5SD: mean over assays of fraction of top-K picks whose measured activity falls
+  - Panel d (Held-out ProteinGym Activity, 38 all assays across 36 unique UniProt_IDs and 16 enzyme assays across
+    16 unique UniProt_IDs, singles):
+      * harm_rate_lt_WT_minus_0.5SD: mean over unique UniProt_IDs (collapsing assays sharing a UniProt_ID before
+        resampling, consistent with Figure 3b and Figure 3c) of fraction of top-K picks whose measured activity falls
         below WT - 0.5 assay SD (LOWER is better; delta_favoring_msr = harm_X - harm_ESM-MSR).
 
 Statistical Test & Resampling Procedure:
-  Paired nonparametric domain/assay x training-seed bootstrap (B = 1,000).
-  At each budget K, domains/assays are resampled identically across all models using shared multinomial
-  weights, jointly with Multinomial(3, 1/3) seed weights for 3-seed retrained models.
+  Paired nonparametric domain/UniProt x training-seed bootstrap (B = 1,000).
+  At each budget K (and jointly across all 7 budgets for curve-average summaries), domains (Panels b/c) or
+  collapsed UniProt_IDs (Panel d) are resampled identically across all models using shared multinomial weights,
+  jointly with Multinomial(3, 1/3) seed weights for 3-seed retrained models.
 
-Hypotheses & One-Sided P-Value Formula:
-  - Panels b & c (higher is better): H0: metric_ESM-MSR <= metric_X vs H1: metric_ESM-MSR > metric_X.
-  - Panel d (lower harm is better):  H0: harm_ESM-MSR >= harm_X     vs H1: harm_ESM-MSR < harm_X.
-  Exact Monte Carlo one-sided p-value: p = (1 + #{b: delta_favoring_msr^(b) <= 0}) / (B + 1).
-  Bonferroni correction is applied within each (panel, metric, K) family over all m_clean clean comparators.
-  (On Panel d, ESM3dG is flagged for PGym training overlap and excluded from the clean Bonferroni family.)
+Test Types & Hypotheses:
+  - pairwise / curve_mean_pairwise: Individual paired tests of ESM-MSR WT-view vs each model X at each budget K
+    and averaged across all 7 budgets (both one-sided and two-sided uncorrected p-values + auxiliary Holm-Bonferroni).
+  - iut_beats_all_clean / curve_mean_iut: Berger (1982) Intersection-Union Test of ESM-MSR beating ALL clean
+    comparators simultaneously (p_IUT = max_j p_j; zero multiplicity penalty).
+  - vs_random / curve_mean_vs_random: Paired tests of every model X against exact per-protein/per-UniProt
+    uniform random selection (H1: X > Random on Panels b/c; H1: harm_X < harm_Random on Panel d).
+  (On Panel d, ESM3ΔG is flagged for PGym training overlap and excluded from clean Holm families.)
 
 Key Assumptions & Limitations:
-  - Domains/assays are treated as independent biological units.
+  - Domains (Panels b/c) and unique UniProt_IDs (Panel d) are treated as independent biological units.
   - At very small K (e.g., K = 1), per-protein hit/harm indicators are binary (0 or 1), so paired differences
     are discrete; nonparametric bootstrap handles this naturally without Gaussianity assumptions.
 

@@ -10,6 +10,9 @@ Statistical Test & Resampling Procedure:
   Paired nonparametric domain-cluster x replicate bootstrap (B = 1,000), resampling domains and multi-replicate
   runs jointly with shared multinomial weights.
 
-Hypotheses & Multiple-Testing Correction:
-  H0: NDCG_ESM-MSR <= NDCG_X vs H1: NDCG_ESM-MSR > NDCG_X; p = (1 + #{b: delta^(b) <= 0}) / (B + 1).
-  Bonferroni correction over m = 8 clean comparators within each subset (singles, doubles, overall).
+Hypotheses & Multiple-Testing Adjustment:
+  - pairwise: H0: NDCG_ESM-MSR <= NDCG_X vs H1 (one-sided): NDCG_ESM-MSR > NDCG_X (and two-sided !=);
+    p_one = (1 + #{b: delta^(b) <= 0}) / (B + 1).
+  - iut_beats_all_clean: Intersection-Union Test of ESM-MSR beating all 8 clean comparators simultaneously
+    (p_IUT = max_j p_j; zero multiplicity penalty).
+  - Auxiliary Holm-Bonferroni adjustment over m = 8 clean comparators within each subset (singles, doubles, overall).

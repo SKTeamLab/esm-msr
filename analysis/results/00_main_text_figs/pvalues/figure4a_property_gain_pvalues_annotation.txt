@@ -10,14 +10,14 @@ Metric Tested:
 Statistical Test & Resampling Procedure:
   Paired nonparametric domain-cluster x training-seed bootstrap (B = 1,000).
   All 33 test domains are resampled identically across models via shared Multinomial(33, 1/33) weights,
-  jointly with Multinomial(3, 1/3) seed weights for 3-seed retrained models. Oracle is excluded from statistical
-  comparisons (upper bound, not a predictive model).
+  jointly with Multinomial(3, 1/3) seed weights for 3-seed retrained models. Oracle (`Top 96 per Domain`)
+  is explicitly excluded from statistical comparisons and FWER families (upper bound, not a predictive model).
 
-Hypotheses & One-Sided P-Value Formula:
-  H0: E[gain_ESM-MSR - gain_X] <= 0  vs  H1: E[gain_ESM-MSR - gain_X] > 0.
-  Exact Monte Carlo one-sided p-value: p = (1 + #{b: delta^(b) <= 0}) / (B + 1).
-  Bonferroni correction multiplies p_one_sided_uncorrected by m = 8 clean comparator models within each quadrant
-  (and within total gain).
+Hypotheses & Multiple-Testing Adjustment:
+  - pairwise: H0: E[gain_ESM-MSR - gain_X] <= 0 vs H1 (one-sided): gain_ESM-MSR > gain_X (and two-sided !=).
+  - iut_beats_all_clean: Berger (1982) Intersection-Union Test of ESM-MSR strictly beating ALL 8 clean predictive
+    comparators simultaneously within each quadrant and on total gain (p_IUT = max_j p_j; zero multiplicity penalty).
+  - Auxiliary step-down Holm-Bonferroni over m = 8 clean predictive comparators within each quadrant (and total gain).
 
 Key Assumptions & Limitations:
   - Test domains (N = 33) are treated as independent biological units.

@@ -77,9 +77,13 @@ P0 = FINAL_BENCH
 FINAL_CTX = Path(os.environ.get('MSR_FINAL_CTX', MSR_ROOT / 'final_ctx')).expanduser()
 
 FINAL_PGYM_WT = Path(os.environ.get('MSR_FINAL_PGYM_WT', MSR_ROOT / 'final_pgym_wt')).expanduser()
+FINAL_PGYM_WT_S025 = Path(os.environ.get('MSR_FINAL_PGYM_WT_S025', MSR_ROOT / 'final_pgym_wt_sigma0.25')).expanduser()
 FINAL_PGYM_WT_S05 = Path(os.environ.get('MSR_FINAL_PGYM_WT_S05', MSR_ROOT / 'final_pgym_wt_sigma0.5')).expanduser()
+FINAL_PGYM_WT_S075 = Path(os.environ.get('MSR_FINAL_PGYM_WT_S075', MSR_ROOT / 'final_pgym_wt_sigma0.75')).expanduser()
 FINAL_PGYM_COMB = Path(os.environ.get('MSR_FINAL_PGYM_COMB', MSR_ROOT / 'final_pgym_comb')).expanduser()
+FINAL_PGYM_COMB_S025 = Path(os.environ.get('MSR_FINAL_PGYM_COMB_S025', MSR_ROOT / 'final_pgym_comb_sigma0.25')).expanduser()
 FINAL_PGYM_COMB_S05 = Path(os.environ.get('MSR_FINAL_PGYM_COMB_S05', MSR_ROOT / 'final_pgym_comb_sigma0.5')).expanduser()
+FINAL_PGYM_COMB_S075 = Path(os.environ.get('MSR_FINAL_PGYM_COMB_S075', MSR_ROOT / 'final_pgym_comb_sigma0.75')).expanduser()
 FINAL_PGYM_XMASK = Path(os.environ.get('MSR_FINAL_PGYM_XMASK', MSR_ROOT / 'final_pgym_wt_xmask')).expanduser()
 # Default ESM3-small-open zero-shot catalog: true zero-shot (sigma=0, calibration disabled, plddt_mode=one).
 # Keep ESM3_ZS_CATALOG_CAL pointing to the calibrated sigma=0 catalog (sigma=0, cal.) for multi-sigma comparisons.

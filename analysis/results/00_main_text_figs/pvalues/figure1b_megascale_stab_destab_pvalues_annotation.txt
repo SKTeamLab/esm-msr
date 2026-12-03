@@ -16,20 +16,19 @@ Statistical Test & Resampling Procedure:
        training-seed variance are propagated.
     3. Paired difference delta^(b) = rho_ESM-MSR^(b) - rho_X^(b) is recorded for each comparator X.
 
-Hypotheses & One-Sided P-Value Formula:
-  H0: E[rho_ESM-MSR - rho_X] <= 0
-  H1: E[rho_ESM-MSR - rho_X] > 0  (ESM-MSR strictly outperforms comparator X).
-  Exact Monte Carlo one-sided p-value (Phipson & Smyth, 2010):
-    p_one_sided_uncorrected = (1 + #{b : delta^(b) <= 0}) / (B + 1),
-  giving minimum achievable resolution 1 / (1,001) = 0.000999.
+Hypotheses & P-Value Formulas:
+  - pairwise: H0: E[rho_ESM-MSR - rho_X] <= 0 vs H1 (one-sided): rho_ESM-MSR > rho_X, and two-sided H1: rho_ESM-MSR != rho_X.
+    Exact Monte Carlo one-sided p-value (Phipson & Smyth, 2010):
+      p_one_sided_uncorrected = (1 + #{b : delta^(b) <= 0}) / (B + 1),
+    minimum resolution 1 / (1,001) = 0.000999; two-sided = min(1, 2 * min(p_gt, p_lt)).
+  - iut_beats_all_clean: Berger (1982) Intersection-Union Test of H1: ESM-MSR strictly beats ALL 8 clean comparators
+    simultaneously (p_IUT = max_j p_j_one_sided_uncorrected; zero multiplicity penalty).
+  - above_zero (stabilizing subset): H0: rho_X <= 0 vs H1: rho_X > 0 (whether each model achieves positive ranking on stabilizing variants).
 
-Multiple-Testing Correction (Bonferroni):
-  Within each subset (overall, stabilizing, destabilizing), p_one_sided_bonferroni = min(1, m * p_one_sided_uncorrected)
-  over the m = 8 clean comparator models (ProSST, ProteinMPNN, ESM3-small-open, Mutate Everything,
-  ThermoMPNN, SPURS, GeoDDG-3D, Rosetta; none have MegaScale capped-test homology overlap).
-
-Summary Test Types Included:
-  - pairwise: Individual one-sided test of ESM-MSR vs each model X (with both uncorrected and Bonferroni-adjusted p-values).
+Auxiliary Multiple-Testing Adjustment (Holm-Bonferroni):
+  For planned pairwise comparisons (`ESM-MSR vs X`) and the global superiority claim (`iut_beats_all_clean`),
+  uncorrected p-values are primary. Auxiliary step-down Holm-Bonferroni adjusted p-values (`p_one_sided_holm`,
+  `p_two_sided_holm`) are also reported within each subset family (m = 8 clean comparators for pairwise; m = 9 models for stabilizing above_zero).
 
 Key Assumptions & Limitations:
   - Test domains (33 homology-restricted clusters) are treated as independent, exchangeable biological units.

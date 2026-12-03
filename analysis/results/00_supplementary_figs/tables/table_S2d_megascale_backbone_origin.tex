@@ -1,6 +1,6 @@
 \begin{table}[H]
 \centering
-\caption{\textbf{All-Model Comparison on Homology-Restricted MegaScale Test Set Stratified by Backbone Stability and Domain Origin}. Mean per-library Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) stratified by wild-type backbone type (native vs.\ pre-destabilized) and protein origin (natural vs.\ de novo synthetic domains). ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired cluster $\times$ seed bootstrap ($B=100$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
+\caption{\textbf{All-Model Comparison on Homology-Restricted MegaScale Test Set Stratified by Backbone Stability and Domain Origin}. Mean per-library Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) stratified by wild-type backbone type (native vs.\ pre-destabilized) and protein origin (natural vs.\ de novo synthetic domains). ESM-MSR (including $\sigma=0.5$ and $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired cluster $\times$ seed bootstrap ($B=1{,}000$; uncorrected). Homology / overlap codes (fraction of benchmark rows affected, e.g.\ M.50 = 50\%, M1 = 100\%): M = exact mutation in training set (\#: test set equals training set; M?: protein-level ceiling); m = constituent single mutation of a multi-mutant in training set; P = same protein ($\ge 95\%$ identity); H = close homolog ($E\le 10^{-3}$ or TM $>0.70$); h = distant homolog ($E\le 10^{-2}$ or $\ge 30\%$ identity); V = validation/calibration set; D = training set includes reverse mutations; --- = no detected overlap. Models with M/m/P/H/\# training overlap (or trained on the unfiltered benchmark source) are marked $^*$ and excluded from clean bolding.}
 \label{tab:si_megascale_backbone_origin}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccccccccccccl}
@@ -10,25 +10,25 @@
 ID & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ & Homology / Overlap \\
 \midrule
 ESM-MSR & 0.827 & 0.835 & 0.566 & --- & 0.879 & 0.873 & 0.471 & --- & 0.845 & 0.850 & 0.571 & --- & 0.811 & 0.818 & 0.513 & --- & h.16 \\
-ESM-MSR (unlinked) & 0.827 & 0.832 & 0.640 & 0.515 & 0.879 & 0.855 & 0.675 & 0.337 & 0.845 & 0.839 & 0.675 & 0.980 & 0.811 & 0.822 & 0.590 & 0.723 & h.16 \\
+ESM-MSR (unlinked) & 0.827 & 0.832 & 0.640 & 0.540 & 0.879 & 0.855 & 0.675 & 0.306 & 0.845 & 0.839 & 0.675 & 0.986 & 0.811 & 0.822 & 0.590 & 0.707 & h.16 \\
 ESM-MSR (Dual View always) & \textbf{0.839} & \textbf{0.846} & \textbf{0.565} & 1.000 & \textbf{0.890} & \textbf{0.887} & \textbf{0.457} & 0.990 & \textbf{0.854} & \textbf{0.858} & \textbf{0.570} & 1.000 & \textbf{0.830} & \textbf{0.837} & \textbf{0.506} & 1.000 & h.16 \\
-ESM-MSR ($\sigma$=0.5) & 0.768 & 0.776 & 0.672 & $<0.01$ & 0.835 & 0.823 & 0.607 & $<0.01$ & 0.803 & 0.804 & 0.675 & $<0.01$ & 0.724 & 0.738 & 0.631 & $<0.01$ & h.16 \\
-ESM-MSR ($\sigma$=0) & 0.564 & 0.569 & 0.945 & $<0.01$ & 0.645 & 0.631 & 0.870 & $<0.01$ & 0.620 & 0.622 & 0.943 & $<0.01$ & 0.481 & 0.490 & 0.910 & $<0.01$ & h.16 \\
-SPURS & 0.796 & 0.809 & 0.613 & $<0.01$ & 0.845 & 0.834 & 0.632 & $<0.01$ & 0.821 & 0.823 & 0.648 & 0.059 & 0.770 & 0.794 & 0.552 & $<0.01$ & h.16 \\
-Mutate Everything & 0.761 & 0.782 & 0.629 & $<0.01$ & 0.849 & 0.830 & 0.624 & $<0.01$ & 0.802 & 0.805 & 0.666 & $<0.01$ & 0.720 & 0.750 & 0.567 & $<0.01$ & h.16 \\
-ThermoMPNN & 0.781 & 0.788 & 0.635 & $<0.01$ & 0.819 & 0.802 & 0.633 & $<0.01$ & 0.797 & 0.794 & 0.660 & $<0.01$ & 0.765 & 0.778 & 0.576 & $<0.01$ & h.16 \\
-GeoDDG-3D & 0.596 & 0.608 & 0.911 & $<0.01$ & 0.751 & 0.734 & 0.903 & $<0.01$ & 0.663 & 0.665 & 0.980 & $<0.01$ & 0.525 & 0.546 & 0.808 & $<0.01$ & h.07 \\
-Rosetta & 0.656 & 0.613 & 1.972 & $<0.01$ & 0.701 & 0.580 & 2.155 & $<0.01$ & 0.682 & 0.616 & 2.027 & $<0.01$ & 0.622 & 0.593 & 1.933 & $<0.01$ & V.12 (Rocklin cal.) \\
-DDGemb & 0.489 & 0.473 & 1.109 & $<0.01$ & 0.683 & 0.667 & 0.868 & $<0.01$ & 0.572 & 0.552 & 1.090 & $<0.01$ & 0.408 & 0.406 & 1.052 & $<0.01$ & h.02 \\
-ESMtherm$^*$ & 0.760 & 0.800 & 0.714 & 0.079 & 0.869 & 0.868 & 0.615 & 0.139 & 0.765 & 0.794 & 0.760 & 0.079 & 0.789 & 0.825 & 0.595 & 0.257 & M.51 P.34 H.04 h.03 V.06 \\
-IFUM (WT backbone)$^*$ & 0.698 & 0.725 & 0.887 & $<0.01$ & 0.820 & 0.793 & 0.713 & $<0.01$ & 0.741 & 0.744 & 0.935 & $<0.01$ & 0.665 & 0.705 & 0.756 & $<0.01$ & M?.46 P.02 H.07 h.06 V?.47 \\
-IFUM (ESMFold)$^*$ & 0.742 & 0.761 & 0.772 & $<0.01$ & 0.825 & 0.801 & 0.683 & $<0.01$ & 0.784 & 0.783 & 0.812 & $<0.01$ & 0.701 & 0.731 & 0.670 & $<0.01$ & M?.46 P.02 H.07 h.06 V?.47 \\
-ESM3-small-open & 0.595 & 0.611 & 6.966 & $<0.01$ & 0.706 & 0.699 & 7.887 & $<0.01$ & 0.660 & 0.662 & 8.065 & $<0.01$ & 0.510 & 0.540 & 5.596 & $<0.01$ & --- \\
-ESM3-small & 0.591 & 0.602 & 7.082 & $<0.01$ & 0.702 & 0.696 & 7.944 & $<0.01$ & 0.658 & 0.656 & 8.100 & $<0.01$ & 0.503 & 0.528 & 5.779 & $<0.01$ & --- \\
-ESM3-medium & 0.615 & 0.625 & 8.011 & $<0.01$ & 0.682 & 0.678 & 8.506 & $<0.01$ & 0.671 & 0.675 & 9.392 & $<0.01$ & 0.532 & 0.548 & 6.082 & $<0.01$ & --- \\
-ESM3-large & 0.585 & 0.593 & 9.447 & $<0.01$ & 0.624 & 0.608 & 8.443 & $<0.01$ & 0.636 & 0.637 & 11.082 & $<0.01$ & 0.501 & 0.511 & 6.838 & $<0.01$ & --- \\
-ProteinMPNN & 0.537 & 0.519 & 3.114 & $<0.01$ & 0.636 & 0.631 & 2.666 & $<0.01$ & 0.628 & 0.617 & 3.159 & $<0.01$ & 0.409 & 0.388 & 2.964 & $<0.01$ & --- \\
-ProSST & 0.592 & 0.626 & 6.679 & $<0.01$ & 0.703 & 0.679 & 6.643 & $<0.01$ & 0.663 & 0.673 & 7.330 & $<0.01$ & 0.495 & 0.546 & 5.713 & $<0.01$ & --- \\
+ESM-MSR ($\sigma$=0.5) & 0.768 & 0.776 & 0.672 & $<10^{-3}$ & 0.835 & 0.823 & 0.607 & $<10^{-3}$ & 0.803 & 0.804 & 0.675 & $<10^{-3}$ & 0.724 & 0.738 & 0.631 & $<10^{-3}$ & h.16 \\
+ESM-MSR ($\sigma$=0) & 0.564 & 0.569 & 0.945 & $<10^{-3}$ & 0.645 & 0.631 & 0.870 & $<10^{-3}$ & 0.620 & 0.622 & 0.943 & $<10^{-3}$ & 0.481 & 0.490 & 0.910 & $<10^{-3}$ & h.16 \\
+SPURS & 0.796 & 0.809 & 0.613 & 0.006 & 0.845 & 0.834 & 0.632 & $<10^{-3}$ & 0.821 & 0.823 & 0.648 & 0.051 & 0.770 & 0.794 & 0.552 & 0.002 & h.16 \\
+Mutate Everything & 0.761 & 0.782 & 0.629 & $<10^{-3}$ & 0.849 & 0.830 & 0.624 & $<10^{-3}$ & 0.802 & 0.805 & 0.666 & 0.003 & 0.720 & 0.750 & 0.567 & $<10^{-3}$ & h.16 \\
+ThermoMPNN & 0.781 & 0.788 & 0.635 & $<10^{-3}$ & 0.819 & 0.802 & 0.633 & $<10^{-3}$ & 0.797 & 0.794 & 0.660 & $<10^{-3}$ & 0.765 & 0.778 & 0.576 & $<10^{-3}$ & h.16 \\
+GeoDDG-3D & 0.596 & 0.608 & 0.911 & $<10^{-3}$ & 0.751 & 0.734 & 0.903 & $<10^{-3}$ & 0.663 & 0.665 & 0.980 & $<10^{-3}$ & 0.525 & 0.546 & 0.808 & $<10^{-3}$ & h.07 \\
+Rosetta & 0.656 & 0.613 & 1.972 & $<10^{-3}$ & 0.701 & 0.580 & 2.155 & $<10^{-3}$ & 0.682 & 0.616 & 2.027 & $<10^{-3}$ & 0.622 & 0.593 & 1.933 & $<10^{-3}$ & V.12 (Rocklin cal.) \\
+DDGemb & 0.489 & 0.473 & 1.109 & $<10^{-3}$ & 0.683 & 0.667 & 0.868 & $<10^{-3}$ & 0.572 & 0.552 & 1.090 & $<10^{-3}$ & 0.408 & 0.406 & 1.052 & $<10^{-3}$ & h.02 \\
+ESMtherm$^*$ & 0.760 & 0.800 & 0.714 & 0.060 & 0.869 & 0.868 & 0.615 & 0.235 & 0.765 & 0.794 & 0.760 & 0.084 & 0.789 & 0.825 & 0.595 & 0.312 & M.51 P.34 H.04 h.03 V.06 \\
+IFUM (WT backbone)$^*$ & 0.698 & 0.725 & 0.887 & $<10^{-3}$ & 0.820 & 0.793 & 0.713 & $<10^{-3}$ & 0.741 & 0.744 & 0.935 & $<10^{-3}$ & 0.665 & 0.705 & 0.756 & $<10^{-3}$ & M?.46 P.02 H.07 h.06 V?.47 \\
+IFUM (ESMFold)$^*$ & 0.742 & 0.761 & 0.772 & $<10^{-3}$ & 0.825 & 0.801 & 0.683 & $<10^{-3}$ & 0.784 & 0.783 & 0.812 & $<10^{-3}$ & 0.701 & 0.731 & 0.670 & $<10^{-3}$ & M?.46 P.02 H.07 h.06 V?.47 \\
+ESM3-small-open & 0.595 & 0.611 & 6.966 & $<10^{-3}$ & 0.706 & 0.699 & 7.887 & $<10^{-3}$ & 0.660 & 0.662 & 8.065 & $<10^{-3}$ & 0.510 & 0.540 & 5.596 & $<10^{-3}$ & --- \\
+ESM3-small & 0.591 & 0.602 & 7.082 & $<10^{-3}$ & 0.702 & 0.696 & 7.944 & $<10^{-3}$ & 0.658 & 0.656 & 8.100 & $<10^{-3}$ & 0.503 & 0.528 & 5.779 & $<10^{-3}$ & --- \\
+ESM3-medium & 0.615 & 0.625 & 8.011 & $<10^{-3}$ & 0.682 & 0.678 & 8.506 & $<10^{-3}$ & 0.671 & 0.675 & 9.392 & $<10^{-3}$ & 0.532 & 0.548 & 6.082 & $<10^{-3}$ & --- \\
+ESM3-large & 0.585 & 0.593 & 9.447 & $<10^{-3}$ & 0.624 & 0.608 & 8.443 & $<10^{-3}$ & 0.636 & 0.637 & 11.082 & $<10^{-3}$ & 0.501 & 0.511 & 6.838 & $<10^{-3}$ & --- \\
+ProteinMPNN & 0.537 & 0.519 & 3.114 & $<10^{-3}$ & 0.636 & 0.631 & 2.666 & $<10^{-3}$ & 0.628 & 0.617 & 3.159 & $<10^{-3}$ & 0.409 & 0.388 & 2.964 & $<10^{-3}$ & --- \\
+ProSST & 0.592 & 0.626 & 6.679 & $<10^{-3}$ & 0.703 & 0.679 & 6.643 & $<10^{-3}$ & 0.663 & 0.673 & 7.330 & $<10^{-3}$ & 0.495 & 0.546 & 5.713 & $<10^{-3}$ & --- \\
 \bottomrule
 \end{tabular}
 }

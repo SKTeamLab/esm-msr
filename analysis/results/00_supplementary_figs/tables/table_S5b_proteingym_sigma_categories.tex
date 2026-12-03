@@ -1,21 +1,21 @@
 \begin{table}[H]
 \centering
-\caption{\textbf{ESM-MSR LoRA Scale ($\sigma$) Breakdown Across the 5 Held-Out ProteinGym Functional Categories}. Per-category mean Spearman's $\rho$ and Pearson's $r$ across all 176 held-out ProteinGym DMS assays under the deployed readout for literal ESM-MSR ($\sigma=0$; pLDDT$=0$, learned calibration heads active, unmasked), ESM-MSR ($\sigma=0.5$), and ESM-MSR ($\sigma=1.0$). One-sided paired (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate bootstrap $p$-values ($B=100$; uncorrected). Best $\rho$ and $r$ per row are indicated in bold. See Table~\ref{tab:si_proteingym_esm3_family} for the distinct zero-shot ESM3 model family.}
+\caption{\textbf{ESM-MSR LoRA Scale ($\sigma$) Breakdown Across the 5 Held-Out ProteinGym Functional Categories}. Per-category UniProt-grouped mean Spearman's $\rho$ across all 176 held-out ProteinGym DMS assays under the deployed readout for unmasked ESM3-small-open (pLDDT$=1$, no calibration; matching Figure~3c's unmasked baseline, alongside Pearson's $r$) and ESM-MSR at $\sigma \in \{0.25, 0.5, 0.75, 1.0\}$. Two-sided paired (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate bootstrap $p$-values ($B=1{,}000$; uncorrected) test $H_0\colon \Delta\rho = 0$ vs.\ $H_1\colon \Delta\rho \ne 0$ against unmasked ESM3-small-open (and between $\sigma=1.0$ and $\sigma=0.5$). All five $\sigma$ values cover all 176/176 held-out assays (at $\sigma=0.25$ and $\sigma=0.75$, 10 and 5 of the 47 multi-mutant assays respectively fall back to WT-view additive predictions pending Dual-view combined scoring). Best $\rho$ per row is indicated in bold. See Table~\ref{tab:si_proteingym_esm3_family} for the independent-masked zero-shot ESM3 model family.}
 \label{tab:si_proteingym_sigma}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lccccccccc}
+\begin{tabular}{lccccccccccc}
 \toprule
-{} & \multicolumn{2}{c}{ESM-MSR ($\sigma=0$)} & \multicolumn{3}{c}{ESM-MSR ($\sigma=0.5$)} & \multicolumn{4}{c}{ESM-MSR ($\sigma=1.0$)} \\
-\cmidrule(lr){2-3} \cmidrule(lr){4-6} \cmidrule(lr){7-10}
-Category & $\rho$ & $r$ & $\rho$ & $r$ & $p_{0.5\text{ vs }0}$ & $\rho$ & $r$ & $p_{1.0\text{ vs }0}$ & $p_{1.0\text{ vs }0.5}$ \\
+{} & \multicolumn{2}{c}{ESM3-small-open (unmasked)} & \multicolumn{2}{c}{ESM-MSR ($\sigma=0.25$)} & \multicolumn{2}{c}{ESM-MSR ($\sigma=0.5$)} & \multicolumn{2}{c}{ESM-MSR ($\sigma=0.75$)} & \multicolumn{2}{c}{ESM-MSR ($\sigma=1$)} & {} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11}
+Category & $\rho$ & $r$ & $\rho$ & $p_{0.25\text{ vs }0}$ & $\rho$ & $p_{0.5\text{ vs }0}$ & $\rho$ & $p_{0.75\text{ vs }0}$ & $\rho$ & $p_{1\text{ vs }0}$ & $p_{1.0\text{ vs }0.5}$ \\
 \midrule
-Stability ($n$=37) & 0.627 & 0.625 & 0.791 & 0.788 & $<0.01$ & \textbf{0.827} & \textbf{0.822} & $<0.01$ & $<0.01$ \\
-Expression ($n$=18) & 0.437 & 0.434 & 0.492 & 0.504 & $<0.01$ & \textbf{0.519} & \textbf{0.547} & $<0.01$ & 0.020 \\
-Activity ($n$=38) & 0.411 & 0.404 & \textbf{0.450} & \textbf{0.449} & $<0.01$ & 0.442 & 0.442 & $<0.01$ & 0.941 \\
-Binding ($n$=13) & 0.379 & 0.350 & \textbf{0.390} & \textbf{0.366} & 0.238 & 0.350 & 0.346 & 0.851 & 0.990 \\
-Org. Fitness ($n$=70) & 0.376 & 0.373 & \textbf{0.412} & \textbf{0.432} & $<0.01$ & 0.397 & 0.430 & 0.069 & 0.970 \\
+Stability ($n$=37) & 0.645 & 0.643 & 0.721 & $<10^{-3}$ & 0.791 & $<10^{-3}$ & 0.818 & $<10^{-3}$ & \textbf{0.827} & $<10^{-3}$ & $<10^{-3}$ \\
+Expression ($n$=18) & 0.463 & 0.463 & 0.462 & 0.952 & 0.492 & $<10^{-3}$ & 0.514 & $<10^{-3}$ & \textbf{0.519} & 0.002 & 0.012 \\
+Activity ($n$=38) & 0.430 & 0.425 & 0.432 & 0.570 & 0.450 & $<10^{-3}$ & \textbf{0.454} & 0.002 & 0.442 & 0.236 & 0.246 \\
+Binding ($n$=13) & \textbf{0.392} & 0.364 & 0.387 & 0.178 & 0.390 & 0.938 & 0.373 & 0.540 & 0.350 & 0.182 & 0.010 \\
+Org. Fitness ($n$=70) & 0.393 & 0.393 & 0.395 & 0.202 & 0.412 & $<10^{-3}$ & \textbf{0.413} & 0.014 & 0.397 & 0.716 & 0.068 \\
 \midrule
-Macro average (176 assays) & 0.446 & 0.437 & \textbf{0.507} & 0.508 & $<0.01$ & \textbf{0.507} & \textbf{0.518} & $<0.01$ & 0.535 \\
+Macro average (176 assays) & 0.464 & 0.458 & 0.480 & $<10^{-3}$ & 0.507 & $<10^{-3}$ & \textbf{0.514} & $<10^{-3}$ & 0.507 & $<10^{-3}$ & 0.990 \\
 \bottomrule
 \end{tabular}
 }
@@ -23,7 +23,7 @@ Macro average (176 assays) & 0.446 & 0.437 & \textbf{0.507} & 0.508 & $<0.01$ & 
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Zero-Shot ESM3 Model Family Breakdown Across the 5 Held-Out ProteinGym Functional Categories}. Per-category mean Spearman's $\rho$, Pearson's $r$, and one-sided paired bootstrap $p$-values testing $H_1\colon \rho_{\text{ESM-MSR}(\sigma=1.0)} > \rho_{\text{model}}$ ($B=100$; uncorrected) for the zero-shot ESM3 family: ESM3-small-open (pLDDT$=1$, no calibration, independent masking; 176/176 assays) and ESM3-small, ESM3-medium, and ESM3-large (\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} assays; missing 3 $>1{,}800$-aa OrganismalFitness assays: \texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, and \texttt{SCN5A\_HUMAN\_Glazer\_2019}, flagged as \textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} in Org.\ Fitness). Best $\rho$ and $r$ among zero-shot ESM3 models per row are bolded.}
+\caption{\textbf{Zero-Shot ESM3 Model Family Breakdown Across the 5 Held-Out ProteinGym Functional Categories}. Per-category mean Spearman's $\rho$, Pearson's $r$, and one-sided paired bootstrap $p$-values testing $H_1\colon \rho_{\text{ESM-MSR}(\sigma=1.0)} > \rho_{\text{model}}$ ($B=1{,}000$; uncorrected) for the zero-shot ESM3 family: ESM3-small-open (pLDDT$=1$, no calibration, independent masking; 176/176 assays) and ESM3-small, ESM3-medium, and ESM3-large (\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} assays; missing 3 $>1{,}800$-aa OrganismalFitness assays: \texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, and \texttt{SCN5A\_HUMAN\_Glazer\_2019}, flagged as \textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} in Org.\ Fitness). Best $\rho$ and $r$ among zero-shot ESM3 models per row are bolded.}
 \label{tab:si_proteingym_esm3_family}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccccccccc}
@@ -32,13 +32,13 @@ Macro average (176 assays) & 0.446 & 0.437 & \textbf{0.507} & 0.508 & $<0.01$ & 
 \cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-13}
 Category & $\rho$ & $r$ & $p_{\text{vs MSR}}$ & $\rho$ & $r$ & $p_{\text{vs MSR}}$ & $\rho$ & $r$ & $p_{\text{vs MSR}}$ & $\rho$ & $r$ & $p_{\text{vs MSR}}$ \\
 \midrule
-Stability ($n$=37) & 0.649 & 0.652 & $<0.01$ & 0.648 & 0.650 & $<0.01$ & \textbf{0.653} & \textbf{0.655} & $<0.01$ & 0.584 & 0.584 & $<0.01$ \\
-Expression ($n$=18) & 0.472 & 0.473 & $<0.01$ & 0.467 & 0.471 & $<0.01$ & \textbf{0.484} & \textbf{0.490} & 0.030 & 0.468 & 0.461 & $<0.01$ \\
-Activity ($n$=38) & 0.429 & 0.425 & 0.099 & 0.424 & 0.418 & 0.050 & \textbf{0.444} & \textbf{0.432} & 0.564 & 0.426 & 0.404 & 0.168 \\
-Binding ($n$=13) & 0.399 & 0.376 & 0.970 & 0.402 & \textbf{0.384} & 0.980 & \textbf{0.404} & 0.380 & 0.960 & 0.382 & 0.348 & 0.733 \\
-Org. Fitness ($n$=70) & 0.387 & 0.391 & 0.218 & 0.397\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & 0.398 & 0.515 & 0.405\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & \textbf{0.404} & 0.703 & \textbf{0.416}\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & \textbf{0.404} & 0.861 \\
+Stability ($n$=37) & 0.649 & 0.652 & $<10^{-3}$ & 0.648 & 0.650 & $<10^{-3}$ & \textbf{0.653} & \textbf{0.655} & $<10^{-3}$ & 0.584 & 0.584 & $<10^{-3}$ \\
+Expression ($n$=18) & 0.472 & 0.473 & 0.002 & 0.467 & 0.471 & 0.002 & \textbf{0.484} & \textbf{0.490} & 0.015 & 0.468 & 0.461 & 0.010 \\
+Activity ($n$=38) & 0.429 & 0.425 & 0.099 & 0.424 & 0.418 & 0.036 & \textbf{0.444} & \textbf{0.432} & 0.543 & 0.426 & 0.404 & 0.201 \\
+Binding ($n$=13) & 0.399 & 0.376 & 0.897 & 0.402 & \textbf{0.384} & 0.947 & \textbf{0.404} & 0.380 & 0.921 & 0.382 & 0.348 & 0.662 \\
+Org. Fitness ($n$=70) & 0.387 & 0.391 & 0.231 & 0.397\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & 0.398 & 0.494 & 0.405\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & \textbf{0.404} & 0.740 & \textbf{0.416}\textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} & \textbf{0.404} & 0.870 \\
 \midrule
-Macro average (176 assays) & 0.467 & 0.463 & $<0.01$ & 0.467\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.464 & $<0.01$ & \textbf{0.478}\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & \textbf{0.472} & $<0.01$ & 0.455\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.440 & $<0.01$ \\
+Macro average (176 assays) & 0.467 & 0.463 & 0.002 & 0.467\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.464 & $<10^{-3}$ & \textbf{0.478}\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & \textbf{0.472} & 0.007 & 0.455\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} & 0.440 & 0.004 \\
 \bottomrule
 \end{tabular}
 }

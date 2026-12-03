@@ -1,39 +1,30 @@
 Statistical Annotation: figure3b_heldout_benchmarks_pvalues.csv
 =================================================================
-Figure / Panel: Main-Text Figure 3, Panel b (Held-out external benchmarks: ProteinGym avg., Domainome avg., MGnify Pooled, Rocklin Designs Pooled).
+Figure / Panel: Main-Text Figure 3, Panel b (Held-out external benchmarks: ProteinGym avg., Domainome avg., MGnify per-WT avg., Rocklin Designs per-WT avg.).
 
-Metrics & Resampling Units (matching Figure 3b exactly):
+Metrics & Resampling Units (per-protein / per-WT averages and paired per-protein/per-WT bootstrap across all 4 benchmarks, matching Figure 3b exactly):
   1. ProteinGym avg. (176 held-out assays across 162 unique (UniProt_ID, Selection Type) units):
      Official ProteinGym 3-level hierarchy (performance_DMS_benchmarks.py): per-assay Spearman's rho is first
      averaged across assays sharing (UniProt_ID, Selection Type), then averaged across unique units within each
      of the 5 functional categories (Stability: 37, Expression: 18, Activity: 36, Binding: 12, Org. fitness: 59),
      and then equally averaged across the 5 categories.
      Resampling unit: paired category-stratified (UniProt_ID, category) x training-seed bootstrap (B = 1,000).
-     Zero length-based exclusions; models with partial coverage are averaged over their scored assays
-     (MutateEverything 174/176, GeoDDG-3D 174/176, Rosetta 174/176, ESM3dG 175/176).
-     ESM3dG is excluded from the clean family (H 2% training overlap); ESM-MSR sigma=0.5 is marked internal variant.
+     Zero length-based exclusions; every compared model has full 176/176 held-out ProteinGym coverage.
+     ESM3ΔG is excluded from the clean family (H 2% training overlap).
   2. Domainome avg. (436 held-out domains): Mean per-domain Spearman's rho.
      Resampling unit: paired domain-cluster x replicate bootstrap (B = 1,000).
-     (Rosetta is not scored on Domainome; ESM-MSR sigma=0.5 is marked internal variant.)
-  3. MGnify Pooled (612,406 variants across 140,694 held-out scaffolds) and Rocklin Designs Pooled
-     (109,581 variants across 623 held-out scaffolds): One pooled Spearman's rho over all variants,
-     applying the shared Clark Tobit observation link to all calibrated kcal/mol ddG models (including
-     3-iteration Rosetta Cartesian ddG on Rocklin; Rosetta is not scored on MGnify) while leaving
-     uncalibrated zero-shot log-odds models unlinked.
-     Resampling unit: paired mutation x replicate bootstrap (B = 1,000) using shared
-     mutation multinomial weights and replicate weights across all models (matching the pooled metric).
-     ESM3dG is excluded from the clean family (fine-tuned directly on MGnify stability data).
+  3. MGnify per-WT avg. (5,505 held-out WTs with >= 10 variants) and Rocklin Designs per-WT avg.
+     (618 held-out WTs with >= 10 variants): Mean per-WT Spearman's rho (invariant to monotonic observation links;
+     no Tobit link required).
+     Resampling unit: paired scaffold x replicate bootstrap (`scaffold_x_seed`, B = 1,000).
+     ESM3ΔG is excluded from the clean family on MGnify and Rocklin (fine-tuned on MGnify stability data).
 
-Hypotheses & One-Sided P-Value Formula:
-  H0: rho_ESM-MSR <= rho_X  vs  H1: rho_ESM-MSR > rho_X.
-  Exact Monte Carlo one-sided p-value: p = (1 + #{b: delta^(b) <= 0}) / (B + 1).
-  Bonferroni correction is applied within each benchmark over the m_clean clean external comparators.
-
-Key Assumptions & Limitations:
-  - Resampling units match each benchmark's metric aggregation level directly: category-stratified
-    (UniProt_ID, Selection Type) units on ProteinGym, domains on Domainome, and individual mutations on
-    pooled MGnify and Rocklin.
-  - All benchmarks strictly apply the 4-part homology holdout filter against Homology-Restricted MegaScale train.
+Test Types & Hypotheses:
+  - pairwise / pairwise_sigma05: Individual paired tests of ESM-MSR (σ=1.0) and ESM-MSR (σ=0.5) against every
+    external comparator (and against each other as internal variants), reporting both one-sided and two-sided
+    uncorrected p-values and auxiliary step-down Holm-Bonferroni p-values across clean external comparators.
+  - iut_beats_all_clean / iut_sigma05_beats_all_clean: Berger (1982) Intersection-Union Test of beating all clean
+    external comparators simultaneously (p_IUT = max_j p_j_one_sided_uncorrected; zero multiplicity penalty).
 
 Companion Point Metrics (No Additional Significance Testing):
 Columns `pearson_r_msr`, `pearson_r_comparator`, `rmse_msr`, `rmse_comparator`, and `n_variants` report

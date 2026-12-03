@@ -1,24 +1,28 @@
 Statistical Annotation: figure3c_proteingym_sigma_pvalues.csv
 ===============================================================
-Figure / Panel: Main-Text Figure 3, Panel c (Per-category ProteinGym delta-rho vs zero-shot sigma = 0 for ESM-MSR sigma = 0.5 and sigma = 1.0).
+Figure / Panel: Main-Text Figure 3, Panel c (Per-category ProteinGym delta-rho vs unmasked ESM3-small-open for ESM-MSR sigma in (0.25, 0.5, 0.75, 1.0)).
 
 Metric Tested:
-  Official ProteinGym UniProt-grouped paired gain Delta_rho = rho(sigma) - rho(sigma = 0) across held-out
-  ProteinGym assays within each of the 5 functional categories (assays sharing (UniProt_ID, category) are
-  averaged first: Stability 37/37, Expression 18/18, Activity 36/38, Binding 12/13, Organismal fitness 59/70
-  UniProt units/assays), plus sigma = 1.0 vs sigma = 0.5 within each category.
+  Official ProteinGym UniProt-grouped paired gain Delta_rho = rho(ESM-MSR, sigma) - rho(ESM3-small-open, unmasked)
+  across held-out ProteinGym assays within each of the 5 functional categories (assays sharing (UniProt_ID, category)
+  are averaged first: Stability 37/37, Expression 18/18, Activity 36/38, Binding 12/13, Organismal fitness 59/70
+  UniProt units/assays), plus sigma = 1.0 vs sigma = 0.5 within each category and the 5-category Macro average.
+  Baseline is unmasked ESM3-small-open (per_res_plddt = 1.0, calibration disabled) so LoRA scaling is compared
+  under matching unmasked inference.
 
 Statistical Test & Resampling Procedure:
   Paired nonparametric (UniProt_ID, category) x training-seed bootstrap (B = 1,000) within each functional category.
-  Unique (UniProt_ID, category) units are resampled with replacement identically across sigma = 0, 0.5, 1.0, jointly
+  Unique (UniProt_ID, category) units are resampled with replacement identically across sigma values, jointly
   with Multinomial(3, 1/3) seed weights for ESM-MSR seeds 1–3.
 
-Hypotheses & One-Sided P-Value Formula:
-  H0: E[rho(sigma_high) - rho(sigma_low)] <= 0  vs  H1: E[rho(sigma_high) - rho(sigma_low)] > 0.
-  Exact Monte Carlo one-sided p-value: p = (1 + #{b: delta^(b) <= 0}) / (B + 1).
-  Note: Figure 3c itself annotates two-sided Bonferroni-adjusted p-values across the 10 (category x sigma) tests;
-  this table reports the directional one-sided uncorrected and Bonferroni-corrected p-values (m = 10 for vs sigma=0;
-  m = 5 for sigma=1.0 vs sigma=0.5).
+Hypotheses & P-Value Formulas:
+  - PRIMARY (matching Figure 3c x-axis ticks): Two-sided uncorrected bootstrap test of
+    H0: E[Delta_rho] = 0 vs H1: E[Delta_rho] != 0 (`p_two_sided_uncorrected`), since stability transfer can either
+    improve biophysical assays or trade off against functional assays.
+  - Directional one-sided `p_one_sided_uncorrected` (H1: Delta_rho > 0) and paired Wilcoxon signed-rank two-sided p
+    (in `notes`) are also reported.
+  - Auxiliary step-down Holm-Bonferroni adjustment (`p_two_sided_holm`, `p_one_sided_holm`) is reported across the
+    m = 20 (category x sigma) tests vs ESM3-small-open and across the m = 5 categories for sigma=1.0 vs sigma=0.5.
 
 Key Assumptions & Limitations:
   - Held-out (UniProt_ID, Selection Type) units within a functional category are treated as independent experimental units.

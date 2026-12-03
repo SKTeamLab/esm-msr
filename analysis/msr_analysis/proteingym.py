@@ -23,11 +23,17 @@ from .paths import (
     ESM3_S0_PGYM_WT,
     ESM_MSR_S0_PGYM_COMB,
     ESM_MSR_S0_PGYM_WT,
+    ESM_MSR_S0_UNMASKED_PGYM_COMB,
+    ESM_MSR_S0_UNMASKED_PGYM_WT,
     FINAL_BENCH,
     FINAL_PGYM_COMB,
+    FINAL_PGYM_COMB_S025,
     FINAL_PGYM_COMB_S05,
+    FINAL_PGYM_COMB_S075,
     FINAL_PGYM_WT,
+    FINAL_PGYM_WT_S025,
     FINAL_PGYM_WT_S05,
+    FINAL_PGYM_WT_S075,
     FINAL_PGYM_XMASK,
     MSR,
     PGYM,
@@ -39,7 +45,7 @@ from .paths import (
     atomic_to_csv,
     esm3_catalog_file,
 )
-from .stats import bonferroni, boot_pvalue, fmt_p, seed_sd
+from .stats import bonferroni, boot_pvalue, fmt_p, holm, seed_sd
 
 PG_CATEGORIES = ('Stability', 'Expression', 'Activity', 'Binding', 'OrganismalFitness')
 PG_CATEGORIES_ALPHA = ('Activity', 'Binding', 'Expression', 'OrganismalFitness', 'Stability')
@@ -67,10 +73,20 @@ PG_DROP = frozenset({
 PG_STAB_LEAK = frozenset({'ESMtherm', 'ESM3ΔG'})
 SUPPLEMENT_PG = ('ESMtherm',)
 SEEDS = (1, 2, 3)
-SIGMAS = (0.0, 0.5, 1.0)
+SIGMAS = tuple(
+    sg
+    for sg, req in (
+        (0.0, True),
+        (0.25, (FINAL_PGYM_WT_S025 / 'FINAL_p0' / 's1').is_dir()),
+        (0.5, True),
+        (0.75, (FINAL_PGYM_WT_S075 / 'FINAL_p0' / 's1').is_dir()),
+        (1.0, True),
+    )
+    if req
+)
 
 _SEEDS_CACHE_VERSION = 9
-_SIGMA_CACHE_VERSION = 5
+_SIGMA_CACHE_VERSION = 7
 _ASSAY_META_CACHE: dict[str, tuple[bool, bool]] = {}
 
 
@@ -198,14 +214,20 @@ def _wt_csv_path(family: str, seed: int, dms_id: str, sigma: float = 1.0, includ
         return p if p.exists() else None
     sg = float(sigma)
     if sg == 0.0:
-        # Literal ESM-MSR (sigma=0, pLDDT=0, learned calibration heads active, unmasked)
-        p = ESM_MSR_S0_PGYM_WT / f'{dms_id}.csv'
+        # Unmasked ESM3-small-open true zero-shot (pLDDT=1.0, calibration disabled) for matched unmasked sigma sweep
+        p = ESM_MSR_S0_UNMASKED_PGYM_WT / f'{dms_id}.csv'
         if p.exists():
             return p
-        fb = ESM_MSR_S0_PGYM_COMB / f'{dms_id}.csv'
+        fb = ESM_MSR_S0_UNMASKED_PGYM_COMB / f'{dms_id}.csv'
         return fb if fb.exists() else None
+    if sg == 0.25:
+        p = FINAL_PGYM_WT_S025 / family / f's{seed}' / f'{dms_id}.csv'
+        return p if p.exists() else None
     if sg == 0.5:
         p = FINAL_PGYM_WT_S05 / family / f's{seed}' / f'{dms_id}.csv'
+        return p if p.exists() else None
+    if sg == 0.75:
+        p = FINAL_PGYM_WT_S075 / family / f's{seed}' / f'{dms_id}.csv'
         return p if p.exists() else None
     cands = []
     if family == 'FINAL_p0' and seed == 1 and os.environ.get('MSR_PGYM_P0_WT'):
@@ -225,11 +247,17 @@ def _comb_csv_path(family: str, seed: int, dms_id: str, sigma: float = 1.0) -> P
         return None
     sg = float(sigma)
     if sg == 0.0:
-        # Literal ESM-MSR (sigma=0, pLDDT=0, learned calibration heads active, unmasked)
-        p = ESM_MSR_S0_PGYM_COMB / f'{dms_id}.csv'
+        # Unmasked ESM3-small-open true zero-shot (pLDDT=1.0, calibration disabled) for matched unmasked sigma sweep
+        p = ESM_MSR_S0_UNMASKED_PGYM_COMB / f'{dms_id}.csv'
+        return p if p.exists() and 'combined_pred' in set(pd.read_csv(p, nrows=0).columns) else None
+    if sg == 0.25:
+        p = FINAL_PGYM_COMB_S025 / family / f's{seed}' / f'{dms_id}.csv'
         return p if p.exists() and 'combined_pred' in set(pd.read_csv(p, nrows=0).columns) else None
     if sg == 0.5:
         p = FINAL_PGYM_COMB_S05 / family / f's{seed}' / f'{dms_id}.csv'
+        return p if p.exists() and 'combined_pred' in set(pd.read_csv(p, nrows=0).columns) else None
+    if sg == 0.75:
+        p = FINAL_PGYM_COMB_S075 / family / f's{seed}' / f'{dms_id}.csv'
         return p if p.exists() and 'combined_pred' in set(pd.read_csv(p, nrows=0).columns) else None
     cands = []
     if family == 'FINAL_p0' and seed == 1 and os.environ.get('MSR_PGYM_P0_COMB'):
@@ -363,15 +391,26 @@ def load_sigma_pgym(
                 p_fb = _wt_csv_path('FINAL_p0', 1, dms, sigma=sg, include_fallback_small=True)
                 if p_prim is None and p_fb is not None:
                     fb_used.append(str(sg))
+            core_sigs = (0.0, 0.5, 1.0)
+            opt_sigs = tuple(sg for sg in SIGMAS if sg not in core_sigs)
             for sd in SEEDS:
                 w_paths = {sg: _wt_csv_path('FINAL_p0', sd, dms, sigma=sg, include_fallback_small=True) for sg in SIGMAS}
-                if not all(p is not None and p.exists() for p in w_paths.values()):
+                if not all(w_paths[sg] is not None and w_paths[sg].exists() for sg in core_sigs):
                     continue
                 joined = None
-                for sg, p in w_paths.items():
+                for sg in core_sigs:
+                    p = w_paths[sg]
                     d = pd.read_csv(p, usecols=['mutant', 'DMS_score', 'wt_lora_pred']).drop_duplicates('mutant')
                     d = d.rename(columns={'wt_lora_pred': f'w_{sg}', 'DMS_score': 'y'}).set_index('mutant')
                     joined = d if joined is None else joined.join(d[[f'w_{sg}']], how='inner')
+                for sg in opt_sigs:
+                    p = w_paths[sg]
+                    if p is not None and p.exists():
+                        d = pd.read_csv(p, usecols=['mutant', 'wt_lora_pred']).drop_duplicates('mutant')
+                        d = d.rename(columns={'wt_lora_pred': f'w_{sg}'}).set_index('mutant')
+                        joined = joined.join(d[[f'w_{sg}']], how='left')
+                    else:
+                        joined[f'w_{sg}'] = np.nan
                 joined = joined.reset_index()
                 if len(joined) < 3:
                     continue
@@ -383,12 +422,17 @@ def load_sigma_pgym(
                 dep_frame = joined.copy()
                 h_map = {}
                 for sg in SIGMAS:
+                    if not np.isfinite(dep_frame[f'w_{sg}'].to_numpy(dtype=float)).any():
+                        dep_frame[f'd_{sg}'] = np.nan
+                        h_map[sg] = 'missing'
+                        continue
                     cp = _comb_csv_path('FINAL_p0', sd, dms, sigma=sg) if has_mm else None
                     if cp is not None:
                         hdr = set(pd.read_csv(cp, nrows=0).columns)
                         if 'combined_pred' in hdr:
                             cd = pd.read_csv(cp, usecols=['mutant', 'combined_pred']).drop_duplicates('mutant').set_index('mutant')['combined_pred'].rename(f'c_{sg}')
-                            dep_frame = dep_frame.join(cd, on='mutant', how='inner')
+                            how_j = 'inner' if sg in core_sigs else 'left'
+                            dep_frame = dep_frame.join(cd, on='mutant', how=how_j)
                             dep_frame[f'd_{sg}'] = dep_frame[f'c_{sg}']
                             h_map[sg] = 'combined'
                             continue
@@ -416,13 +460,15 @@ def load_sigma_pgym(
             for sg in SIGMAS:
                 w_vals = wt_s[sg] if sg != 0.0 else wt_s[sg][:1]
                 per_seed[('wt', sg)][dms] = w_vals
-                row[f'rho_{sg}'] = float(np.nanmean(w_vals))
+                with np.errstate(invalid='ignore'):
+                    row[f'rho_{sg}'] = float(np.nanmean(w_vals)) if np.isfinite(w_vals).any() else np.nan
                 ks = [i for i, h in enumerate(heads_s) if h[sg] == 'combined'] or list(range(len(heads_s)))
                 d_vals = [dep_s[sg][i] for i in ks]
                 if sg == 0.0:
                     d_vals = d_vals[:1]
                 per_seed[('deployed', sg)][dms] = d_vals
-                row[f'rho_dep_{sg}'] = float(np.nanmean(d_vals))
+                with np.errstate(invalid='ignore'):
+                    row[f'rho_dep_{sg}'] = float(np.nanmean(d_vals)) if np.isfinite(d_vals).any() else np.nan
                 row[f'dep_head_{sg}'] = heads_s[ks[0]][sg]
             rows.append(row)
 
@@ -446,7 +492,10 @@ def load_sigma_pgym(
                     joined = d if joined is None else joined.join(d[[f'w_{sg}']], how='inner')
                 n_set = len(joined) if n_set is None else n_set
                 for sg in SIGMAS:
-                    wt_s[sg].append(_safe_rho(joined[f'w_{sg}'].to_numpy(), joined['y'].to_numpy()))
+                    if f'w_{sg}' in joined.columns:
+                        wt_s[sg].append(_safe_rho(joined[f'w_{sg}'].to_numpy(), joined['y'].to_numpy()))
+                    else:
+                        wt_s[sg].append(np.nan)
             if wt_s[1.0]:
                 r_dms = dict(
                     assay=name, source='DMS benchmark', uniprot=name.split('_Faure')[0].split('_Kung')[0],
@@ -457,8 +506,10 @@ def load_sigma_pgym(
                     vals = wt_s[sg] if sg != 0.0 else wt_s[sg][:1]
                     per_seed[('wt', sg)][name] = vals
                     per_seed[('deployed', sg)][name] = vals
-                    r_dms[f'rho_{sg}'] = r_dms[f'rho_dep_{sg}'] = float(np.nanmean(vals))
-                    r_dms[f'dep_head_{sg}'] = 'wt'
+                    with np.errstate(invalid='ignore'):
+                        mv = float(np.nanmean(vals)) if np.isfinite(vals).any() else np.nan
+                    r_dms[f'rho_{sg}'] = r_dms[f'rho_dep_{sg}'] = mv
+                    r_dms[f'dep_head_{sg}'] = 'wt' if np.isfinite(mv) else 'missing'
                 rows.append(r_dms)
 
         full_df = pd.DataFrame(rows)
@@ -484,8 +535,9 @@ def load_sigma_pgym(
         if drop_large and not include_fallback_small:
             sub = sub[~sub['dropped_large'].astype(bool)].copy()
     sub = sub.reset_index(drop=True)
-    for sg in (0.5, 1.0):
-        sub[f'd_{sg}'] = sub[f'rho_dep_{sg}'] - sub['rho_dep_0.0']
+    for sg in SIGMAS:
+        if sg > 0.0 and f'rho_dep_{sg}' in sub.columns:
+            sub[f'd_{sg}'] = sub[f'rho_dep_{sg}'] - sub['rho_dep_0.0']
     kept_assays = list(sub['assay'])
     sub_seeds = {k: df.reindex(kept_assays) for k, df in full_seeds.items()}
     return sub, sub_seeds
@@ -931,9 +983,16 @@ def sigma_delta_pvalues(
         n_u = len(uniq_ups)
         u_groups = [np.flatnonzero(up_vals == u) for u in uniq_ups]
         picks = rng.integers(0, n_u, size=(B, n_u))
-        for sg in (0.5, 1.0):
+        for sg in [s for s in SIGMAS if s > 0.0]:
             d_assay = (g[f'rho_dep_{sg}'] - g['rho_dep_0.0']).to_numpy(dtype=float)
-            d_pt = np.array([float(np.nanmean(d_assay[idx])) for idx in u_groups], dtype=float)
+            with np.errstate(invalid='ignore'):
+                d_pt = np.array([
+                    float(np.nanmean(d_assay[idx])) if np.isfinite(d_assay[idx]).any() else np.nan
+                    for idx in u_groups
+                ], dtype=float)
+            fin_u = np.isfinite(d_pt)
+            if not fin_u.any():
+                continue
             if per_seed_dep is not None and ('deployed', sg) in per_seed_dep and ('deployed', 0.0) in per_seed_dep:
                 s_hi_a = per_seed_dep[('deployed', sg)].reindex(assays).to_numpy(dtype=float)
                 s_0_a = per_seed_dep[('deployed', 0.0)].reindex(assays).to_numpy(dtype=float)[:, :1]
@@ -948,27 +1007,33 @@ def sigma_delta_pvalues(
                 with np.errstate(invalid='ignore', divide='ignore'):
                     hi_draw = np.where(den > 0, num / den, np.nan)
                 delta_draw = hi_draw - s_0.T
-                m = np.nanmean(np.take_along_axis(delta_draw, picks, axis=1), axis=1)
+                with np.errstate(invalid='ignore'):
+                    m = np.nanmean(np.take_along_axis(delta_draw, picks, axis=1), axis=1)
             else:
-                m = d_pt[picks].mean(axis=1)
+                with np.errstate(invalid='ignore'):
+                    m = np.nanmean(d_pt[picks], axis=1)
             p_b = boot_pvalue(m, null=0.0, alternative='two-sided')
             lo, hi = ci(m)
-            p_w = float(wilcoxon(d_pt).pvalue) if len(d_pt) >= 5 and np.any(d_pt != 0) else np.nan
+            d_fin = d_pt[fin_u]
+            p_w = float(wilcoxon(d_fin).pvalue) if len(d_fin) >= 5 and np.any(d_fin != 0) else np.nan
             rows.append(dict(
                 category=cat,
                 sigma=sg,
-                n_assays=n_a,
-                n_units=n_u,
-                mean_delta=float(d_pt.mean()),
-                median_delta=float(np.median(d_pt)),
+                n_assays=int(np.isfinite(d_assay).sum()),
+                n_units=int(fin_u.sum()),
+                B=int(B),
+                mean_delta=float(np.mean(d_fin)),
+                median_delta=float(np.median(d_fin)),
                 ci_lo=lo,
                 ci_hi=hi,
-                share_improved=float((d_pt > 0).mean()),
+                share_improved=float((d_fin > 0).mean()),
                 p_boot=p_b,
                 p_wilcoxon=p_w,
             ))
     R = pd.DataFrame(rows)
     if len(R):
+        R['p_holm'] = holm(R['p_boot'])
+        R['p_wilcoxon_holm'] = holm(R['p_wilcoxon'])
         R['p_bonf'] = bonferroni(R['p_boot'])
         R['p_wilcoxon_bonf'] = bonferroni(R['p_wilcoxon'])
     return R
@@ -982,21 +1047,36 @@ def draw_property_sigma_panel(
     stats_without_leaks: bool = False,
     compact: bool = False,
 ) -> None:
-    """Draw the paired ``sigma in {0, 0.5, 1}`` box/trajectory panel onto ``ax`` without mutating global rcParams."""
+    """Draw the paired ``sigma`` sweep box/trajectory panel onto ``ax`` without mutating global rcParams."""
     from . import style
 
     rng = np.random.default_rng(1)
-    gap, w = (0.7, 0.8) if compact else (0.9, 0.82)
-    f_mean, f_head, f_tick, ms = (6.4, 7.4, 6.0, 2.5) if compact else (8.0, 10.5, 8.5, 3.2)
+    sigs_plot = [s for s in SIGMAS if s == 0.0 or f'rho_dep_{s}' in df.columns]
+    n_s = len(sigs_plot)
+    dense = n_s >= 4
+    if compact:
+        gap = 0.85 if dense else 0.7
+        w = 0.70 if dense else 0.8
+        f_mean = 4.6 if dense else 6.4
+        f_head = 7.4
+        f_tick = 4.8 if dense else 6.0
+        ms = 2.0 if dense else 2.5
+    else:
+        gap = 1.0 if dense else 0.9
+        w = 0.76 if dense else 0.82
+        f_mean = 6.4 if dense else 8.0
+        f_head = 10.5
+        f_tick = 6.8 if dense else 8.5
+        ms = 2.8 if dense else 3.2
     ms_ex = 1.15 * ms
     excluded_col = '#9a9a96'
 
     pos, spans, x = {}, {}, 0.0
     for cat in PG_CATEGORIES:
-        for k in range(3):
+        for k in range(n_s):
             pos[(cat, k)] = x
             x += 1.0
-        spans[cat] = (pos[(cat, 0)], pos[(cat, 2)])
+        spans[cat] = (pos[(cat, 0)], pos[(cat, n_s - 1)])
         x += gap
 
     ax.grid(axis='y', color=style.GRID, lw=0.7)
@@ -1011,9 +1091,11 @@ def draw_property_sigma_panel(
         if g.empty:
             continue
         col = CATEGORY_COLOR[cat]
-        d05 = (g['d_0.5'] if 'd_0.5' in g else (g['rho_dep_0.5'] - g['rho_dep_0.0'])).to_numpy(dtype=float)
-        d10 = (g['d_1.0'] if 'd_1.0' in g else (g['rho_dep_1.0'] - g['rho_dep_0.0'])).to_numpy(dtype=float)
-        Y = np.column_stack([np.zeros(len(g)), d05, d10])
+        cols_y = [np.zeros(len(g), dtype=float)]
+        for sg in sigs_plot[1:]:
+            d_col = f'd_{sg}'
+            cols_y.append((g[d_col] if d_col in g else (g[f'rho_dep_{sg}'] - g['rho_dep_0.0'])).to_numpy(dtype=float))
+        Y = np.column_stack(cols_y)
         jit = (rng.random(len(g)) - 0.5) * (w * 0.56)
         leaked = g['leaked'].astype(bool).to_numpy() if 'leaked' in g else np.zeros(len(g), dtype=bool)
         lk = leaked if mark_leaks else np.zeros(len(g), dtype=bool)
@@ -1021,36 +1103,41 @@ def draw_property_sigma_panel(
         dot = style.vivid(col) if mark_leaks else col
 
         for r_idx, y in enumerate(Y):
-            ax.plot(
-                [pos[(cat, k)] + jit[r_idx] for k in range(3)],
-                y,
-                color=excluded_col if lk[r_idx] else dot,
-                alpha=0.55 if lk[r_idx] else 0.2,
-                lw=0.45 if lk[r_idx] else 0.6,
-                zorder=2 if lk[r_idx] else 2.2,
-            )
+            xs_r = np.array([pos[(cat, k)] + jit[r_idx] for k in range(n_s)], dtype=float)
+            ok_r = np.isfinite(y)
+            if ok_r.sum() >= 2:
+                ax.plot(
+                    xs_r[ok_r],
+                    y[ok_r],
+                    color=excluded_col if lk[r_idx] else dot,
+                    alpha=0.55 if lk[r_idx] else 0.18,
+                    lw=0.4 if lk[r_idx] else 0.55,
+                    zorder=2 if lk[r_idx] else 2.2,
+                )
         r_cat_p = pval_df[pval_df['category'] == cat].set_index('sigma') if len(pval_df) else pd.DataFrame()
-        for k in range(3):
+        for k, sg_k in enumerate(sigs_plot):
             c = pos[(cat, k)]
             y = Y[:, k]
-            if k > 0 and use.any():
-                q1, med, q3 = np.quantile(y[use], [0.25, 0.5, 0.75])
-                sg_k = 0.5 if k == 1 else 1.0
-                mean_k = float(r_cat_p.loc[sg_k, 'mean_delta']) if (sg_k in r_cat_p.index and 'mean_delta' in r_cat_p.columns) else float(y[use].mean())
+            fin_k = np.isfinite(y)
+            use_k = use & fin_k
+            if k > 0 and use_k.any():
+                q1, med, q3 = np.quantile(y[use_k], [0.25, 0.5, 0.75])
+                mean_k = float(r_cat_p.loc[sg_k, 'mean_delta']) if (sg_k in r_cat_p.index and 'mean_delta' in r_cat_p.columns) else float(y[use_k].mean())
                 ax.add_patch(plt.Rectangle((c - w / 2, q1), w, q3 - q1, fc=col, alpha=0.22, ec='none', zorder=1))
                 ax.plot([c - w / 2, c + w / 2], [mean_k] * 2, color=style.darken(col), lw=0.9, zorder=4, solid_capstyle='butt')
-            if lk.any():
-                ax.plot((c + jit)[lk], y[lk], 'x', ms=ms_ex, color=excluded_col, alpha=0.95, mew=0.5, zorder=2.8)
-            if (~lk).any():
-                ax.plot((c + jit)[~lk], y[~lk], 'o', ms=ms, color=dot, alpha=0.92 if mark_leaks else 0.8, mew=0, zorder=3.4)
-            if use.any():
-                med = float(np.median(y[use]))
-                ax.plot([c - w / 2, c + w / 2], [med, med], color='#333333', lw=1.8, zorder=5)
+            if (lk & fin_k).any():
+                ax.plot((c + jit)[lk & fin_k], y[lk & fin_k], 'x', ms=ms_ex, color=excluded_col, alpha=0.95, mew=0.5, zorder=2.8)
+            if ((~lk) & fin_k).any():
+                ax.plot((c + jit)[(~lk) & fin_k], y[(~lk) & fin_k], 'o', ms=ms, color=dot, alpha=0.92 if mark_leaks else 0.8, mew=0, zorder=3.4)
+            if use_k.any():
+                med = float(np.median(y[use_k]))
+                ax.plot([c - w / 2, c + w / 2], [med, med], color='#333333', lw=1.7, zorder=5)
                 if k > 0:
+                    y_off = 0.012 if (not dense or k % 2 == 1) else 0.026
                     ax.text(
-                        c, med + 0.012, f'{med:+.3f}', ha='center', va='bottom',
+                        c, med + y_off, f'{med:+.3f}', ha='center', va='bottom',
                         fontsize=f_mean, fontweight='semibold', zorder=8,
-                        bbox=dict(fc='white', ec='none', alpha=0.68, pad=0.1),
+                        bbox=dict(fc='white', ec='none', alpha=0.68, pad=0.04),
                     )
         tr = ax.get_xaxis_transform()
         n_txt = f'{int(use.sum())}' + (f' of {len(g)}' if use.sum() < len(g) else '')
@@ -1060,15 +1147,29 @@ def draw_property_sigma_panel(
 
     ax.axhline(0, color='#8a8982', lw=1.0, zorder=1)
     xticks, xlabels = [], []
+    B_p = int(pval_df['B'].iloc[0]) if (len(pval_df) and 'B' in pval_df.columns and pd.notna(pval_df['B'].iloc[0])) else None
     for cat in PG_CATEGORIES:
         r_cat = pval_df[pval_df['category'] == cat].set_index('sigma') if len(pval_df) else pd.DataFrame()
-        xticks.extend([pos[(cat, 0)], pos[(cat, 1)], pos[(cat, 2)]])
-        p_col = 'p_bonf'
-        p05 = fmt_p(r_cat.loc[0.5, p_col], prefix='p=') if 0.5 in r_cat.index else ''
-        p10 = fmt_p(r_cat.loc[1.0, p_col], prefix='p=') if 1.0 in r_cat.index else ''
-        xlabels.extend(['0', f'0.5\n{p05}'.rstrip(), f'1.0\n{p10}'.rstrip()])
+        for k, sg_k in enumerate(sigs_plot):
+            xticks.append(pos[(cat, k)])
+            if sg_k == 0.0:
+                xlabels.append('0')
+            else:
+                if sg_k in r_cat.index:
+                    p_str = fmt_p(r_cat.loc[sg_k, 'p_boot'], B=B_p, prefix='p=' if not dense else '')
+                    if dense:
+                        p_str = (
+                            p_str.replace('< 1.0e-03', '<1e-3')
+                            .replace('<1.0e-03', '<1e-3')
+                            .replace('< 1.0e-04', '<1e-4')
+                            .replace('<1.0e-04', '<1e-4')
+                        )
+                else:
+                    p_str = ''
+                s_lbl = f'{sg_k:.1f}' if sg_k in (0.5, 1.0) else f'{sg_k:g}'
+                xlabels.append(f'{s_lbl}\n{p_str}'.rstrip())
     ax.set_xticks(xticks)
     ax.set_xticklabels(xlabels, fontsize=f_tick)
     ax.set_xlim(-0.8, x - gap - 0.2)
-    ax.set_xlabel('σ (LoRA scale)')
-    ax.set_ylabel('Δρ versus σ = 0')
+    ax.set_xlabel('σ (LoRA scale; two-sided p below each σ)' if dense else 'σ (LoRA scale)')
+    ax.set_ylabel('Δρ versus ESM3-small-open')

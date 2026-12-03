@@ -1,6 +1,6 @@
 \begin{table}[H]
 \centering
-\caption{\textbf{All-Model Comparison on Full MegaScale Split Test Set: Overall, Stabilizing, and Destabilizing Variants}. Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 28 test domains of the full MegaScale split (\texttt{mega\_splits}; 16/28 test domains have sequence/structural homology to train/val). ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=100$; uncorrected). All supervised models are trained on \texttt{mega\_splits}; published SPURS and ThermoMPNN checkpoints (verified identical split by MD5) appear consecutively after their retrained counterparts.}
+\caption{\textbf{All-Model Comparison on Full MegaScale Split Test Set: Overall, Stabilizing, and Destabilizing Variants}. Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 28 test domains of the full MegaScale split (\texttt{mega\_splits}; 16/28 test domains have sequence/structural homology to train/val). ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=1{,}000$; uncorrected). All supervised models are trained on \texttt{mega\_splits}; published SPURS and ThermoMPNN checkpoints (verified identical split by MD5) appear consecutively after their retrained counterparts.}
 \label{tab:si_megasplits_overall}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccccccccc}
@@ -10,22 +10,22 @@
 ID & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ \\
 \midrule
 ESM-MSR & 0.820 & 0.834 & 0.698 & --- & 0.289 & 0.276 & 0.596 & --- & 0.803 & 0.805 & \textbf{0.700} & --- \\
-ESM-MSR (unlinked) & 0.820 & 0.835 & 0.928 & 0.931 & 0.289 & 0.268 & 0.625 & 0.238 & 0.804 & 0.810 & 0.982 & 0.970 \\
-ESM-MSR (Dual View always) & \textbf{0.827} & \textbf{0.840} & \textbf{0.696} & 1.000 & \textbf{0.334} & \textbf{0.323} & \textbf{0.570} & 1.000 & \textbf{0.807} & \textbf{0.808} & 0.705 & 0.990 \\
-ESM-MSR ($\sigma$=0) & 0.593 & 0.586 & 1.158 & $<0.01$ & 0.000 & $-$0.025 & 1.410 & $<0.01$ & 0.584 & 0.569 & 1.064 & $<0.01$ \\
-SPURS & 0.801 & 0.823 & 0.754 & 0.030 & 0.299 & 0.288 & 0.607 & 0.762 & 0.777 & 0.790 & 0.772 & $<0.01$ \\
-SPURS (published) & 0.803 & 0.823 & 0.761 & 0.050 & 0.274 & 0.271 & 0.621 & 0.188 & 0.780 & 0.791 & 0.782 & 0.020 \\
-Mutate Everything & 0.775 & 0.805 & 0.779 & $<0.01$ & 0.221 & 0.212 & 0.576 & $<0.01$ & 0.757 & 0.776 & 0.808 & $<0.01$ \\
-ThermoMPNN & 0.779 & 0.795 & 0.760 & $<0.01$ & 0.239 & 0.199 & 0.625 & $<0.01$ & 0.752 & 0.758 & 0.768 & $<0.01$ \\
-ThermoMPNN (published) & 0.775 & 0.792 & 0.766 & $<0.01$ & 0.234 & 0.200 & 0.616 & $<0.01$ & 0.749 & 0.757 & 0.774 & $<0.01$ \\
-GeoDDG-3D & 0.645 & 0.660 & 1.265 & $<0.01$ & 0.138 & 0.124 & 0.760 & $<0.01$ & 0.622 & 0.625 & 1.341 & $<0.01$ \\
-Rosetta & 0.673 & 0.641 & 2.200 & $<0.01$ & 0.096 & 0.061 & 1.235 & $<0.01$ & 0.655 & 0.607 & 2.404 & $<0.01$ \\
-ESM3-small-open & 0.634 & 0.650 & 8.840 & $<0.01$ & 0.005 & $-$0.029 & 5.346 & $<0.01$ & 0.633 & 0.631 & 9.521 & $<0.01$ \\
-ESM3-small & 0.628 & 0.644 & 8.914 & $<0.01$ & 0.013 & $-$0.021 & 5.270 & $<0.01$ & 0.626 & 0.625 & 9.608 & $<0.01$ \\
-ESM3-medium & 0.636 & 0.651 & 10.210 & $<0.01$ & 0.009 & $-$0.032 & 6.169 & $<0.01$ & 0.631 & 0.630 & 10.938 & $<0.01$ \\
-ESM3-large & 0.594 & 0.605 & 12.863 & $<0.01$ & $-$0.004 & $-$0.037 & 8.372 & $<0.01$ & 0.588 & 0.582 & 13.647 & $<0.01$ \\
-ProteinMPNN & 0.595 & 0.582 & 3.562 & $<0.01$ & 0.076 & 0.062 & 2.787 & $<0.01$ & 0.566 & 0.544 & 3.691 & $<0.01$ \\
-ProSST & 0.642 & 0.674 & 7.835 & $<0.01$ & 0.041 & 0.031 & 5.070 & $<0.01$ & 0.645 & 0.658 & 8.375 & $<0.01$ \\
+ESM-MSR (unlinked) & 0.820 & 0.835 & 0.928 & 0.910 & 0.289 & 0.268 & 0.625 & 0.199 & 0.804 & 0.810 & 0.982 & 0.958 \\
+ESM-MSR (Dual View always) & \textbf{0.827} & \textbf{0.840} & \textbf{0.696} & 1.000 & \textbf{0.334} & \textbf{0.323} & \textbf{0.570} & 1.000 & \textbf{0.807} & \textbf{0.808} & 0.705 & 0.980 \\
+ESM-MSR ($\sigma$=0) & 0.593 & 0.586 & 1.158 & $<10^{-3}$ & 0.000 & $-$0.025 & 1.410 & $<10^{-3}$ & 0.584 & 0.569 & 1.064 & $<10^{-3}$ \\
+SPURS & 0.801 & 0.823 & 0.754 & 0.029 & 0.299 & 0.288 & 0.607 & 0.692 & 0.777 & 0.790 & 0.772 & 0.014 \\
+SPURS (published) & 0.803 & 0.823 & 0.761 & 0.079 & 0.274 & 0.271 & 0.621 & 0.202 & 0.780 & 0.791 & 0.782 & 0.049 \\
+Mutate Everything & 0.775 & 0.805 & 0.779 & $<10^{-3}$ & 0.221 & 0.212 & 0.576 & $<10^{-3}$ & 0.757 & 0.776 & 0.808 & $<10^{-3}$ \\
+ThermoMPNN & 0.779 & 0.795 & 0.760 & $<10^{-3}$ & 0.239 & 0.199 & 0.625 & 0.004 & 0.752 & 0.758 & 0.768 & $<10^{-3}$ \\
+ThermoMPNN (published) & 0.775 & 0.792 & 0.766 & $<10^{-3}$ & 0.234 & 0.200 & 0.616 & 0.002 & 0.749 & 0.757 & 0.774 & $<10^{-3}$ \\
+GeoDDG-3D & 0.645 & 0.660 & 1.265 & $<10^{-3}$ & 0.138 & 0.124 & 0.760 & $<10^{-3}$ & 0.622 & 0.625 & 1.341 & $<10^{-3}$ \\
+Rosetta & 0.673 & 0.641 & 2.200 & $<10^{-3}$ & 0.096 & 0.061 & 1.235 & $<10^{-3}$ & 0.655 & 0.607 & 2.404 & $<10^{-3}$ \\
+ESM3-small-open & 0.634 & 0.650 & 8.840 & $<10^{-3}$ & 0.005 & $-$0.029 & 5.346 & $<10^{-3}$ & 0.633 & 0.631 & 9.521 & $<10^{-3}$ \\
+ESM3-small & 0.628 & 0.644 & 8.914 & $<10^{-3}$ & 0.013 & $-$0.021 & 5.270 & $<10^{-3}$ & 0.626 & 0.625 & 9.608 & $<10^{-3}$ \\
+ESM3-medium & 0.636 & 0.651 & 10.210 & $<10^{-3}$ & 0.009 & $-$0.032 & 6.169 & $<10^{-3}$ & 0.631 & 0.630 & 10.938 & $<10^{-3}$ \\
+ESM3-large & 0.594 & 0.605 & 12.863 & $<10^{-3}$ & $-$0.004 & $-$0.037 & 8.372 & $<10^{-3}$ & 0.588 & 0.582 & 13.647 & $<10^{-3}$ \\
+ProteinMPNN & 0.595 & 0.582 & 3.562 & $<10^{-3}$ & 0.076 & 0.062 & 2.787 & $<10^{-3}$ & 0.566 & 0.544 & 3.691 & $<10^{-3}$ \\
+ProSST & 0.642 & 0.674 & 7.835 & $<10^{-3}$ & 0.041 & 0.031 & 5.070 & $<10^{-3}$ & 0.645 & 0.658 & 8.375 & $<10^{-3}$ \\
 \bottomrule
 \end{tabular}
 }
@@ -33,7 +33,7 @@ ProSST & 0.642 & 0.674 & 7.835 & $<0.01$ & 0.041 & 0.031 & 5.070 & $<0.01$ & 0.6
 
 \begin{table}[H]
 \centering
-\caption{\textbf{All-Model Comparison on Full MegaScale Split Test Set: Double Mutants (Epistatic vs. Additive Readout)}. Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 20 double-mutant test domains of \texttt{mega\_splits} ($n=18{,}574$ doubles). ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=100$; uncorrected). All supervised models are trained on \texttt{mega\_splits}; published SPURS and ThermoMPNN checkpoints (verified identical split by MD5) appear consecutively after their retrained counterparts.}
+\caption{\textbf{All-Model Comparison on Full MegaScale Split Test Set: Double Mutants (Epistatic vs. Additive Readout)}. Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 20 double-mutant test domains of \texttt{mega\_splits} ($n=18{,}574$ doubles). ESM-MSR (including $\sigma=0$) uses the Tobit observation link; ESM-MSR (unlinked) reports all statistics ($\rho$, $r$, RMSE, and paired $p$) on raw latent predictions without the observation link. ESM-MSR ($\sigma=0$) is the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked, Tobit-linked), distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking, unlinked) and zero-shot ESM3-small/medium/large. One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired domain-cluster $\times$ seed bootstrap ($B=1{,}000$; uncorrected). All supervised models are trained on \texttt{mega\_splits}; published SPURS and ThermoMPNN checkpoints (verified identical split by MD5) appear consecutively after their retrained counterparts.}
 \label{tab:si_megasplits_doubles}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccccc}
@@ -43,22 +43,22 @@ ProSST & 0.642 & 0.674 & 7.835 & $<0.01$ & 0.041 & 0.031 & 5.070 & $<0.01$ & 0.6
 ID & $\rho$ & $r$ & RMSE & $p$ & $\rho$ & $r$ & RMSE & $p$ \\
 \midrule
 ESM-MSR & \textbf{0.661} & \textbf{0.633} & \textbf{0.836} & --- & 0.559 & 0.537 & \textbf{0.961} & --- \\
-ESM-MSR (unlinked) & 0.662 & 0.674 & 1.434 & 0.812 & 0.569 & 0.585 & 2.082 & 0.752 \\
-ESM-MSR ($\sigma$=0) & 0.353 & 0.370 & 1.037 & $<0.01$ & 0.342 & 0.344 & 1.136 & $<0.01$ \\
-ESM-MSR (context control) & 0.615 & 0.597 & 0.894 & 0.020 & --- & --- & --- & --- \\
-SPURS & 0.598 & 0.612 & 1.040 & 0.030 & \textbf{0.567} & \textbf{0.579} & 1.555 & 0.713 \\
-SPURS (published) & 0.617 & 0.629 & 1.016 & 0.040 & 0.543 & 0.555 & 1.763 & 0.257 \\
-Mutate Everything & 0.595 & 0.625 & 1.041 & $<0.01$ & 0.509 & 0.527 & 1.714 & 0.030 \\
-ThermoMPNN & 0.615 & 0.626 & 0.946 & 0.040 & 0.557 & 0.572 & 1.308 & 0.455 \\
-ThermoMPNN (published) & 0.611 & 0.626 & 0.991 & 0.050 & 0.564 & 0.576 & 1.158 & 0.634 \\
-GeoDDG-3D & 0.516 & 0.507 & 2.024 & $<0.01$ & 0.522 & 0.517 & 1.930 & 0.181 \\
-Rosetta & 0.459 & 0.445 & 2.840 & $<0.01$ & 0.420 & 0.416 & 3.283 & $<0.01$ \\
-ESM3-small-open & 0.358 & 0.382 & 13.874 & $<0.01$ & 0.341 & 0.361 & 15.204 & $<0.01$ \\
-ESM3-small & 0.345 & 0.370 & 13.800 & $<0.01$ & 0.321 & 0.345 & 15.182 & $<0.01$ \\
-ESM3-medium & 0.306 & 0.336 & 16.478 & $<0.01$ & 0.296 & 0.321 & 18.199 & $<0.01$ \\
-ESM3-large & 0.226 & 0.246 & 20.515 & $<0.01$ & 0.199 & 0.215 & 23.172 & $<0.01$ \\
-ProteinMPNN & 0.285 & 0.315 & 5.391 & $<0.01$ & 0.271 & 0.298 & 5.791 & $<0.01$ \\
-ProSST & 0.393 & 0.415 & 6.510 & $<0.01$ & 0.370 & 0.390 & 12.221 & $<0.01$ \\
+ESM-MSR (unlinked) & 0.662 & 0.674 & 1.434 & 0.901 & 0.569 & 0.585 & 2.082 & 0.831 \\
+ESM-MSR ($\sigma$=0) & 0.353 & 0.370 & 1.037 & $<10^{-3}$ & 0.342 & 0.344 & 1.136 & $<10^{-3}$ \\
+ESM-MSR (context control) & 0.615 & 0.597 & 0.894 & 0.019 & --- & --- & --- & --- \\
+SPURS & 0.598 & 0.612 & 1.040 & 0.027 & \textbf{0.567} & \textbf{0.579} & 1.555 & 0.676 \\
+SPURS (published) & 0.617 & 0.629 & 1.016 & 0.064 & 0.543 & 0.555 & 1.763 & 0.250 \\
+Mutate Everything & 0.595 & 0.625 & 1.041 & 0.009 & 0.509 & 0.527 & 1.714 & 0.044 \\
+ThermoMPNN & 0.615 & 0.626 & 0.946 & 0.086 & 0.557 & 0.572 & 1.308 & 0.465 \\
+ThermoMPNN (published) & 0.611 & 0.626 & 0.991 & 0.073 & 0.564 & 0.576 & 1.158 & 0.612 \\
+GeoDDG-3D & 0.516 & 0.507 & 2.024 & $<10^{-3}$ & 0.522 & 0.517 & 1.930 & 0.181 \\
+Rosetta & 0.459 & 0.445 & 2.840 & $<10^{-3}$ & 0.420 & 0.416 & 3.283 & $<10^{-3}$ \\
+ESM3-small-open & 0.358 & 0.382 & 13.874 & $<10^{-3}$ & 0.341 & 0.361 & 15.204 & $<10^{-3}$ \\
+ESM3-small & 0.345 & 0.370 & 13.800 & $<10^{-3}$ & 0.321 & 0.345 & 15.182 & $<10^{-3}$ \\
+ESM3-medium & 0.306 & 0.336 & 16.478 & $<10^{-3}$ & 0.296 & 0.321 & 18.199 & $<10^{-3}$ \\
+ESM3-large & 0.226 & 0.246 & 20.515 & $<10^{-3}$ & 0.199 & 0.215 & 23.172 & $<10^{-3}$ \\
+ProteinMPNN & 0.285 & 0.315 & 5.391 & $<10^{-3}$ & 0.271 & 0.298 & 5.791 & $<10^{-3}$ \\
+ProSST & 0.393 & 0.415 & 6.510 & $<10^{-3}$ & 0.370 & 0.390 & 12.221 & $<10^{-3}$ \\
 \bottomrule
 \end{tabular}
 }

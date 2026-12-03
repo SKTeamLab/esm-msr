@@ -4,7 +4,8 @@ Figure / Panel: Main-Text Figure 3, Panel a (8 external thermostability benchmar
 
 Metric Tested:
   Pooled Spearman's rank correlation (rho) over all measured variants in each benchmark dataset
-  (singles-only heads on single-mutant benchmarks; multi-mutant/doubles heads on PTMUL; 3-seed mean for retrained models).
+  (singles-only heads on single-mutant benchmarks; multi-mutant/doubles heads on PTMUL; 3-seed mean for retrained models;
+  independent-masked true zero-shot ESM3-small-open with per_res_plddt = 1.0 and calibration disabled).
 
 Statistical Test & Resampling Unit:
   Paired nonparametric bootstrap with joint mutation x replicate resampling (`mutation_x_seed`, B = 1,000),
@@ -13,18 +14,20 @@ Statistical Test & Resampling Unit:
   replicates via Multinomial(n_s, 1/n_s) for multi-replicate models (3-seed transfer models, 3-iter Rosetta,
   and 3-run ProteinMPNN).
 
-Hypotheses & One-Sided P-Value Formula:
-  H0: rho_ESM-MSR <= rho_X  vs  H1: rho_ESM-MSR > rho_X.
+Hypotheses & P-Value Formulas:
+  - pairwise: H0: rho_ESM-MSR <= rho_X vs H1 (one-sided): rho_ESM-MSR > rho_X (and two-sided !=).
+  - iut_beats_all_clean: Berger (1982) Intersection-Union Test of ESM-MSR strictly beating all clean external comparators
+    simultaneously within each dataset (p_IUT = max_j p_j; zero multiplicity penalty).
   Exact Monte Carlo one-sided p-value (Phipson & Smyth, 2010):
     p_one_sided_uncorrected = (1 + #{b : rho_ESM-MSR^(b) - rho_X^(b) <= 0}) / (B + 1),
   minimum resolution 1 / (1,001) = 0.000999.
 
-Training Overlap & Multiple-Testing Correction (Bonferroni):
-  Models with documented training overlap from `leak_audit_matrix.csv` (GeoDDG-3D on all 8 sets; ESM3dG on
+Training Overlap & Auxiliary Multiple-Testing Adjustment (Holm-Bonferroni):
+  Models with documented training overlap from `leak_audit_matrix.csv` (GeoDDG-3D on all 8 sets; ESM3ΔG on
   K2369, S2648, S8754, PTMUL) are flagged `excluded_training_overlap = True` and excluded from the clean
   comparator family (their uncorrected p-values are still reported for transparency).
-  Bonferroni correction is applied within each dataset across the m_clean clean external comparators
-  (m_clean = 7 on K2369, S2648, S8754, PTMUL; m_clean = 8 on Ssym, S461, S783, Q3421).
+  Auxiliary step-down Holm-Bonferroni adjustment is applied within each dataset across the m_clean clean external
+  comparators (m_clean = 7 on K2369, S2648, S8754, PTMUL; m_clean = 8 on Ssym, S461, S783, Q3421).
 
 Companion Point Metrics (No Additional Significance Testing):
 Columns `pearson_r_msr`, `pearson_r_comparator`, `rmse_msr`, and `rmse_comparator` report the

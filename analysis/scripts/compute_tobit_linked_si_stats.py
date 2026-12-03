@@ -810,12 +810,13 @@ def compute_s4_ctx_ptmul() -> list[dict]:
 
 
 def compute_s5a_unlinked_mgnify_rocklin() -> list[dict]:
-    print('[4/6] Computing unlinked, ESM-MSR (sigma=0), and ESM3 family stats & p-values for S5a (MGnify & Rocklin)...')
+    print('[4/6] Computing per-WT ESM-MSR (sigma=0) and ESM3 family stats & p-values for S5a (MGnify & Rocklin)...')
+    from msr_analysis.stats import boot_domain_seeds
     from pipelines import p04_mgnify_rocklin as p04
     rows: list[dict] = []
     for run, src, bm, seed in (
-        ('all', 'mgnify', 'MGnify_heldout_pooled', 81),
-        ('rdenovo', 'rocklin_denovo', 'Rocklin_designs_heldout_pooled', 82),
+        ('all', 'mgnify', 'MGnify_heldout_per_wt', 81),
+        ('rdenovo', 'rocklin_denovo', 'Rocklin_designs_heldout_per_wt', 82),
     ):
         excl = set(heldout_excluded(src))
         pkl_p = WT_SI / 'analysis/cache' / f'frame_mgnify_FINAL_p0_{run}_s123.pkl'
@@ -826,45 +827,48 @@ def compute_s5a_unlinked_mgnify_rocklin() -> list[dict]:
         sp = fr.spine
         m = sp['use'].to_numpy() & (~sp['code_wt'].astype(str).isin(excl).to_numpy())
         y = sp.loc[m, 'y'].to_numpy(float)
-        dg = sp.loc[m, 'dG_wt'].to_numpy(float)
         uids = sp.loc[m, 'id'].astype(str)
-        code, _ = pd.factorize(sp.loc[m, 'code_wt'].astype(str))
+        code, uniq = pd.factorize(sp.loc[m, 'code_wt'].astype(str))
         code = code.astype(np.int64)
+        n_uniq = len(uniq)
+        cnt = np.bincount(code, minlength=n_uniq)
+        big = cnt >= p04.MIN_VARIANTS
+        n_big = int(big.sum())
+        big_mask = np.isin(code, np.flatnonzero(big))
 
         P_un = np.atleast_2d(fr.preds['comb'])[:, m]
-        P_lk = apply_link(P_un, dg)
-
-        model_preds: dict[str, np.ndarray] = {
-            'ESM-MSR': P_lk,
-            'ESM-MSR (unlinked)': P_un,
-        }
+        model_preds: dict[str, np.ndarray] = {'ESM-MSR': P_un}
         for mname in ALL_ESM3_SI_MODELS:
             arr = load_mgnify_rocklin_pred(mname, src, uids)
             if arr is None or not np.isfinite(arr).all():
                 continue
-            if mname == MSR_S0_NAME:
-                arr = apply_link(arr[None, :], dg)[0]
             model_preds[mname] = arr[None, :]
 
-        rng_p = np.random.default_rng(seed)
-        seed_w = rng_p.multinomial(3, np.full(3, 1.0 / 3.0), size=B_BOOT).astype(float) / 3.0
-        xr_dict = {mn: [p04._FastPooledRank(P[s]) for s in range(P.shape[0])] for mn, P in model_preds.items()}
-        pt_mg, rep_mg = p04._eval_pooled_fast(
-            xr_dict, p04._FastPooledRank(y, need_inv=True), len(y), code, None, seed_w,
-            workers=8, unit='mutation', mut_seed=seed, B_mut=B_BOOT,
-        )
-        msr_reps = rep_mg['ESM-MSR']
+        scaf_counts = np.random.default_rng(3).multinomial(n_big, np.full(n_big, 1.0 / n_big), size=B_BOOT).astype(float)
+        seed_w = np.random.default_rng(17).multinomial(3, np.full(3, 1.0 / 3.0), size=B_BOOT).astype(float) / 3.0
+        pt_wt, rep_wt = {}, {}
         for mn, P in model_preds.items():
-            if mn == 'ESM-MSR':
+            V = np.column_stack([p04._scaffold_rho_per_seed(code, n_uniq, P[s], y)[big] for s in range(P.shape[0])])
+            ok = np.isfinite(V).all(axis=1)
+            if not ok.any():
                 continue
-            rho_v = float(pt_mg[mn][0])
-            r_v = float(np.mean([safe_pearson(P[s], y) for s in range(P.shape[0])]))
-            rm_v = float(np.mean([safe_rmse(P[s], y) for s in range(P.shape[0])]))
-            p_v = one_sided_p(msr_reps - rep_mg[mn])
+            V_use = np.where(ok[:, None], V, np.nan)
+            _, reps_s = boot_domain_seeds(V_use, B=B_BOOT, counts=scaf_counts, seed_weights={3: seed_w} if V.shape[1] > 1 else None)
+            pt_wt[mn] = float(np.nanmean(np.nanmean(V_use, axis=0)))
+            rep_wt[mn] = reps_s
+        if 'ESM-MSR' not in rep_wt:
+            continue
+        msr_reps = rep_wt['ESM-MSR']
+        for mn, P in model_preds.items():
+            if mn == 'ESM-MSR' or mn not in pt_wt:
+                continue
+            r_v = float(np.mean([safe_pearson(P[s, big_mask], y[big_mask]) for s in range(P.shape[0])]))
+            rm_v = float(np.mean([safe_rmse(P[s, big_mask], y[big_mask]) for s in range(P.shape[0])]))
+            p_v = one_sided_p(msr_reps - rep_wt[mn])
             rows.append(_row(
-                'ood_s5a_unlinked', bm, 'pooled_spearman_rho', mn,
-                val=rho_v, r=r_v, rmse=rm_v, p=p_v, B=B_BOOT,
-                is_unlinked=(mn == 'ESM-MSR (unlinked)'),
+                'ood_s5a_per_wt', bm, 'per_wt_mean_spearman_rho', mn,
+                val=pt_wt[mn], r=r_v, rmse=rm_v, p=p_v, B=B_BOOT,
+                is_unlinked=False,
             ))
     return rows
 

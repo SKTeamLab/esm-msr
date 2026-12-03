@@ -21,6 +21,25 @@ def bonferroni(pvals) -> np.ndarray:
     return out
 
 
+def holm(pvals) -> np.ndarray:
+    """Step-down Holm-Bonferroni FWER-adjusted p-values over finite entries (preserving NaNs)."""
+    arr = np.asarray(pvals, dtype=float)
+    out = np.full(arr.shape, np.nan, dtype=float)
+    flat = arr.ravel()
+    ok = np.flatnonzero(np.isfinite(flat))
+    m = len(ok)
+    if m == 0:
+        return out
+    p_ok = flat[ok]
+    order = np.argsort(p_ok, kind='mergesort')
+    p_sorted = p_ok[order]
+    adj_sorted = np.minimum(1.0, np.maximum.accumulate((m - np.arange(m)) * p_sorted))
+    adj = np.empty(m, dtype=float)
+    adj[order] = adj_sorted
+    out.ravel()[ok] = adj
+    return out
+
+
 def boot_pvalue(draws, null: float = 0.0, alternative: str = 'two-sided') -> float:
     """Empirical bootstrap p-value against ``null`` with ``1 / (B + 1)`` floor.
 

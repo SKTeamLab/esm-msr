@@ -9,13 +9,15 @@
 \cmidrule(lr){2-3} \cmidrule(lr){4-5}
 ID & Singles (7) & PTMUL & Domainome & ProteinGym \\
 \midrule
-\textbf{ESM-MSR (Dual-view multis, WT singles)} & 0.696 $\pm$ 0.004 & 0.592 $\pm$ 0.008 & 0.540 $\pm$ 0.004 & \textbf{0.507 $\pm$ 0.002} \\
+\textbf{ESM-MSR (Dual-view multis, WT singles)} & 0.696 $\pm$ 0.004 & 0.592 $\pm$ 0.008 & 0.540 $\pm$ 0.004 & 0.507 $\pm$ 0.002 \\
 ESM-MSR (Dual View always) & 0.702 $\pm$ 0.005 & 0.592 $\pm$ 0.008 & 0.528 $\pm$ 0.003 & 0.500 $\pm$ 0.002 \\
 ESM-MSR (WT-view only) & 0.696 $\pm$ 0.004 & 0.589 $\pm$ 0.004 & 0.540 $\pm$ 0.004 & 0.507 $\pm$ 0.002 \\
-ESM-MSR (MT-view only) & 0.680 $\pm$ 0.005 & 0.528 $\pm$ 0.012 & 0.485 $\pm$ 0.010 & 0.454 $\pm$ 0.005 \\
+ESM-MSR (MT-view only) & 0.680 $\pm$ 0.005 & 0.528 $\pm$ 0.012 & 0.485 $\pm$ 0.010 & 0.453 $\pm$ 0.005 \\
 ESM-MSR (context control) & --- & 0.590 $\pm$ 0.004 & --- & --- \\
 ESM-MSR (indep. mask., eval only) & 0.689 $\pm$ 0.005 & 0.571 $\pm$ 0.005 & 0.551 $\pm$ 0.003 & 0.502 $\pm$ 0.003 \\
-ESM-MSR ($\sigma=0.5$) & 0.619 $\pm$ 0.003 & 0.502 $\pm$ 0.009 & \textbf{0.568 $\pm$ 0.001} & 0.506 $\pm$ 0.001 \\
+ESM-MSR ($\sigma=0.25$) & \textcolor{red!70!black}{\textit{[pending]}} & \textcolor{red!70!black}{\textit{[pending]}} & \textcolor{red!70!black}{\textit{[pending]}} & 0.479 $\pm$ 0.001 \\
+ESM-MSR ($\sigma=0.5$) & 0.619 $\pm$ 0.003 & 0.502 $\pm$ 0.009 & \textbf{0.568 $\pm$ 0.001} & 0.505 $\pm$ 0.001 \\
+ESM-MSR ($\sigma=0.75$) & \textcolor{red!70!black}{\textit{[pending]}} & \textcolor{red!70!black}{\textit{[pending]}} & \textcolor{red!70!black}{\textit{[pending]}} & \textbf{0.514 $\pm$ 0.001} \\
 ESM-MSR ($\sigma=0$) & 0.439 & 0.192 & 0.550 & 0.446 \\
 \midrule
 ESM3-small-open & 0.482 & 0.225 & 0.564 & 0.467 \\
@@ -40,7 +42,7 @@ QKV + out\_proj LoRA & 0.685 $\pm$ 0.004 & 0.581 $\pm$ 0.012 & 0.534 $\pm$ 0.005
 Sequence only & 0.654 $\pm$ 0.002 & 0.557 $\pm$ 0.004 & 0.522 $\pm$ 0.004 & 0.491 $\pm$ 0.001 \\
 pLDDT $= 1.0$ & 0.699 $\pm$ 0.006 & 0.575 $\pm$ 0.014 & 0.541 $\pm$ 0.003 & 0.503 $\pm$ 0.002 \\
 Predicted AF2 pLDDT & 0.678 $\pm$ 0.005 & 0.547 $\pm$ 0.012 & 0.535 $\pm$ 0.003 & 0.505 $\pm$ 0.003 \\
-Combined ablations & 0.689 $\pm$ 0.002 & 0.593 $\pm$ 0.010 & 0.544 $\pm$ 0.007 & \textbf{0.509 $\pm$ 0.001} \\
+Combined ablations & 0.689 $\pm$ 0.002 & 0.593 $\pm$ 0.010 & 0.544 $\pm$ 0.007 & 0.509 $\pm$ 0.001 \\
 Full MegaScale$^\dagger$ & 0.688 $\pm$ 0.004$^\dagger$ & 0.564 $\pm$ 0.011$^\dagger$ & 0.553 $\pm$ 0.006$^\dagger$ & 0.521 $\pm$ 0.003$^\dagger$ \\
 \bottomrule
 \end{tabular}

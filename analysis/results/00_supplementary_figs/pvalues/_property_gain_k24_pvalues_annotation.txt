@@ -13,13 +13,7 @@ Statistical Test & Resampling Procedure:
   jointly with Multinomial(3, 1/3) seed weights for 3-seed retrained models. Oracle is excluded from statistical
   comparisons (upper bound, not a predictive model).
 
-Hypotheses & One-Sided P-Value Formula:
-  H0: E[gain_ESM-MSR - gain_X] <= 0  vs  H1: E[gain_ESM-MSR - gain_X] > 0.
-  Exact Monte Carlo one-sided p-value: p = (1 + #{b: delta^(b) <= 0}) / (B + 1).
-  Bonferroni correction multiplies p_one_sided_uncorrected by m = 8 clean comparator models within each quadrant
-  (and within total gain).
-
-Key Assumptions & Limitations:
-  - Test domains (N = 33) are treated as independent biological units.
-  - Because picks are fixed to k = 24 total per domain, quadrant-level gains depend on both pick allocation
-    across quadrants (shown in the Picks % strip) and ranking quality within each quadrant.
+Hypotheses & Multiple-Testing Adjustment:
+  - pairwise: H0: gain_ESM-MSR <= gain_X vs H1 (one-sided): gain_ESM-MSR > gain_X (and two-sided !=).
+  - iut_beats_all_clean: Intersection-Union Test of beating all m = 8 clean comparators simultaneously (p_IUT = max_j p_j).
+  - Auxiliary step-down Holm-Bonferroni over m = 8 clean comparator models within each quadrant (and total gain).

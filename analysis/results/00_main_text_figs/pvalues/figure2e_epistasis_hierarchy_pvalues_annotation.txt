@@ -4,11 +4,11 @@ Figure / Panel: Main-Text Figure 2, Panel e (Five-level pooled epistasis residua
 
 Metrics Tested:
   All 5 pooled epistasis levels in both regimes (all doubles, n = 12,455; unsaturated doubles dG_add > 0, n = 7,405):
-    1. naive_rho / naive_rho_gt0: raw Spearman rho between predicted and measured δΔΔG.
-    2. beyond_rho / beyond_rho_gt0: saturation-subtracted residual rho (after removing global smooth E[dddG | dG_add]).
-    3. pair_rho / pair_rho_gt0: Spearman rho of mean epistasis across position-pair matrices (>= 20 doubles).
-    4. line_rho / line_rho_gt0: Spearman rho of row/column main effects within pair-centered matrices (>= 3 cells).
-    5. cell_mag_pooled / cell_mag_gt0: Spearman rho pooled over double-centered cell interaction residuals.
+    1. naive_rho / naive_rho_sub0: raw Spearman's rho between predicted and measured δΔΔG.
+    2. beyond_rho / beyond_rho_sub0: saturation-subtracted residual rho (after removing global smooth E[δΔΔG | dG_add]).
+    3. pair_rho / pair_rho_sub0: Spearman's rho of mean epistasis across position-pair matrices (>= 20 doubles).
+    4. line_rho / line_rho_sub0: Spearman's rho of row/column main effects within pair-centered matrices (>= 3 cells).
+    5. cell_mag_pooled / cell_mag_gt0: Spearman's rho pooled over double-centered cell interaction residuals.
 
 Statistical Test & Resampling Procedure:
   Exact paired domain-cloning x training-seed bootstrap replicates saved by pipeline p06
@@ -17,16 +17,21 @@ Statistical Test & Resampling Procedure:
   smooth and ANOVA decompositions inside each bootstrap replicate to propagate estimation uncertainty at every level),
   and 3-seed retrained models jointly resample training seeds.
 
-Hypotheses & One-Sided P-Value Formula:
-  H0: rho_ESM-MSR <= rho_X  vs  H1: rho_ESM-MSR > rho_X.
+Hypotheses & Test Types Included:
+  - pairwise: H0: rho_ESM-MSR <= rho_X vs H1 (one-sided): rho_ESM-MSR > rho_X (and two-sided !=).
+  - iut_beats_all_clean: Berger (1982) Intersection-Union Test of ESM-MSR strictly beating ALL 8 clean external
+    comparators simultaneously (p_IUT = max_j p_j; zero multiplicity penalty).
+  - above_zero_floor: H0: rho_X <= 0 vs H1 (one-sided): rho_X > 0 (and two-sided != 0) for EVERY model X across
+    all 5 levels and both regimes, directly testing which models escape the zero/floor baseline (especially at cell level).
   Exact Monte Carlo one-sided p-value: p = (1 + #{b: delta^(b) <= 0}) / (B + 1),
   with minimum resolution 1 / (1,001) = 0.000999.
 
-Multiple-Testing Correction (Bonferroni):
-  Within each (level, regime), Bonferroni correction multiplies p_one_sided_uncorrected by m = 7 clean external
-  comparator models (ProteinMPNN, ESM3-small-open, Mutate Everything Stage 2, ThermoMPNN-D, SPURS-multi,
-  GeoDDG-3D, Rosetta). Internal controls (`ESM-MSR ctx ctrl` and `−dG_add (floor ceiling)`) are reported with
-  their uncorrected one-sided p-values and marked `internal_control_or_variant = True`.
+Auxiliary Multiple-Testing Adjustment (Holm-Bonferroni):
+  Within each (level, regime), step-down Holm-Bonferroni adjustment is reported over m = 8 clean external
+  comparator models (`ProSST`, `ProteinMPNN`, `ESM3-small-open`, `Mutate Everything Stage 2`, `ThermoMPNN-D`,
+  `SPURS-multi`, `GeoDDG-3D`, `Rosetta`) for pairwise tests, and over m = 9 non-internal models for `above_zero_floor`.
+  Internal controls (`ESM-MSR ctx ctrl` and `−dG_add (floor ceiling)`) are reported with their uncorrected p-values
+  and marked `internal_control_or_variant = True`.
 
 Key Assumptions & Limitations:
   - Re-computing the saturation curve and ANOVA decomposition inside every domain-resampled draw avoids

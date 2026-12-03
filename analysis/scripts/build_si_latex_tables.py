@@ -1427,8 +1427,16 @@ def _extract_model_panel(
         'n_units': n_units,
         'n_variants': n_var,
     }
+    _COMP_CANON = {
+        'Mutate Everything Stage 2': 'MutateEverything Stage 2',
+        'Mutate Everything Stage 1': 'MutateEverything Stage 1',
+        'Mutate Everything': 'MutateEverything',
+        'ProteinMPNN One-shot': 'ProteinMPNN',
+        'ESM3-small-open Masked singles': 'ESM3-small-open',
+        'ProSST WT-view': 'ProSST',
+    }
     for _, row in sub.iterrows():
-        comp = str(row['comparator'])
+        comp = _COMP_CANON.get(str(row['comparator']), str(row['comparator']))
         if ds_key != 'tsuboyama_mega_test' and 'spurs' in comp.lower() and 'pub' in comp.lower():
             continue
         note, ov_hom = HOM.note_and_overlap(comp, ds_key, multi=multi)
@@ -2205,8 +2213,8 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
     specs = [
         ('ProteinGym_heldout_176_assays', 'category_weighted_mean_spearman_rho', 'proteingym_heldout', r'ProteinGym (176 held-out DMS assays; $n=2{,}367{,}688$; category-weighted macro average)', False, 176),
         ('Domainome_heldout_436_domains', 'per_domain_mean_spearman_rho', 'domainome_heldout', r'Domainome (436 held-out domains; $n=451{,}569$; per-domain mean)', True, 436),
-        ('MGnify_heldout_pooled', 'pooled_spearman_rho', 'mgnify', r'MGnify Stability (140,694 held-out scaffolds; $n=612{,}406$; pooled)', True, 0),
-        ('Rocklin_designs_heldout_pooled', 'pooled_spearman_rho', 'rocklin_denovo', r'Rocklin De Novo Designs (623 held-out scaffolds; $n=109{,}581$; pooled)', True, 0),
+        ('MGnify_heldout_per_wt', 'per_wt_mean_spearman_rho', 'mgnify', r'MGnify Stability (5,505 held-out WTs with $\ge 10$ variants; per-WT mean)', True, 0),
+        ('Rocklin_designs_heldout_per_wt', 'per_wt_mean_spearman_rho', 'rocklin_denovo', r'Rocklin De Novo Designs (618 held-out WTs with $\ge 10$ variants; per-WT mean)', True, 0),
     ]
 
     body_rows: list[str] = []
@@ -2217,10 +2225,10 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
         if msr != 'ESM-MSR':
             pan['ESM-MSR'] = pan.pop(msr)
             msr = 'ESM-MSR'
-        if bm in ('MGnify_heldout_pooled', 'Rocklin_designs_heldout_pooled'):
-            _apply_tobit_overrides(pan, msr, tobit_df, 'ood_s5a_unlinked', bm, met, dataset_key=ds_key)
+        if bm in ('MGnify_heldout_per_wt', 'Rocklin_designs_heldout_per_wt'):
+            _apply_tobit_overrides(pan, msr, tobit_df, 'ood_s5a_per_wt', bm, met, dataset_key=ds_key)
         # Flag missing cross-benchmark model explicitly on MGnify
-        if bm == 'MGnify_heldout_pooled' and 'MutateEverything' not in pan:
+        if bm == 'MGnify_heldout_per_wt' and 'MutateEverything' not in pan:
             pan['MutateEverything'] = {
                 'val': np.nan, 'spearman': np.nan, 'pearson': np.nan, 'rmse': np.nan,
                 'p': np.nan, 'B': B, 'overlap': False, 'internal': False,
@@ -2277,16 +2285,14 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
         caption_title='Comprehensive All-Model Comparison on Large-Scale Held-Out Out-of-Distribution Benchmarks',
         caption_body=(
             r"Comparison of all models with available predictions across the four 4-part homology-held-out benchmarks "
-            r"(ProteinGym 176 assays, Domainome 436 domains, MGnify pooled, and Rocklin de novo designs pooled). "
+            r"(ProteinGym 176 assays, Domainome 436 domains, MGnify per-WT avg. across 5,505 WTs with $\ge 10$ variants, and Rocklin de novo designs per-WT avg. across 618 WTs with $\ge 10$ variants). "
             r"RMSE is omitted on ProteinGym because assays span heterogeneous fitness scales. "
-            r"On MGnify and Rocklin, all calibrated kcal/mol $\Delta\Delta G$ models (including ESM-MSR $\sigma=0$ and 3-iteration Rosetta on Rocklin) use the shared Tobit observation link; "
-            r"ESM-MSR (unlinked) reports all statistics (pooled $\rho$, $r$, RMSE, and paired $p$) without the observation link. "
+            r"Because MGnify and Rocklin report mean per-WT Spearman's $\rho$, within-WT rankings are invariant to any monotonic observation link and no Tobit link is required. "
             r"ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked), "
             r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and zero-shot ESM3-small/medium/large. "
-            r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired bootstrap "
+            r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired per-protein / per-WT bootstrap "
             r"(category-stratified (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate on ProteinGym, domain $\times$ replicate on Domainome, "
-            r"and mutation $\times$ replicate on pooled MGnify and Rocklin; "
-            r"$B=10{,}000$ on ProteinGym and Domainome; $B=1{,}000$ on MGnify and Rocklin; uncorrected). "
+            r"and WT scaffold $\times$ replicate on MGnify and Rocklin; $B=10{,}000$; uncorrected). "
             r"Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$, unlinked) are excluded from bolding of external comparators. "
             r"Missing/partial coverage is explicitly flagged: ESM3-small, ESM3-medium, and ESM3-large cover \textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} held-out ProteinGym assays "
             r"(missing 3 $>1{,}800$-aa OrganismalFitness assays: \texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, \texttt{SCN5A\_HUMAN\_Glazer\_2019}; "
@@ -2309,10 +2315,11 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
     p5a = write_tex('table_S5a_heldout_ood_benchmarks.tex', tex_5a)
 
     # Table S5b: ProteinGym Category Breakdown
-    # Subtable 1: ESM-MSR LoRA scale sweep (literal ESM-MSR sigma=0 -> sigma=0.5 -> sigma=1.0)
+    # Subtable 1: ESM-MSR LoRA scale sweep vs unmasked ESM3-small-open (matching Figure 3c; two-sided uncorrected p-values)
     # Subtable 2: Distinct Zero-Shot ESM3 family (ESM3-small-open [indep], ESM3-small, ESM3-medium, ESM3-large)
     src_3c = pd.read_csv(MAIN_SRC / 'figure3_panel_c_proteingym_sigma_sourcedata.csv')
     held = src_3c[~src_3c['leaked']]
+    df_3c_pv = pd.read_csv(MAIN_PVAL / 'figure3c_proteingym_sigma_pvalues.csv')
     pg_cat_csv = OUT_DIR / '_pgym_esm3_categories.csv'
     pg_cat = pd.read_csv(pg_cat_csv) if pg_cat_csv.exists() else pd.DataFrame()
     cats = [
@@ -2329,77 +2336,86 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
         sub = pg_cat[(pg_cat['model'] == model) & (pg_cat['category'] == cat_k)]
         return sub.iloc[0].to_dict() if len(sub) else None
 
-    rows_5b_lora = []
-    for cat_key, cat_disp, n_tot in cats:
-        g = held[held['category'] == cat_key]
-        d_s0 = _cat_row(MSR_S0_NAME, cat_key)
-        d_05 = _cat_row('ESM-MSR σ=0.5', cat_key)
-        d_10 = _cat_row('ESM-MSR', cat_key)
-        r0 = float(d_s0['rho']) if d_s0 else float(g['rho_dep_0.0'].mean())
-        pr0 = float(d_s0['pearson_r']) if d_s0 else float(g['pearson_r_dep_0.0'].mean())
-        r05 = float(d_05['rho']) if d_05 else float(g['rho_dep_0.5'].mean())
-        pr05 = float(g['pearson_r_dep_0.5'].mean())
-        r10 = float(d_10['rho']) if d_10 else float(g['rho_dep_1.0'].mean())
-        pr10 = float(g['pearson_r_dep_1.0'].mean())
-        p_05_vs_0 = float(d_s0['p_05_vs_model']) if d_s0 else np.nan
-        p_10_vs_0 = float(d_s0['p_10_vs_model']) if d_s0 else np.nan
-        p_10_vs_05 = float(d_10['p_10_vs_model']) if d_10 else np.nan
-        B_3c = int(d_s0['B']) if d_s0 else B_REPORTED
-        best_rho, best_pr = max(r0, r05, r10), max(pr0, pr05, pr10)
-        rows_5b_lora.append(' & '.join([
-            f'{cat_disp} ($n$={n_tot})',
-            fmt_num(r0, 3, bold=(round(r0, 3) == round(best_rho, 3))),
-            fmt_num(pr0, 3, bold=(round(pr0, 3) == round(best_pr, 3))),
-            fmt_num(r05, 3, bold=(round(r05, 3) == round(best_rho, 3))),
-            fmt_num(pr05, 3, bold=(round(pr05, 3) == round(best_pr, 3))),
-            fmt_p(p_05_vs_0, B_3c),
-            fmt_num(r10, 3, bold=(round(r10, 3) == round(best_rho, 3))),
-            fmt_num(pr10, 3, bold=(round(pr10, 3) == round(best_pr, 3))),
-            fmt_p(p_10_vs_0, B_3c),
-            fmt_p(p_10_vs_05, B_3c),
-        ]) + r' \\')
+    def _pv3c_row(cat_prefix: str, msr_lbl: str, comp_lbl: str) -> dict | None:
+        sub = df_3c_pv[
+            (df_3c_pv['subset_or_metric'] == f'{cat_prefix}: mean_delta_rho')
+            & (df_3c_pv['msr_model'] == msr_lbl)
+            & (df_3c_pv['comparator'] == comp_lbl)
+        ]
+        return sub.iloc[0].to_dict() if len(sub) else None
 
-    d_s0_m = _cat_row(MSR_S0_NAME, 'PG avg')
-    d_05_m = _cat_row('ESM-MSR σ=0.5', 'PG avg')
-    d_10_m = _cat_row('ESM-MSR', 'PG avg')
-    cat_r0 = float(d_s0_m['rho']) if d_s0_m else float(held.groupby('category')['rho_dep_0.0'].mean().mean())
-    cat_p0 = float(d_s0_m['pearson_r']) if d_s0_m else float(held.groupby('category')['pearson_r_dep_0.0'].mean().mean())
-    cat_r05 = float(d_05_m['rho']) if d_05_m else float(held.groupby('category')['rho_dep_0.5'].mean().mean())
-    cat_p05 = float(held.groupby('category')['pearson_r_dep_0.5'].mean().mean())
-    cat_r10 = float(d_10_m['rho']) if d_10_m else float(held.groupby('category')['rho_dep_1.0'].mean().mean())
-    cat_p10 = float(held.groupby('category')['pearson_r_dep_1.0'].mean().mean())
-    p_mac_05_0 = float(d_s0_m['p_05_vs_model']) if d_s0_m else np.nan
-    p_mac_10_0 = float(d_s0_m['p_10_vs_model']) if d_s0_m else np.nan
-    p_mac_10_05 = float(d_10_m['p_10_vs_model']) if d_10_m else np.nan
-    B_mac = int(d_s0_m['B']) if d_s0_m else B_REPORTED
-    best_mr, best_mp = max(cat_r0, cat_r05, cat_r10), max(cat_p0, cat_p05, cat_p10)
-    rows_5b_lora.append(r'\midrule')
-    rows_5b_lora.append(' & '.join([
-        r'Macro average (176 assays)',
-        fmt_num(cat_r0, 3, bold=(round(cat_r0, 3) == round(best_mr, 3))),
-        fmt_num(cat_p0, 3, bold=(round(cat_p0, 3) == round(best_mp, 3))),
-        fmt_num(cat_r05, 3, bold=(round(cat_r05, 3) == round(best_mr, 3))),
-        fmt_num(cat_p05, 3, bold=(round(cat_p05, 3) == round(best_mp, 3))),
-        fmt_p(p_mac_05_0, B_mac),
-        fmt_num(cat_r10, 3, bold=(round(cat_r10, 3) == round(best_mr, 3))),
-        fmt_num(cat_p10, 3, bold=(round(cat_p10, 3) == round(best_mp, 3))),
-        fmt_p(p_mac_10_0, B_mac),
-        fmt_p(p_mac_10_05, B_mac),
-    ]) + r' \\')
+    def _sig_lbl_s5b(sg_val: float) -> str:
+        return f'ESM-MSR (σ={sg_val:.1f})' if sg_val in (0.5, 1.0) else f'ESM-MSR (σ={sg_val:g})'
+
+    pos_sigs_s5b = [
+        sg for sg in (0.25, 0.5, 0.75, 1.0)
+        if _pv3c_row('Stability', _sig_lbl_s5b(sg), 'ESM3-small-open') is not None
+    ]
+    rows_5b_lora = []
+    for cat_key, cat_disp, n_tot in cats + [('Macro_average_5_categories', 'Macro average', 176)]:
+        if cat_key == 'Macro_average_5_categories':
+            rows_5b_lora.append(r'\midrule')
+        # Baseline (unmasked ESM3-small-open) from sigma=1.0 vs ESM3-small-open row (always full 176/176)
+        r_ref10 = _pv3c_row(cat_key, 'ESM-MSR (σ=1)', 'ESM3-small-open') or _pv3c_row(cat_key, 'ESM-MSR (σ=1.0)', 'ESM3-small-open')
+        r0 = float(r_ref10['value_comparator']) if r_ref10 else np.nan
+        pr0 = float(r_ref10['pearson_r_comparator']) if (r_ref10 and pd.notna(r_ref10.get('pearson_r_comparator'))) else np.nan
+        sig_recs = []
+        for sg in pos_sigs_s5b:
+            rec_sg = _pv3c_row(cat_key, f'ESM-MSR (σ={sg:g})', 'ESM3-small-open') or _pv3c_row(cat_key, f'ESM-MSR (σ={sg:.1f})', 'ESM3-small-open')
+            rv = float(rec_sg['value_msr']) if rec_sg else np.nan
+            pv = float(rec_sg['p_two_sided_uncorrected']) if rec_sg else np.nan
+            bv = int(rec_sg['B']) if (rec_sg and pd.notna(rec_sg.get('B'))) else B_REPORTED
+            # Check partial assay coverage on held-out source data
+            if cat_key == 'Macro_average_5_categories':
+                n_sc = int(held[f'rho_dep_{sg}'].notna().sum()) if f'rho_dep_{sg}' in held.columns else n_tot
+            else:
+                g_c = held[held['category'] == cat_key]
+                n_sc = int(g_c[f'rho_dep_{sg}'].notna().sum()) if f'rho_dep_{sg}' in g_c.columns else n_tot
+            sig_recs.append((sg, rv, pv, bv, n_sc))
+        r_10_05 = _pv3c_row(cat_key, 'ESM-MSR (σ=1.0)', 'ESM-MSR (σ=0.5)')
+        p_10_vs_05 = float(r_10_05['p_two_sided_uncorrected']) if r_10_05 else np.nan
+        b_10_05 = int(r_10_05['B']) if (r_10_05 and pd.notna(r_10_05.get('B'))) else B_REPORTED
+
+        all_rhos = [r0] + [x[1] for x in sig_recs]
+        best_rho = max((v for v in all_rhos if math.isfinite(v)), default=np.nan)
+        row_lbl = f'{cat_disp} (176 assays)' if cat_key == 'Macro_average_5_categories' else f'{cat_disp} ($n$={n_tot})'
+        cells = [
+            row_lbl,
+            fmt_num(r0, 3, bold=(math.isfinite(r0) and math.isfinite(best_rho) and round(r0, 3) == round(best_rho, 3))),
+            fmt_num(pr0, 3),
+        ]
+        for sg, rv, pv, bv, n_sc in sig_recs:
+            rs = fmt_num(rv, 3, bold=(math.isfinite(rv) and math.isfinite(best_rho) and round(rv, 3) == round(best_rho, 3)))
+            if 0 < n_sc < n_tot:
+                rs = fmt_partial(rs, f'{n_sc}/{n_tot}')
+            cells += [rs, fmt_p(pv, bv)]
+        cells.append(fmt_p(p_10_vs_05, b_10_05))
+        rows_5b_lora.append(' & '.join(cells) + r' \\')
+
+    sig_hdr_parts = [f'\\multicolumn{{2}}{{c}}{{ESM-MSR ($\\sigma={sg:g}$)}}' for sg in pos_sigs_s5b]
+    cmid_parts = [r'\cmidrule(lr){2-3}']
+    col_c = 4
+    for _ in pos_sigs_s5b:
+        cmid_parts.append(f'\\cmidrule(lr){{{col_c}-{col_c + 1}}}')
+        col_c += 2
+    sub_hdr_parts = [r'$\rho$ & $r$'] + [f'$\\rho$ & $p_{{{sg:g}\\text{{ vs }}0}}$' for sg in pos_sigs_s5b] + [r'$p_{1.0\text{ vs }0.5}$']
     tex_5b_lora = render_table(
         caption_title=r'ESM-MSR LoRA Scale ($\sigma$) Breakdown Across the 5 Held-Out ProteinGym Functional Categories',
         caption_body=(
-            r"Per-category mean Spearman's $\rho$ and Pearson's $r$ across all 176 held-out ProteinGym DMS assays under the deployed readout for "
-            r"literal ESM-MSR ($\sigma=0$; pLDDT$=0$, learned calibration heads active, unmasked), ESM-MSR ($\sigma=0.5$), and ESM-MSR ($\sigma=1.0$). "
-            r"One-sided paired (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate bootstrap $p$-values ($B=10{,}000$; uncorrected). "
-            r"Best $\rho$ and $r$ per row are indicated in bold. See Table~\ref{tab:si_proteingym_esm3_family} for the distinct zero-shot ESM3 model family."
+            r"Per-category UniProt-grouped mean Spearman's $\rho$ across all 176 held-out ProteinGym DMS assays under the deployed readout for "
+            r"unmasked ESM3-small-open (pLDDT$=1$, no calibration; matching Figure~3c's unmasked baseline, alongside Pearson's $r$) and "
+            r"ESM-MSR at $\sigma \in \{0.25, 0.5, 0.75, 1.0\}$. "
+            r"Two-sided paired (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate bootstrap $p$-values ($B=10{,}000$; uncorrected) test "
+            r"$H_0\colon \Delta\rho = 0$ vs.\ $H_1\colon \Delta\rho \ne 0$ against unmasked ESM3-small-open (and between $\sigma=1.0$ and $\sigma=0.5$). "
+            r"All five $\sigma$ values cover all 176/176 held-out assays (at $\sigma=0.25$ and $\sigma=0.75$, 10 and 5 of the 47 multi-mutant assays respectively fall back to WT-view additive predictions pending Dual-view combined scoring). "
+            r"Best $\rho$ per row is indicated in bold. See Table~\ref{tab:si_proteingym_esm3_family} for the independent-masked zero-shot ESM3 model family."
         ),
         label='tab:si_proteingym_sigma',
-        col_spec='lccccccccc',
+        col_spec='l' + 'cc' + 'cc' * len(pos_sigs_s5b) + 'c',
         header_lines=[
-            r'{} & \multicolumn{2}{c}{ESM-MSR ($\sigma=0$)} & \multicolumn{3}{c}{ESM-MSR ($\sigma=0.5$)} & \multicolumn{4}{c}{ESM-MSR ($\sigma=1.0$)} \\',
-            r'\cmidrule(lr){2-3} \cmidrule(lr){4-6} \cmidrule(lr){7-10}',
-            r'Category & $\rho$ & $r$ & $\rho$ & $r$ & $p_{0.5\text{ vs }0}$ & $\rho$ & $r$ & $p_{1.0\text{ vs }0}$ & $p_{1.0\text{ vs }0.5}$ \\',
+            r'{} & \multicolumn{2}{c}{ESM3-small-open (unmasked)} & ' + ' & '.join(sig_hdr_parts) + r' & {} \\',
+            ' '.join(cmid_parts),
+            'Category & ' + ' & '.join(sub_hdr_parts) + r' \\',
         ],
         body_rows=rows_5b_lora,
     )
@@ -2631,7 +2647,11 @@ def build_table_s6_screening_and_ndcg(extra_df: pd.DataFrame, tobit_df: pd.DataF
                     + (r" and raw RMSE (kcal/mol)" if has_rmse else "")
                     + "." + tobit_note
                     + r" Includes literal ESM-MSR ($\sigma=0$; pLDDT$=0$, calibrated, unmasked), distinct zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking), and zero-shot ESM3-small/medium/large."
-                    + r" One-sided $p$-values test ESM-MSR (WT-view) superiority via paired cluster/assay $\times$ seed bootstrap ($B=10{,}000$; uncorrected). "
+                    + (
+                        r" One-sided $p$-values test ESM-MSR (WT-view) superiority via paired \texttt{UniProt\_ID} $\times$ seed bootstrap (collapsing assays sharing a \texttt{UniProt\_ID} for consistency with Fig.~3b/3c; $B=10{,}000$; uncorrected). "
+                        if bm_key.startswith('Figure4d_PGym')
+                        else r" One-sided $p$-values test ESM-MSR (WT-view) superiority via paired domain-cluster $\times$ seed bootstrap ($B=10{,}000$; uncorrected). "
+                    )
                     + HOMOLOGY_LEGEND
                 ),
                 label=f'tab:si_screening_{bm_key.lower()}',
