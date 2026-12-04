@@ -1,22 +1,25 @@
 \documentclass[10pt]{article}
 \usepackage[letterpaper,landscape,margin=0.45in]{geometry}
 \usepackage{booktabs}
+\usepackage{longtable}
 \usepackage{float}
 \usepackage{graphicx}
 \usepackage{adjustbox}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{xcolor}
+\usepackage{array}
+\usepackage{textcomp}
 \usepackage{caption}
 \captionsetup{font=footnotesize,justification=raggedright,singlelinecheck=false}
-\pagestyle{empty}
+\pagestyle{plain}
 \setlength{\parindent}{0pt}
 \begin{document}
 \begin{table}[H]
 \centering
 \caption{\textbf{Four-Part Additivity vs.\ Epistasis Counterfactual Decomposition on PTMUL}. Evaluated across the $n=650$ PTMUL multi-mutant variants (62 proteins) whose constituent single mutants are all experimentally measured in curated single-mutant thermostability datasets (excluding 26 variants across three proteins---1OTR, 1CEY, 1CDC---with ProTherm kJ/mol-vs-kcal/mol unit or sign-flip mismatches; retaining all $n=676$ matched variants still yields experimental additive oracle Spearman's $\rho=0.772$). Columns report triplicate-seed mean Spearman's $\rho$ and raw RMSE (kcal/mol) for: (1) each model's strictly additive sum of single-mutant predictions ($\widehat{\Delta\Delta G}_{\mathrm{add}}$); (2) each model's direct multi-mutant prediction ($\widehat{\Delta\Delta G}_{\mathrm{multi}}$); (3) model additive predictions plus exact experimental epistasis ($\widehat{\Delta\Delta G}_{\mathrm{add}} + \delta\Delta\Delta G_{\mathrm{exp}}$); (4) experimental additive sum plus model-predicted epistasis ($\Delta\Delta G_{\mathrm{add,exp}} + \widehat{\delta\Delta\Delta G}$, where $\widehat{\delta\Delta\Delta G} = \widehat{\Delta\Delta G}_{\mathrm{multi}} - \widehat{\Delta\Delta G}_{\mathrm{add}}$); (5) improvement over the experimental additive oracle ($\Delta\rho = \rho_{\text{col.\ 4}} - \rho_{\text{oracle}}$, $\Delta\mathrm{RMSE} = \mathrm{RMSE}_{\text{col.\ 4}} - \mathrm{RMSE}_{\text{oracle}}$; note $\mathrm{RMSE}(\Delta\Delta G_{\mathrm{add,exp}} + \widehat{\delta\Delta\Delta G}, \Delta\Delta G_{\mathrm{multi,exp}}) \equiv \mathrm{RMSE}(\widehat{\delta\Delta\Delta G}, \delta\Delta\Delta G_{\mathrm{exp}})$, so $\Delta\mathrm{RMSE} < 0$ directly tests whether predicted epistasis outperforms predicting zero epistasis); and (6) direct naive epistasis evaluation ($\widehat{\delta\Delta\Delta G}$ vs.\ $\delta\Delta\Delta G_{\mathrm{exp}}$). Experimental epistasis is strongly compensating ($r=-0.53$ against $\Delta\Delta G_{\mathrm{add,exp}}$). One-sided improvement significance vs.\ true additive oracle via paired mutation $\times$ seed bootstrap ($B=1,000$): $^{\S}p \le 0.05$, $^{\ddagger}p \le 0.01$, $^{\ddagger\ddagger}p \le 0.001$. Best clean (non-overlapping) entry per column is bolded (RMSE bolded among calibrated kcal/mol models). $^\dagger$Uncalibrated zero-shot log-odds (not kcal/mol; adding raw log-odds epistasis to kcal/mol additivity mixes units). $^*$Documented training overlap with PTMUL constituent singles or homologs (excluded from clean bolding).}
 \label{tab:si_ptmul_counterfactual}
-\adjustbox{max width=\textwidth,max totalheight=0.72\textheight}{%
+\adjustbox{max width=\textwidth,max totalheight=0.68\textheight}{%
 \begin{tabular}{lccccccccccccc}
 \toprule
 {} & \multicolumn{2}{c}{Model additive} & \multicolumn{2}{c}{Model direct multi} & \multicolumn{2}{c}{Model add.\ + true $\delta\Delta\Delta G$} & \multicolumn{2}{c}{True add.\ + model $\widehat{\delta\Delta\Delta G}$} & \multicolumn{2}{c}{$\Delta$ vs.\ true add.} & \multicolumn{2}{c}{Naive $\delta\Delta\Delta G$} & {} \\

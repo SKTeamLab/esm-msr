@@ -287,7 +287,9 @@ class HomologyLookup:
         if m in ('ThermoMPNN published*', 'ThermoMPNN (published)'):
             return 'thermompnn_pub'
         if m in (
-            'ProSST', 'ProSST published', 'ProteinMPNN', 'ESM3-small-open',
+            'ProSST', 'ProSST published',
+            'ProSST (additive, published)', 'ProSST (additive, reproduced)', 'ProSST (dual-view, unmasked)',
+            'ProteinMPNN', 'ESM3-small-open',
             'ESM3-small-open WT-view', 'ESM3-small', 'ESM3-medium', 'ESM3-large',
         ):
             return 'corpus'
@@ -412,6 +414,9 @@ CANONICAL_MODEL_ORDER = [
     'ESM3-large',
     'ProteinMPNN',
     'ProSST',
+    'ProSST (additive, published)',
+    'ProSST (additive, reproduced)',
+    'ProSST (dual-view, unmasked)',
     'ProSST published',
     'Top 96 per Domain',
     '−dG_add (floor ceiling)',
@@ -2246,6 +2251,11 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
             msr = 'ESM-MSR'
         if bm in ('MGnify_heldout_per_wt', 'Rocklin_designs_heldout_per_wt'):
             _apply_tobit_overrides(pan, msr, tobit_df, 'ood_s5a_per_wt', bm, met, dataset_key=ds_key)
+        # On ProteinGym, replace the single legacy ProSST row (mismatched dual-view rho / additive r)
+        # with the three explicit ProSST rows (additive published, additive reproduced, dual-view unmasked).
+        if bm == 'ProteinGym_heldout_176_assays' and 'ProSST (dual-view, unmasked)' in pan:
+            pan.pop('ProSST', None)
+            pan.pop('ProSST published', None)
         # Flag missing cross-benchmark model explicitly on MGnify
         if bm == 'MGnify_heldout_per_wt' and 'MutateEverything' not in pan:
             pan['MutateEverything'] = {
@@ -2280,11 +2290,15 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
             rho_s = fmt_num(d['val'], 3, bold=(m in b_rho))
             note_s = d['hom_note']
             nu = int(d.get('n_units', 0) or 0)
-            if full_units > 0 and 0 < nu < full_units:
-                rho_s = fmt_partial(rho_s, f'{nu}/{full_units}')
-                if bm == 'ProteinGym_heldout_176_assays':
+            if bm == 'ProteinGym_heldout_176_assays':
+                # figure3b_heldout_benchmarks_pvalues.csv stores n_units=162 (unique UniProt x Selection Type
+                # clusters across all 176 assays); only ESM3-small/medium/large actually miss 3 >1,800-aa assays.
+                if m in ('ESM3-small', 'ESM3-medium', 'ESM3-large') and 0 < nu < full_units:
+                    rho_s = fmt_partial(rho_s, f'{nu}/{full_units}')
                     extra_n = f'{nu}/176 assays (missing 3 $>$1,800-aa Org.Fit.)'
                     note_s = extra_n if note_s == '---' else f'{note_s}; {extra_n}'
+            elif full_units > 0 and 0 < nu < full_units:
+                rho_s = fmt_partial(rho_s, f'{nu}/{full_units}')
             pr_val = d.get('pearson')
             if (pr_val is None or (isinstance(pr_val, float) and not math.isfinite(pr_val))) and math.isfinite(d['val']):
                 pr_s = fmt_missing('n.r.')
@@ -2316,8 +2330,11 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
             r"Missing/partial coverage is explicitly flagged: ESM3-small, ESM3-medium, and ESM3-large cover \textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} held-out ProteinGym assays "
             r"(missing 3 $>1{,}800$-aa OrganismalFitness assays: \texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, \texttt{SCN5A\_HUMAN\_Glazer\_2019}; "
             r"direct multi-mutant scoring covers 43/47 held-out multi assays for small/medium and 45/47 for large, falling back to additive WT single sums on the remaining large multi assays); "
-            r"\textcolor{red!70!black}{\textit{[n.r.]}} marks Pearson $r$ absent from published summary-only ProteinGym baselines (ESMtherm, ProSST published); "
+            r"\textcolor{red!70!black}{\textit{[n.r.]}} marks Pearson $r$ absent from published summary-only ProteinGym baselines (ESMtherm); "
             r"\textcolor{red!70!black}{\textit{[not eval.]}} marks MutateEverything on MGnify (180k scaffolds computationally prohibitive). "
+            r"On ProteinGym, ProSST is reported under three scoring modes: \textit{additive, published} (official ProteinGym ProSST-2048 scores across all 176 assays), "
+            r"\textit{additive, reproduced} (local unmasked WT-pass ProSST-2048 on the 47 multi-containing assays, matching published within $-0.001$; published on the 129 single-mutant assays), "
+            r"and \textit{dual-view, unmasked} ($0.5\times[\text{WT}+\text{MT}]$ on the 47 multi-containing assays, where unmasked MT-pass self-copying opposes mutational load across depth $k$). "
             r"ProteinGym overlap codes for external models reflect the full ProteinGym audit (GeoDDG-3D's encoder was pretrained on GeoFitness, 74 DMS assays); "
             r"Domainome overlap codes reflect the held-out Domainome audit. "
             + HOMOLOGY_LEGEND
@@ -2490,7 +2507,114 @@ def build_table_s5_heldout_ood(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -
         body_rows=rows_5b_zs,
     )
     p5b = write_tex('table_S5b_proteingym_sigma_categories.tex', tex_5b_lora + '\n' + tex_5b_zs)
-    return p5a, p5b
+    p5c = build_table_s5c_proteingym_all_models_categories()
+    return (p5a, p5b, p5c) if p5c is not None else (p5a, p5b)
+
+
+def build_table_s5c_proteingym_all_models_categories() -> Path | None:
+    """Table S5c: All 19 ProteinGym models broken down across the 5 held-out functional categories + Macro Avg."""
+    csv_path = OUT_DIR / '_pgym_all_models_categories.csv'
+    if not csv_path.exists():
+        print(f'  [WARN] {csv_path.name} not found; skipping Table S5c')
+        return None
+    df_c = pd.read_csv(csv_path)
+    cat_specs = [
+        ('Stability', r'Stability ($n$=37)', 37),
+        ('Expression', r'Expression ($n$=18)', 18),
+        ('Activity', r'Activity ($n$=38)', 38),
+        ('Binding', r'Binding ($n$=13)', 13),
+        ('OrganismalFitness', r'Org.\ Fitness ($n$=70)', 70),
+        ('PG avg', r'Macro Avg.\ ($n$=176)', 176),
+    ]
+    msr_name = 'ESM-MSR'
+    all_models = sorted(df_c['model'].astype(str).unique())
+    models = sort_models(all_models, msr_first=msr_name)
+
+    # Build per-column panels for clean bolding & rendering
+    panels: list[tuple[str, str, int, dict[str, dict]]] = []
+    B_vals: set[int] = set()
+    for cat_key, cat_title, n_tot in cat_specs:
+        sub = df_c[df_c['category'] == cat_key]
+        pan: dict[str, dict] = {}
+        for _, r in sub.iterrows():
+            m = str(r['model'])
+            note, ov = HOM.note_and_overlap(m, 'proteingym_heldout')
+            b_i = int(r['B']) if pd.notna(r.get('B')) else B_REPORTED
+            B_vals.add(b_i)
+            pan[m] = {
+                'val': float(r['value']) if pd.notna(r.get('value')) else np.nan,
+                'p': float(r['p_one_sided']) if pd.notna(r.get('p_one_sided')) else np.nan,
+                'n_dms': int(r['n_dms']) if pd.notna(r.get('n_dms')) else n_tot,
+                'B': b_i,
+                'overlap': ov,
+                'internal': _is_internal_model(m),
+                'hom_note': note,
+            }
+        panels.append((cat_key, cat_title, n_tot, pan))
+
+    bests = [_best_clean_set(pan, 'val', True) for _, _, _, pan in panels]
+    B_actual = min(B_vals) if B_vals else B_REPORTED
+    b_tex = f'{B_actual:,}'.replace(',', '{,}')
+
+    body_rows: list[str] = []
+    for m in models:
+        note, ov = HOM.note_and_overlap(m, 'proteingym_heldout')
+        note_s = note
+        # Mirror Table S5a partial coverage note for ESM3-small/medium/large
+        pan_avg = panels[-1][3]
+        d_avg = pan_avg.get(m, {})
+        nu_avg = int(d_avg.get('n_dms', 176) or 176)
+        if m in ('ESM3-small', 'ESM3-medium', 'ESM3-large') and 0 < nu_avg < 176:
+            extra_n = f'{nu_avg}/176 assays (missing 3 $>$1,800-aa Org.Fit.)'
+            note_s = extra_n if note_s == '---' else f'{note_s}; {extra_n}'
+
+        cells = [clean_model_display(m, overlap=ov)]
+        for (_, _, n_tot, pan), b_set in zip(panels, bests):
+            d = pan.get(m)
+            if not d:
+                cells += ['---', '---']
+                continue
+            rho_s = fmt_num(d['val'], 3, bold=(m in b_set))
+            n_sc = int(d.get('n_dms', n_tot) or n_tot)
+            if 0 < n_sc < n_tot:
+                rho_s = fmt_partial(rho_s, f'{n_sc}/{n_tot}')
+            p_s = '---' if m == msr_name else fmt_p(d['p'], d['B'])
+            cells += [rho_s, p_s]
+        cells.append(note_s)
+        body_rows.append(' & '.join(cells) + r' \\')
+
+    cmids = ' '.join(f'\\cmidrule(lr){{{2 + 2 * i}-{3 + 2 * i}}}' for i in range(len(panels)))
+    header_lines = [
+        '{} & ' + ' & '.join(f'\\multicolumn{{2}}{{c}}{{{t}}}' for _, t, _, _ in panels) + r' & {} \\',
+        cmids,
+        'Model & ' + ' & '.join([r'$\rho$ & $p$'] * len(panels)) + r' & Homology / Overlap \\',
+    ]
+    tex_5c = render_table(
+        caption_title='All-Model Performance Breakdown Across the 5 Held-Out ProteinGym Functional Categories',
+        caption_body=(
+            r"Per-category UniProt-grouped mean Spearman's $\rho$ across all 176 4-part homology-held-out ProteinGym DMS assays "
+            r"(Stability $n=37$, Expression $n=18$, Activity $n=38$, Binding $n=13$, Organismal Fitness $n=70$) and their unweighted 5-category macro average "
+            r"(matching Table~\ref{tab:si_heldout_ood}). "
+            r"Within each functional category, assays sharing the same \texttt{UniProt\_ID} are averaged prior to taking the category mean, matching the official ProteinGym protocol. "
+            r"One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired category-stratified (\texttt{UniProt\_ID}, Selection Type) $\times$ replicate bootstrap "
+            f"($B={b_tex}$; uncorrected). "
+            r"Internal variants ESM-MSR ($\sigma=0.5$, $\sigma=0$) are excluded from clean bolding; "
+            r"ESM-MSR ($\sigma=0$) evaluates the literal ESM-MSR checkpoint at $\sigma=0$ (pLDDT$=0$, calibrated, unmasked), "
+            r"distinct from zero-shot ESM3-small-open (pLDDT$=1$, no calibration, independent masking) and zero-shot ESM3-small/medium/large. "
+            r"ESM3-small, ESM3-medium, and ESM3-large cover \textsuperscript{\textcolor{orange!80!black}{\textbf{67/70}}} Organismal Fitness assays "
+            r"(\textsuperscript{\textcolor{orange!80!black}{\textbf{173/176}}} overall; missing 3 $>1{,}800$-aa assays: "
+            r"\texttt{BRCA2\_HUMAN\_Erwood\_2022\_HEK293T}, \texttt{POLG\_CXB3N\_Mattenberger\_2021}, and \texttt{SCN5A\_HUMAN\_Glazer\_2019}). "
+            r"ProSST is reported under three scoring modes: \textit{additive, published} (official ProteinGym ProSST-2048), "
+            r"\textit{additive, reproduced} (local unmasked WT-pass ProSST-2048 on the 47 multi-containing assays; published on 129 single-mutant assays), "
+            r"and \textit{dual-view, unmasked} ($0.5\times[\text{WT}+\text{MT}]$ on the 47 multi-containing assays). "
+            + HOMOLOGY_LEGEND
+        ),
+        label='tab:si_proteingym_all_models_categories',
+        col_spec='l' + 'cc' * len(panels) + 'l',
+        header_lines=header_lines,
+        body_rows=body_rows,
+    )
+    return write_tex('table_S5c_proteingym_all_models_categories.tex', tex_5c)
 
 
 def build_table_s6_screening_and_ndcg(extra_df: pd.DataFrame, tobit_df: pd.DataFrame) -> tuple[Path, Path]:
@@ -3178,7 +3302,7 @@ def main() -> None:
     if s4d_p.exists():
         generated.append(s4d_p)
 
-    print('[5/7] Building Tables S5a–S5b (Held-Out OOD All Models Longtable & ProteinGym Sigma)...')
+    print('[5/7] Building Tables S5a–S5c (Held-Out OOD All Models Longtable, ProteinGym Sigma & All-Model Category Breakdown)...')
     generated.extend(build_table_s5_heldout_ood(extra_df, tobit_df))
 
     print('[6/7] Building Tables S6a–S6b (NDCG@96, Property Gain & Practical Screening + Tobit Link + Homology Notes)...')
