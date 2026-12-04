@@ -688,25 +688,35 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
     ups_ser = meta_df['uniprot'].astype(str)
     msr_df = pg_dict['ESM-MSR']  # (176, 3)
 
-    # ProteinGym Dual-View (incl. singles): load combined_pred from final_pgym_comb/FINAL_p0/s{1,2,3}
+    # ProteinGym Dual-View (incl. singles) and WT-view only:
+    # load combined_pred from final_pgym_comb/FINAL_p0/s{1,2,3} and wt_lora_pred from final_pgym_wt/FINAL_p0/s{1,2,3}
+    from msr_analysis import proteingym as pg_mod_local
     assays_pg = list(msr_df.index)
     M_cb_rho = np.full((len(assays_pg), 3), np.nan, dtype=float)
     M_cb_r = np.full((len(assays_pg), 3), np.nan, dtype=float)
+    M_wt_rho = np.full((len(assays_pg), 3), np.nan, dtype=float)
+    M_wt_r = np.full((len(assays_pg), 3), np.nan, dtype=float)
     for s_idx, s in enumerate((1, 2, 3)):
         pg_dir = ROOT / 'final_pgym_comb/FINAL_p0' / f's{s}'
-        if not pg_dir.exists():
-            continue
         for a_i, assay in enumerate(assays_pg):
-            f_a = pg_dir / f'{assay}.csv'
-            if not f_a.exists():
-                ms = list(pg_dir.glob(f'{assay}*.csv'))
-                f_a = ms[0] if ms else None
-            if f_a is not None and f_a.exists():
-                da = pd.read_csv(f_a, usecols=['DMS_score', 'combined_pred'])
-                yv_a = da['DMS_score'].to_numpy(float)
-                pv_a = da['combined_pred'].to_numpy(float)
-                M_cb_rho[a_i, s_idx] = safe_spearman(pv_a, yv_a)
-                M_cb_r[a_i, s_idx] = safe_pearson(pv_a, yv_a)
+            if pg_dir.exists():
+                f_a = pg_dir / f'{assay}.csv'
+                if not f_a.exists():
+                    ms = list(pg_dir.glob(f'{assay}*.csv'))
+                    f_a = ms[0] if ms else None
+                if f_a is not None and f_a.exists():
+                    da = pd.read_csv(f_a, usecols=['DMS_score', 'combined_pred'])
+                    yv_a = da['DMS_score'].to_numpy(float)
+                    pv_a = da['combined_pred'].to_numpy(float)
+                    M_cb_rho[a_i, s_idx] = safe_spearman(pv_a, yv_a)
+                    M_cb_r[a_i, s_idx] = safe_pearson(pv_a, yv_a)
+            f_w = pg_mod_local._wt_csv_path('FINAL_p0', s, assay, 1.0)
+            if f_w is not None and f_w.exists():
+                dw = pd.read_csv(f_w, usecols=['DMS_score', 'wt_lora_pred'])
+                yv_w = dw['DMS_score'].to_numpy(float)
+                pv_w = dw['wt_lora_pred'].to_numpy(float)
+                M_wt_rho[a_i, s_idx] = safe_spearman(pv_w, yv_w)
+                M_wt_r[a_i, s_idx] = safe_pearson(pv_w, yv_w)
 
     boot_models: dict[str, pd.DataFrame] = {'ESM-MSR': msr_df}
     if 'ESM-MSR σ=0.5' in pg_dict:
@@ -758,6 +768,11 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
     if has_cb:
         boot_models['ESM-MSR Dual-View (incl. singles)'] = pd.DataFrame(
             M_cb_rho, index=assays_pg, columns=['s1', 's2', 's3']
+        )
+    has_wt = bool(np.isfinite(M_wt_rho).all())
+    if has_wt:
+        boot_models['ESM-MSR (WT-view only)'] = pd.DataFrame(
+            M_wt_rho, index=assays_pg, columns=['s1', 's2', 's3']
         )
 
     # Load all 5 SI ESM3 models (ESM-MSR σ=0, ESM3-small-open [indep], ESM3-small/medium/large)
@@ -870,6 +885,29 @@ def compute_domainome_and_pgym_extras() -> list[dict]:
             'B': B_FAST,
         })
 
+    if has_wt:
+        wt_name = 'ESM-MSR (WT-view only)'
+        reps_wt = reps_pg[wt_name]['PG avg']
+        wt_r_ser = pd.Series(np.nanmean(M_wt_r, axis=1), index=assays_pg)
+        rows.append({
+            'section': 'ood_s5a',
+            'benchmark': 'ProteinGym_heldout_176_assays',
+            'dataset_key': 'proteingym',
+            'subset': 'category_weighted_mean_spearman_rho',
+            'resampling_unit': 'category_stratified_uniprot_x_seed',
+            'model': wt_name,
+            'value_msr': pt_msr,
+            'pearson_r_msr': np.nan,
+            'rmse_msr': np.nan,
+            'value': float(sum_avg.loc[wt_name, 'value']),
+            'pearson_r': float(pgym_category_means(wt_r_ser, cats_ser, ups_ser)['PG avg']),
+            'rmse': np.nan,
+            'p_one_sided': one_sided_p(reps_msr - reps_wt),
+            'n_units': int(sum_avg.loc[wt_name, 'n_dms']),
+            'n_variants': 2367688,
+            'B': B_FAST,
+        })
+
     # Emit OOD S5a rows + per-category S5b CSV for all 5 SI ESM3 models + unmasked ESM3-small-open
     cat_rows = []
     for mname in list(ALL_ESM3_SI_MODELS) + [ESM3_SO_UNMASKED_NAME]:
@@ -972,23 +1010,32 @@ def compute_pgym_all_models_categories(B: int | None = None) -> pd.DataFrame:
         if mname in pg_dict:
             boot_models[mname] = pg_dict[mname].reindex(assays_pg)
 
-    # ESM-MSR Dual-View (incl. singles) from final_pgym_comb/FINAL_p0/s{1,2,3}
+    # ESM-MSR Dual-View (incl. singles) and ESM-MSR (WT-view only)
+    from msr_analysis import proteingym as pg_mod_local
     M_cb_rho = np.full((len(assays_pg), 3), np.nan, dtype=float)
+    M_wt_rho = np.full((len(assays_pg), 3), np.nan, dtype=float)
     for s_idx, s in enumerate((1, 2, 3)):
         pg_dir = ROOT / 'final_pgym_comb/FINAL_p0' / f's{s}'
-        if not pg_dir.exists():
-            continue
         for a_i, assay in enumerate(assays_pg):
-            f_a = pg_dir / f'{assay}.csv'
-            if not f_a.exists():
-                ms = list(pg_dir.glob(f'{assay}*.csv'))
-                f_a = ms[0] if ms else None
-            if f_a is not None and f_a.exists():
-                da = pd.read_csv(f_a, usecols=['DMS_score', 'combined_pred'])
-                M_cb_rho[a_i, s_idx] = safe_spearman(da['combined_pred'].to_numpy(float), da['DMS_score'].to_numpy(float))
+            if pg_dir.exists():
+                f_a = pg_dir / f'{assay}.csv'
+                if not f_a.exists():
+                    ms = list(pg_dir.glob(f'{assay}*.csv'))
+                    f_a = ms[0] if ms else None
+                if f_a is not None and f_a.exists():
+                    da = pd.read_csv(f_a, usecols=['DMS_score', 'combined_pred'])
+                    M_cb_rho[a_i, s_idx] = safe_spearman(da['combined_pred'].to_numpy(float), da['DMS_score'].to_numpy(float))
+            f_w = pg_mod_local._wt_csv_path('FINAL_p0', s, assay, 1.0)
+            if f_w is not None and f_w.exists():
+                dw = pd.read_csv(f_w, usecols=['DMS_score', 'wt_lora_pred'])
+                M_wt_rho[a_i, s_idx] = safe_spearman(dw['wt_lora_pred'].to_numpy(float), dw['DMS_score'].to_numpy(float))
     if bool(np.isfinite(M_cb_rho).all()):
         boot_models['ESM-MSR Dual-View (incl. singles)'] = pd.DataFrame(
             M_cb_rho, index=assays_pg, columns=['s1', 's2', 's3']
+        )
+    if bool(np.isfinite(M_wt_rho).all()):
+        boot_models['ESM-MSR (WT-view only)'] = pd.DataFrame(
+            M_wt_rho, index=assays_pg, columns=['s1', 's2', 's3']
         )
 
     # All 5 SI ESM3 models (ESM-MSR σ=0, independent true-ZS ESM3-small-open, ESM3-small/medium/large)
