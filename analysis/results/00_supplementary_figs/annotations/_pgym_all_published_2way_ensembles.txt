@@ -1,0 +1,55 @@
+Supplementary Figure — Best 2-way ensembles across all 105 ProteinGym models (176 unseen assays; B = 1,000)
+=========================================================================================================
+
+Exhaustive 2-way unsupervised within-assay z-score ensemble search (0.5 * (z_i + z_j)) across all 95
+published ProteinGym v1.3 zero-shot models plus 10 evaluated models (ESM-MSR, ESM-MSR sigma = 0.5,
+Mutate Everything, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta [1/2.94], ESM3ΔG*, ESM3-medium [173/176],
+ESM3-large [173/176]; 105 models total, 5,460 pairs) on the 176 unseen ProteinGym assays (four-part
+sequence + structure homology filter; 162 unique (UniProt_ID, Selection Type) units; 5-category macro
+average). Stage 1 screens all 5,460 pairs via exact closed-form BLAS correlation; Stage 2 computes
+100% exact Spearman's rho (scipy.stats.rankdata) on all candidate pairs across all 176 assays.
+Bootstrap: category-stratified (UniProt_ID, Selection Type) unit bootstrap (B = 1,000); Bonferroni
+normal-tail p-values adjust over all 5,460 pairs.
+
+Top 10 Overall 2-way ensembles (clean):
+  - ProSST-4096 + ESM-MSR [No-MSA + Stability-supervised]: PG_avg=0.5581 (Stab=0.799, Expr=0.565, Act=0.499, Bind=0.465, Org=0.463; delta vs best single=+0.0410, pz_bonf=8.33e-11)
+  - ProSST-4096 + ESM-MSR σ = 0.5 [No-MSA + Stability-supervised]: PG_avg=0.5531 (Stab=0.766, Expr=0.553, Act=0.499, Bind=0.481, Org=0.466; delta vs best single=+0.0360, pz_bonf=1.63e-08)
+  - VenusREM + ESM-MSR [MSA + Stability-supervised]: PG_avg=0.5521 (Stab=0.791, Expr=0.555, Act=0.503, Bind=0.442, Org=0.469; delta vs best single=+0.0350, pz_bonf=4.45e-11)
+  - ProSST-4096 + S3F_MSA [MSA / Retrieval]: PG_avg=0.5493 (Stab=0.660, Expr=0.551, Act=0.529, Bind=0.499, Org=0.508; delta vs best single=+0.0322, pz_bonf=3.81e-04)
+  - S3F_MSA + ESM-MSR [MSA + Stability-supervised]: PG_avg=0.5488 (Stab=0.769, Expr=0.542, Act=0.509, Bind=0.438, Org=0.485; delta vs best single=+0.0317, pz_bonf=1.13e-02)
+  - ProSST-1024 + ESM-MSR [No-MSA + Stability-supervised]: PG_avg=0.5486 (Stab=0.793, Expr=0.560, Act=0.492, Bind=0.437, Org=0.461; delta vs best single=+0.0315, pz_bonf=1.21e-02)
+  - ProSST-4096 + ESCOTT [MSA / Retrieval]: PG_avg=0.5482 (Stab=0.659, Expr=0.550, Act=0.531, Bind=0.490, Org=0.510; delta vs best single=+0.0311, pz_bonf=1.06e-03)
+  - VenusREM + ESM-MSR σ = 0.5 [MSA + Stability-supervised]: PG_avg=0.5470 (Stab=0.755, Expr=0.545, Act=0.503, Bind=0.457, Org=0.475; delta vs best single=+0.0299, pz_bonf=5.40e-10)
+  - S2F_MSA + ESM-MSR [MSA + Stability-supervised]: PG_avg=0.5469 (Stab=0.763, Expr=0.541, Act=0.509, Bind=0.437, Org=0.485; delta vs best single=+0.0298, pz_bonf=3.82e-02)
+  - ProSST-4096 + RSALOR [MSA / Retrieval]: PG_avg=0.5469 (Stab=0.670, Expr=0.539, Act=0.531, Bind=0.499, Org=0.495; delta vs best single=+0.0298, pz_bonf=1.15e-02)
+
+Top 10 Alignment-Free (no-MSA) 2-way ensembles (clean):
+  - ProSST-4096 + ESM-MSR [No-MSA + Stability-supervised]: PG_avg=0.5581 (Stab=0.799, Expr=0.565, Act=0.499, Bind=0.465, Org=0.463; delta vs best no-MSA single=+0.0502, pz_bonf=4.43e-03)
+  - ProSST-4096 + ESM-MSR σ = 0.5 [No-MSA + Stability-supervised]: PG_avg=0.5531 (Stab=0.766, Expr=0.553, Act=0.499, Bind=0.481, Org=0.466; delta vs best no-MSA single=+0.0452, pz_bonf=3.24e-01)
+  - ProSST-1024 + ESM-MSR [No-MSA + Stability-supervised]: PG_avg=0.5486 (Stab=0.793, Expr=0.560, Act=0.492, Bind=0.437, Org=0.461; delta vs best no-MSA single=+0.0407, pz_bonf=8.35e-07)
+  - ProSST-1024 + ESM-MSR σ = 0.5 [No-MSA + Stability-supervised]: PG_avg=0.5460 (Stab=0.761, Expr=0.549, Act=0.495, Bind=0.460, Org=0.465; delta vs best no-MSA single=+0.0381, pz_bonf=1.90e-02)
+  - ProSST-2048 + ESM-MSR [No-MSA + Stability-supervised]: PG_avg=0.5458 (Stab=0.790, Expr=0.555, Act=0.495, Bind=0.435, Org=0.454; delta vs best no-MSA single=+0.0380, pz_bonf=4.54e-04)
+  - ProSST-512 + ESM-MSR [No-MSA + Stability-supervised]: PG_avg=0.5454 (Stab=0.791, Expr=0.555, Act=0.488, Bind=0.437, Org=0.456; delta vs best no-MSA single=+0.0375, pz_bonf=2.51e-05)
+  - ProSST-128 + ESM-MSR [No-MSA + Stability-supervised]: PG_avg=0.5453 (Stab=0.792, Expr=0.553, Act=0.486, Bind=0.443, Org=0.452; delta vs best no-MSA single=+0.0374, pz_bonf=2.44e-03)
+  - ProSST-4096 + ESM3-large [Structure + Seq. (no MSA)]: PG_avg=0.5425 (Stab=0.672, Expr=0.556, Act=0.503, Bind=0.488, Org=0.494; delta vs best no-MSA single=+0.0347, pz_bonf=1.00e+00)
+  - ProSST-2048 + ESM-MSR σ = 0.5 [No-MSA + Stability-supervised]: PG_avg=0.5422 (Stab=0.755, Expr=0.546, Act=0.497, Bind=0.452, Org=0.461; delta vs best no-MSA single=+0.0343, pz_bonf=1.84e-01)
+  - ProSST-512 + ESM-MSR σ = 0.5 [No-MSA + Stability-supervised]: PG_avg=0.5412 (Stab=0.759, Expr=0.542, Act=0.490, Bind=0.458, Org=0.457; delta vs best no-MSA single=+0.0333, pz_bonf=2.51e-01)
+
+Top 5 Sequence-Only 2-way ensembles:
+  - VESPA + VespaG: PG_avg=0.4582 (delta vs const=+0.0002)
+  - ESM2_650M + VespaG: PG_avg=0.4543 (delta vs const=-0.0037)
+  - VespaG + ESMC-300M: PG_avg=0.4541 (delta vs const=-0.0039)
+  - ESM2_650M + VESPA: PG_avg=0.4534 (delta vs const=+0.0187)
+  - VESPA + ESMC-300M: PG_avg=0.4526 (delta vs const=+0.0179)
+
+Top 10 ESM-MSR 2-way ensembles (clean):
+  - ProSST-4096 + ESM-MSR [No-MSA + Stability-supervised]: PG_avg=0.5581 (Biophys2=0.682, Func3=0.476; delta vs best single=+0.0410)
+  - ProSST-4096 + ESM-MSR σ = 0.5 [No-MSA + Stability-supervised]: PG_avg=0.5531 (Biophys2=0.660, Func3=0.482; delta vs best single=+0.0360)
+  - VenusREM + ESM-MSR [MSA + Stability-supervised]: PG_avg=0.5521 (Biophys2=0.673, Func3=0.472; delta vs best single=+0.0350)
+  - S3F_MSA + ESM-MSR [MSA + Stability-supervised]: PG_avg=0.5488 (Biophys2=0.656, Func3=0.477; delta vs best single=+0.0317)
+  - ProSST-1024 + ESM-MSR [No-MSA + Stability-supervised]: PG_avg=0.5486 (Biophys2=0.676, Func3=0.463; delta vs best single=+0.0315)
+  - VenusREM + ESM-MSR σ = 0.5 [MSA + Stability-supervised]: PG_avg=0.5470 (Biophys2=0.650, Func3=0.478; delta vs best single=+0.0299)
+  - S2F_MSA + ESM-MSR [MSA + Stability-supervised]: PG_avg=0.5469 (Biophys2=0.652, Func3=0.477; delta vs best single=+0.0298)
+  - ProSST-1024 + ESM-MSR σ = 0.5 [No-MSA + Stability-supervised]: PG_avg=0.5460 (Biophys2=0.655, Func3=0.473; delta vs best single=+0.0289)
+  - ProSST-2048 + ESM-MSR [No-MSA + Stability-supervised]: PG_avg=0.5458 (Biophys2=0.673, Func3=0.461; delta vs best single=+0.0287)
+  - ProSST-512 + ESM-MSR [No-MSA + Stability-supervised]: PG_avg=0.5454 (Biophys2=0.673, Func3=0.460; delta vs best single=+0.0283)
