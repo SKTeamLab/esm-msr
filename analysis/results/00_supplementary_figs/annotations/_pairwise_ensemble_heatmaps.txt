@@ -1,0 +1,76 @@
+Supplementary Figure — Pairwise calibrated-ensemble heatmaps across 6 benchmarks (B = 1,000)
+============================================================================================
+
+Symmetric pairwise matrices of equal-weight (50/50) prediction averages across canonical main-text models.
+Each diagonal cell (thick black frame) shows the single-model performance averaged across replicate seeds
+(matching Main-Text Figures 1b, 3a, and 3b). Each off-diagonal cell shows the 50/50 pairwise ensemble
+Spearman's rho averaged across all replicate seed pairs (s_i, s_j) on top, and the one-sided paired
+bootstrap intersection-union p-value p_ij = max(p(rho_ij > rho_i), p(rho_ij > rho_j)) for improvement over
+the stronger constituent model underneath (bold / highlighted when p < 0.05). Gold frames mark the
+highest-scoring clean cell (single or pair, excluding training-overlap models flagged with red asterisks)
+in each panel (landing on ESM-MSR alone on Panel f where no clean pair improves over ESM-MSR).
+Solid dark divider lines separate canonical groups: Zero-shot | Retrained on Homology-Restricted MegaScale
+| Externally supervised.
+
+Zero-shot scale calibration:
+  ProSST, ProteinMPNN, and ESM3-small-open are mapped onto the kcal/mol stability scale via out-of-sample
+  mean/SD scale-range matching fitted strictly on the Homology-Restricted MegaScale validation set (23
+  libraries): pred_cal = (sigma_y_val / sigma_x_val) * (pred - mu_x_val) + mu_y_val (fitted on uncensored
+  validation singles + doubles [n = 34,957] for mixed singles/multi benchmarks and uncensored validation
+  singles [n = 26,535] for singles-only benchmarks). All supervised kcal/mol models retain their calibrated
+  kcal/mol predictions (Rosetta scaled by 1/2.94 REU -> kcal/mol; ESM-MSR and ESM-MSR sigma = 0.5
+  Tobit-linked on MegaScale test).
+
+Panel a — Homology-Restricted MegaScale test (33 domains) (33 domains, n = 48,740 uncensored variants; joint [domain x seed] bootstrap (B = 1,000); ESM3ΔG omitted for MegaScale training overlap; Bonferroni clean-pair family m = 45):
+  Best clean single model: ESM-MSR (0.8316)
+  Top 5 clean pairwise ensembles:
+    - ESM-MSR + ThermoMPNN: 0.8433 (delta vs best constituent: +0.0117, p_pair = 0.0020 [bonf=0.0899], p_vs_best_single = 0.0020 [bonf=0.0899])
+    - ESM-MSR + SPURS: 0.8406 (delta vs best constituent: +0.0090, p_pair = 0.0200 [bonf=0.8991], p_vs_best_single = 0.0200 [bonf=0.8991])
+    - ESM-MSR + Mutate Everything: 0.8388 (delta vs best constituent: +0.0072, p_pair = 0.0450 [bonf=1.0000], p_vs_best_single = 0.0450 [bonf=1.0000])
+    - Mutate Everything + SPURS: 0.8244 (delta vs best constituent: +0.0236, p_pair = <1e-03 [bonf=0.0450], p_vs_best_single = 0.8132 [bonf=1.0000])
+    - Mutate Everything + ThermoMPNN: 0.8197 (delta vs best constituent: +0.0357, p_pair = <1e-03 [bonf=0.0450], p_vs_best_single = 0.8951 [bonf=1.0000])
+
+Panel b — Held-out Domainome (436 domains) (436 held-out domains (four-part filter), n = 451,569 uncensored singles; joint [domain x seed] bootstrap (B = 1,000); Rosetta not evaluated; Bonferroni clean-pair family m = 45):
+  Best clean single model: ESM-MSR σ = 0.5 (0.5676)
+  Top 5 clean pairwise ensembles:
+    - ProteinMPNN + ESM-MSR σ = 0.5: 0.5906 (delta vs best constituent: +0.0229, p_pair = <1e-03 [bonf=0.0450], p_vs_best_single = <1e-03 [bonf=0.0450])
+    - ProteinMPNN + ESM-MSR: 0.5892 (delta vs best constituent: +0.0454, p_pair = <1e-03 [bonf=0.0450], p_vs_best_single = <1e-03 [bonf=0.0450])
+    - ProteinMPNN + Mutate Everything: 0.5828 (delta vs best constituent: +0.0390, p_pair = <1e-03 [bonf=0.0450], p_vs_best_single = <1e-03 [bonf=0.0450])
+    - ProteinMPNN + ESM3ΔG: 0.5819 (delta vs best constituent: +0.0381, p_pair = <1e-03 [bonf=0.0450], p_vs_best_single = <1e-03 [bonf=0.0450])
+    - ProteinMPNN + ESM3-small-open: 0.5806 (delta vs best constituent: +0.0163, p_pair = <1e-03 [bonf=0.0450], p_vs_best_single = <1e-03 [bonf=0.0450])
+
+Panel c — Held-out ProteinGym (176 unseen assays) (176 unseen assays (162 unique (UniProt_ID, Selection Type) units, 5-category macro avg); joint category-stratified [unit x seed] bootstrap (B = 1,000); Rosetta singles summed additively on multi-mutants; ESM3ΔG* has H 2% training overlap; Bonferroni clean-pair family m = 45):
+  Best clean single model: ESM-MSR σ = 0.5 (0.5071)
+  Top 5 clean pairwise ensembles:
+    - ProSST + ESM-MSR: 0.5428 (delta vs best constituent: +0.0357, p_pair = <1e-03 [bonf=0.0450], p_vs_best_single = <1e-03 [bonf=0.0450])
+    - ProSST + ESM-MSR σ = 0.5: 0.5404 (delta vs best constituent: +0.0333, p_pair = <1e-03 [bonf=0.0450], p_vs_best_single = <1e-03 [bonf=0.0450])
+    - ProSST + Mutate Everything: 0.5394 (delta vs best constituent: +0.0445, p_pair = <1e-03 [bonf=0.0450], p_vs_best_single = <1e-03 [bonf=0.0450])
+    - ProSST + SPURS: 0.5319 (delta vs best constituent: +0.0370, p_pair = <1e-03 [bonf=0.0450], p_vs_best_single = 0.0020 [bonf=0.0899])
+    - ProSST + ThermoMPNN: 0.5290 (delta vs best constituent: +0.0341, p_pair = <1e-03 [bonf=0.0450], p_vs_best_single = 0.0060 [bonf=0.2697])
+
+Panel d — External Thermostability pooled & deduped (8 sets, n=9,410) (8 main-text sets (Ssym, S461, K2369, S783, S2648, Q3421, S8754, PTMUL) pooled (20,034 rows) and deduplicated by unique (structure, mutation) id to n = 9,410 unique mutations across 403 protein clusters (averaging replicate y and predictions; deployed singles/multi views); joint [cluster x seed] bootstrap (B = 1,000); GeoDDG-3D* (50-100% mutation overlap) and ESM3ΔG* (0.7-11% overlap) flagged with asterisks; Bonferroni clean-pair family m = 36):
+  Best clean single model: ESM-MSR (0.6488)
+  Top 5 clean pairwise ensembles:
+    - ESM-MSR + Mutate Everything: 0.6758 (delta vs best constituent: +0.0269, p_pair = 0.0050 [bonf=0.1798], p_vs_best_single = <1e-03 [bonf=0.0360])
+    - ESM-MSR + Rosetta: 0.6643 (delta vs best constituent: +0.0155, p_pair = 0.0909 [bonf=1.0000], p_vs_best_single = 0.0909 [bonf=1.0000])
+    - Mutate Everything + ThermoMPNN: 0.6613 (delta vs best constituent: +0.0212, p_pair = <1e-03 [bonf=0.0360], p_vs_best_single = 0.2198 [bonf=1.0000])
+    - ESM-MSR + ThermoMPNN: 0.6612 (delta vs best constituent: +0.0124, p_pair = 0.0350 [bonf=1.0000], p_vs_best_single = 0.0350 [bonf=1.0000])
+    - Mutate Everything + SPURS: 0.6550 (delta vs best constituent: +0.0148, p_pair = 0.0709 [bonf=1.0000], p_vs_best_single = 0.3407 [bonf=1.0000])
+
+Panel e — Held-out MGnify (5,505 scaffolds) (5,505 held-out MGnify scaffolds with >= 10 uncensored variants (n = 268,161 variants; four-part homology filter; ESM-MSR & ESM-MSR sigma = 0.5 Tobit-linked); joint [scaffold x seed] bootstrap (B = 1,000); Mutate Everything and Rosetta not evaluated on MGnify; ESM3ΔG* flagged for direct training-source overlap; Bonferroni clean-pair family m = 28):
+  Best clean single model: ESM-MSR (0.6770)
+  Top 5 clean pairwise ensembles:
+    - ESM-MSR + SPURS: 0.6793 (delta vs best constituent: +0.0024, p_pair = 0.1239 [bonf=1.0000], p_vs_best_single = 0.1239 [bonf=1.0000])
+    - ESM-MSR + ThermoMPNN: 0.6684 (delta vs best constituent: -0.0086, p_pair = 1.0000 [bonf=1.0000], p_vs_best_single = 1.0000 [bonf=1.0000])
+    - ESM-MSR σ = 0.5 + ESM-MSR: 0.6461 (delta vs best constituent: -0.0309, p_pair = 1.0000 [bonf=1.0000], p_vs_best_single = 1.0000 [bonf=1.0000])
+    - ThermoMPNN + SPURS: 0.6386 (delta vs best constituent: +0.0238, p_pair = <1e-03 [bonf=0.0280], p_vs_best_single = 1.0000 [bonf=1.0000])
+    - ESM-MSR σ = 0.5 + SPURS: 0.6375 (delta vs best constituent: +0.0227, p_pair = <1e-03 [bonf=0.0280], p_vs_best_single = 1.0000 [bonf=1.0000])
+
+Panel f — Held-out Rocklin de novo designs (618 scaffolds) (618 held-out Rocklin de novo scaffolds with >= 10 uncensored variants (n = 109,552 variants; four-part homology filter; ESM-MSR & ESM-MSR sigma = 0.5 Tobit-linked); joint [scaffold x seed] bootstrap (B = 1,000); ESM3ΔG* flagged for direct training-source overlap; Bonferroni clean-pair family m = 45):
+  Best clean single model: ESM-MSR (0.2732)
+  Top 5 clean pairwise ensembles:
+    - ESM-MSR + Mutate Everything: 0.2714 (delta vs best constituent: -0.0018, p_pair = 0.6254 [bonf=1.0000], p_vs_best_single = 0.6254 [bonf=1.0000])
+    - ESM-MSR + SPURS: 0.2703 (delta vs best constituent: -0.0029, p_pair = 0.6613 [bonf=1.0000], p_vs_best_single = 0.6613 [bonf=1.0000])
+    - Mutate Everything + SPURS: 0.2603 (delta vs best constituent: +0.0154, p_pair = 0.0040 [bonf=0.1798], p_vs_best_single = 0.9830 [bonf=1.0000])
+    - Mutate Everything + GeoDDG-3D: 0.2568 (delta vs best constituent: +0.0187, p_pair = <1e-03 [bonf=0.0450], p_vs_best_single = 0.9890 [bonf=1.0000])
+    - ESM-MSR σ = 0.5 + ESM-MSR: 0.2539 (delta vs best constituent: -0.0193, p_pair = 1.0000 [bonf=1.0000], p_vs_best_single = 1.0000 [bonf=1.0000])
