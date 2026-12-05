@@ -1,0 +1,21 @@
+benchmark,model,n_seeds,mean,std,cal_a,cal_b
+MegaScale test (all),ProSST,1,-0.88016,0.90629,0.20083,0.59144
+MegaScale test (all),ProteinMPNN,3,-0.89862,1.04952,0.40829,0.57876
+MegaScale test (all),ESM3-small-open,1,-0.83131,0.92588,0.16295,0.31246
+MegaScale test (all),ESM-MSR σ = 0.5,3,-1.21162,1.03714,1.00000,0.00000
+MegaScale test (all),ESM-MSR,3,-0.93001,1.00005,1.00000,0.00000
+MegaScale test (all),Mutate Everything,3,-0.89797,0.93148,1.00000,0.00000
+MegaScale test (all),ThermoMPNN,3,-0.90200,0.85395,1.00000,0.00000
+MegaScale test (all),SPURS,3,-0.96626,0.88070,1.00000,0.00000
+MegaScale test (all),GeoDDG-3D,1,-0.83196,1.12481,1.00000,0.00000
+MegaScale test (all),Rosetta,3,-1.83983,2.44178,1.00000,0.00000
+Domainome (singles),ProSST,1,-0.89145,1.22502,0.28822,0.93965
+Domainome (singles),ProteinMPNN,3,-0.64505,1.06012,0.50796,0.70194
+Domainome (singles),ESM3-small-open,1,-0.68547,0.99443,0.20881,0.47138
+Domainome (singles),ESM-MSR σ = 0.5,3,-1.33008,1.32524,1.00000,0.00000
+Domainome (singles),ESM-MSR,3,-0.99418,1.18617,1.00000,0.00000
+Domainome (singles),Mutate Everything,3,-0.82768,0.95373,1.00000,0.00000
+Domainome (singles),ThermoMPNN,3,-0.75201,0.77182,1.00000,0.00000
+Domainome (singles),SPURS,3,-0.79175,0.87492,1.00000,0.00000
+Domainome (singles),GeoDDG-3D,1,-0.80170,1.10044,1.00000,0.00000
+Domainome (singles),ESM3ΔG,1,-0.50067,0.83572,1.00000,0.00000
