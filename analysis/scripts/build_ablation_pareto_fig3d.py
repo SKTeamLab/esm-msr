@@ -209,6 +209,42 @@ def _load_esmc_sigma_points() -> dict[str, tuple[float, float]]:
     return out
 
 
+def _load_esmc_pareto_trajectories(p_dir: Path | None = None) -> dict[str, dict[str, tuple[float, float]]]:
+    """Load exact WT-view Non-Stab PGym vs. deployed EXT12 trajectories for ESMC-600M and ESMC-6B.
+
+    Prefers ``esmc_sigma_pareto_cache.pkl`` (matching Main Fig. 3d; ``thermo`` and ``nonstab_add``
+    match ``x_dep`` and ``y_pg`` to 5 decimals), falling back to the legacy ESMC-600M loaders.
+    """
+    trajs: dict[str, dict[str, tuple[float, float]]] = {}
+    cand_dirs = [d for d in (
+        p_dir,
+        results_dir('99_misc/pareto_thermo_nonstab', create=False),
+        _REPO_ROOT / 'analysis/results/99_misc/pareto_thermo_nonstab',
+        MSR_ROOT / 'analysis/results/99_misc/pareto_thermo_nonstab',
+        MSR_ROOT / 'external_results/99_misc/pareto_thermo_nonstab',
+    ) if d is not None]
+    cache_p = next((d / 'esmc_sigma_pareto_cache.pkl' for d in cand_dirs if (d / 'esmc_sigma_pareto_cache.pkl').exists()), None)
+    if cache_p is not None:
+        with open(cache_p, 'rb') as fh:
+            ec = pickle.load(fh)
+        for fam_key, zs_k, s05_k in (
+            ('esmc600m', 'ESMC-600M', 'ESMC-600M-MSR σ=0.5'),
+            ('esmc6b', 'ESMC-6B', 'ESMC-6B-MSR σ=0.5'),
+        ):
+            sub: dict[str, tuple[float, float]] = {}
+            if zs_k in ec:
+                sub['zs'] = (float(ec[zs_k]['thermo']), float(ec[zs_k]['nonstab_add']))
+            if s05_k in ec:
+                sub['s05'] = (float(ec[s05_k]['thermo']), float(ec[s05_k]['nonstab_add']))
+            if sub:
+                trajs[fam_key] = sub
+    if 'esmc600m' not in trajs:
+        legacy = _load_esmc_sigma_points()
+        if legacy:
+            trajs['esmc600m'] = legacy
+    return trajs
+
+
 def _find_bench_csv(ds: str, fam: str, seed: int) -> Path:
     base = P0 / runner_folder(ds) / 'final_checkpoints' / fam / f's{seed}'
     for pat in (
@@ -573,23 +609,26 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
     x_ref = float(ref_row['x_dep'])
     y_ref = float(ref_row['y_pg'])
 
-    # Load exact Main Figure 3d bundle + continuous curves for background Pareto context
+    # Load exact Main Figure 3d bundle for background Pareto context (prefer canonical ProSST WT-view)
     p_dir = results_dir('99_misc/pareto_thermo_nonstab', create=False)
     bundle_cands = (
-        'pareto_thermo_vs_nonstab_bundle_valsd_B1000.pkl',
+        'pareto_thermo_vs_nonstab_bundle_valsd_prosst_wt_B10000.pkl',
         'pareto_thermo_vs_nonstab_bundle_valsd_prosst_wt_B1000.pkl',
+        'pareto_thermo_vs_nonstab_bundle_valsd_B1000.pkl',
     )
     bundle_p = next((p_dir / fn for fn in bundle_cands if (p_dir / fn).exists()), None)
     if bundle_p is None:
-        for alt_dir in (_REPO_ROOT / 'analysis/results/99_misc/pareto_thermo_nonstab', MSR_ROOT / 'analysis/results/99_misc/pareto_thermo_nonstab'):
+        for alt_dir in (
+            _REPO_ROOT / 'analysis/results/99_misc/pareto_thermo_nonstab',
+            MSR_ROOT / 'analysis/results/99_misc/pareto_thermo_nonstab',
+            MSR_ROOT / 'external_results/99_misc/pareto_thermo_nonstab',
+        ):
             bundle_p = next((alt_dir / fn for fn in bundle_cands if (alt_dir / fn).exists()), None)
             if bundle_p is not None:
                 p_dir = alt_dir
                 break
     with open(bundle_p, 'rb') as fh:
         b3d = pickle.load(fh)
-    with open(p_dir / 'continuous_2way_curves_valsd_prosst_wt.pkl', 'rb') as fh:
-        cont = pickle.load(fh)
 
     th_b, pg_b = b3d['thermo'], b3d['pgym']
     models_b = th_b['models']
@@ -602,22 +641,25 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
     def _sig_tag(r) -> str:
         if r['family'] == 'FINAL_p0':
             return 'ref'
-        sx = np.isfinite(r['px_dep']) and (r['px_dep'] < 0.05) and (r['dx_dep'] < 0)
-        sy = np.isfinite(r['py_pg']) and (r['py_pg'] < 0.05) and (r['dy_pg'] < 0)
-        if sx and sy:
+        sx_w = np.isfinite(r['px_dep']) and (r['px_dep'] < 0.05) and (r['dx_dep'] < 0)
+        sy_w = np.isfinite(r['py_pg']) and (r['py_pg'] < 0.05) and (r['dy_pg'] < 0)
+        sx_b = np.isfinite(r['px_dep']) and (r['px_dep'] < 0.05) and (r['dx_dep'] > 0)
+        sy_b = np.isfinite(r['py_pg']) and (r['py_pg'] < 0.05) and (r['dy_pg'] > 0)
+        if sx_w and sy_w:
             return 'both_weaker'
-        if sx:
+        if sx_w and sy_b:
+            return 'tradeoff_x_weaker_y_better'
+        if sx_b and sy_w:
+            return 'tradeoff_x_better_y_weaker'
+        if sx_w:
             return 'x_weaker'
-        if sy:
+        if sy_w:
             return 'y_weaker'
-        # Check if any significantly dominates or improves
-        bx = np.isfinite(r['px_dep']) and (r['px_dep'] < 0.05) and (r['dx_dep'] > 0)
-        by = np.isfinite(r['py_pg']) and (r['py_pg'] < 0.05) and (r['dy_pg'] > 0)
-        if bx and by:
+        if sx_b and sy_b:
             return 'dominates'
-        if bx:
+        if sx_b:
             return 'x_better'
-        if by:
+        if sy_b:
             return 'y_better'
         return 'ns'
 
@@ -627,38 +669,50 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
 
     def _badge(fam: str) -> str:
         s = str(df.loc[df['family'] == fam, 'sig'].iloc[0])
-        return {'both_weaker': ' (*xy)', 'x_weaker': ' (*x)', 'y_weaker': ' (*y)', 'x_better': ' (+x)', 'y_better': ' (+y)'}.get(s, '')
+        return {
+            'both_weaker': ' (*xy)',
+            'x_weaker': ' (*x)',
+            'y_weaker': ' (*y)',
+            'tradeoff_x_weaker_y_better': ' (*x, +y)',
+            'tradeoff_x_better_y_weaker': ' (+x, *y)',
+            'x_better': ' (+x)',
+            'y_better': ' (+y)',
+        }.get(s, '')
 
     panel_a_labels = {
-        'FINAL_p0_frozen_antisym': ('frozen ESM3 +\nantisym. MLP', (4, -46), 'left', 'top'),
-        'FINAL_p0_frozen_nn': ('frozen ESM3 + MLP', (-14, -14), 'right', 'top'),
-        'FINAL_p0_mlp_probe': ('MLP readout head', (30, -2), 'left', 'top'),
-        'FINAL_p0_esmc600m': ('ESM-C 600M\n(fine-tuned)', (-50, -5), 'right', 'top'),
+        'FINAL_p0_esmc6b': ('ESMC-6B-MSR', (10, 4), 'left', 'bottom'),
+        'FINAL_p0_esmc600m': ('ESMC-600M-MSR', (-14, -4), 'right', 'top'),
+        'FINAL_p0_mlp_probe': ('MLP readout head', (24, -14), 'left', 'top'),
+        'FINAL_p0_frozen_antisym': ('frozen ESM3 +\nantisym. MLP', (4, -48), 'left', 'top'),
+        'FINAL_p0_frozen_nn': ('frozen ESM3\n+ MLP', (-10, -14), 'right', 'top'),
     }
 
-    zx0, zx1 = 0.602, 0.656
+    zx0, zx1 = 0.600, 0.658
     zy0, zy1 = 0.405, 0.440
 
     panel_b_specs = {
-        'FINAL_p0_seqonly': ('sequence only', (10, -12), 'left', 'top'),
-        'FINAL_p1': ('p1 masked', (-6, -18), 'center', 'top'),
-        'FINAL_p1_marg': ('p1 MT marginal', (-10, 12), 'right', 'bottom'),
-        'FINAL_p0_plddt_infer': ('AF2 pLDDT (infer)', (-12, 0), 'right', 'center'),
-        'FINAL_p0_naive_norank': ('naive MSE (no rank)', (-18, 4), 'right', 'bottom'),
-        'FINAL_p0_qkv_outproj': ('QKV + out_proj only', (-8, 19), 'right', 'bottom'),
-        'FINAL_p0_shared': ('shared WT/MT LoRA', (-10, -15), 'right', 'top'),
-        'FINAL_p0_nocal': ('no calibration heads', (12, -10), 'left', 'top'),
-        'FINAL_p0_last4': ('last 4 layers', (-10, -14), 'right', 'top'),
-        'FINAL_p0_r1a2': ('WT+MT LoRA r1/a2', (8, -44), 'left', 'top'),
-        'FINAL_p0_wtr16': ('WT LoRA r16', (-8, 14), 'right', 'bottom'),
-        'FINAL_p0_norank': ('no rank loss', (8, 10), 'left', 'bottom'),
-        'FINAL_p0_plddt1': ('pLDDT = 1.0', (18, -2), 'left', 'center'),
-        'FINAL_p0_rcthr0': ('rank censor 0', (14, 10), 'left', 'bottom'),
-        'FINAL_p0_noseqhwm': ('no seq. head', (8, 22), 'left', 'bottom'),
+        'FINAL_p0_struct_span30': ('structure span mask (30%)', (-10, 0), 'right', 'center'),
+        'FINAL_p0_qkv_outproj': ('QKV + out_proj only', (-10, 12), 'right', 'bottom'),
+        'FINAL_p0_naive_norank': ('naive MSE (no rank)', (-14, 8), 'right', 'bottom'),
+        'FINAL_p0_plddt_infer': ('AF2 pLDDT (infer)', (10, -18), 'center', 'top'),
+        'FINAL_p1_marg': ('p1 MT marginal\n', (-12, 8), 'center', 'bottom'),
+        'FINAL_p1': ('p1 masked', (-8, -18), 'center', 'top'),
+        'FINAL_p1_naive_marg': ('shared masked\nmarg., no cal./TF', (-2, -16), 'left', 'top'),
+        'FINAL_p0_seqonly': ('sequence only', (12, -6), 'left', 'top'),
+        'FINAL_p0_shared': ('shared WT/MT LoRA', (-4, -10), 'right', 'top'),
+        'FINAL_p0_nocal': ('no calibration\nheads', (10, -8), 'left', 'top'),
+        'FINAL_p0_last4': ('last 4 layers', (-10, -16), 'right', 'top'),
+        'FINAL_p0_r1a2': ('WT+MT LoRA r1/a2', (8, -46), 'left', 'top'),
+        'FINAL_p0_wtr16': ('WT LoRA r16', (-4, 12), 'right', 'bottom'),
+        'FINAL_p0_norank': ('no rank loss', (6, 10), 'left', 'bottom'),
+        'FINAL_p0_plddt1': ('pLDDT = 1.0', (14, -4), 'left', 'center'),
+        'FINAL_p0_rcthr0': ('rank censor 0', (16, 4), 'left', 'bottom'),
+        'FINAL_p0_noseqhwm': ('no seq. head', (12, 16), 'left', 'bottom'),
     }
 
-    fig = plt.figure(figsize=(16.0, 7.2), facecolor='white')
-    gs = fig.add_gridspec(1, 2, width_ratios=[1.12, 1.0], wspace=0.22, left=0.058, right=0.985, top=0.92, bottom=0.115)
+    # Sized for Nature Methods 180 mm double-column width (scale = 7.087 / 14.0 = 0.506 -> 10.0 pt raw >= 5.06 pt printed)
+    fig = plt.figure(figsize=(14.0, 6.5), facecolor='white')
+    gs = fig.add_gridspec(1, 2, width_ratios=[1.12, 1.0], wspace=0.22, left=0.068, right=0.985, top=0.925, bottom=0.125)
     axa = fig.add_subplot(gs[0, 0])
     axb = fig.add_subplot(gs[0, 1])
 
@@ -670,14 +724,18 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
     axa.plot(
         [pt_x['ESM3-small-open'], pt_x['ESM-MSR σ=0.5'], x_ref],
         [pt_y['ESM3-small-open'], pt_y['ESM-MSR σ=0.5'], y_ref],
-        color='#555555', ls=':', lw=1.3, alpha=0.65, zorder=3,
+        color='#555555', ls=':', lw=1.35, alpha=0.68, zorder=3,
     )
 
-    esmc_pts = _load_esmc_sigma_points()
+    esmc_trajs = _load_esmc_pareto_trajectories(p_dir)
+    esmc_pts = esmc_trajs.get('esmc600m', {})
+    esmc6b_pts = esmc_trajs.get('esmc6b', {})
     esmc_ft_rows = df[df['family'] == 'FINAL_p0_esmc600m']
     esmc_ft_pt = (float(esmc_ft_rows['x_dep'].iloc[0]), float(esmc_ft_rows['y_pg'].iloc[0])) if len(esmc_ft_rows) else None
+    esmc6b_ft_rows = df[df['family'] == 'FINAL_p0_esmc6b']
+    esmc6b_ft_pt = (float(esmc6b_ft_rows['x_dep'].iloc[0]), float(esmc6b_ft_rows['y_pg'].iloc[0])) if len(esmc6b_ft_rows) else None
 
-    # Dotted ESMC-600M trajectory: zero-shot -> sigma=0.5 -> sigma=1.0 (mirroring ESM3-small-open -> ESM-MSR)
+    # Dotted ESMC-600M trajectory: zero-shot -> sigma=0.5 -> sigma=1.0
     traj_esmc = [esmc_pts[k] for k in ('zs', 's05') if k in esmc_pts]
     if esmc_ft_pt is not None:
         traj_esmc.append(esmc_ft_pt)
@@ -685,48 +743,79 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
         axa.plot(
             [p[0] for p in traj_esmc],
             [p[1] for p in traj_esmc],
-            color=GROUP_COLOR['architecture'], ls=':', lw=1.35, alpha=0.60, zorder=3,
+            color=GROUP_COLOR['architecture'], ls=':', lw=1.35, alpha=0.62, zorder=3,
         )
 
     if 'zs' in esmc_pts:
         xz_e, yz_e = esmc_pts['zs']
-        axa.scatter(xz_e, yz_e, s=52, marker='^', facecolor=GROUP_COLOR['architecture'], edgecolor='white', lw=0.7, alpha=0.62, zorder=4)
+        axa.scatter(xz_e, yz_e, s=56, marker='^', facecolor=GROUP_COLOR['architecture'], edgecolor='white', lw=0.7, alpha=0.65, zorder=4)
         axa.annotate(
-            'ESM-C 600M', (xz_e, yz_e), xytext=(6, -12), textcoords='offset points',
-            fontsize=8.6, color='#555555', ha='left', va='top',
-            arrowprops=dict(arrowstyle='-', color='#bbbbbb', lw=0.5, shrinkA=1, shrinkB=3),
+            'ESMC-600M', (xz_e, yz_e), xytext=(6, -12), textcoords='offset points',
+            fontsize=10.0, color='#555555', ha='left', va='top',
+            arrowprops=dict(arrowstyle='-', color='#bbbbbb', lw=0.55, shrinkA=1, shrinkB=3),
             zorder=5,
         )
     if 's05' in esmc_pts:
         x5_e, y5_e = esmc_pts['s05']
-        axa.scatter(x5_e, y5_e, s=52, marker='s', facecolor=GROUP_COLOR['architecture'], edgecolor='white', lw=0.7, alpha=0.68, zorder=4)
+        axa.scatter(x5_e, y5_e, s=56, marker='s', facecolor=GROUP_COLOR['architecture'], edgecolor='white', lw=0.7, alpha=0.70, zorder=4)
         axa.annotate(
-            'ESM-C 600M\nσ = 0.5', (x5_e, y5_e), xytext=(-2, -16), textcoords='offset points',
-            fontsize=8.3, color='#555555', ha='center', va='top',
-            arrowprops=dict(arrowstyle='-', color='#bbbbbb', lw=0.5, shrinkA=1, shrinkB=3),
+            'ESMC-600M-MSR\nσ = 0.5', (x5_e, y5_e), xytext=(-14, -22), textcoords='offset points',
+            fontsize=10.0, color='#555555', ha='right', va='top',
+            arrowprops=dict(arrowstyle='-', color='#bbbbbb', lw=0.55, shrinkA=1, shrinkB=3),
+            zorder=5,
+        )
+
+    # Dotted ESMC-6B trajectory: zero-shot -> sigma=0.5 -> sigma=1.0 (mirroring Main Fig. 3d)
+    esmc6b_traj_col = '#9b2c6b'
+    traj_esmc6b = [esmc6b_pts[k] for k in ('zs', 's05') if k in esmc6b_pts]
+    if esmc6b_ft_pt is not None:
+        traj_esmc6b.append(esmc6b_ft_pt)
+    if len(traj_esmc6b) >= 2:
+        axa.plot(
+            [p[0] for p in traj_esmc6b],
+            [p[1] for p in traj_esmc6b],
+            color=esmc6b_traj_col, ls=':', lw=1.35, alpha=0.62, zorder=3,
+        )
+
+    if 'zs' in esmc6b_pts:
+        xz_6b, yz_6b = esmc6b_pts['zs']
+        axa.scatter(xz_6b, yz_6b, s=56, marker='^', facecolor=esmc6b_traj_col, edgecolor='white', lw=0.7, alpha=0.68, zorder=4)
+        axa.annotate(
+            'ESMC-6B', (xz_6b, yz_6b), xytext=(-4, 12), textcoords='offset points',
+            fontsize=10.0, color='#555555', ha='left', va='bottom',
+            arrowprops=dict(arrowstyle='-', color='#bbbbbb', lw=0.55, shrinkA=1, shrinkB=3),
+            zorder=5,
+        )
+    if 's05' in esmc6b_pts:
+        x5_6b, y5_6b = esmc6b_pts['s05']
+        axa.scatter(x5_6b, y5_6b, s=56, marker='s', facecolor=esmc6b_traj_col, edgecolor='white', lw=0.7, alpha=0.72, zorder=4)
+        axa.annotate(
+            'ESMC-6B-MSR\nσ = 0.5', (x5_6b, y5_6b), xytext=(-14, 14), textcoords='offset points',
+            fontsize=10.0, color='#555555', ha='center', va='bottom',
+            arrowprops=dict(arrowstyle='-', color='#bbbbbb', lw=0.55, shrinkA=1, shrinkB=3),
             zorder=5,
         )
 
     base_offsets = {
         'ProSST': ('ProSST', (-6, 10), 'right', 'bottom'),
-        'ESM3-small-open': ('ESM3-small-open', (-6, 10), 'right', 'bottom'),
-        'ESM-MSR σ=0.5': ('ESM-MSR σ = 0.5', (-10, 12), 'right', 'bottom'),
-        'ProteinMPNN': ('ProteinMPNN', (-8, -12), 'right', 'top'),
-        'SPURS': ('SPURS', (-14, -4), 'right', 'center'),
+        'ESM3-small-open': ('ESM3-small-open', (-8, 10), 'right', 'bottom'),
+        'ESM-MSR σ=0.5': ('ESM-MSR\nσ = 0.5', (-6, 12), 'right', 'bottom'),
+        'ProteinMPNN': ('ProteinMPNN', (-6, -12), 'center', 'top'),
+        'SPURS': ('SPURS', (-14, -2), 'right', 'center'),
         'ThermoMPNN': ('ThermoMPNN', (-10, -14), 'right', 'top'),
-        'MutateEverything': ('Mutate Everything', (10, -10), 'left', 'top'),
-        'Rosetta': ('Rosetta', (10, -4), 'left', 'center'),
+        'MutateEverything': ('Mutate Everything', (8, -4), 'left', 'top'),
+        'Rosetta': ('Rosetta', (8, -6), 'left', 'top'),
     }
     for m, (lbl, offs, ha_v, va_v) in base_offsets.items():
         if m not in pt_x:
             continue
         col_m = '#7f8c8d' if m == 'ESM-MSR σ=0' else M.BY_NAME[m].color
         mk_m = '^' if m in ('ProSST', 'ProteinMPNN', 'ESM3-small-open', 'ESM-MSR σ=0') else ('o' if m == 'Rosetta' else 's')
-        axa.scatter(pt_x[m], pt_y[m], s=50, marker=mk_m, facecolor=col_m, edgecolor='white', lw=0.7, alpha=0.55, zorder=4)
+        axa.scatter(pt_x[m], pt_y[m], s=54, marker=mk_m, facecolor=col_m, edgecolor='white', lw=0.7, alpha=0.58, zorder=4)
         axa.annotate(
             lbl, (pt_x[m], pt_y[m]), xytext=offs, textcoords='offset points',
-            fontsize=8.6, color='#555555', ha=ha_v, va=va_v,
-            arrowprops=dict(arrowstyle='-', color='#bbbbbb', lw=0.5, shrinkA=1, shrinkB=3),
+            fontsize=10.0, color='#555555', ha=ha_v, va=va_v,
+            arrowprops=dict(arrowstyle='-', color='#bbbbbb', lw=0.55, shrinkA=1, shrinkB=3),
             zorder=5,
         )
 
@@ -734,49 +823,53 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
         (zx0, zy0), zx1 - zx0, zy1 - zy0,
         facecolor='#f8f9fa', edgecolor='#222222', lw=1.1, ls='--', alpha=0.45, zorder=3,
     ))
-    axa.text(zx0 + 0.002, zy0 - 0.004, 'Zoom in panel b', ha='left', va='top', fontsize=8.4, fontweight='semibold', color='#222222', zorder=6)
+    axa.text(zx0, zy1 + 0.004, 'Zoom in panel b', ha='left', va='bottom', fontsize=10.0, fontweight='semibold', color='#222222', zorder=6)
 
+    weaker_sigs = ('both_weaker', 'x_weaker', 'y_weaker', 'tradeoff_x_weaker_y_better', 'tradeoff_x_better_y_weaker')
     for r in df.itertuples():
         if r.family == 'FINAL_p0':
             continue
         col = GROUP_COLOR[r.group]
         mk = GROUP_MARKER[r.group]
-        is_weaker = r.sig in ('both_weaker', 'x_weaker', 'y_weaker')
+        is_weaker = r.sig in weaker_sigs
         is_out = not (zx0 <= r.x_dep <= zx1 and zy0 <= r.y_pg <= zy1)
-        sz = 66 if is_out else (34 if is_weaker else 22)
+        sz = 72 if is_out else (36 if is_weaker else 24)
         ec = '#111111' if is_weaker else 'white'
-        lw = 1.1 if is_weaker else 0.5
+        lw = 1.15 if is_weaker else 0.5
         alp = 0.94 if (is_out or is_weaker) else 0.52
         axa.scatter(r.x_dep, r.y_pg, s=sz, marker=mk, facecolor=col, edgecolor=ec, lw=lw, alpha=alp, zorder=8 if is_out else 6)
 
-    axa.scatter(x_ref, y_ref, s=115, marker='s', facecolor='#000000', edgecolor='white', lw=1.1, zorder=10)
+    axa.scatter(x_ref, y_ref, s=120, marker='s', facecolor='#000000', edgecolor='white', lw=1.1, zorder=10)
     axa.annotate(
-        'ESM-MSR', (x_ref, y_ref), xytext=(14, 18), textcoords='offset points',
-        fontsize=10.0, fontweight='bold', color='#000000', ha='left', va='bottom',
-        arrowprops=dict(arrowstyle='-', color='#000000', lw=0.8, shrinkA=1, shrinkB=5),
+        'ESM-MSR', (x_ref, y_ref), xytext=(32, 6), textcoords='offset points',
+        fontsize=11.0, fontweight='bold', color='#000000', ha='left', va='bottom',
+        arrowprops=dict(arrowstyle='-', color='#000000', lw=0.85, shrinkA=1, shrinkB=5),
         bbox=dict(fc='white', ec='none', alpha=0.85, pad=0.4), zorder=11,
     )
 
     for fam, (lbl, offs, ha_v, va_v) in panel_a_labels.items():
+        if fam not in set(df['family']):
+            continue
         r = df[df['family'] == fam].iloc[0]
         col = GROUP_COLOR[r['group']]
         axa.errorbar(
             r['x_dep'], r['y_pg'],
             xerr=[[max(r['x_dep'] - r['x_dep_lo'], 0)], [max(r['x_dep_hi'] - r['x_dep'], 0)]],
             yerr=[[max(r['y_pg'] - r['y_pg_lo'], 0)], [max(r['y_pg_hi'] - r['y_pg'], 0)]],
-            fmt='none', ecolor=col, elinewidth=1.0, alpha=0.7, capsize=0, zorder=7,
+            fmt='none', ecolor=col, elinewidth=1.0, alpha=0.68, capsize=0, zorder=7,
         )
         axa.annotate(
             f"{lbl}\n{_badge(fam).strip()}", (r['x_dep'], r['y_pg']), xytext=offs, textcoords='offset points',
-            fontsize=9.0, fontweight='bold', color=col, ha=ha_v, va=va_v,
-            arrowprops=dict(arrowstyle='-', color=col, lw=0.8, shrinkA=1, shrinkB=5),
+            fontsize=10.2, fontweight='bold', color=col, ha=ha_v, va=va_v,
+            arrowprops=dict(arrowstyle='-', color=col, lw=0.85, shrinkA=1, shrinkB=5),
             bbox=dict(fc='white', ec='none', alpha=0.88, pad=0.4), zorder=11,
         )
 
-    axa.set_xlim(0.300, 0.725)
-    axa.set_ylim(0.255, 0.490)
-    axa.set_xlabel("External thermostability: pooled Spearman's ρ (12 sets, n = 10,123)", fontsize=10.6)
-    axa.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ\n(Expr. [18], Act. [38], Bind. [13], Org. fit. [70])", fontsize=10.4)
+    axa.set_xlim(0.270, 0.768)
+    axa.set_ylim(0.255, 0.492)
+    axa.tick_params(labelsize=10.2)
+    axa.set_xlabel("External thermostability: pooled Spearman's ρ (12 sets, n = 10,123)", fontsize=11.4)
+    axa.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ\n(Expr. [18], Act. [38], Bind. [13], Org. fit. [70])", fontsize=11.2)
 
     leg_a = [
         Line2D([0], [0], marker='s', ms=7.2, mfc='#000000', mec='white', ls='none', label='ESM-MSR (reference)'),
@@ -786,9 +879,12 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
         Line2D([0], [0], marker='P', ms=6.8, mfc=GROUP_COLOR['loss'], mec='#111111', mew=0.9, ls='none', label='Loss / Tobit ablation'),
         Line2D([0], [0], marker='v', ms=6.5, mfc=GROUP_COLOR['data'], mec='white', mew=0.6, ls='none', label='Data ablation (50% train)'),
         Line2D([0], [0], marker='o', ms=6.2, mfc='#dddddd', mec='#111111', mew=1.2, ls='none', label='Black border: p < 0.05 weaker'),
-        Line2D([0], [0], color='#555555', ls=':', lw=1.3, alpha=0.75, label='LoRA-scale trajectory (zero-shot → σ = 0.5 → 1)'),
+        Line2D([0], [0], color='#555555', ls=':', lw=1.35, alpha=0.80, label='LoRA scale (ZS → σ = 0.5 → 1)'),
     ]
-    axa.legend(handles=leg_a, loc='lower left', ncol=1, fontsize=7.8, frameon=True, facecolor='white', edgecolor='#cccccc', borderpad=0.35)
+    axa.legend(
+        handles=leg_a, loc='lower left', ncol=1, fontsize=10.0,
+        frameon=True, facecolor='white', edgecolor='#cccccc', borderpad=0.35, labelspacing=0.32, handletextpad=0.5,
+    )
 
     # --- Panel b: Zoomed ESM-MSR neighborhood ---
     axb.grid(color=style.GRID, lw=0.6, zorder=0)
@@ -802,27 +898,27 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
     axb.axvline(x_ref, color='#222222', lw=0.95, ls='--', alpha=0.60, zorder=2)
     axb.axhline(y_ref, color='#222222', lw=0.95, ls='--', alpha=0.60, zorder=2)
     axb.text(
-        zx1 - 0.001, zy1 - 0.0012,
+        zx1 - 0.001, zy1 - 0.0010,
         f'Dominates ESM-MSR\n({n_dom} / {n_abl} significant)',
-        ha='right', va='top', fontsize=8.8, fontweight='semibold', color='#196f3d', zorder=4,
+        ha='right', va='top', fontsize=10.2, fontweight='semibold', color='#196f3d', zorder=4,
     )
 
     sub_b = df[(df['family'] != 'FINAL_p0') & (df['x_dep'] >= zx0) & (df['x_dep'] <= zx1) & (df['y_pg'] >= zy0) & (df['y_pg'] <= zy1)]
     for r in sub_b.itertuples():
         col = GROUP_COLOR[r.group]
         mk = GROUP_MARKER[r.group]
-        is_weaker = r.sig in ('both_weaker', 'x_weaker', 'y_weaker')
+        is_weaker = r.sig in weaker_sigs
         is_lbl = (r.family in panel_b_specs)
-        sz = 72 if is_weaker else (52 if is_lbl else 34)
+        sz = 78 if is_weaker else (56 if is_lbl else 38)
         ec = '#111111' if is_weaker else 'white'
         lw = 1.25 if is_weaker else 0.7
         alp = 0.95 if (is_weaker or is_lbl) else 0.50
         axb.scatter(r.x_dep, r.y_pg, s=sz, marker=mk, facecolor=col, edgecolor=ec, lw=lw, alpha=alp, zorder=8 if is_weaker else 6)
 
-    axb.scatter(x_ref, y_ref, s=135, marker='s', facecolor='#000000', edgecolor='white', lw=1.2, zorder=10)
+    axb.scatter(x_ref, y_ref, s=140, marker='s', facecolor='#000000', edgecolor='white', lw=1.2, zorder=10)
     axb.annotate(
-        f'ESM-MSR\n({x_ref:.3f}, {y_ref:.3f})', (x_ref, y_ref), xytext=(-14, -22), textcoords='offset points',
-        fontsize=9.2, fontweight='bold', color='#000000', ha='right', va='top',
+        f'ESM-MSR\n({x_ref:.3f}, {y_ref:.3f})', (x_ref, y_ref), xytext=(-30, 62), textcoords='offset points',
+        fontsize=10.2, fontweight='bold', color='#000000', ha='center', va='bottom',
         arrowprops=dict(arrowstyle='-', color='#000000', lw=0.9, shrinkA=1, shrinkB=5),
         bbox=dict(fc='white', ec='#dddddd', alpha=0.92, pad=1.2), zorder=12,
     )
@@ -832,65 +928,104 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
             continue
         r = df[df['family'] == fam].iloc[0]
         col = GROUP_COLOR[r['group']]
-        is_weaker = r['sig'] in ('both_weaker', 'x_weaker', 'y_weaker')
-        lbl = f'{base_lbl}{_badge(fam)}'
+        is_weaker = r['sig'] in weaker_sigs
+        lbl = f'{base_lbl}{_badge(fam).lstrip() if base_lbl.endswith(chr(10)) else _badge(fam)}'
         axb.annotate(
             lbl, (r['x_dep'], r['y_pg']), xytext=offs, textcoords='offset points',
-            fontsize=8.4, fontweight='bold' if is_weaker else 'medium', color=col if is_weaker else '#333333',
+            fontsize=10.0, fontweight='bold' if is_weaker else 'medium', color=col if is_weaker else '#333333',
             ha=ha_v, va=va_v,
             arrowprops=dict(arrowstyle='-', color=col if is_weaker else '#999999', lw=0.75, shrinkA=1, shrinkB=4),
-            bbox=dict(fc='white', ec='none', alpha=0.86, pad=0.35), zorder=11,
+            bbox=dict(fc='white', ec='none', alpha=0.86, pad=0.30), zorder=11,
         )
 
-    n_unlab = int(len(sub_b) - sum(f in set(sub_b['family']) for f in panel_b_specs))
+    unlab_sub = sub_b[~sub_b['family'].isin(panel_b_specs)]
+    unlab_sig = unlab_sub[unlab_sub['sig'] != 'ns']
+    if len(unlab_sig):
+        raise RuntimeError(f'Unlabelled significant points in Panel b: {list(unlab_sig["family"])}')
+    n_unlab = int(len(unlab_sub))
     leg_b = [
-        Line2D([0], [0], marker='o', ms=5.5, mfc='#99a3a4', mec='white', alpha=0.65, ls='none',
+        Line2D([0], [0], marker='o', ms=5.8, mfc='#99a3a4', mec='white', alpha=0.65, ls='none',
                label=f'Unlabelled faded points ({n_unlab}): n.s. vs. ESM-MSR'),
-        Line2D([0], [0], marker='o', ms=6.2, mfc='#dddddd', mec='#111111', mew=1.2, ls='none',
-               label=f'*x, *y, *xy: p < 0.05 weaker vs. ESM-MSR (B = {B:,})'),
+        Line2D([0], [0], marker='o', ms=6.5, mfc='#dddddd', mec='#111111', mew=1.2, ls='none',
+               label=f'*x, *y, *xy: weaker; +y: higher (p < 0.05, B = {B:,})'),
     ]
-    axb.legend(handles=leg_b, loc='lower left', fontsize=7.9, frameon=True, facecolor='white', edgecolor='#cccccc', borderpad=0.35)
+    axb.legend(
+        handles=leg_b, loc='lower left', fontsize=10.0,
+        frameon=True, facecolor='white', edgecolor='#cccccc', borderpad=0.35, labelspacing=0.32, handletextpad=0.5,
+    )
 
     axb.set_xlim(zx0, zx1)
     axb.set_ylim(zy0, zy1)
-    axb.set_xlabel("External thermostability: pooled Spearman's ρ (zoom)", fontsize=10.6)
-    axb.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ (WT-view)", fontsize=10.4)
+    axb.tick_params(labelsize=10.2)
+    axb.set_xlabel("External thermostability: pooled Spearman's ρ (zoom)", fontsize=11.4)
+    axb.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ (WT-view)", fontsize=11.2)
 
     fig.canvas.draw()
     pa, pb = axa.get_position(), axb.get_position()
-    fig.text(0.012, pa.y1 + 0.048, 'a', ha='left', va='top', fontsize=15, fontweight='bold')
-    fig.text(pb.x0 - 0.048, pb.y1 + 0.048, 'b', ha='left', va='top', fontsize=15, fontweight='bold')
+    fig.text(0.012, pa.y1 + 0.052, 'a', ha='left', va='top', fontsize=16.0, fontweight='bold')
+    fig.text(pb.x0 - 0.054, pb.y1 + 0.052, 'b', ha='left', va='top', fontsize=16.0, fontweight='bold')
 
     out_stem = supp_dir / '_ablation_pareto_fig3d'
-    style.save(fig, out_stem)
-    plt.close(fig)
+    style.save(fig, out_stem, enforce_main_text=True)
 
     # Companion plain-text annotation
     both_list = df[df['sig'] == 'both_weaker']
-    x_list = df[df['sig'] == 'x_weaker']
-    y_list = df[df['sig'] == 'y_weaker']
+    x_list = df[df['sig'].isin(('x_weaker', 'tradeoff_x_weaker_y_better'))]
+    y_list = df[df['sig'].isin(('y_weaker', 'tradeoff_x_better_y_weaker'))]
+    tradeoff_list = df[df['sig'].isin(('tradeoff_x_weaker_y_better', 'tradeoff_x_better_y_weaker'))]
+    n_out = int(sum(f in set(df['family']) for f in panel_a_labels))
+
+    def _fmt_p(p: float) -> str:
+        if not np.isfinite(p):
+            return 'n/a'
+        return '<0.001' if p < 0.001 else f'={p:.3f}'
 
     def _fmt_list(sub_d: pd.DataFrame) -> str:
         return '; '.join(
-            f"{r.short} (thermo {r.x_dep:.3f}, Δx={r.dx_dep:+.3f}, p={r.px_dep:.3f}; PGym {r.y_pg:.3f}, Δy={r.dy_pg:+.3f}, p={r.py_pg:.3f})"
+            f"{r.short} (thermo {r.x_dep:.3f}, Δx={r.dx_dep:+.3f}, p{_fmt_p(r.px_dep)}; PGym {r.y_pg:.3f}, Δy={r.dy_pg:+.3f}, p{_fmt_p(r.py_pg)})"
             for r in sub_d.itertuples()
         ) or 'none'
 
-    esmc_traj_note = ''
+    traj_parts = [
+        f"ESM3-small-open ({pt_x['ESM3-small-open']:.4f}, {pt_y['ESM3-small-open']:.4f}) -> "
+        f"ESM-MSR σ = 0.5 ({pt_x['ESM-MSR σ=0.5']:.4f}, {pt_y['ESM-MSR σ=0.5']:.4f}) -> "
+        f"ESM-MSR ({x_ref:.4f}, {y_ref:.4f})"
+    ]
     if 'zs' in esmc_pts and 's05' in esmc_pts and esmc_ft_pt is not None:
-        esmc_traj_note = (
-            f"plus dotted LoRA-scaling trajectories connecting each independent-masked true zero-shot backbone to its σ = 0.5 and σ = 1.0 fine-tuned models: "
-            f"ESM3-small-open ({pt_x['ESM3-small-open']:.4f}, {pt_y['ESM3-small-open']:.4f}) -> ESM-MSR σ = 0.5 ({pt_x['ESM-MSR σ=0.5']:.4f}, {pt_y['ESM-MSR σ=0.5']:.4f}) -> ESM-MSR ({x_ref:.4f}, {y_ref:.4f}), "
-            f"and ESM-C 600M ({esmc_pts['zs'][0]:.4f}, {esmc_pts['zs'][1]:.4f}) -> ESM-C 600M σ = 0.5 ({esmc_pts['s05'][0]:.4f}, {esmc_pts['s05'][1]:.4f}) -> ESM-C 600M fine-tuned ({esmc_ft_pt[0]:.4f}, {esmc_ft_pt[1]:.4f}). "
+        traj_parts.append(
+            f"ESMC-600M ({esmc_pts['zs'][0]:.4f}, {esmc_pts['zs'][1]:.4f}) -> "
+            f"ESMC-600M-MSR σ = 0.5 ({esmc_pts['s05'][0]:.4f}, {esmc_pts['s05'][1]:.4f}) -> "
+            f"ESMC-600M-MSR ({esmc_ft_pt[0]:.4f}, {esmc_ft_pt[1]:.4f})"
         )
-    elif 'zs' in esmc_pts and esmc_ft_pt is not None:
-        esmc_traj_note = (
-            f"plus independent-masked true zero-shot ESM-C 600M ({esmc_pts['zs'][0]:.4f}, {esmc_pts['zs'][1]:.4f}) "
-            f"and fine-tuned ESM-C 600M ({esmc_ft_pt[0]:.4f}, {esmc_ft_pt[1]:.4f}). "
+    if 'zs' in esmc6b_pts and 's05' in esmc6b_pts and esmc6b_ft_pt is not None:
+        traj_parts.append(
+            f"ESMC-6B ({esmc6b_pts['zs'][0]:.4f}, {esmc6b_pts['zs'][1]:.4f}) -> "
+            f"ESMC-6B-MSR σ = 0.5 ({esmc6b_pts['s05'][0]:.4f}, {esmc6b_pts['s05'][1]:.4f}) -> "
+            f"ESMC-6B-MSR ({esmc6b_ft_pt[0]:.4f}, {esmc6b_ft_pt[1]:.4f})"
         )
+    esmc_traj_note = (
+        'plus dotted LoRA-scaling trajectories connecting each independent-masked true zero-shot backbone '
+        'to its σ = 0.5 and σ = 1.0 fine-tuned models: ' + '; '.join(traj_parts) + '. '
+    )
+
+    if len(tradeoff_list):
+        td_txt = '; '.join(
+            f"{r.short} (thermo Δx={r.dx_dep:+.3f}, p{_fmt_p(r.px_dep)}; PGym Δy={r.dy_pg:+.3f}, p{_fmt_p(r.py_pg)})"
+            for r in tradeoff_list.itertuples()
+        )
+        dom_clause = (
+            f'{n_dom} of {n_abl} ablations significantly dominate ESM-MSR on both axes '
+            f'(single-axis trade-off without dominance: {td_txt}). '
+        )
+    else:
+        dom_clause = (
+            f'{n_dom} of {n_abl} ablations significantly dominate ESM-MSR on both axes '
+            '(and none significantly exceed ESM-MSR on either axis alone). '
+        )
+
     note = (
-        'Supplementary Figure — ESM-MSR ablations on the External Thermostability versus Non-Stability ProteinGym Pareto frontier\n'
-        '=======================================================================================================================\n\n'
+        'Extended Data Figure — ESM-MSR ablations on the External Thermostability versus Non-Stability ProteinGym Pareto frontier\n'
+        '=========================================================================================================================\n\n'
         f'All {n_abl} completed active 3-seed Homology-Restricted ESM-MSR ablations overlaid onto the Main Figure 3d axes:\n'
         '  - X-axis: External thermostability pooled & deduplicated Spearman\'s ρ across all 12 experimental ΔΔG datasets '
         '(Ssym, S461, S669, K2369, K3822, S783, S2648, Q3421, S8754, PTMUL, PTMUL-D, M1261; n = 10,123 unique mutations across 444 protein clusters; '
@@ -898,15 +1033,15 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
         '  - Y-axis: Non-stability ProteinGym 4-category macro-average Spearman\'s ρ across 139 unseen assays '
         '(125 unique (UniProt, category) units: Expression [18], Activity [38], Binding [13], Organismal fitness [70]; '
         'WT-view evaluated across ablations and reference ESM-MSR, except frozen ESM3 + antisym. MLP which inherently requires its dual-pass combined_pred readout on both axes).\n'
-        f'  - Paired significance (*x, *y, *xy): two-sided paired [cluster/unit x seed] bootstrap (B = {B:,}, p < 0.05) against '
+        f'  - Paired significance (*x, *y, *xy weaker; +y higher): two-sided paired [cluster/unit x seed] bootstrap (B = {B:,}, p < 0.05) against '
         f'reference ESM-MSR ({x_ref:.4f}, {y_ref:.4f}).\n\n'
         'a. Full Main Figure 3d trade-off context showing clean Main-Text baselines (muted) alongside all '
         f'{n_abl} active ablations colored/shaped by ablation category (Architecture, Masking, Input, Loss/Tobit, Data) '
         f'{esmc_traj_note}'
-        '95% bootstrap CIs are shown on the four architectural ablations falling outside the zoom box.\n'
+        f'95% bootstrap CIs are shown on all {n_out} architectural ablations falling outside the zoom box.\n'
         f'b. Zoomed ESM-MSR neighborhood (x ∈ [{zx0:.3f}, {zx1:.3f}], y ∈ [{zy0:.3f}, {zy1:.3f}]) with shaded upper-right dominance quadrant. '
-        f'{n_dom} of {n_abl} ablations significantly dominate ESM-MSR on both axes (and none significantly exceed ESM-MSR on either axis alone). '
-        f'The {n_unlab} unlabelled faded points cluster tightly around ESM-MSR and are statistically indistinguishable from it on both axes.\n\n'
+        f'{dom_clause}'
+        f'All {n_unlab} unlabelled faded points cluster tightly around ESM-MSR and are statistically indistinguishable from it on both axes.\n\n'
         'Statistically weaker ablations (paired bootstrap p < 0.05):\n'
         f'  - Weaker on BOTH axes (*xy): {_fmt_list(both_list)}.\n'
         f'  - Weaker on External Thermostability (*x): {_fmt_list(x_list)}.\n'
