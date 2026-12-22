@@ -1,0 +1,606 @@
+model,dataset,rho,inventory,n,exact,constituent,P,H,h,D,V,bad,note,code,sup
+ESM-MSR (released),s571,0.455477,esm_msr_capped,571.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released),s783,0.712607,esm_msr_capped,783.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released),s2648,0.669487,esm_msr_capped,2648.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released),s8754,0.61552,esm_msr_capped,8754.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released),s669,0.557963,esm_msr_capped,669.0,0,0,0,0,1,0,0,0,,h.001,
+ESM-MSR (released),s461,0.750392,esm_msr_capped,461.0,0,0,0,0,1,0,0,0,,h.002,
+ESM-MSR (released),ssym,0.765269,esm_msr_capped,684.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released),q3421,0.620993,esm_msr_capped,3421.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released),k3822,0.714244,esm_msr_capped,3822.0,0,0,0,0,1,0,0,0,,h<.001,
+ESM-MSR (released),k2369,0.71459,esm_msr_capped,2369.0,0,0,0,0,1,0,0,0,,h<.001,
+ESM-MSR (released),ptmul,0.582551,esm_msr_capped,914.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released),ptmuld,0.592541,esm_msr_capped,536.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released),DLG4_HUMAN_Faure_2021_binding_domain,0.736518,esm_msr_capped,8251.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released),GRB2_HUMAN_Faure_2021_binding_domain,0.626836,esm_msr_capped,33441.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released),MYO_HUMAN_Kung_2025_display,0.638308,esm_msr_capped,5905.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released),domainome,0.542589,esm_msr_capped,534385.0,2023,0,2288,58422,12498,0,0,0,,M.004 P.004 H.11 h.02,ᴴ
+ESM-MSR (released),tsu_capped_val,0.85484,esm_msr_capped,35473.0,0,0,0,0,7210,0,35473,0,,h.20 V,ʰ
+ESM-MSR (released),tsu_capped_test,0.847431,esm_msr_capped,52071.0,0,0,0,0,8114,0,0,0,,h.16,ʰ
+ESM-MSR (released) WT,s571,0.440707,esm_msr_capped,571.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) WT,s783,0.697519,esm_msr_capped,783.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) WT,s2648,0.662096,esm_msr_capped,2648.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) WT,s8754,0.60725,esm_msr_capped,8754.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) WT,s669,0.542506,esm_msr_capped,669.0,0,0,0,0,1,0,0,0,,h.001,
+ESM-MSR (released) WT,s461,0.743892,esm_msr_capped,461.0,0,0,0,0,1,0,0,0,,h.002,
+ESM-MSR (released) WT,ssym,0.764364,esm_msr_capped,684.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) WT,q3421,0.615454,esm_msr_capped,3421.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) WT,k3822,0.714909,esm_msr_capped,3822.0,0,0,0,0,1,0,0,0,,h<.001,
+ESM-MSR (released) WT,k2369,0.712078,esm_msr_capped,2369.0,0,0,0,0,1,0,0,0,,h<.001,
+ESM-MSR (released) WT,ptmul,0.571365,esm_msr_capped,914.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) WT,ptmuld,0.577383,esm_msr_capped,536.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) WT,DLG4_HUMAN_Faure_2021_binding_domain,0.73593,esm_msr_capped,8251.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) WT,GRB2_HUMAN_Faure_2021_binding_domain,0.635813,esm_msr_capped,33441.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) WT,MYO_HUMAN_Kung_2025_display,0.636853,esm_msr_capped,5905.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) WT,domainome,0.540907,esm_msr_capped,534385.0,2023,0,2288,58422,12498,0,0,0,,M.004 P.004 H.11 h.02,ᴴ
+ESM-MSR (released) WT,tsu_capped_val,0.841276,esm_msr_capped,35473.0,0,0,0,0,7210,0,35473,0,,h.20 V,ʰ
+ESM-MSR (released) WT,tsu_capped_test,0.828647,esm_msr_capped,52071.0,0,0,0,0,8114,0,0,0,,h.16,ʰ
+ESM-MSR (released) MT,s571,0.447262,esm_msr_capped,571.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) MT,s783,0.695589,esm_msr_capped,783.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) MT,s2648,0.642782,esm_msr_capped,2648.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) MT,s8754,0.597651,esm_msr_capped,8754.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) MT,s669,0.550792,esm_msr_capped,669.0,0,0,0,0,1,0,0,0,,h.001,
+ESM-MSR (released) MT,s461,0.719003,esm_msr_capped,461.0,0,0,0,0,1,0,0,0,,h.002,
+ESM-MSR (released) MT,ssym,0.735263,esm_msr_capped,684.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) MT,q3421,0.596682,esm_msr_capped,3421.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) MT,k3822,0.679849,esm_msr_capped,3822.0,0,0,0,0,1,0,0,0,,h<.001,
+ESM-MSR (released) MT,k2369,0.684683,esm_msr_capped,2369.0,0,0,0,0,1,0,0,0,,h<.001,
+ESM-MSR (released) MT,ptmul,0.509569,esm_msr_capped,914.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) MT,ptmuld,0.515896,esm_msr_capped,536.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) MT,DLG4_HUMAN_Faure_2021_binding_domain,0.713623,esm_msr_capped,8251.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) MT,GRB2_HUMAN_Faure_2021_binding_domain,0.57821,esm_msr_capped,33441.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) MT,MYO_HUMAN_Kung_2025_display,0.621549,esm_msr_capped,5905.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) MT,domainome,0.522052,esm_msr_capped,534385.0,2023,0,2288,58422,12498,0,0,0,,M.004 P.004 H.11 h.02,ᴴ
+ESM-MSR (released) MT,tsu_capped_val,0.823625,esm_msr_capped,35473.0,0,0,0,0,7210,0,35473,0,,h.20 V,ʰ
+ESM-MSR (released) MT,tsu_capped_test,0.817798,esm_msr_capped,52071.0,0,0,0,0,8114,0,0,0,,h.16,ʰ
+ESM-MSR (devel),s571,0.44528667,esm_msr_capped,571.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel),s783,0.72483167,esm_msr_capped,783.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel),s2648,0.676978,esm_msr_capped,2648.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel),s8754,0.62503367,esm_msr_capped,8754.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel),s669,0.55970667,esm_msr_capped,669.0,0,0,0,0,1,0,0,0,,h.001,
+ESM-MSR (devel),s461,0.75344967,esm_msr_capped,461.0,0,0,0,0,1,0,0,0,,h.002,
+ESM-MSR (devel),ssym,0.77292033,esm_msr_capped,684.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel),q3421,0.62559133,esm_msr_capped,3421.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel),k3822,0.72093667,esm_msr_capped,3822.0,0,0,0,0,1,0,0,0,,h<.001,
+ESM-MSR (devel),k2369,0.72186133,esm_msr_capped,2369.0,0,0,0,0,1,0,0,0,,h<.001,
+ESM-MSR (devel),ptmul,0.59446564,esm_msr_capped,914.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel),ptmuld,0.596592,esm_msr_capped,536.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel),DLG4_HUMAN_Faure_2021_binding_domain,0.742199,esm_msr_capped,8251.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel),GRB2_HUMAN_Faure_2021_binding_domain,0.63605033,esm_msr_capped,33441.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel),MYO_HUMAN_Kung_2025_display,0.63942467,esm_msr_capped,5905.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel),domainome,0.542822,esm_msr_capped,534385.0,2023,0,2288,58422,12498,0,0,0,,M.004 P.004 H.11 h.02,ᴴ
+ESM-MSR (devel),tsu_capped_val,0.85375,esm_msr_capped,35473.0,0,0,0,0,7210,0,35473,0,,h.20 V,ʰ
+ESM-MSR (devel),tsu_capped_test,0.84867067,esm_msr_capped,52071.0,0,0,0,0,8114,0,0,0,,h.16,ʰ
+ESM-MSR (devel) WT,s571,0.43081,esm_msr_capped,571.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) WT,s783,0.71300667,esm_msr_capped,783.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) WT,s2648,0.675033,esm_msr_capped,2648.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) WT,s8754,0.61777833,esm_msr_capped,8754.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) WT,s669,0.55133967,esm_msr_capped,669.0,0,0,0,0,1,0,0,0,,h.001,
+ESM-MSR (devel) WT,s461,0.75301933,esm_msr_capped,461.0,0,0,0,0,1,0,0,0,,h.002,
+ESM-MSR (devel) WT,ssym,0.77578733,esm_msr_capped,684.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) WT,q3421,0.62312167,esm_msr_capped,3421.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) WT,k3822,0.71954067,esm_msr_capped,3822.0,0,0,0,0,1,0,0,0,,h<.001,
+ESM-MSR (devel) WT,k2369,0.716567,esm_msr_capped,2369.0,0,0,0,0,1,0,0,0,,h<.001,
+ESM-MSR (devel) WT,ptmul,0.58308562,esm_msr_capped,914.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) WT,ptmuld,0.584352,esm_msr_capped,536.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) WT,DLG4_HUMAN_Faure_2021_binding_domain,0.75357727,esm_msr_capped,8251.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) WT,GRB2_HUMAN_Faure_2021_binding_domain,0.65599867,esm_msr_capped,33441.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) WT,MYO_HUMAN_Kung_2025_display,0.63983113,esm_msr_capped,5905.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) WT,domainome,0.54822767,esm_msr_capped,534385.0,2023,0,2288,58422,12498,0,0,0,,M.004 P.004 H.11 h.02,ᴴ
+ESM-MSR (devel) WT,tsu_capped_val,0.83688981,esm_msr_capped,35473.0,0,0,0,0,7210,0,35473,0,,h.20 V,ʰ
+ESM-MSR (devel) WT,tsu_capped_test,0.82755123,esm_msr_capped,52071.0,0,0,0,0,8114,0,0,0,,h.16,ʰ
+ESM-MSR (devel) MT,s571,0.437777,esm_msr_capped,571.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) MT,s783,0.70344933,esm_msr_capped,783.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) MT,s2648,0.63900767,esm_msr_capped,2648.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) MT,s8754,0.60346567,esm_msr_capped,8754.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) MT,s669,0.53862733,esm_msr_capped,669.0,0,0,0,0,1,0,0,0,,h.001,
+ESM-MSR (devel) MT,s461,0.70897833,esm_msr_capped,461.0,0,0,0,0,1,0,0,0,,h.002,
+ESM-MSR (devel) MT,ssym,0.73658667,esm_msr_capped,684.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) MT,q3421,0.59469967,esm_msr_capped,3421.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) MT,k3822,0.68798433,esm_msr_capped,3822.0,0,0,0,0,1,0,0,0,,h<.001,
+ESM-MSR (devel) MT,k2369,0.69406567,esm_msr_capped,2369.0,0,0,0,0,1,0,0,0,,h<.001,
+ESM-MSR (devel) MT,ptmul,0.52777667,esm_msr_capped,914.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) MT,ptmuld,0.52372933,esm_msr_capped,536.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) MT,DLG4_HUMAN_Faure_2021_binding_domain,0.70719267,esm_msr_capped,8251.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) MT,GRB2_HUMAN_Faure_2021_binding_domain,0.57035333,esm_msr_capped,33441.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) MT,MYO_HUMAN_Kung_2025_display,0.61911281,esm_msr_capped,5905.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) MT,domainome,0.508956,esm_msr_capped,534385.0,2023,0,2288,58422,12498,0,0,0,,M.004 P.004 H.11 h.02,ᴴ
+ESM-MSR (devel) MT,tsu_capped_val,0.8303958,esm_msr_capped,35473.0,0,0,0,0,7210,0,35473,0,,h.20 V,ʰ
+ESM-MSR (devel) MT,tsu_capped_test,0.82599074,esm_msr_capped,52071.0,0,0,0,0,8114,0,0,0,,h.16,ʰ
+"ESM3-small-open (σ=0, MSR readout)",s571,0.268016,corpus,571.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout)",s783,0.486987,corpus,783.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout)",s2648,0.378917,corpus,2648.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout)",s8754,0.373795,corpus,8754.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout)",s669,0.299246,corpus,669.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout)",s461,0.403529,corpus,461.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout)",ssym,0.582909,corpus,684.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout)",q3421,0.381569,corpus,3421.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout)",k3822,0.423193,corpus,3822.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout)",k2369,0.441811,corpus,2369.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout)",ptmul,0.191959,corpus,914.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout)",ptmuld,0.30394,corpus,536.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout)",DLG4_HUMAN_Faure_2021_binding_domain,0.743214,corpus,8251.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout)",GRB2_HUMAN_Faure_2021_binding_domain,0.723167,corpus,33441.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout)",MYO_HUMAN_Kung_2025_display,0.535775,corpus,5905.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout)",domainome,0.53969,corpus,534385.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout)",tsu_capped_val,0.564916,corpus,35473.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout)",tsu_capped_test,0.577171,corpus,52071.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",s571,0.265735,corpus,571.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",s783,0.49708,corpus,783.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",s2648,0.385729,corpus,2648.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",s8754,0.372078,corpus,8754.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",s669,0.302514,corpus,669.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",s461,0.404472,corpus,461.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",ssym,0.577822,corpus,684.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",q3421,0.388207,corpus,3421.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",k3822,0.425705,corpus,3822.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",k2369,0.447483,corpus,2369.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",ptmul,0.18115,corpus,914.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",ptmuld,0.290878,corpus,536.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",DLG4_HUMAN_Faure_2021_binding_domain,0.755759,corpus,8251.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",GRB2_HUMAN_Faure_2021_binding_domain,0.740064,corpus,33441.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",MYO_HUMAN_Kung_2025_display,0.543695,corpus,5905.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",domainome,0.544331,corpus,534385.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",tsu_capped_val,0.563422,corpus,35473.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",tsu_capped_test,0.577734,corpus,52071.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",s571,0.254705,corpus,571.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",s783,0.412689,corpus,783.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",s2648,0.338679,corpus,2648.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",s8754,0.349331,corpus,8754.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",s669,0.264147,corpus,669.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",s461,0.378444,corpus,461.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",ssym,0.564888,corpus,684.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",q3421,0.335258,corpus,3421.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",k3822,0.38353,corpus,3822.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",k2369,0.383983,corpus,2369.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",ptmul,0.164464,corpus,914.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",ptmuld,0.248609,corpus,536.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",DLG4_HUMAN_Faure_2021_binding_domain,0.633151,corpus,8251.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",GRB2_HUMAN_Faure_2021_binding_domain,0.616015,corpus,33441.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",MYO_HUMAN_Kung_2025_display,0.454916,corpus,5905.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",domainome,0.472324,corpus,534385.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",tsu_capped_val,0.492638,corpus,35473.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",tsu_capped_test,0.505892,corpus,52071.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) σ=0.75,DLG4_HUMAN_Faure_2021_binding_domain,0.763614,esm_msr_capped,8251.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) σ=0.75,GRB2_HUMAN_Faure_2021_binding_domain,0.660444,esm_msr_capped,33441.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) σ=0.75,MYO_HUMAN_Kung_2025_display,0.638572,esm_msr_capped,5905.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) σ=0.75,domainome,0.56032,esm_msr_capped,534385.0,2023,0,2288,58422,12498,0,0,0,,M.004 P.004 H.11 h.02,ᴴ
+ESM-MSR (devel) σ=0.75,DLG4_HUMAN_Faure_2021_binding_domain,0.77267267,esm_msr_capped,8251.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) σ=0.75,GRB2_HUMAN_Faure_2021_binding_domain,0.67370533,esm_msr_capped,33441.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) σ=0.75,MYO_HUMAN_Kung_2025_display,0.639271,esm_msr_capped,5905.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) σ=0.75,domainome,0.55971633,esm_msr_capped,534385.0,2023,0,2288,58422,12498,0,0,0,,M.004 P.004 H.11 h.02,ᴴ
+ESM-MSR (released) σ=0.5,DLG4_HUMAN_Faure_2021_binding_domain,0.791234,esm_msr_capped,8251.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) σ=0.5,GRB2_HUMAN_Faure_2021_binding_domain,0.6955,esm_msr_capped,33441.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) σ=0.5,MYO_HUMAN_Kung_2025_display,0.627195,esm_msr_capped,5905.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) σ=0.5,domainome,0.571535,esm_msr_capped,534385.0,2023,0,2288,58422,12498,0,0,0,,M.004 P.004 H.11 h.02,ᴴ
+ESM-MSR (devel) σ=0.5,DLG4_HUMAN_Faure_2021_binding_domain,0.79598467,esm_msr_capped,8251.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) σ=0.5,GRB2_HUMAN_Faure_2021_binding_domain,0.705361,esm_msr_capped,33441.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) σ=0.5,MYO_HUMAN_Kung_2025_display,0.62746467,esm_msr_capped,5905.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) σ=0.5,domainome,0.57002467,esm_msr_capped,534385.0,2023,0,2288,58422,12498,0,0,0,,M.004 P.004 H.11 h.02,ᴴ
+ESM-MSR (released) σ=0.25,DLG4_HUMAN_Faure_2021_binding_domain,0.792931,esm_msr_capped,8251.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) σ=0.25,GRB2_HUMAN_Faure_2021_binding_domain,0.721063,esm_msr_capped,33441.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) σ=0.25,MYO_HUMAN_Kung_2025_display,0.595623,esm_msr_capped,5905.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) σ=0.25,domainome,0.567754,esm_msr_capped,534385.0,2023,0,2288,58422,12498,0,0,0,,M.004 P.004 H.11 h.02,ᴴ
+ESM-MSR (devel) σ=0.25,DLG4_HUMAN_Faure_2021_binding_domain,0.793459,esm_msr_capped,8251.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) σ=0.25,GRB2_HUMAN_Faure_2021_binding_domain,0.72631267,esm_msr_capped,33441.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) σ=0.25,MYO_HUMAN_Kung_2025_display,0.59553667,esm_msr_capped,5905.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel) σ=0.25,domainome,0.56667833,esm_msr_capped,534385.0,2023,0,2288,58422,12498,0,0,0,,M.004 P.004 H.11 h.02,ᴴ
+ESMtherm,s571,0.349,esmtherm,571.0,9,0,58,15,0,0,5,0,,M.02 P.10 H.03 V.009,ᴹ
+ESMtherm,s783,0.4338,esmtherm,783.0,3,0,146,0,31,0,0,0,,M.004 P.19 h.04,ᴾ
+ESMtherm,s2648,0.3706,esmtherm,2648.0,0,0,145,62,37,0,0,0,,P.05 H.02 h.01,ᴾ
+ESMtherm,s8754,0.3468,esmtherm,8754.0,128,0,1857,215,70,0,19,0,,M.01 P.21 H.02 h.008 V.002,ᴹ
+ESMtherm,s669,0.4139,esmtherm,669.0,0,0,163,2,63,0,0,0,,P.24 H.003 h.09,ᴾ
+ESMtherm,s461,0.4738,esmtherm,461.0,0,0,163,0,63,0,0,0,,P.35 h.14,ᴾ
+ESMtherm,ssym,0.3802,esmtherm,684.0,0,0,0,0,0,0,0,0,,–,
+ESMtherm,q3421,0.3477,esmtherm,3421.0,3,0,212,86,61,0,0,0,,M<.001 P.06 H.03 h.02,ᴾ
+ESMtherm,k3822,0.3665,esmtherm,3822.0,73,0,1096,97,79,0,8,0,,M.02 P.29 H.03 h.02 V.002,ᴹ
+ESMtherm,k2369,0.393,esmtherm,2369.0,67,0,843,67,38,0,8,0,,M.03 P.36 H.03 h.02 V.003,ᴹ
+ESMtherm,ptmul,0.2347,esmtherm,914.0,0,0,116,54,11,0,1,0,,P.13 H.06 h.01 V.001,ᴾ
+ESMtherm,ptmuld,0.2696,esmtherm,536.0,0,0,34,30,10,0,0,0,,P.06 H.06 h.02,ᴾ
+ESMtherm,tsu_hyperopt_val,0.6913,esmtherm,,0,0,0,0,0,0,0,0,legacy hyperopt split: out of the audit scope,n.a.,
+ESMtherm,tsu_hyperopt_test,0.707,esmtherm,,0,0,0,0,0,0,0,0,legacy hyperopt split: out of the audit scope,n.a.,
+ESMtherm,DLG4_HUMAN_Faure_2021_binding_domain,0.1355,esmtherm,8251.0,0,0,0,0,0,0,0,0,,–,
+ESMtherm,GRB2_HUMAN_Faure_2021_binding_domain,0.4661,esmtherm,33441.0,0,0,0,0,0,0,0,0,,–,
+ESMtherm,MYO_HUMAN_Kung_2025_display,0.2291,esmtherm,5905.0,0,0,0,0,0,0,0,0,,–,
+ESMtherm,domainome,0.2013,esmtherm,534385.0,768,0,24637,195958,20296,0,84,0,,M.001 P.05 H.37 h.04 V<.001,ᴾ
+DDGemb,s571,0.4841,ddgemb_s2450,571.0,48,0,121,19,7,0,0,0,,M.08 P.21 H.03 h.01,ᴹ
+DDGemb,s783,0.6891,ddgemb_s2450,783.0,0,0,559,17,0,0,0,0,,P.71 H.02,ᴾ
+DDGemb,s2648,0.8948,ddgemb_s2450,2648.0,2429,0,21,44,3,1,0,0,,M.92 P.008 H.02 h.001 D,ᴹ
+DDGemb,s8754,0.6844,ddgemb_s2450,8754.0,3821,0,1998,328,34,0,0,0,,M.44 P.23 H.04 h.004,ᴹ
+DDGemb,s669,0.5701,ddgemb_s2450,669.0,0,0,0,0,0,0,0,0,,–,
+DDGemb,s461,0.6544,ddgemb_s2450,461.0,0,0,0,0,0,0,0,0,,–,
+DDGemb,ssym,0.891,ddgemb_s2450,684.0,408,0,276,0,0,0,0,0,,M.60 P.40,ᴹ
+DDGemb,q3421,0.7519,ddgemb_s2450,3421.0,2169,0,726,68,0,0,0,0,,M.63 P.21 H.02,ᴹ
+DDGemb,k3822,0.7448,ddgemb_s2450,3822.0,1465,0,712,101,22,0,0,0,,M.38 P.19 H.03 h.006,ᴹ
+DDGemb,k2369,0.7024,ddgemb_s2450,2369.0,782,0,408,64,6,0,0,0,,M.33 P.17 H.03 h.003,ᴹ
+DDGemb,ptmul,0.6159,ddgemb_s2450,914.0,0,436,289,28,3,0,0,0,,m.48 P.32 H.03 h.003,ᵐ
+DDGemb,ptmuld,0.6783,ddgemb_s2450,536.0,0,288,172,23,2,0,0,0,,m.54 P.32 H.04 h.004,ᵐ
+DDGemb,tsu_hyperopt_val,0.6105,ddgemb_s2450,,0,0,0,0,0,0,0,0,legacy hyperopt split: out of the audit scope,n.a.,
+DDGemb,tsu_hyperopt_test,0.5245,ddgemb_s2450,,0,0,0,0,0,0,0,0,legacy hyperopt split: out of the audit scope,n.a.,
+DDGemb,DLG4_HUMAN_Faure_2021_binding_domain,0.1235,ddgemb_s2450,8251.0,0,0,0,0,0,0,0,0,,–,
+DDGemb,GRB2_HUMAN_Faure_2021_binding_domain,0.4687,ddgemb_s2450,33441.0,0,0,0,0,0,0,0,0,,–,
+DDGemb,MYO_HUMAN_Kung_2025_display,0.4754,ddgemb_s2450,5905.0,0,0,0,5905,0,0,0,0,,H1,ᴴ
+DDGemb,domainome,0.3513,ddgemb_s2450,534385.0,189,0,16418,92767,36074,0,0,0,,M<.001 P.03 H.17 h.07,ᴾ
+DDMut,s571,0.3502,ddmut,571.0,118,0,147,27,0,0,0,0,,M.21 P.26 H.05,ᴹ
+DDMut,s783,0.6871,ddmut,783.0,477,0,273,4,0,0,0,0,,M.61 P.35 H.005,ᴹ
+DDMut,s2648,0.7311,ddmut,2648.0,2599,0,30,19,0,1,0,0,,M.98 P.01 H.007 D,ᴹ
+DDMut,s8754,0.6381,ddmut,8754.0,6081,0,1857,278,17,1,0,0,,M.69 P.21 H.03 h.002 D,ᴹ
+DDMut [partial],s669,0.4022,ddmut,669.0,67,0,124,13,3,0,0,0,,M.10 P.19 H.02 h.004,ᴹ
+DDMut [partial],s461,0.5343,ddmut,461.0,67,0,110,2,2,0,0,0,,M.15 P.24 H.004 h.004,ᴹ
+DDMut,ssym,0.3633,ddmut,684.0,604,0,80,0,0,0,0,0,,M.88 P.12,ᴹ
+DDMut,q3421,0.6526,ddmut,3421.0,2857,0,385,35,0,0,0,0,,M.84 P.11 H.01,ᴹ
+DDMut,k3822,0.709,ddmut,3822.0,2760,0,573,116,0,0,0,0,,M.72 P.15 H.03,ᴹ
+DDMut,k2369,0.6813,ddmut,2369.0,1759,0,341,74,0,0,0,0,,M.74 P.14 H.03,ᴹ
+DDMut,ptmul,0.7253,ddmut,914.0,727,103,69,15,0,0,0,0,,M.80 m.11 P.08 H.02,ᴹ
+DDMut,ptmuld,0.7175,ddmut,536.0,509,1,15,11,0,0,0,0,,M.95 m.002 P.03 H.02,ᴹ
+DDMut [partial],tsu_hyperopt_val,0.5421,ddmut,,0,0,0,0,0,0,0,0,legacy hyperopt split: out of the audit scope,n.a.,
+DDMut [partial],tsu_hyperopt_test,0.5824,ddmut,,0,0,0,0,0,0,0,0,legacy hyperopt split: out of the audit scope,n.a.,
+IFUM (WT backbone),s571,0.3763,ifum,571.0,20,0,8,43,0,0,0,0,,M?.04 P.01 H.08,ᴹ
+IFUM (WT backbone),s783,0.4977,ifum,783.0,24,0,5,25,88,0,0,0,,M?.03 P.006 H.03 h.11,ᴹ
+IFUM (WT backbone),s2648,0.4853,ifum,2648.0,16,0,144,46,17,0,0,0,,M?.006 P.05 H.02 h.006,ᴹ
+IFUM (WT backbone),s8754,0.4771,ifum,8754.0,1063,0,892,156,30,0,9,0,V?: rows of IFUM's merged validation / test domains,M?.12 P.10 H.02 h.003 V?.001,ᴹ
+IFUM (WT backbone),s669,0.4342,ifum,669.0,0,0,95,2,63,0,0,0,,P.14 H.003 h.09,ᴾ
+IFUM (WT backbone),s461,0.5315,ifum,461.0,0,0,95,0,63,0,0,0,,P.21 h.14,ᴾ
+IFUM (WT backbone),ssym,0.5739,ifum,684.0,0,0,0,0,0,0,0,0,,–,
+IFUM (WT backbone),q3421,0.4309,ifum,3421.0,45,0,167,56,40,0,0,0,,M?.01 P.05 H.02 h.01,ᴹ
+IFUM (WT backbone),k3822,0.5364,ifum,3822.0,568,0,537,65,63,0,6,0,V?: rows of IFUM's merged validation / test domains,M?.15 P.14 H.02 h.02 V?.002,ᴹ
+IFUM (WT backbone),k2369,0.5468,ifum,2369.0,487,0,407,36,30,0,6,0,V?: rows of IFUM's merged validation / test domains,M?.21 P.17 H.02 h.01 V?.003,ᴹ
+IFUM (WT backbone),ptmul,0.3498,ifum,914.0,1,0,136,26,1,0,0,0,,M?.001 P.15 H.03 h.001,ᴾ
+IFUM (WT backbone),ptmuld,0.4047,ifum,536.0,0,0,37,19,1,0,0,0,,P.07 H.04 h.002,ᴾ
+IFUM (WT backbone),tsu_hyperopt_val,0.7462,ifum,,0,0,0,0,0,0,0,0,legacy hyperopt split: out of the audit scope,n.a.,
+IFUM (WT backbone),tsu_hyperopt_test,0.697,ifum,,0,0,0,0,0,0,0,0,legacy hyperopt split: out of the audit scope,n.a.,
+IFUM (WT backbone),DLG4_HUMAN_Faure_2021_binding_domain,0.7677,ifum,8251.0,0,0,0,0,0,0,0,0,,–,
+IFUM (WT backbone),GRB2_HUMAN_Faure_2021_binding_domain,0.5649,ifum,33441.0,0,0,0,0,0,0,0,0,,–,
+IFUM (WT backbone),MYO_HUMAN_Kung_2025_display,0.5066,ifum,5905.0,0,0,0,0,0,0,0,0,,–,
+IFUM (WT backbone),domainome,0.4636,ifum,534385.0,2388,0,23651,194157,20544,0,756,0,V?: rows of IFUM's merged validation / test domains,M?.004 P.04 H.36 h.04 V?.001,ᴾ
+"IFUM (native, ESMFold)",s571,0.3847,ifum,571.0,20,0,8,43,0,0,0,0,,M?.04 P.01 H.08,ᴹ
+"IFUM (native, ESMFold)",s783,0.4712,ifum,783.0,24,0,5,25,88,0,0,0,,M?.03 P.006 H.03 h.11,ᴹ
+"IFUM (native, ESMFold)",s2648,0.4839,ifum,2648.0,16,0,144,46,17,0,0,0,,M?.006 P.05 H.02 h.006,ᴹ
+"IFUM (native, ESMFold)",s8754,0.4511,ifum,8754.0,1063,0,892,156,30,0,9,0,V?: rows of IFUM's merged validation / test domains,M?.12 P.10 H.02 h.003 V?.001,ᴹ
+"IFUM (native, ESMFold)",s669,0.4091,ifum,669.0,0,0,95,2,63,0,0,0,,P.14 H.003 h.09,ᴾ
+"IFUM (native, ESMFold)",s461,0.5418,ifum,461.0,0,0,95,0,63,0,0,0,,P.21 h.14,ᴾ
+"IFUM (native, ESMFold)",ssym,0.5804,ifum,684.0,0,0,0,0,0,0,0,0,,–,
+"IFUM (native, ESMFold)",q3421,0.4331,ifum,3421.0,45,0,167,56,40,0,0,0,,M?.01 P.05 H.02 h.01,ᴹ
+"IFUM (native, ESMFold)",k3822,0.5083,ifum,3822.0,568,0,537,65,63,0,6,0,V?: rows of IFUM's merged validation / test domains,M?.15 P.14 H.02 h.02 V?.002,ᴹ
+"IFUM (native, ESMFold)",k2369,0.5118,ifum,2369.0,487,0,407,36,30,0,6,0,V?: rows of IFUM's merged validation / test domains,M?.21 P.17 H.02 h.01 V?.003,ᴹ
+"IFUM (native, ESMFold)",ptmul,0.3907,ifum,914.0,1,0,136,26,1,0,0,0,,M?.001 P.15 H.03 h.001,ᴾ
+"IFUM (native, ESMFold)",ptmuld,0.4428,ifum,536.0,0,0,37,19,1,0,0,0,,P.07 H.04 h.002,ᴾ
+"IFUM (native, ESMFold)",tsu_hyperopt_val,0.7781,ifum,,0,0,0,0,0,0,0,0,legacy hyperopt split: out of the audit scope,n.a.,
+"IFUM (native, ESMFold)",tsu_hyperopt_test,0.7378,ifum,,0,0,0,0,0,0,0,0,legacy hyperopt split: out of the audit scope,n.a.,
+"IFUM (native, ESMFold)",DLG4_HUMAN_Faure_2021_binding_domain,0.7468,ifum,8251.0,0,0,0,0,0,0,0,0,,–,
+"IFUM (native, ESMFold)",GRB2_HUMAN_Faure_2021_binding_domain,0.5754,ifum,33441.0,0,0,0,0,0,0,0,0,,–,
+"IFUM (native, ESMFold)",MYO_HUMAN_Kung_2025_display,0.5231,ifum,5905.0,0,0,0,0,0,0,0,0,,–,
+"IFUM (native, ESMFold)",domainome,0.4731,ifum,534385.0,2388,0,23651,194157,20544,0,756,0,V?: rows of IFUM's merged validation / test domains,M?.004 P.04 H.36 h.04 V?.001,ᴾ
+GeoDDG-3D,s571,0.5262,geoddg_s8754,571.0,235,0,54,25,0,0,0,0,,M.41 P.09 H.04,ᴹ
+GeoDDG-3D,s783,0.8646,geoddg_s8754,783.0,691,0,0,0,58,0,0,0,,M.88 h.07,ᴹ
+GeoDDG-3D,s2648,0.8922,geoddg_s8754,2648.0,2648,0,0,0,0,0,0,0,,M1,ᴹ
+GeoDDG-3D,s8754,0.8407,geoddg_s8754,8754.0,8754,0,0,0,0,0,0,1,the test set IS the training set,M1 #,#
+GeoDDG-3D,s669,0.6149,geoddg_s8754,669.0,8,0,49,22,17,0,0,0,,M.01 P.07 H.03 h.03,ᴹ
+GeoDDG-3D,s461,0.6641,geoddg_s8754,461.0,0,0,49,2,14,0,0,0,,P.11 H.004 h.03,ᴾ
+GeoDDG-3D,ssym,0.914,geoddg_s8754,684.0,342,0,342,0,0,0,0,0,,M.50 P.50,ᴹ
+GeoDDG-3D,q3421,0.8215,geoddg_s8754,3421.0,3350,0,8,0,0,0,0,0,,M.98 P.002,ᴹ
+GeoDDG-3D,k3822,0.8518,geoddg_s8754,3822.0,3405,0,9,9,6,0,0,0,,M.89 P.002 H.002 h.002,ᴹ
+GeoDDG-3D,k2369,0.8305,geoddg_s8754,2369.0,2160,0,8,8,4,0,0,0,,M.91 P.003 H.003 h.002,ᴹ
+GeoDDG-3D,ptmul,0.7171,geoddg_s8754,914.0,0,670,220,4,0,0,0,0,,m.73 P.24 H.004,ᵐ
+GeoDDG-3D,ptmuld,0.6689,geoddg_s8754,536.0,0,416,106,3,0,0,0,0,,m.78 P.20 H.006,ᵐ
+GeoDDG-3D,tsu_hyperopt_val,0.61,geoddg_s8754,,0,0,0,0,0,0,0,0,legacy hyperopt split: out of the audit scope,n.a.,
+GeoDDG-3D,tsu_hyperopt_test,0.5573,geoddg_s8754,,0,0,0,0,0,0,0,0,legacy hyperopt split: out of the audit scope,n.a.,
+GeoDDG-3D,DLG4_HUMAN_Faure_2021_binding_domain,0.4306,geoddg_s8754,8251.0,0,0,8251,0,0,0,0,0,,P1,ᴾ
+GeoDDG-3D,GRB2_HUMAN_Faure_2021_binding_domain,0.481,geoddg_s8754,33441.0,0,0,0,0,0,0,0,0,,–,
+GeoDDG-3D,MYO_HUMAN_Kung_2025_display,0.3949,geoddg_s8754,5905.0,3,0,5902,0,0,0,0,0,,M<.001 P1,ᴾ
+GeoDDG-3D,domainome,0.4132,geoddg_s8754,534385.0,604,0,27470,149594,44553,0,0,0,,M.001 P.05 H.28 h.08,ᴾ
+ProSST,s571,0.3096,corpus,571.0,0,0,0,0,0,0,0,0,,–,
+ProSST,s783,0.5635,corpus,783.0,0,0,0,0,0,0,0,0,,–,
+ProSST,s2648,0.4356,corpus,2648.0,0,0,0,0,0,0,0,0,,–,
+ProSST,s8754,0.4278,corpus,8754.0,0,0,0,0,0,0,0,0,,–,
+ProSST,s669,0.3693,corpus,669.0,0,0,0,0,0,0,0,0,,–,
+ProSST,s461,0.5611,corpus,461.0,0,0,0,0,0,0,0,0,,–,
+ProSST,ssym,0.5186,corpus,684.0,0,0,0,0,0,0,0,0,,–,
+ProSST,q3421,0.4163,corpus,3421.0,0,0,0,0,0,0,0,0,,–,
+ProSST,k3822,0.4762,corpus,3822.0,0,0,0,0,0,0,0,0,,–,
+ProSST,k2369,0.4967,corpus,2369.0,0,0,0,0,0,0,0,0,,–,
+ProSST,ptmul,0.1816,corpus,914.0,0,0,0,0,0,0,0,0,,–,
+ProSST,ptmuld,0.3172,corpus,536.0,0,0,0,0,0,0,0,0,,–,
+ProSST,tsu_hyperopt_val,0.6069,corpus,,0,0,0,0,0,0,0,0,legacy hyperopt split: out of the audit scope,n.a.,
+ProSST,tsu_hyperopt_test,0.5943,corpus,,0,0,0,0,0,0,0,0,legacy hyperopt split: out of the audit scope,n.a.,
+ProSST,DLG4_HUMAN_Faure_2021_binding_domain,0.7964,corpus,8251.0,0,0,0,0,0,0,0,0,,–,
+ProSST,GRB2_HUMAN_Faure_2021_binding_domain,0.7019,corpus,33441.0,0,0,0,0,0,0,0,0,,–,
+ProSST,MYO_HUMAN_Kung_2025_display,0.5382,corpus,5905.0,0,0,0,0,0,0,0,0,,–,
+ProSST,domainome,0.5193,corpus,534385.0,0,0,0,0,0,0,0,0,,–,
+ESM3dG,s571,0.5109,esm3dg_mgnify,571.0,0,0,6,3,187,0,0,0,,P.01 H.005 h.33,ᴾ
+ESM3dG,s783,0.6535,esm3dg_mgnify,783.0,0,0,0,0,346,0,0,0,,h.44,ʰ
+ESM3dG,s2648,0.6425,esm3dg_mgnify,2648.0,0,0,0,56,881,0,0,0,,H.02 h.33,ᴴ
+ESM3dG,s8754,0.5425,esm3dg_mgnify,8754.0,0,0,0,100,2674,0,0,0,,H.01 h.31,ᴴ
+ESM3dG,s669,0.5635,esm3dg_mgnify,669.0,0,0,0,0,366,0,0,0,,h.55,ʰ
+ESM3dG,s461,0.6815,esm3dg_mgnify,461.0,0,0,0,0,295,0,0,0,,h.64,ʰ
+ESM3dG,ssym,0.7346,esm3dg_mgnify,684.0,0,0,0,0,492,0,0,0,,h.72,ʰ
+ESM3dG,q3421,0.5723,esm3dg_mgnify,3421.0,0,0,0,12,1268,0,0,0,,H.004 h.37,ʰ
+ESM3dG,k3822,0.5891,esm3dg_mgnify,3822.0,0,0,0,34,1123,0,0,0,,H.009 h.29,ᴴ
+ESM3dG,k2369,0.5984,esm3dg_mgnify,2369.0,0,0,0,16,615,0,0,0,,H.007 h.26,ᴴ
+ESM3dG,ptmul,0.4093,esm3dg_mgnify,914.0,0,0,0,8,308,0,0,0,,H.009 h.34,ᴴ
+ESM3dG,ptmuld,0.4818,esm3dg_mgnify,536.0,0,0,0,6,170,0,0,0,,H.01 h.32,ᴴ
+ESM3dG,tsu_hyperopt_val,0.7902,esm3dg_mgnify,,0,0,0,0,0,0,0,0,legacy hyperopt split: out of the audit scope,n.a.,
+ESM3dG,tsu_hyperopt_test,0.7444,esm3dg_mgnify,,0,0,0,0,0,0,0,0,legacy hyperopt split: out of the audit scope,n.a.,
+ESM3dG,DLG4_HUMAN_Faure_2021_binding_domain,0.7658,esm3dg_mgnify,8251.0,0,0,0,0,0,0,0,0,,–,
+ESM3dG,GRB2_HUMAN_Faure_2021_binding_domain,0.6457,esm3dg_mgnify,33441.0,0,0,0,0,0,0,0,0,,–,
+ESM3dG,MYO_HUMAN_Kung_2025_display,0.594,esm3dg_mgnify,5905.0,0,0,0,0,5905,0,0,0,,h1,ʰ
+ESM3dG,domainome,0.5119,esm3dg_mgnify,534385.0,0,0,2860,118528,273806,0,0,0,,P.005 H.22 h.51,ᴾ
+"ESM-MSR-small (March, crystal)",s571,0.447,esm_msr_small_hyperopt,571.0,0,0,0,0,0,0,0,0,,–,
+"ESM-MSR-small (March, crystal)",s783,0.7136,esm_msr_small_hyperopt,783.0,0,0,0,1,0,0,0,0,,H.001,
+"ESM-MSR-small (March, crystal)",s2648,0.6774,esm_msr_small_hyperopt,2648.0,0,0,0,43,9,0,0,0,,H.02 h.003,ᴴ
+"ESM-MSR-small (March, crystal)",s8754,0.6143,esm_msr_small_hyperopt,8754.0,0,0,0,125,10,0,0,0,,H.01 h.001,ᴴ
+"ESM-MSR-small (March, crystal)",s669,0.5423,esm_msr_small_hyperopt,669.0,0,0,0,2,0,0,0,0,,H.003,
+"ESM-MSR-small (March, crystal)",s461,0.7428,esm_msr_small_hyperopt,461.0,0,0,0,0,0,0,0,0,,–,
+"ESM-MSR-small (March, crystal)",ssym,0.7809,esm_msr_small_hyperopt,684.0,0,0,0,0,0,0,0,0,,–,
+"ESM-MSR-small (March, crystal)",q3421,0.6205,esm_msr_small_hyperopt,3421.0,0,0,0,40,6,0,0,0,,H.01 h.002,ᴴ
+"ESM-MSR-small (March, crystal)",k3822,0.7008,esm_msr_small_hyperopt,3822.0,0,0,0,12,10,0,0,0,,H.003 h.003,
+"ESM-MSR-small (March, crystal)",k2369,0.7044,esm_msr_small_hyperopt,2369.0,0,0,0,10,9,0,0,0,,H.004 h.004,
+"ESM-MSR-small (March, crystal)",ptmul,0.5428,esm_msr_small_hyperopt,914.0,0,0,0,43,8,0,0,0,,H.05 h.009,ᴴ
+"ESM-MSR-small (March, crystal)",ptmuld,0.5768,esm_msr_small_hyperopt,536.0,0,0,0,14,6,0,0,0,,H.03 h.01,ᴴ
+ESM3-small zero-shot,s571,0.2355382273707887,corpus,571.0,0,0,0,0,0,0,0,0,,–,
+ESM3-small zero-shot,s783,0.5475694479055729,corpus,783.0,0,0,0,0,0,0,0,0,,–,
+ESM3-small zero-shot,s2648,0.4407958034963105,corpus,2648.0,0,0,0,0,0,0,0,0,,–,
+ESM3-small zero-shot,s8754,0.4247256711864852,corpus,8754.0,0,0,0,0,0,0,0,0,,–,
+ESM3-small zero-shot,s669,0.3357987104059978,corpus,669.0,0,0,0,0,0,0,0,0,,–,
+ESM3-small zero-shot,s461,0.456591824954856,corpus,461.0,0,0,0,0,0,0,0,0,,–,
+ESM3-small zero-shot,ssym,0.5884730201288726,corpus,684.0,0,0,0,0,0,0,0,0,,–,
+ESM3-small zero-shot,q3421,0.4409597979637388,corpus,3421.0,0,0,0,0,0,0,0,0,,–,
+ESM3-small zero-shot,k3822,0.4746530740057214,corpus,3822.0,0,0,0,0,0,0,0,0,,–,
+ESM3-small zero-shot,k2369,0.5001768875488962,corpus,2369.0,0,0,0,0,0,0,0,0,,–,
+ESM3-small zero-shot,ptmul,0.3044097732781568,corpus,914.0,0,0,0,0,0,0,0,0,,–,
+ESM3-small zero-shot,ptmuld,0.4063444486927871,corpus,536.0,0,0,0,0,0,0,0,0,,–,
+ESM3-small zero-shot,DLG4_HUMAN_Faure_2021_binding_domain,0.7854213956894345,corpus,8251.0,0,0,0,0,0,0,0,0,,–,
+ESM3-small zero-shot,GRB2_HUMAN_Faure_2021_binding_domain,0.7313068120522708,corpus,33441.0,0,0,0,0,0,0,0,0,,–,
+ESM3-small zero-shot,MYO_HUMAN_Kung_2025_display,0.5681841583884599,corpus,5905.0,0,0,0,0,0,0,0,0,,–,
+ESM3-medium zero-shot,s571,0.3318831109567112,corpus,571.0,0,0,0,0,0,0,0,0,,–,
+ESM3-medium zero-shot,s783,0.552485979724569,corpus,783.0,0,0,0,0,0,0,0,0,,–,
+ESM3-medium zero-shot,s2648,0.4391950961356529,corpus,2648.0,0,0,0,0,0,0,0,0,,–,
+ESM3-medium zero-shot,s8754,0.437526167695358,corpus,8754.0,0,0,0,0,0,0,0,0,,–,
+ESM3-medium zero-shot,s669,0.3422273815700857,corpus,669.0,0,0,0,0,0,0,0,0,,–,
+ESM3-medium zero-shot,s461,0.4452735241225112,corpus,461.0,0,0,0,0,0,0,0,0,,–,
+ESM3-medium zero-shot,ssym,0.6326363087664545,corpus,684.0,0,0,0,0,0,0,0,0,,–,
+ESM3-medium zero-shot,q3421,0.4500985737170622,corpus,3421.0,0,0,0,0,0,0,0,0,,–,
+ESM3-medium zero-shot,k3822,0.4834970058279706,corpus,3822.0,0,0,0,0,0,0,0,0,,–,
+ESM3-medium zero-shot,k2369,0.5027981672738,corpus,2369.0,0,0,0,0,0,0,0,0,,–,
+ESM3-medium zero-shot,ptmul,0.2638294841809036,corpus,914.0,0,0,0,0,0,0,0,0,,–,
+ESM3-medium zero-shot,ptmuld,0.3528507451486742,corpus,536.0,0,0,0,0,0,0,0,0,,–,
+ESM3-medium zero-shot,DLG4_HUMAN_Faure_2021_binding_domain,0.7791024923250154,corpus,8251.0,0,0,0,0,0,0,0,0,,–,
+ESM3-large zero-shot,s571,0.2202643109612192,corpus,571.0,0,0,0,0,0,0,0,0,,–,
+ESM3-large zero-shot,s783,0.352558207501916,corpus,783.0,0,0,0,0,0,0,0,0,,–,
+ESM3-large zero-shot,s2648,0.2666306226039915,corpus,2648.0,0,0,0,0,0,0,0,0,,–,
+ESM3-large zero-shot,s8754,0.2910235438951779,corpus,8754.0,0,0,0,0,0,0,0,0,,–,
+ESM3-large zero-shot,s669,0.2716114289984396,corpus,669.0,0,0,0,0,0,0,0,0,,–,
+ESM3-large zero-shot,s461,0.3338500955701472,corpus,461.0,0,0,0,0,0,0,0,0,,–,
+ESM3-large zero-shot,ssym,0.5386098740575821,corpus,684.0,0,0,0,0,0,0,0,0,,–,
+ESM3-large zero-shot,q3421,0.3055576676496019,corpus,3421.0,0,0,0,0,0,0,0,0,,–,
+ESM3-large zero-shot,k3822,0.3181390377958163,corpus,3822.0,0,0,0,0,0,0,0,0,,–,
+ESM3-large zero-shot,k2369,0.364377120123909,corpus,2369.0,0,0,0,0,0,0,0,0,,–,
+ESM3-large zero-shot,ptmul,0.016694213751929,corpus,914.0,0,0,0,0,0,0,0,0,,–,
+ESM3-large zero-shot,ptmuld,0.1263623230216817,corpus,536.0,0,0,0,0,0,0,0,0,,–,
+ESM3-large zero-shot,DLG4_HUMAN_Faure_2021_binding_domain,0.6055542346135129,corpus,8251.0,0,0,0,0,0,0,0,0,,–,
+ESM3-large zero-shot,GRB2_HUMAN_Faure_2021_binding_domain,0.582448355751203,corpus,33441.0,0,0,0,0,0,0,0,0,,–,
+ESM3-large zero-shot,MYO_HUMAN_Kung_2025_display,0.45795586310281,corpus,5905.0,0,0,0,0,0,0,0,0,,–,
+ESM3-large zero-shot,domainome,0.5103105078771742,corpus,534385.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released),PG avg,0.5099613719325051,esm_msr_capped,2465767.0,45623,2,0,4607,6305,0,0,0,,M.02 m<.001 H.002 h.003,ᴹ
+ESM-MSR (released),PG Stability,0.870381675212064,esm_msr_capped,2465767.0,45623,2,0,4607,6305,0,0,0,,M.02 m<.001 H.002 h.003,ᴹ
+ESM-MSR (released),PG DMS mean,0.5551858081558333,esm_msr_capped,2465767.0,45623,2,0,4607,6305,0,0,0,,M.02 m<.001 H.002 h.003,ᴹ
+ESM-MSR (released) WT,PG avg,0.5073630234034999,esm_msr_capped,2465767.0,45623,2,0,4607,6305,0,0,0,,M.02 m<.001 H.002 h.003,ᴹ
+ESM-MSR (released) WT,PG Stability,0.8282210330994161,esm_msr_capped,2465767.0,45623,2,0,4607,6305,0,0,0,,M.02 m<.001 H.002 h.003,ᴹ
+ESM-MSR (released) WT,PG DMS mean,0.5498336732409423,esm_msr_capped,2465767.0,45623,2,0,4607,6305,0,0,0,,M.02 m<.001 H.002 h.003,ᴹ
+"ESM3-small-open (σ=0, MSR readout)",PG avg,0.4478082874821073,corpus,2465767.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout)",PG Stability,0.6196173321588871,corpus,2465767.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout)",PG DMS mean,0.4697229820554599,corpus,2465767.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,PG avg,0.4080709672858636,corpus,2465767.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,PG Stability,0.6270815481276443,corpus,2465767.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,PG DMS mean,0.4263864514413006,corpus,2465767.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (devel),PG avg,0.5107483505392836,esm_msr_capped,2465767.0,45623,2,0,4607,6305,0,0,0,,M.02 m<.001 H.002 h.003,ᴹ
+ESM-MSR (devel),PG Stability,0.8688637587569445,esm_msr_capped,2465767.0,45623,2,0,4607,6305,0,0,0,,M.02 m<.001 H.002 h.003,ᴹ
+ESM-MSR (devel),PG DMS mean,0.5554808775524588,esm_msr_capped,2465767.0,45623,2,0,4607,6305,0,0,0,,M.02 m<.001 H.002 h.003,ᴹ
+ProSST,PG avg,0.5140678628128655,corpus,2465767.0,0,0,0,0,0,0,0,0,,–,
+ProSST,PG Stability,0.6526110902728012,corpus,2465767.0,0,0,0,0,0,0,0,0,,–,
+ProSST,PG DMS mean,0.5276825226268106,corpus,2465767.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN (published),PG avg,0.2570312991205127,corpus,2465767.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN (published),PG Stability,0.5647494349252494,corpus,2465767.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN (published),PG DMS mean,0.2984140706734163,corpus,2465767.0,0,0,0,0,0,0,0,0,,–,
+ESM3-open (published),PG avg,0.4663912797298953,corpus,2465767.0,0,0,0,0,0,0,0,0,,–,
+ESM3-open (published),PG Stability,0.6406004318686592,corpus,2465767.0,0,0,0,0,0,0,0,0,,–,
+ESM3-open (published),PG DMS mean,0.4862824383600108,corpus,2465767.0,0,0,0,0,0,0,0,0,,–,
+Rosetta,PG avg,0.3749579323218903,rosetta_beta_nov16,2465767.0,0,0,0,0,0,0,5279,0,beta_nov16 tuning data: same family as a Kellogg protein or Rocklin 2017 design (protein level),V.002,
+Rosetta,PG Stability,0.6398530913419602,rosetta_beta_nov16,2465767.0,0,0,0,0,0,0,5279,0,beta_nov16 tuning data: same family as a Kellogg protein or Rocklin 2017 design (protein level),V.002,
+Rosetta,PG DMS mean,0.4093641495322911,rosetta_beta_nov16,2465767.0,0,0,0,0,0,0,5279,0,beta_nov16 tuning data: same family as a Kellogg protein or Rocklin 2017 design (protein level),V.002,
+ESMtherm,tsu_capped_val,0.7158280303881348,esmtherm,35473.0,15659,0,16493,1182,814,0,1928,0,,M.44 P.46 H.03 h.02 V.05,ᴹ
+ESMtherm,tsu_capped_test,0.7740498179896493,esmtherm,52071.0,26789,0,17772,2069,1593,0,3155,0,,M.51 P.34 H.04 h.03 V.06,ᴹ
+ESMtherm,PG Stability,0.7200943536021568,esmtherm,2465767.0,59321,0,41552,9663,1813,0,6785,0,,M.02 P.02 H.004 h<.001 V.003,ᴹ
+ESMtherm,PG DMS mean,0.282613406101922,esmtherm,2465767.0,59321,0,41552,9663,1813,0,6785,0,,M.02 P.02 H.004 h<.001 V.003,ᴹ
+IFUM (WT backbone),tsu_capped_val,0.6660470735889185,ifum,35473.0,24907,0,465,0,2419,0,10050,0,V?: rows of IFUM's merged validation / test domains,M?.70 P.01 h.07 V?.28,ᴹ
+IFUM (WT backbone),tsu_capped_test,0.7108837985741459,ifum,52071.0,24200,0,1096,3515,3080,0,24608,0,V?: rows of IFUM's merged validation / test domains,M?.46 P.02 H.07 h.06 V?.47,ᴹ
+"IFUM (native, ESMFold)",tsu_capped_val,0.7130748026136217,ifum,35473.0,24907,0,465,0,2419,0,10050,0,V?: rows of IFUM's merged validation / test domains,M?.70 P.01 h.07 V?.28,ᴹ
+"IFUM (native, ESMFold)",tsu_capped_test,0.7516058445872206,ifum,52071.0,24200,0,1096,3515,3080,0,24608,0,V?: rows of IFUM's merged validation / test domains,M?.46 P.02 H.07 h.06 V?.47,ᴹ
+GeoDDG-3D,tsu_capped_val,0.5949183726842843,geoddg_s8754,35473.0,0,0,0,0,0,0,0,0,,–,
+GeoDDG-3D,tsu_capped_test,0.6085668410680503,geoddg_s8754,52071.0,0,0,0,0,3870,0,0,0,,h.07,ʰ
+ESM3dG,tsu_capped_val,0.8105714404564905,esm3dg_mgnify,35473.0,0,0,6737,10711,8382,0,0,0,,P.19 H.30 h.24,ᴾ
+ESM3dG,tsu_capped_test,0.8106122671725858,esm3dg_mgnify,52071.0,0,0,0,21185,26204,0,0,0,,H.41 h.50,ᴴ
+ProSST,tsu_capped_val,0.5930051868246157,corpus,35473.0,0,0,0,0,0,0,0,0,,–,
+ProSST,tsu_capped_test,0.5964857619638142,corpus,52071.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,s571,0.3236141625268133,corpus,571.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,s783,0.5607774315683574,corpus,783.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,s2648,0.5060309649150412,corpus,2648.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,s8754,0.4375225614552609,corpus,8754.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,s669,0.3285863013593246,corpus,669.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,s461,0.4417890561850104,corpus,461.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,ssym,0.6957546274261525,corpus,684.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,q3421,0.4941795908163613,corpus,3421.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,k3822,0.419638955313917,corpus,3822.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,k2369,0.4360916817020452,corpus,2369.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,ptmul,0.3821471544825849,corpus,914.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,ptmuld,0.5460901650839385,corpus,536.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,DLG4_HUMAN_Faure_2021_binding_domain,0.6126244095157609,corpus,8251.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,GRB2_HUMAN_Faure_2021_binding_domain,0.5382489492440119,corpus,33441.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,MYO_HUMAN_Kung_2025_display,0.4977976722844026,corpus,5905.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,domainome,0.5476333316835287,corpus,534385.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,tsu_capped_val,0.5407165452884231,corpus,35473.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,tsu_capped_test,0.5416915626296375,corpus,52071.0,0,0,0,0,0,0,0,0,,–,
+DDGemb,tsu_capped_val,0.4896418470168683,ddgemb_s2450,35473.0,0,0,0,0,0,0,0,0,,–,
+DDGemb,tsu_capped_test,0.5075246745472338,ddgemb_s2450,52071.0,0,0,0,0,799,0,0,0,,h.02,ʰ
+Rosetta,tsu_capped_val,0.6827383095316205,rosetta_beta_nov16,35473.0,0,0,0,0,0,0,2400,0,beta_nov16 tuning data: Rocklin 2017 design library (protein level),V.07,ⱽ
+Rosetta,tsu_capped_test,0.6625513977830332,rosetta_beta_nov16,52071.0,0,0,0,0,0,0,6304,0,beta_nov16 tuning data: Rocklin 2017 design library (protein level),V.12,ⱽ
+ESM-MSR (released),domainome_low_id,0.53562,esm_msr_capped,471652.0,0,0,0,0,12498,0,0,0,,h.03,ʰ
+ESM-MSR (released) WT,domainome_low_id,0.534315,esm_msr_capped,471652.0,0,0,0,0,12498,0,0,0,,h.03,ʰ
+ESM-MSR (released) MT,domainome_low_id,0.513473,esm_msr_capped,471652.0,0,0,0,0,12498,0,0,0,,h.03,ʰ
+ESM-MSR (devel),domainome_low_id,0.535998,esm_msr_capped,471652.0,0,0,0,0,12498,0,0,0,,h.03,ʰ
+ESM-MSR (devel) WT,domainome_low_id,0.541849,esm_msr_capped,471652.0,0,0,0,0,12498,0,0,0,,h.03,ʰ
+ESM-MSR (devel) MT,domainome_low_id,0.499709,esm_msr_capped,471652.0,0,0,0,0,12498,0,0,0,,h.03,ʰ
+"ESM3-small-open (σ=0, MSR readout)",domainome_low_id,0.54548,corpus,471652.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",domainome_low_id,0.549472,corpus,471652.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",domainome_low_id,0.480705,corpus,471652.0,0,0,0,0,0,0,0,0,,–,
+ESM-MSR (released) σ=0.75,domainome_low_id,0.554231,esm_msr_capped,471652.0,0,0,0,0,12498,0,0,0,,h.03,ʰ
+ESM-MSR (devel) σ=0.75,domainome_low_id,0.553881,esm_msr_capped,471652.0,0,0,0,0,12498,0,0,0,,h.03,ʰ
+ESM-MSR (released) σ=0.5,domainome_low_id,0.567495,esm_msr_capped,471652.0,0,0,0,0,12498,0,0,0,,h.03,ʰ
+ESM-MSR (devel) σ=0.5,domainome_low_id,0.566298,esm_msr_capped,471652.0,0,0,0,0,12498,0,0,0,,h.03,ʰ
+ESM-MSR (released) σ=0.25,domainome_low_id,0.568285,esm_msr_capped,471652.0,0,0,0,0,12498,0,0,0,,h.03,ʰ
+ESM-MSR (devel) σ=0.25,domainome_low_id,0.567448,esm_msr_capped,471652.0,0,0,0,0,12498,0,0,0,,h.03,ʰ
+ESMtherm,domainome_low_id,0.183261,esmtherm,471652.0,768,0,20326,141125,19175,0,84,0,,M.002 P.04 H.30 h.04 V<.001,ᴾ
+DDGemb,domainome_low_id,0.343415,ddgemb_s2450,471652.0,189,0,16418,88955,36074,0,0,0,,M<.001 P.03 H.19 h.08,ᴾ
+IFUM (WT backbone),domainome_low_id,0.459403,ifum,471652.0,2388,0,19340,138070,19423,0,756,0,V?: rows of IFUM's merged validation / test domains,M?.005 P.04 H.29 h.04 V?.002,ᴹ
+"IFUM (native, ESMFold)",domainome_low_id,0.466946,ifum,471652.0,2388,0,19340,138070,19423,0,756,0,V?: rows of IFUM's merged validation / test domains,M?.005 P.04 H.29 h.04 V?.002,ᴹ
+GeoDDG-3D,domainome_low_id,0.411959,geoddg_s8754,471652.0,590,0,26841,144537,36392,0,0,0,,M.001 P.06 H.31 h.08,ᴾ
+ProSST,domainome_low_id,0.526355,corpus,471652.0,0,0,0,0,0,0,0,0,,–,
+ESM3dG,domainome_low_id,0.502342,esm3dg_mgnify,471652.0,0,0,2860,67776,264941,0,0,0,,P.006 H.14 h.56,ᴾ
+ESM3-large zero-shot,domainome_low_id,0.515829,corpus,471652.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,domainome_low_id,0.543702,corpus,471652.0,0,0,0,0,0,0,0,0,,–,
+ESM3dG,PG Stability,,esm3dg_mgnify,2465767.0,0,0,8498,37761,810928,0,0,0,,P.003 H.02 h.33,ᴴ
+ESM3dG,PG DMS mean,,esm3dg_mgnify,2465767.0,0,0,8498,37761,810928,0,0,0,,P.003 H.02 h.33,ᴴ
+ESM-MSR (released),m1261,0.6116924096758461,esm_msr_capped,1261.0,0,0,0,1,15,0,0,0,,H<.001 h.01,ʰ
+ESM-MSR (released) WT,m1261,0.5917791032357206,esm_msr_capped,1261.0,0,0,0,1,15,0,0,0,,H<.001 h.01,ʰ
+ESM-MSR (released) MT,m1261,0.5430198881904383,esm_msr_capped,1261.0,0,0,0,1,15,0,0,0,,H<.001 h.01,ʰ
+ESM-MSR (devel),m1261,0.6116924096758461,esm_msr_capped,1261.0,0,0,0,1,15,0,0,0,,H<.001 h.01,ʰ
+ESM-MSR (devel) WT,m1261,0.5917791032357206,esm_msr_capped,1261.0,0,0,0,1,15,0,0,0,,H<.001 h.01,ʰ
+ESM-MSR (devel) MT,m1261,0.5430198881904383,esm_msr_capped,1261.0,0,0,0,1,15,0,0,0,,H<.001 h.01,ʰ
+"ESM3-small-open (σ=0, MSR readout)",m1261,0.298366982251826,corpus,1261.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) WT",m1261,0.2865680561618459,corpus,1261.0,0,0,0,0,0,0,0,0,,–,
+"ESM3-small-open (σ=0, MSR readout) MT",m1261,0.2833274249313299,corpus,1261.0,0,0,0,0,0,0,0,0,,–,
+ESMtherm,m1261,0.3170031936986277,esmtherm,1261.0,2,0,110,51,30,0,0,0,,M.002 P.09 H.04 h.02,ᴾ
+DDGemb,m1261,0.6245711467072175,ddgemb_s2450,1261.0,0,491,535,42,5,0,0,0,,m.39 P.42 H.03 h.004,ᵐ
+DDMut,m1261,0.6739037625088786,ddmut,1261.0,484,373,291,30,0,0,0,0,,M.38 m.30 P.23 H.02,ᴹ
+IFUM (WT backbone),m1261,0.389623516789425,ifum,1261.0,2,0,134,22,14,0,0,0,,M?.002 P.11 H.02 h.01,ᴾ
+GeoDDG-3D,m1261,0.6931399392024247,geoddg_s8754,1261.0,0,849,352,20,0,0,0,0,,m.67 P.28 H.02,ᵐ
+ProSST,m1261,0.2221589581382596,corpus,1261.0,0,0,0,0,0,0,0,0,,–,
+ESM3dG,m1261,0.5074671503221437,esm3dg_mgnify,1261.0,0,0,0,16,557,0,0,0,,H.01 h.44,ᴴ
+ESM3-small zero-shot,m1261,0.3645594909338784,corpus,1261.0,0,0,0,0,0,0,0,0,,–,
+ESM3-medium zero-shot,m1261,0.3344269656910693,corpus,1261.0,0,0,0,0,0,0,0,0,,–,
+ESM3-large zero-shot,m1261,0.0620115244835031,corpus,1261.0,0,0,0,0,0,0,0,0,,–,
+ProteinMPNN,m1261,0.4061874078739949,corpus,1261.0,0,0,0,0,0,0,0,0,,–,
+Rosetta,m1261,0.4479256271268399,rosetta_beta_nov16,1261.0,0,0,0,0,0,0,52,0,beta_nov16 tuning data: Kellogg-2011 constituent substitutions (PDB/SIFTS),V.04,ⱽ
+ESM3dG,mgnify_all,,esm3dg_mgnify,766790.0,435092,0,328311,8,2702,0,0,1,"Trained on MGnify Stability (All MGnify Stability variants (180,367 WTs)); exclusive M/P/H/h counts",M.57 P.43 H<.001 h.004 #,#
+ESM3dG,mgnify_hr_heldout,,esm3dg_mgnify,612406.0,329150,0,280347,7,2325,0,0,1,"Trained on MGnify Stability (HR-heldout uncensored MGnify (in_range_1_5=True; 140,694 WTs)); exclusive M/P/H/h counts",M.54 P.46 H<.001 h.004 #,#
+ESM3dG,mgnify_hr_heldout_ge10,,esm3dg_mgnify,268161.0,6694,0,260591,0,671,0,0,1,"Trained on MGnify Stability (HR-heldout uncensored MGnify >=10 muts/WT (5,505 WTs)); exclusive M/P/H/h counts",M.02 P.97 h.003 #,#
+ESM3dG,rocklin_all,,esm3dg_mgnify,209818.0,0,0,0,2090,36983,0,0,1,"Trained on MGnify Stability (All Rocklin de novo variants (1,000 designs)); exclusive M/P/H/h counts",H.010 h.18 #,#
+ESM3dG,rocklin_hr_heldout,,esm3dg_mgnify,109581.0,0,0,0,1355,18487,0,0,1,Trained on MGnify Stability (HR-heldout uncensored Rocklin de novo (in_range_1_5=True; 623 designs)); exclusive M/P/H/h counts,H.01 h.17 #,#
+UniStab,tsu_capped_val,,unistab,35473.0,18971,19,356,0,1617,0,5668,0,,M.53 m<.001 P.01 h.05 V.16,ᴹ
+UniStab,tsu_capped_test,,unistab,52071.0,19742,91,988,3515,3080,0,8481,0,,M.38 m.002 P.02 H.07 h.06 V.16,ᴹ
+UniStab,tsuboyama_mega_val,,unistab,39252.0,0,0,1616,8589,6932,0,39252,0,"WT_name in val=39252/39252, in train=0/39252",P.04 H.22 h.18 V,ᴾ
+UniStab,tsuboyama_mega_test,,unistab,53981.0,0,0,3481,9831,1898,0,0,0,"WT_name in test=51639/53981, in train=0/53981",P.06 H.18 h.04,ᴾ
+UniStab,s571,,unistab,571.0,28,0,0,43,0,0,0,0,,M.05 H.08,ᴹ
+UniStab,s783,,unistab,783.0,0,0,28,25,89,0,0,0,,P.04 H.03 h.11,ᴾ
+UniStab,s2648,,unistab,2648.0,51,0,58,43,46,0,0,0,,M.02 P.02 H.02 h.02,ᴹ
+UniStab,s8754,,unistab,8754.0,250,0,1605,168,67,0,1,0,,M.03 P.18 H.02 h.008 V<.001,ᴹ
+UniStab,s669,,unistab,669.0,90,0,5,2,63,0,0,0,,M.13 P.007 H.003 h.09,ᴹ
+UniStab,s461,,unistab,461.0,90,0,5,0,63,0,0,0,,M.20 P.01 h.14,ᴹ
+UniStab,ssym,,unistab,684.0,0,0,0,0,0,0,0,0,,–,
+UniStab,q3421,,unistab,3421.0,56,0,78,81,67,0,0,0,,M.02 P.02 H.02 h.02,ᴹ
+UniStab,k3822,,unistab,3822.0,187,0,832,107,88,0,0,0,,M.05 P.22 H.03 h.02,ᴹ
+UniStab,k2369,,unistab,2369.0,81,0,757,65,46,0,0,0,,M.03 P.32 H.03 h.02,ᴹ
+UniStab,ptmul,,unistab,914.0,0,26,66,46,15,0,0,0,,m.03 P.07 H.05 h.02,ᵐ
+UniStab,ptmuld,,unistab,536.0,0,3,9,23,12,0,0,0,,m.006 P.02 H.04 h.02,ᵐ
+UniStab,m1261,,unistab,1261.0,1,77,1,52,25,0,0,0,Construct-aligned constituents,M<.001 m.06 P<.001 H.04 h.02,ᵐ
+UniStab,ptmulc,,unistab,904.0,0,25,66,46,15,0,0,0,Curated 904/914 subset of PTMUL (family-aligned),m.03 P.07 H.05 h.02,ᵐ
+UniStab,m1261c,,unistab,982.0,1,52,1,51,17,0,0,0,"Curated 982/1,261 subset of M1261 (construct-aligned constituents)",M.001 m.05 P.001 H.05 h.02,ᵐ
+UniStab,domainome,,unistab,534385.0,13668,0,7198,197830,21100,0,352,0,,M.03 P.01 H.37 h.04 V<.001,ᴹ
+UniStab,domainome_hr_heldout,,unistab,448929.0,11894,0,4661,130214,16211,0,352,0,,M.03 P.01 H.29 h.04 V<.001,ᴹ
+UniStab,PG avg,,unistab,2465767.0,95662,74,118,8425,2860,0,8580,0,,M.04 m<.001 P<.001 H.003 h.001 V.003,ᴹ
+UniStab,PG DMS mean,,unistab,2465767.0,95662,74,118,8425,2860,0,8580,0,,M.04 m<.001 P<.001 H.003 h.001 V.003,ᴹ
+UniStab,PG Stability,,unistab,2465767.0,95662,74,118,8425,2860,0,8580,0,,M.04 m<.001 P<.001 H.003 h.001 V.003,ᴹ
+UniStab,proteingym_hr_heldout,,unistab,2367688.0,47100,74,118,1367,2860,0,5383,0,,M.02 m<.001 P<.001 H<.001 h.001 V.002,ᴹ
+Rosetta,s571,,rosetta_beta_nov16,571.0,0,0,0,0,0,0,24,0,beta_nov16 tuning data: Kellogg 2011 mutation (PDB or UniProt position) (sameprot=61),V.04,ⱽ
+Rosetta,s783,,rosetta_beta_nov16,783.0,0,0,0,0,0,0,169,0,beta_nov16 tuning data: Kellogg 2011 mutation (PDB or UniProt position) (sameprot=518),V.22,ⱽ
+Rosetta,s2648,,rosetta_beta_nov16,2648.0,0,0,0,0,0,0,415,0,beta_nov16 tuning data: Kellogg 2011 mutation (PDB or UniProt position) (sameprot=1528),V.16,ⱽ
+Rosetta,s8754,,rosetta_beta_nov16,8754.0,0,0,0,0,0,0,1064,0,beta_nov16 tuning data: Kellogg 2011 mutation (PDB or UniProt position) (sameprot=5013),V.12,ⱽ
+Rosetta,s669,,rosetta_beta_nov16,669.0,0,0,0,0,0,0,4,0,beta_nov16 tuning data: Kellogg 2011 mutation (PDB or UniProt position) (sameprot=11),V.006,ⱽ
+Rosetta,s461,,rosetta_beta_nov16,461.0,0,0,0,0,0,0,4,0,beta_nov16 tuning data: Kellogg 2011 mutation (PDB or UniProt position) (sameprot=11),V.009,ⱽ
+Rosetta,ssym,,rosetta_beta_nov16,684.0,0,0,0,0,0,0,128,0,beta_nov16 tuning data: Kellogg 2011 mutation (PDB or UniProt position) (sameprot=620),V.19,ⱽ
+Rosetta,q3421,,rosetta_beta_nov16,3421.0,0,0,0,0,0,0,955,0,beta_nov16 tuning data: Kellogg 2011 mutation (PDB or UniProt position) (sameprot=2010),V.28,ⱽ
+Rosetta,k3822,,rosetta_beta_nov16,3822.0,0,0,0,0,0,0,691,0,beta_nov16 tuning data: Kellogg 2011 mutation (PDB or UniProt position) (sameprot=2221),V.18,ⱽ
+Rosetta,k2369,,rosetta_beta_nov16,2369.0,0,0,0,0,0,0,305,0,beta_nov16 tuning data: Kellogg 2011 mutation (PDB or UniProt position) (sameprot=1505),V.13,ⱽ
+Rosetta,ptmul,,rosetta_beta_nov16,914.0,0,0,0,0,0,0,133,0,beta_nov16 tuning data: Kellogg 2011 mutation (PDB or UniProt position) (sameprot=603),V.15,ⱽ
+Rosetta,ptmuld,,rosetta_beta_nov16,536.0,0,0,0,0,0,0,20,0,beta_nov16 tuning data: Kellogg 2011 mutation (PDB or UniProt position) (sameprot=326),V.04,ⱽ
+Rosetta,ptmulc,,rosetta_beta_nov16,904.0,0,0,0,0,0,0,132,0,beta_nov16 tuning data: Kellogg-2011 constituent substitutions (PDB/SIFTS; sameprot=595),V.15,ⱽ
+Rosetta,m1261c,,rosetta_beta_nov16,982.0,0,0,0,0,0,0,48,0,beta_nov16 tuning data: Kellogg-2011 constituent substitutions (PDB/SIFTS; sameprot=544),V.05,ⱽ
+Rosetta,tsuboyama_mega_val,,rosetta_beta_nov16,39252.0,0,0,0,0,0,0,5531,0,beta_nov16 tuning data: Rocklin 2017 design library (protein level),V.14,ⱽ
+Rosetta,tsuboyama_mega_test,,rosetta_beta_nov16,53981.0,0,0,0,0,0,0,1938,0,beta_nov16 tuning data: Rocklin 2017 design library (protein level),V.04,ⱽ
+ESM3dG,PG avg,,esm3dg_mgnify,2465767.0,0,0,8498,37761,810928,0,0,0,,P.003 H.02 h.33,ᴴ
+ESM3dG,proteingym_hr_heldout,,esm3dg_mgnify,2367688.0,0,0,6234,19722,784790,0,0,0,,P.003 H.008 h.33,ᴴ
+ESMtherm,PG avg,0.2125228022368003,esmtherm,2465767.0,59321,0,41552,9663,1813,0,6785,0,,M.02 P.02 H.004 h<.001 V.003,ᴹ
+ESMtherm,proteingym_hr_heldout,,esmtherm,2367688.0,32937,0,28447,5161,1813,0,3792,0,,M.01 P.01 H.002 h<.001 V.002,ᴹ
+IFUM (WT backbone),PG avg,,ifum,2465767.0,95052,0,802,8425,2860,0,22759,0,,M?.04 P<.001 H.003 h.001 V?.009,ᴹ
+"IFUM (native, ESMFold)",PG avg,,ifum,2465767.0,95052,0,802,8425,2860,0,22759,0,,M?.04 P<.001 H.003 h.001 V?.009,ᴹ
+IFUM (WT backbone),proteingym_hr_heldout,,ifum,2367688.0,46490,0,802,1367,2860,0,14372,0,,M?.02 P<.001 H<.001 h.001 V?.006,ᴹ
+"IFUM (native, ESMFold)",proteingym_hr_heldout,,ifum,2367688.0,46490,0,802,1367,2860,0,14372,0,,M?.02 P<.001 H<.001 h.001 V?.006,ᴹ
+DDGemb,PG avg,,ddgemb_s2450,2465767.0,0,0,57375,99662,18184,0,0,0,Protein-level sequence+structure audit (model not evaluated on ProteinGym),P.02 H.04 h.007,ᴾ
+DDGemb,proteingym_hr_heldout,,ddgemb_s2450,2367688.0,0,0,57375,97420,15203,0,0,0,Protein-level sequence+structure audit (model not evaluated on ProteinGym),P.02 H.04 h.006,ᴾ
+DDMut,PG avg,,ddmut,2465767.0,0,0,44927,50183,35417,0,0,0,Protein-level sequence+structure audit (model not evaluated on ProteinGym),P.02 H.02 h.01,ᴾ
+DDMut,proteingym_hr_heldout,,ddmut,2367688.0,0,0,43476,39703,35417,0,0,0,Protein-level sequence+structure audit (model not evaluated on ProteinGym),P.02 H.02 h.01,ᴾ
+ESM-MSR (released),mgnify_all,,esm_msr_capped,766790.0,0,0,8,100357,22926,0,0,0,"All MGnify Stability variants (180,367 WTs; 4-part seq+struct)",P<.001 H.13 h.03,ᴴ
+ESM-MSR (devel),mgnify_all,,esm_msr_capped,766790.0,0,0,8,100357,22926,0,0,0,"All MGnify Stability variants (180,367 WTs; 4-part seq+struct)",P<.001 H.13 h.03,ᴴ
+ESM-MSR (released),mgnify_hr_heldout,,esm_msr_capped,612406.0,0,0,0,0,21134,0,0,0,"HR-heldout uncensored MGnify (in_range_1_5=True; 140,694 WTs; 4-part seq+struct)",h.03,ʰ
+ESM-MSR (devel),mgnify_hr_heldout,,esm_msr_capped,612406.0,0,0,0,0,21134,0,0,0,"HR-heldout uncensored MGnify (in_range_1_5=True; 140,694 WTs; 4-part seq+struct)",h.03,ʰ
+ESM-MSR (released),mgnify_hr_heldout_ge10,,esm_msr_capped,268161.0,0,0,0,0,7072,0,0,0,"HR-heldout uncensored MGnify >=10 muts/WT (5,505 WTs; 4-part seq+struct)",h.03,ʰ
+ESM-MSR (devel),mgnify_hr_heldout_ge10,,esm_msr_capped,268161.0,0,0,0,0,7072,0,0,0,"HR-heldout uncensored MGnify >=10 muts/WT (5,505 WTs; 4-part seq+struct)",h.03,ʰ
+ESM-MSR (released),rocklin_all,,esm_msr_capped,209818.0,0,0,0,52642,8483,0,0,0,"All Rocklin de novo variants (1,000 designs; 4-part seq+struct)",H.25 h.04,ᴴ
+ESM-MSR (devel),rocklin_all,,esm_msr_capped,209818.0,0,0,0,52642,8483,0,0,0,"All Rocklin de novo variants (1,000 designs; 4-part seq+struct)",H.25 h.04,ᴴ
+ESM-MSR (released),rocklin_hr_heldout,,esm_msr_capped,109581.0,0,0,0,0,6669,0,0,0,HR-heldout uncensored Rocklin de novo (in_range_1_5=True; 623 designs; 4-part seq+struct),h.06,ʰ
+ESM-MSR (devel),rocklin_hr_heldout,,esm_msr_capped,109581.0,0,0,0,0,6669,0,0,0,HR-heldout uncensored Rocklin de novo (in_range_1_5=True; 623 designs; 4-part seq+struct),h.06,ʰ
+Canonical Retrains (mega_splits),mgnify_all,,esm_msr_mega,766790.0,0,0,2,197174,41241,0,0,0,"All MGnify Stability variants (180,367 WTs; 4-part seq+struct)",P<.001 H.26 h.05,ᴴ
+Canonical Retrains (mega_splits),mgnify_hr_heldout,,esm_msr_mega,612406.0,0,0,0,118229,30817,0,0,0,"HR-heldout uncensored MGnify (in_range_1_5=True; 140,694 WTs; 4-part seq+struct)",H.19 h.05,ᴴ
+Canonical Retrains (mega_splits),mgnify_hr_heldout_ge10,,esm_msr_mega,268161.0,0,0,0,88139,8471,0,0,0,"HR-heldout uncensored MGnify >=10 muts/WT (5,505 WTs; 4-part seq+struct)",H.33 h.03,ᴴ
+Canonical Retrains (mega_splits),rocklin_all,,esm_msr_mega,209818.0,0,0,0,67269,6197,0,0,0,"All Rocklin de novo variants (1,000 designs; 4-part seq+struct)",H.32 h.03,ᴴ
+Canonical Retrains (mega_splits),rocklin_hr_heldout,,esm_msr_mega,109581.0,0,0,0,21407,4406,0,0,0,HR-heldout uncensored Rocklin de novo (in_range_1_5=True; 623 designs; 4-part seq+struct),H.20 h.04,ᴴ
+UniStab,mgnify_all,,unistab,766790.0,0,0,2,197165,41332,0,0,0,"All MGnify Stability variants (180,367 WTs; 4-part seq+struct)",P<.001 H.26 h.05,ᴴ
+UniStab,mgnify_hr_heldout,,unistab,612406.0,0,0,0,118220,30901,0,0,0,"HR-heldout uncensored MGnify (in_range_1_5=True; 140,694 WTs; 4-part seq+struct)",H.19 h.05,ᴴ
+UniStab,mgnify_hr_heldout_ge10,,unistab,268161.0,0,0,0,88139,8566,0,0,0,"HR-heldout uncensored MGnify >=10 muts/WT (5,505 WTs; 4-part seq+struct)",H.33 h.03,ᴴ
+UniStab,rocklin_all,,unistab,209818.0,0,0,0,67269,6197,0,0,0,"All Rocklin de novo variants (1,000 designs; 4-part seq+struct)",H.32 h.03,ᴴ
+UniStab,rocklin_hr_heldout,,unistab,109581.0,0,0,0,21407,4406,0,0,0,HR-heldout uncensored Rocklin de novo (in_range_1_5=True; 623 designs; 4-part seq+struct),H.20 h.04,ᴴ
+ESMtherm,mgnify_all,,esmtherm,766790.0,0,0,13,216253,48471,0,0,0,"All MGnify Stability variants (180,367 WTs; 4-part seq+struct)",P<.001 H.28 h.06,ᴴ
+ESMtherm,mgnify_hr_heldout,,esmtherm,612406.0,0,0,3,133317,37327,0,0,0,"HR-heldout uncensored MGnify (in_range_1_5=True; 140,694 WTs; 4-part seq+struct)",P<.001 H.22 h.06,ᴴ
+ESMtherm,mgnify_hr_heldout_ge10,,esmtherm,268161.0,0,0,0,92138,10635,0,0,0,"HR-heldout uncensored MGnify >=10 muts/WT (5,505 WTs; 4-part seq+struct)",H.34 h.04,ᴴ
+ESMtherm,rocklin_all,,esmtherm,209818.0,0,0,0,83473,9142,0,0,0,"All Rocklin de novo variants (1,000 designs; 4-part seq+struct)",H.40 h.04,ᴴ
+ESMtherm,rocklin_hr_heldout,,esmtherm,109581.0,0,0,0,28071,6260,0,0,0,HR-heldout uncensored Rocklin de novo (in_range_1_5=True; 623 designs; 4-part seq+struct),H.26 h.06,ᴴ
+IFUM (WT backbone),mgnify_all,,ifum,766790.0,0,0,8,210379,41725,0,0,0,"All MGnify Stability variants (180,367 WTs; 4-part seq+struct)",P<.001 H.27 h.05,ᴴ
+"IFUM (native, ESMFold)",mgnify_all,,ifum,766790.0,0,0,8,210379,41725,0,0,0,"All MGnify Stability variants (180,367 WTs; 4-part seq+struct)",P<.001 H.27 h.05,ᴴ
+IFUM (WT backbone),mgnify_hr_heldout,,ifum,612406.0,0,0,0,127181,31221,0,0,0,"HR-heldout uncensored MGnify (in_range_1_5=True; 140,694 WTs; 4-part seq+struct)",H.21 h.05,ᴴ
+"IFUM (native, ESMFold)",mgnify_hr_heldout,,ifum,612406.0,0,0,0,127181,31221,0,0,0,"HR-heldout uncensored MGnify (in_range_1_5=True; 140,694 WTs; 4-part seq+struct)",H.21 h.05,ᴴ
+IFUM (WT backbone),mgnify_hr_heldout_ge10,,ifum,268161.0,0,0,0,89316,9179,0,0,0,"HR-heldout uncensored MGnify >=10 muts/WT (5,505 WTs; 4-part seq+struct)",H.33 h.03,ᴴ
+"IFUM (native, ESMFold)",mgnify_hr_heldout_ge10,,ifum,268161.0,0,0,0,89316,9179,0,0,0,"HR-heldout uncensored MGnify >=10 muts/WT (5,505 WTs; 4-part seq+struct)",H.33 h.03,ᴴ
+IFUM (WT backbone),rocklin_all,,ifum,209818.0,0,0,0,77074,7765,0,0,0,"All Rocklin de novo variants (1,000 designs; 4-part seq+struct)",H.37 h.04,ᴴ
+"IFUM (native, ESMFold)",rocklin_all,,ifum,209818.0,0,0,0,77074,7765,0,0,0,"All Rocklin de novo variants (1,000 designs; 4-part seq+struct)",H.37 h.04,ᴴ
+IFUM (WT backbone),rocklin_hr_heldout,,ifum,109581.0,0,0,0,22231,5904,0,0,0,HR-heldout uncensored Rocklin de novo (in_range_1_5=True; 623 designs; 4-part seq+struct),H.20 h.05,ᴴ
+"IFUM (native, ESMFold)",rocklin_hr_heldout,,ifum,109581.0,0,0,0,22231,5904,0,0,0,HR-heldout uncensored Rocklin de novo (in_range_1_5=True; 623 designs; 4-part seq+struct),H.20 h.05,ᴴ
+GeoDDG-3D,mgnify_all,,geoddg_s8754,766790.0,0,0,3,93119,102821,0,0,0,"All MGnify Stability variants (180,367 WTs; 4-part seq+struct)",P<.001 H.12 h.13,ᴴ
+GeoDDG-3D,mgnify_hr_heldout,,geoddg_s8754,612406.0,0,0,0,83082,81317,0,0,0,"HR-heldout uncensored MGnify (in_range_1_5=True; 140,694 WTs; 4-part seq+struct)",H.14 h.13,ᴴ
+GeoDDG-3D,mgnify_hr_heldout_ge10,,geoddg_s8754,268161.0,0,0,0,66456,21834,0,0,0,"HR-heldout uncensored MGnify >=10 muts/WT (5,505 WTs; 4-part seq+struct)",H.25 h.08,ᴴ
+GeoDDG-3D,rocklin_all,,geoddg_s8754,209818.0,0,0,0,14169,5745,0,0,0,"All Rocklin de novo variants (1,000 designs; 4-part seq+struct)",H.07 h.03,ᴴ
+GeoDDG-3D,rocklin_hr_heldout,,geoddg_s8754,109581.0,0,0,0,6766,4008,0,0,0,HR-heldout uncensored Rocklin de novo (in_range_1_5=True; 623 designs; 4-part seq+struct),H.06 h.04,ᴴ
+DDMut,mgnify_all,,ddmut,766790.0,0,0,0,65029,56295,0,0,0,"All MGnify Stability variants (180,367 WTs; 4-part seq+struct)",H.08 h.07,ᴴ
+DDMut,mgnify_hr_heldout,,ddmut,612406.0,0,0,0,58768,43928,0,0,0,"HR-heldout uncensored MGnify (in_range_1_5=True; 140,694 WTs; 4-part seq+struct)",H.10 h.07,ᴴ
+DDMut,mgnify_hr_heldout_ge10,,ddmut,268161.0,0,0,0,46493,11967,0,0,0,"HR-heldout uncensored MGnify >=10 muts/WT (5,505 WTs; 4-part seq+struct)",H.17 h.04,ᴴ
+DDMut,rocklin_all,,ddmut,209818.0,0,0,0,9254,2438,0,0,0,"All Rocklin de novo variants (1,000 designs; 4-part seq+struct)",H.04 h.01,ᴴ
+DDMut,rocklin_hr_heldout,,ddmut,109581.0,0,0,0,4707,1806,0,0,0,HR-heldout uncensored Rocklin de novo (in_range_1_5=True; 623 designs; 4-part seq+struct),H.04 h.02,ᴴ
+DDGemb,mgnify_all,,ddgemb_s2450,766790.0,0,0,0,63049,66398,0,0,0,"All MGnify Stability variants (180,367 WTs; 4-part seq+struct)",H.08 h.09,ᴴ
+DDGemb,mgnify_hr_heldout,,ddgemb_s2450,612406.0,0,0,0,57323,51722,0,0,0,"HR-heldout uncensored MGnify (in_range_1_5=True; 140,694 WTs; 4-part seq+struct)",H.09 h.08,ᴴ
+DDGemb,mgnify_hr_heldout_ge10,,ddgemb_s2450,268161.0,0,0,0,45780,14096,0,0,0,"HR-heldout uncensored MGnify >=10 muts/WT (5,505 WTs; 4-part seq+struct)",H.17 h.05,ᴴ
+DDGemb,rocklin_all,,ddgemb_s2450,209818.0,0,0,0,8783,3845,0,0,0,"All Rocklin de novo variants (1,000 designs; 4-part seq+struct)",H.04 h.02,ᴴ
+DDGemb,rocklin_hr_heldout,,ddgemb_s2450,109581.0,0,0,0,4080,2219,0,0,0,HR-heldout uncensored Rocklin de novo (in_range_1_5=True; 623 designs; 4-part seq+struct),H.04 h.02,ᴴ
+Rosetta,mgnify_all,,rosetta_beta_nov16,766790.0,0,0,0,0,0,0,0,0,"0 exact Rocklin-2017 calibration matches; global physics score function (All MGnify Stability variants (180,367 WTs; 4-part seq+struct))",–,
+Rosetta,mgnify_hr_heldout,,rosetta_beta_nov16,612406.0,0,0,0,0,0,0,0,0,"0 exact Rocklin-2017 calibration matches; global physics score function (HR-heldout uncensored MGnify (in_range_1_5=True; 140,694 WTs; 4-part seq+struct))",–,
+Rosetta,mgnify_hr_heldout_ge10,,rosetta_beta_nov16,268161.0,0,0,0,0,0,0,0,0,"0 exact Rocklin-2017 calibration matches; global physics score function (HR-heldout uncensored MGnify >=10 muts/WT (5,505 WTs; 4-part seq+struct))",–,
+Rosetta,rocklin_all,,rosetta_beta_nov16,209818.0,0,0,0,0,0,0,0,0,"0 exact Rocklin-2017 calibration matches; global physics score function (All Rocklin de novo variants (1,000 designs; 4-part seq+struct))",–,
+Rosetta,rocklin_hr_heldout,,rosetta_beta_nov16,109581.0,0,0,0,0,0,0,0,0,0 exact Rocklin-2017 calibration matches; global physics score function (HR-heldout uncensored Rocklin de novo (in_range_1_5=True; 623 designs; 4-part seq+struct)),–,

@@ -1,0 +1,46 @@
+Statistical Annotation: figure3d_pareto_pvalues.csv
+===================================================
+Figure / Panel: Main-Text Figure 3, Panel d (External Thermostability 12 experimental ΔΔG sets vs Non-Stability ProteinGym 4-category macro single-model 2D Pareto frontier; clean single models only, zero 2-way ensembles, zero ESM-MSR σ=0).
+
+Axes & Metrics Tested:
+  - External_Thermo_12sets_pooled: pooled, mean-deduplicated Spearman's rho across all 12 experimental ΔΔG (kcal/mol)
+    benchmarks (9 single-mutant sets: Ssym, S461, S669, K2369, K3822, S783, S2648, Q3421, S8754; 3 multi-mutant sets:
+    PTMUL, PTMUL-D, M1261; n = 10,123 unique variants across 444 homology clusters; ΔTm set S571 excluded;
+    Rosetta scaled by 1/2.94 REU -> kcal/mol).
+  - NonStab_PGym_4cat_macro: equal 4-category macro-average of held-out non-stability ProteinGym categories
+    (Expression [18], Activity [38], Binding [13], Organismal fitness [70]; 139 assays across 125 unique
+    (UniProt_ID, Selection Type) units; 37 held-out Stability assays excluded).
+
+Model Roster (18 clean single models matching Main Fig. 3d & Supplementary Table S5e):
+  - 9 canonical clean single models: ESM-MSR, ESM-MSR σ=0.5, ESM3-small-open, ProteinMPNN, ProSST (WT-view),
+    Mutate Everything, ThermoMPNN / -D, SPURS / -multi, Rosetta.
+  - 6 sequence-only ESMC family models: ESMC-600M, ESMC-6B, ESMC-600M-MSR (σ=1.0 & σ=0.5), ESMC-6B-MSR (σ=1.0 & σ=0.5;
+    full 18/18 multi-mutant non-stability ProteinGym assays across all 3 seeds).
+  - 2 larger ESM3 zero-shot models (136/139 non-stability ProteinGym coverage): ESM3-medium, ESM3-large.
+  - 1 internal readout companion: ESM-MSR (WT-view only) (marked internal_control_or_variant = True).
+  - Canonical-9 Pareto frontier: ESM-MSR, ESM-MSR σ=0.5, ProSST.
+  - Complete-15 Pareto frontier (ESMC-inclusive): ESM-MSR, ESM-MSR σ=0.5, ESMC-6B-MSR, ESMC-6B-MSR σ=0.5, ProSST.
+
+Statistical Test & Resampling Procedure:
+  Exact paired nonparametric cluster/unit x independent-architecture training-seed bootstrap (B = 10,000):
+    - On External_Thermo_12sets_pooled: 444 protein clusters resampled identically across all 18 models.
+    - On NonStab_PGym_4cat_macro: 125 category-stratified (UniProt_ID, Selection Type) units resampled identically
+      across all 18 models.
+    - Same-backbone LoRA scales share training-seed resampling weights while distinct architectures draw independent
+      seed weights. Both Holm-Bonferroni (`p_*_holm`) and standard Bonferroni (`p_*_bonf`) adjusted p-values plus
+      separate cross-seed SD (`seed_sd_msr`, `seed_sd_comparator`) are reported.
+
+Test Types Included:
+  1. `pairwise_sigma10` / `pairwise_sigma05` + `iut_*_beats_all_clean`: Paired tests of ESM-MSR (σ=1.0) and
+     ESM-MSR (σ=0.5) against all clean single models on both axes.
+  2. `transfer_only_iut`: Exact Berger (1982) Intersection-Union Tests matching Main Fig. 3d's top-right callout &
+     Table S5e (ESM-MSR vs. Mutate Everything, ThermoMPNN / -D, SPURS / -multi on Thermostability, Function, and 2D).
+  3. `pareto_claim_iut`: Exact 2D Pareto dominance IUTs (ESM-MSR vs. MSA-free stability baselines; ESM-MSR σ=0.5 vs.
+     ESM3-small-open).
+  4. `pareto_frontier_bootstrap`: Bootstrap probability across B = 10,000 draws that each complete single model
+     lies on the 2D Pareto frontier (and upper convex hull) among the 9 canonical and 15 complete clean single models.
+
+Companion Point Metrics (No Additional Significance Testing):
+Columns `pearson_r_msr`, `pearson_r_comparator`, `rmse_msr`, and `rmse_comparator` report the
+  pooled External 12-set Pearson r and kcal/mol RMSE (NaN for non-kcal/mol zero-shot log-odds models and on
+  Non-Stability ProteinGym).

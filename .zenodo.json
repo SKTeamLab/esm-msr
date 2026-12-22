@@ -1,0 +1,39 @@
+{
+  "title": "ESM-MSR (ESM-Mutant Stability Ranker) Software",
+  "description": "Source code, training recipes, benchmarking pipelines, statistical analysis suite, and UCSF ChimeraX v0.5.0 plugin for ESM-MSR, a dual-view LoRA fine-tuning framework for protein mutational stability (ddG) and double-mutant epistasis (dddG) prediction built on ESM3-small-open and ESMC backbones.",
+  "upload_type": "software",
+  "license": "mit",
+  "creators": [
+    {
+      "name": "Reeves, Shawn",
+      "affiliation": "University of Waterloo"
+    },
+    {
+      "name": "Kalyaanamoorthy, Subha",
+      "affiliation": "University of Waterloo"
+    }
+  ],
+  "keywords": [
+    "protein stability",
+    "epistasis",
+    "ESM3",
+    "LoRA",
+    "protein language models",
+    "mutational scanning",
+    "ChimeraX"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.21539277",
+      "relation": "compiles",
+      "resource_type": "dataset",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.64898/2026.06.04.730231",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint",
+      "scheme": "doi"
+    }
+  ]
+}

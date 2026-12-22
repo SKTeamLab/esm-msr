@@ -1,0 +1,632 @@
+"""Permanent ChimeraX-ESM-MSR stress-hardening regression tests.
+
+Covers all blundering-user, cross-platform, subprocess, and 3D/2D visualization edge cases:
+- Windows backslash normalization (chimerax_path)
+- fast_doubles.py Windows cp1252 safe ASCII fallback, ENDMDL NMR stop, HETATM MSE coords, negative --screen_residues
+- Doubles-only CSV loading & auto-fallback to Top-M Ranked Pairs, 3+ site warning, numeric chain IDs, hf:// backbone inference
+- Compact heatmap inch margins, singular position label, swapped manual range auto-swap, default .png extension
+- Real ChimeraX --offscreen tests:
+  * Auto-creating missing output CSV parent directories
+  * Browsing Base Repo Dir preserves valid existing Python Env & auto-ascends from ChimeraX-ESM_MSR/
+  * Base Model auto-switching to Auto (from checkpoint) on checkpoint selection mismatch
+  * Negative --screen_residues=-2,15A argv formatting & PYTHONUTF8=1 in subprocess env
+  * Water/ligand-only chain rejection upfront
+  * Real unmocked QProcess failure UX (auto-expanding Log Console + error line in status)
+  * Real unmocked QProcess STOP cancellation (no false ProcessError.Crashed red status)
+  * ColorKeyModel cleanup on mode switch & Reset, isolate_pair_button & pair_clone_map reset
+  * Unrelated second open structure (#2) preserved while NMR sibling submodels (#1.2/#1.3) hide & restore
+  * Unchecking Hide checkboxes restores visible transparency
+  * Glycine mutant (L14G) CA sphere visibility in Singles
+  * Structure-vs-CSV mismatch warning (0 matched residues)
+  * Doubles-only CSV full visualization in Top-M Ranked Pairs & MT epistasis
+  * Spaced-path bundle wheel build + toolshed install
+"""
+from __future__ import annotations
+
+import importlib.util
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import types
+from unittest.mock import patch
+
+import numpy as np
+
+_BUNDLE_ROOT = Path(__file__).resolve().parents[1]
+_REPO_ROOT = _BUNDLE_ROOT.parent
+_SRC_DIR = _BUNDLE_ROOT / "src"
+
+for _ver in ("1.11", "1.10", "1.9"):
+    _usp = Path.home() / ".local" / "share" / "ChimeraX" / _ver / "lib" / "python3.11" / "site-packages"
+    if _usp.is_dir() and str(_usp) not in sys.path:
+        sys.path.append(str(_usp))
+
+import pandas as pd
+
+
+def _load_pure_modules():
+    pkg_name = "_cx_stress_pure_pkg"
+    if pkg_name not in sys.modules:
+        pkg = types.ModuleType(pkg_name)
+        pkg.__path__ = [str(_SRC_DIR)]
+        sys.modules[pkg_name] = pkg
+    mods = {}
+    for name in ("parsing", "fast_doubles", "heatmap"):
+        full = f"{pkg_name}.{name}"
+        spec = importlib.util.spec_from_file_location(full, _SRC_DIR / f"{name}.py")
+        m = importlib.util.module_from_spec(spec)
+        sys.modules[full] = m
+        spec.loader.exec_module(m)
+        mods[name] = m
+    return mods["parsing"], mods["fast_doubles"], mods["heatmap"]
+
+
+def _load_bundle_modules():
+    pkg_name = "_cx_stress_full_pkg"
+    if pkg_name not in sys.modules:
+        pkg = types.ModuleType(pkg_name)
+        pkg.__path__ = [str(_SRC_DIR)]
+        sys.modules[pkg_name] = pkg
+    mods = {}
+    for name in ("parsing", "heatmap", "commands", "tool"):
+        full = f"{pkg_name}.{name}"
+        spec = importlib.util.spec_from_file_location(full, _SRC_DIR / f"{name}.py")
+        m = importlib.util.module_from_spec(spec)
+        sys.modules[full] = m
+        spec.loader.exec_module(m)
+        mods[name] = m
+    return mods["parsing"], mods["heatmap"], mods["commands"], mods["tool"]
+
+
+def test_windows_paths_fast_doubles_cp1252_endmdl_mse_and_neg_flag(tmp_path):
+    """Verify Windows cp1252 safe print, ENDMDL stop, HETATM MSE coords, and negative --screen_residues."""
+    _, fast_doubles, _ = _load_pure_modules()
+
+    # 1. chimerax_path pure-string check via source-level import helper
+    # (commands.py imports chimerax only when available; check regex/function directly)
+    cmd_text = (_SRC_DIR / "commands.py").read_text(encoding="utf-8")
+    assert "def chimerax_path(" in cmd_text
+
+    # 2. _print_top_summary under strict Windows cp1252 stdout encoding
+    sub_env = os.environ.copy()
+    sub_env["PYTHONPATH"] = os.pathsep.join(p for p in sys.path if p)
+    p_cp = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys; sys.stdout.reconfigure(encoding='cp1252'); "
+            f"import importlib.util, pandas as pd; "
+            f"spec = importlib.util.spec_from_file_location('fd', r'{_SRC_DIR / 'fast_doubles.py'}'); "
+            "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); "
+            "df = pd.DataFrame({'full_rank':[1],'mut_type_pdb':['A1V:G2A'],'combined_pred':[1.2],"
+            "'stage1_additive_pred':[1.0],'epi_pred':[0.2],'rank_change':[0],'dist':[5.4]}); "
+            "m._print_top_summary(df)",
+        ],
+        env=sub_env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert p_cp.returncode == 0, f"cp1252 failed:\n{p_cp.stderr}\n{p_cp.stdout}"
+    data_line = p_cp.stdout.strip().splitlines()[-1].split()
+    assert data_line[-2] == "0", f"Zero rank_change should display '0', got {data_line[-2]!r}: {p_cp.stdout}"
+
+    # 3. _read_pdb_heavy_atom_coords stops at ENDMDL and reads HETATM MSE
+    nmr_mse_pdb = tmp_path / "nmr_mse.pdb"
+    nmr_mse_pdb.write_text(
+        "MODEL        1\n"
+        "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00 20.00           C\n"
+        "HETATM    2  CA  MSE A   2       3.800   0.000   0.000  1.00 20.00           C\n"
+        "HETATM    3  O   HOH A 101      99.000  99.000  99.000  1.00 20.00           O\n"
+        "ENDMDL\n"
+        "MODEL        2\n"
+        "ATOM      4  CA  ALA A   1      50.000  50.000  50.000  1.00 20.00           C\n"
+        "ENDMDL\n"
+        "END\n",
+        encoding="utf-8",
+    )
+    coords = fast_doubles._read_pdb_heavy_atom_coords(str(nmr_mse_pdb), "A")
+    assert (1, "") in coords and (2, "") in coords
+    assert (101, "") not in coords
+    # Must NOT include MODEL 2's 50,50,50 coordinate!
+    assert len(coords[(1, "")]) == 1
+    assert np.allclose(coords[(1, "")][0], [0.0, 0.0, 0.0])
+
+    # 4. Negative --screen_residues forwarded with '=' syntax so argparse won't reject it
+    recorded = []
+
+    def _fake_run(cmd, cwd, env, stage_label):
+        recorded.append(list(cmd))
+        out_idx = cmd.index("--output_csv") + 1
+        out_p = Path(cmd[out_idx])
+        if "Stage 1" in stage_label:
+            pd.DataFrame(
+                {
+                    "pdb_file": [str(nmr_mse_pdb)] * 2,
+                    "code": ["t"] * 2,
+                    "chain": ["A"] * 2,
+                    "mut_type_pdb": ["A1V", "M2L"],
+                    "wt_lora_pred": [1.5, 1.2],
+                }
+            ).to_csv(out_p, index=False)
+        else:
+            pd.DataFrame(
+                {
+                    "pdb_file": [str(nmr_mse_pdb)],
+                    "code": ["t"],
+                    "chain": ["A"],
+                    "mut_type_pdb": ["A1V:M2L"],
+                    "wt_lora_pred": [2.7],
+                    "mt_lora_pred": [2.9],
+                    "combined_pred": [2.8],
+                    "epi_pred": [0.1],
+                    "dist": [3.8],
+                }
+            ).to_csv(out_p, index=False)
+
+    fake_repo = tmp_path / "repo"
+    (fake_repo / "src" / "esm_msr").mkdir(parents=True)
+    (fake_repo / "src" / "esm_msr" / "inference.py").write_text("# stub\n", encoding="utf-8")
+
+    with patch.object(fast_doubles, "_run_inference_stage", side_effect=_fake_run):
+        rc = fast_doubles.main(
+            [
+                "--repo_dir", str(fake_repo),
+                "--pdb_file", str(nmr_mse_pdb),
+                "--code", "t",
+                "--chain", "A",
+                "--output_csv", str(tmp_path / "out.csv"),
+                "--top_n", "1",
+                "--zero_shot",
+                "--screen_residues=-2,15A",
+            ]
+        )
+    assert rc == 0
+    assert "--screen_residues=-2,15A" in recorded[0]
+
+
+def test_doubles_only_csv_higher_order_numeric_chain_hf_uri_and_env_scan(tmp_path):
+    """Verify doubles-only CSV fallback, 3+-site warning, numeric chain '0', hf:// backbone inference, and msr_venv scan."""
+    parsing, _, _ = _load_pure_modules()
+
+    # 1. Doubles-only CSV with a numeric chain '0' and one 3-site row
+    dbl_csv = tmp_path / "doubles_only_chain0.csv"
+    dbl_csv.write_text(
+        "pdb_file,code,chain,mut_type_pdb,wt_lora_pred,mt_lora_pred,combined_pred,epi_pred,dist\n"
+        "p.pdb,4N6V,0,A1V:G2A,1.0,2.0,1.5,0.5,6.2\n"
+        "p.pdb,4N6V,0,A1V:G2A:L3I,2.0,2.5,2.25,0.25,6.2\n",
+        encoding="utf-8",
+    )
+    parsed = parsing.parse_esm_msr_csv(str(dbl_csv), mode="Singles", target_chain="0")
+    assert parsed.ok, parsed.error
+    assert parsed.n_singles == 0
+    assert parsed.n_doubles == 1
+    assert parsed.auto_fallback_mode == "Top-M Ranked Pairs"
+    assert any("higher-order" in w.lower() for w in parsed.warnings)
+
+    # 2. hf:// URI backbone inference & offline fallback catalog
+    assert parsing.infer_backbone_from_hf_uri("hf://sareeves96/esm-msr/esmc-600m/lora_seed1.safetensors") == "esmc_600m"
+    assert parsing.infer_backbone_from_hf_uri("hf://sareeves96/esm-msr/esmc-6b/lora_seed2.safetensors") == "esmc_6b"
+    assert parsing.infer_backbone_from_hf_uri("hf://sareeves96/esm-msr/lora_seed1.safetensors") is None
+
+    # 3. Repo-local msr_venv discovery & inspect_python_env_packages
+    fake_repo = tmp_path / "esm_msr_repo"
+    venv = fake_repo / "msr_venv"
+    (venv / "bin").mkdir(parents=True)
+    py_exe = venv / "bin" / "python"
+    py_exe.write_text("#!/bin/sh\n", encoding="utf-8")
+    sp = venv / "lib" / "python3.11" / "site-packages"
+    (sp / "torch").mkdir(parents=True)
+    (sp / "esm").mkdir(parents=True)
+    (sp / "esm_msr").mkdir(parents=True)
+
+    assert parsing.inspect_python_env_packages(str(py_exe)) == (True, True, True)
+    with patch.dict(os.environ, {"HOME": str(tmp_path / "empty_home")}, clear=False):
+        os.environ.pop("CONDA_PREFIX", None)
+        os.environ.pop("VIRTUAL_ENV", None)
+        found = parsing.discover_python_environments(base_repo_path=str(fake_repo))
+    assert any(Path(e.python_path).resolve() == py_exe.resolve() for e in found)
+
+
+def test_heatmap_compact_margins_swapped_range_and_default_png_extension(tmp_path):
+    """Verify 1-pos heatmap layout, swapped manual vmin/vmax auto-fix, and default .png extension."""
+    from PIL import Image
+
+    parsing, _, heatmap = _load_pure_modules()
+
+    one_pos = tmp_path / "one_pos.csv"
+    one_pos.write_text(
+        "pdb_file,code,chain,mut_type_pdb,wt_lora_pred,combined_pred\n"
+        "p.pdb,x,A,A-2V,0.5,0.5\n"
+        "p.pdb,x,A,A-2I,-0.8,-0.8\n",
+        encoding="utf-8",
+    )
+    parsed = parsing.parse_esm_msr_csv(str(one_pos), target_chain="A")
+    assert parsed.ok
+
+    # Omitted extension -> appends .png; swapped vmin=3.0 > vmax=-3.0 -> auto-swaps without raising
+    out_no_ext = tmp_path / "hm_no_ext"
+    saved = heatmap.export_mutational_heatmap(parsed, str(out_no_ext), vmin=3.0, vmax=-3.0, dpi=100)
+    assert saved.endswith(".png") and Path(saved).is_file()
+    arr = np.array(Image.open(saved))
+    assert arr.shape[0] > 150 and arr.shape[1] > 300
+
+    # Verify SVG output contains top WT residue identity header & WT letter (both dense and auto-strided 1000-pos)
+    svg_1 = tmp_path / "hm_wt_dense.svg"
+    heatmap.export_mutational_heatmap(parsed, str(svg_1), dpi=100)
+    svg_txt = svg_1.read_text(encoding="utf-8")
+    assert "Wild-Type Residue" in svg_txt
+
+    rows_1000 = ["pdb_file,code,chain,mut_type_pdb,wt_lora_pred,combined_pred"]
+    for i in range(1, 1001):
+        rows_1000.append(f"p.pdb,big,A,A{i}V,0.1,0.1")
+    csv_1000 = tmp_path / "p1000.csv"
+    csv_1000.write_text("\n".join(rows_1000) + "\n", encoding="utf-8")
+    svg_1000 = tmp_path / "hm_wt_strided.svg"
+    heatmap.export_mutational_heatmap(str(csv_1000), str(svg_1000), dpi=100)
+    assert "at labeled positions" in svg_1000.read_text(encoding="utf-8")
+
+    # Pair card omitted extension -> appends .png
+    pair_csv = tmp_path / "pairs.csv"
+    pair_csv.write_text(
+        "pdb_file,code,chain,mut_type_pdb,wt_lora_pred,mt_lora_pred,combined_pred,epi_pred,dist\n"
+        "p.pdb,x,A,A1V:G2A,1.0,2.0,1.5,0.5,5.0\n",
+        encoding="utf-8",
+    )
+    pp = parsing.parse_esm_msr_csv(str(pair_csv), mode="Top-M Ranked Pairs", target_chain="A")
+    pairs = parsing.select_top_m_pairs(pp, top_m=3)
+    card_saved = heatmap.export_pair_legend_card(pairs, str(tmp_path / "card_no_ext"), dpi=100)
+    assert card_saved.endswith(".png") and Path(card_saved).is_file()
+
+
+# ---------------------------------------------------------------------------
+# Real ChimeraX --offscreen stress-hardening integration suite
+# ---------------------------------------------------------------------------
+
+def run_chimerax_stress_suite(session) -> None:
+    """Runs inside a real ChimeraX --offscreen session."""
+    from PyQt6.QtWidgets import QApplication, QWidget
+    from chimerax.core.commands import run
+    from chimerax.atomic import Structure
+
+    parsing, heatmap, commands, tool_mod = _load_bundle_modules()
+    spec_t = importlib.util.spec_from_file_location("_cx_main_tests", Path(__file__).parent / "test_chimerax_esm_msr.py")
+    main_tests = importlib.util.module_from_spec(spec_t)
+    spec_t.loader.exec_module(main_tests)
+
+    app = QApplication.instance() or QApplication(["cx_stress_test"])
+
+    class _ShimMTW:
+        def __init__(self, tool_instance, **kwargs):
+            self.tool_instance = tool_instance
+            self.ui_area = QWidget()
+            self.ui_area.resize(520, 820)
+
+        def manage(self, placement=None, **kwargs):
+            self.ui_area.show()
+
+        def cleanup(self):
+            self.ui_area.close()
+
+    orig_mtw = tool_mod.MainToolWindow
+    tool_mod.MainToolWindow = _ShimMTW
+
+    work = Path(tempfile.mkdtemp(prefix="cx_stress_offscreen_"))
+    xdg = work / "xdg"
+    xdg.mkdir()
+    old_xdg = os.environ.get("XDG_CONFIG_HOME")
+    os.environ["XDG_CONFIG_HOME"] = str(xdg)
+
+    try:
+        # 1. Verify chimerax_path normalization
+        assert commands.chimerax_path(r"C:\Users\Jane Doe\esm-msr\model.pdb") == "C:/Users/Jane Doe/esm-msr/model.pdb"
+
+        # 2. Build fixtures: primary NMR 3-model ensemble (#1.1..#1.3) + unrelated second structure (#2) + ligand-only chain W
+        fx = main_tests.generate_synthetic_fixtures(work / "fx")
+        base_pdb_text = fx["pdb"].read_text(encoding="utf-8")
+        nmr_body = "\n".join(l for l in base_pdb_text.splitlines() if l.strip() != "END")
+        nmr_with_water = (
+            nmr_body + "\n"
+            "HETATM  999  O   HOH W 101      25.000  25.000  25.000  1.00 20.00           O\n"
+        )
+        nmr_pdb = work / "nmr_ensemble.pdb"
+        nmr_pdb.write_text(
+            f"MODEL        1\n{nmr_with_water}\nENDMDL\n"
+            f"MODEL        2\n{nmr_body}\nENDMDL\n"
+            f"MODEL        3\n{nmr_body}\nENDMDL\nEND\n",
+            encoding="utf-8",
+        )
+        other_pdb = work / "other_unrelated.pdb"
+        shutil.copy(fx["pdb"], other_pdb)
+
+        run(session, f'open "{nmr_pdb}"')
+        other_m = run(session, f'open "{other_pdb}"')[0]
+        assert isinstance(other_m, Structure)
+        m1_1 = next(m for m in session.models.list(type=Structure) if m.id_string == "1.1")
+        m1_2 = next(m for m in session.models.list(type=Structure) if m.id_string == "1.2")
+        m1_3 = next(m for m in session.models.list(type=Structure) if m.id_string == "1.3")
+
+        tool = tool_mod.ESM_MSR_Tool(session, "ESM_MSR")
+        app.processEvents()
+        assert tool.nearby_atom_color_edit.text().strip() == "orange"
+
+        # 3. _update_paths_from_base_repo preserves a valid existing python_env!
+        tool.python_env_edit.setText(sys.executable)
+        tool._update_paths_from_base_repo(str(_REPO_ROOT), is_init=False)
+        assert tool.python_env_edit.text().strip() == sys.executable
+
+        # 4. _browse_base_repo auto-ascends from ChimeraX-ESM_MSR/ to repo root
+        with patch.object(tool_mod.QFileDialog, "getExistingDirectory", return_value=str(_BUNDLE_ROOT)):
+            tool._browse_base_repo()
+        assert Path(tool.base_repo_path_edit.text().strip()).resolve() == _REPO_ROOT.resolve()
+
+        # 5. Base Model auto-switches back to Auto (from checkpoint) when selecting a checkpoint of a different backbone
+        tool.backbone_combobox.setCurrentIndex(tool.backbone_combobox.findData("esmc_600m"))
+        fake_lora_dir = work / "fake_esm3_lora"
+        fake_lora_dir.mkdir(exist_ok=True)
+        (fake_lora_dir / "hparams.yaml").write_text("backbone: esm3_sm_open_v0\nlora_alpha_wt: 4\nlora_alpha_mt: 16\n", encoding="utf-8")
+        esm3_ckpt = str(fake_lora_dir / "lora_seed1.safetensors")
+        Path(esm3_ckpt).write_bytes(b"fake_safetensors")
+        tool._sync_backbone_after_checkpoint_select(esm3_ckpt)
+        assert tool.backbone_combobox.currentIndex() == 0
+
+        # 6. Water-only chain 'W' is rejected upfront before spawning a subprocess
+        idx_m1_1 = tool.pred_model_combobox.findData("1.1")
+        assert idx_m1_1 >= 0
+        tool.pred_model_combobox.setCurrentIndex(idx_m1_1)
+        tool.pred_chain_id_combobox.setCurrentText("W")
+        tool.base_repo_path_edit.setText(str(_REPO_ROOT))
+        tool.python_env_edit.setText(sys.executable)
+        tool.script_output_csv_path_edit.setText(str(work / "auto_created_subdir" / "out.csv"))
+        tool.zero_shot_checkbox.setChecked(True)
+        tool.radio_full.setChecked(True)
+        with patch.object(tool_mod.QMessageBox, "critical"):
+            tool._initiate_run_prediction_script()
+        assert "No Protein Residues in Chain" in tool.status_label.text() or "Cα" in tool.status_label.text() or tool.proc is None
+
+        # 7. Auto-creates missing output CSV parent directory + negative --screen_residues=-2,15A + PYTHONUTF8=1
+        tool.pred_chain_id_combobox.setCurrentText("A")
+        tool.selected_residues_edit.setText("-2,15A")
+        captured = []
+
+        class _CaptureProc:
+            def __init__(self):
+                self._state = tool_mod._PROC_NOT_RUNNING
+                self._env = None
+                self.readyReadStandardOutput = type("_S", (), {"connect": lambda self, fn: None})()
+                self.errorOccurred = type("_S", (), {"connect": lambda self, fn: None})()
+                self.finished = type("_S", (), {"connect": lambda self, fn: None})()
+
+            def setProcessChannelMode(self, m): pass
+            def setWorkingDirectory(self, wd): pass
+            def setProcessEnvironment(self, env): self._env = env
+            def state(self): return self._state
+            def processId(self): return 0
+            def kill(self): self._state = tool_mod._PROC_NOT_RUNNING
+            def waitForFinished(self, _ms): return True
+            def deleteLater(self): pass
+            def start(self, prog, args):
+                self._state = 2
+                captured.append((prog, list(args), self._env.value("PYTHONUTF8", "")))
+
+        nested_out = work / "auto_created_subdir" / "nested_out.csv"
+        assert not nested_out.parent.exists()
+        tool.script_output_csv_path_edit.setText(str(nested_out))
+        with patch.object(tool_mod, "QProcess", _CaptureProc):
+            tool._initiate_run_prediction_script()
+            assert nested_out.parent.is_dir()
+            assert len(captured) == 1
+            assert "--screen_residues=-2,15A" in captured[0][1]
+            assert captured[0][2] == "1"
+            tool._stop_prediction_script(silent=True)
+
+        # 8. Real unmocked QProcess FAILURE UX -> auto-expands log console & shows Python error in status
+        real_py = shutil.which("python3") or os.path.join(sys.prefix, "bin", "python3.11")
+        assert not tool.toggle_log_button.isChecked()
+        tool._launch_subprocess(
+            real_py,
+            ["-u", "-c", "import sys; print('starting'); raise ModuleNotFoundError(\"No module named 'fake_esm'\")"],
+            str(work),
+            task_kind="inference",
+            title_banner="Real Failure UX Probe",
+            init_msg="Running...",
+        )
+        t0 = time.monotonic()
+        while tool.proc is not None and (time.monotonic() - t0) < 15.0:
+            app.processEvents()
+            time.sleep(0.02)
+        app.processEvents()
+        assert tool.proc is None
+        assert tool.toggle_log_button.isChecked(), "Log console should auto-expand on failure"
+        assert "ModuleNotFoundError" in tool.status_label.text(), f"Got status: {tool.status_label.text()}"
+        tool.toggle_log_button.setChecked(False)
+
+        # 9. Real unmocked QProcess STOP cancellation -> warning status preserved (NO ProcessError.Crashed red status!)
+        tool._launch_subprocess(
+            real_py,
+            ["-u", "-c", "import time; print('sleeping', flush=True); time.sleep(30)"],
+            str(work),
+            task_kind="inference",
+            title_banner="Real STOP Probe",
+            init_msg="Running...",
+        )
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < 0.35:
+            app.processEvents()
+            time.sleep(0.02)
+        tool._stop_prediction_script(silent=False)
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < 0.35:
+            app.processEvents()
+            time.sleep(0.02)
+        assert "stopped by user" in tool.status_label.text().lower(), f"Got: {tool.status_label.text()}"
+        assert "Process Error" not in tool.status_label.text()
+
+        # 10. ColorKeyModel cleanup, unrelated #2 preserved, NMR #1.2/#1.3 hidden & restored, isolate_pair_button & pair_clone_map reset
+        tool.tabs.setCurrentIndex(1)
+        tool.viz_model_combobox.setCurrentIndex(tool.viz_model_combobox.findData("1.1"))
+        tool.viz_chain_id_combobox.setCurrentText("A")
+        tool.display_mode_combo.setCurrentText("Singles")
+        assert tool._load_csv_file(str(fx["full"]))
+        app.processEvents()
+
+        # Singles creates a ColorKeyModel, hides NMR siblings #1.2/#1.3, leaves unrelated #2 visible!
+        assert any(type(m).__name__ == "ColorKeyModel" for m in session.models.list())
+        assert other_m.display is True, "Unrelated model #2 must NOT be hidden!"
+        assert m1_2.display is False and m1_3.display is False, "NMR siblings #1.2/#1.3 should hide"
+
+        # Switch to Top-M Ranked Pairs -> ColorKeyModel must be closed!
+        tool.display_mode_combo.setCurrentText("Top-M Ranked Pairs")
+        assert tool._load_csv_file(str(fx["two_stage"]))
+        app.processEvents()
+        assert not any(type(m).__name__ == "ColorKeyModel" for m in session.models.list()), "ColorKeyModel leaked into Top-M!"
+        assert other_m.display is True
+
+        # Select pair row (enables isolate button) -> Reset clears everything & restores NMR siblings
+        tool._on_results_row_clicked(0, 0)
+        assert tool.isolate_pair_button.isEnabled()
+        tool._reset_visualization()
+        app.processEvents()
+        assert not any(type(m).__name__ == "ColorKeyModel" for m in session.models.list())
+        assert not tool.isolate_pair_button.isEnabled()
+        assert len(commands.get_session_state(session).get("pair_clone_map") or {}) == 0
+        assert other_m.display is True
+        assert m1_2.display is True and m1_3.display is True, "NMR siblings should be restored on Reset"
+
+        # 11. Unchecking Hide checkboxes restores visible transparency
+        tool.wt_hide_checkbox.setChecked(True)
+        assert tool.wt_stick_alpha_spinbox.value() == 100
+        tool.wt_hide_checkbox.setChecked(False)
+        assert tool.wt_stick_alpha_spinbox.value() == 50
+
+        tool.mut_hide_checkbox.setChecked(True)
+        tool.mut_hide_checkbox.setChecked(False)
+        assert tool.mut_stick_alpha_spinbox.value() == 0
+
+        # 12. Glycine mutant (L14G) shows visible CA sphere in Singles
+        gly_csv = work / "gly_singles.csv"
+        gly_csv.write_text(
+            "pdb_file,code,chain,mut_type_pdb,wt_lora_pred,mt_lora_pred,combined_pred,epi_pred\n"
+            f"{fx['pdb']},edge,A,L14G,2.5,2.5,2.5,0.0\n",
+            encoding="utf-8",
+        )
+        tool.display_mode_combo.setCurrentText("Singles")
+        assert tool._load_csv_file(str(gly_csv))
+        clone = next(m for m in session.models.list(type=Structure) if m.id_string == tool.mutated_model_id_strings[0])
+        r14 = next(r for r in clone.residues if r.chain_id == "A" and r.number == 14)
+        ca14 = next(a for a in r14.atoms if a.name == "CA")
+        assert r14.name == "GLY"
+        assert ca14.display is True and ca14.radius >= 0.40
+
+        # 13. Structure-vs-CSV mismatch reports amber warning (NOT green complete)
+        mismatch_csv = work / "mismatch_resnums.csv"
+        mismatch_csv.write_text(
+            "pdb_file,code,chain,mut_type_pdb,wt_lora_pred,combined_pred\n"
+            "other.pdb,other,A,M500V,1.5,1.5\n"
+            "other.pdb,other,A,K501A,-1.0,-1.0\n",
+            encoding="utf-8",
+        )
+        tool.display_mode_combo.setCurrentText("Singles")
+        assert tool._load_csv_file(str(mismatch_csv))
+        assert "Warning: 0 of 2" in tool.status_label.text(), f"Expected mismatch warning, got: {tool.status_label.text()}"
+
+        # 14. Doubles-only CSV auto-switches to Top-M Ranked Pairs and also renders in MT epistasis
+        dbl_only = work / "doubles_only.csv"
+        dbl_only.write_text(
+            "pdb_file,code,chain,mut_type_pdb,wt_lora_pred,mt_lora_pred,combined_pred,epi_pred,dist\n"
+            f"{fx['pdb']},edge,A,A-2V:E15AK,2.0,3.0,2.5,0.5,7.5\n"
+            f"{fx['pdb']},edge,A,V15I:G16A,1.5,2.5,2.0,0.5,4.2\n",
+            encoding="utf-8",
+        )
+        tool.display_mode_combo.setCurrentText("Singles")
+        assert tool._load_csv_file(str(dbl_only))
+        assert tool.display_mode_combo.currentText() == "Top-M Ranked Pairs"
+        assert len(tool.current_ranked_pairs) == 2
+        assert tool.results_table.rowCount() == 2
+
+        tool.display_mode_combo.setCurrentText("MT epistasis")
+        assert tool._load_csv_file(str(dbl_only))
+        assert "Epistasis visualization complete" in tool.status_label.text()
+
+        tool.delete()
+        print("CHIMERAX_STRESS_SUITE_OK")
+    finally:
+        tool_mod.MainToolWindow = orig_mtw
+        if old_xdg is None:
+            os.environ.pop("XDG_CONFIG_HOME", None)
+        else:
+            os.environ["XDG_CONFIG_HOME"] = old_xdg
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def test_chimerax_stress_hardening_offscreen():
+    """Run all ChimeraX --offscreen stress-hardening assertions."""
+    chimerax_bin = shutil.which("chimerax")
+    assert chimerax_bin is not None, "chimerax executable not found on PATH"
+
+    env = os.environ.copy()
+    env.pop("DISPLAY", None)
+    env.pop("WAYLAND_DISPLAY", None)
+    env["QT_QPA_PLATFORM"] = "offscreen"
+
+    proc = subprocess.run(
+        [chimerax_bin, "--offscreen", "--exit", "--script", str(Path(__file__).resolve())],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=180,
+    )
+    assert proc.returncode == 0, f"ChimeraX exited with {proc.returncode}\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    assert "CHIMERAX_STRESS_SUITE_OK" in proc.stdout
+
+
+def test_spaced_path_wheel_build_and_install(tmp_path):
+    """Verify devel build + toolshed install succeeds when bundle path contains spaces & parentheses."""
+    chimerax_bin = shutil.which("chimerax")
+    assert chimerax_bin is not None, "chimerax executable not found on PATH"
+
+    spaced_bundle = tmp_path / "My Protein Project (v1)" / "ChimeraX-ESM_MSR"
+    spaced_bundle.parent.mkdir(parents=True)
+    shutil.copytree(
+        _BUNDLE_ROOT,
+        spaced_bundle,
+        ignore=shutil.ignore_patterns("build", "dist", "*.egg-info", "__pycache__", ".pytest_cache"),
+    )
+
+    iso_home = tmp_path / "iso home"
+    iso_home.mkdir()
+    env = os.environ.copy()
+    env["HOME"] = str(iso_home)
+    env["XDG_CONFIG_HOME"] = str(iso_home / ".config")
+    env["XDG_DATA_HOME"] = str(iso_home / ".local" / "share")
+    env.pop("DISPLAY", None)
+    env.pop("WAYLAND_DISPLAY", None)
+    env["QT_QPA_PLATFORM"] = "offscreen"
+
+    p_build = subprocess.run(
+        [chimerax_bin, "--nogui", "--exit", "--cmd", f'devel build "{spaced_bundle}"'],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert p_build.returncode == 0, p_build.stderr + "\n" + p_build.stdout
+    wheels = list((spaced_bundle / "dist").glob("chimerax_esm_msr-*.whl"))
+    assert len(wheels) == 1
+
+    p_inst = subprocess.run(
+        [chimerax_bin, "--nogui", "--exit", "--cmd", f'toolshed install "{wheels[0]}" user true noDeps true'],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert p_inst.returncode == 0, p_inst.stderr + "\n" + p_inst.stdout
+
+
+if "session" in globals():
+    run_chimerax_stress_suite(globals()["session"])

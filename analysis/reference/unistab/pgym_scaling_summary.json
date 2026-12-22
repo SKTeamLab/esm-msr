@@ -1,0 +1,177 @@
+{
+  "hardware": {
+    "gpu_name": "Quadro RTX 6000",
+    "compute_cap": "7.5",
+    "vram_gb": 23.64,
+    "pair_budget": 450000,
+    "dtype_tag": "fp32",
+    "args": [
+      "--unistab_mode",
+      "fast",
+      "--dtype",
+      "fp32",
+      "--no_esm_b1",
+      "--pair_budget",
+      "450000"
+    ]
+  },
+  "probe_csv": "pgym_scaling_probe.csv",
+  "projections": {
+    "fast_mode": {
+      "n_ok": 12,
+      "n_oom": 4,
+      "max_ok_L": 934,
+      "min_oom_L": 1273,
+      "poly_coef_L100_3_2_1_0": [
+        40.26433585169834,
+        273.9147536618969,
+        -374.87595849719816,
+        254.22094202857156
+      ],
+      "cohorts": {
+        "<=200": {
+          "assays": 67,
+          "variants": 342145,
+          "gpu_hours_loglog_interp": 33.53,
+          "gpu_days_loglog_interp": 1.4,
+          "gpu_hours_cubic_fit": 31.58,
+          "gpu_days_cubic_fit": 1.32
+        },
+        "201-300": {
+          "assays": 25,
+          "variants": 756027,
+          "gpu_hours_loglog_interp": 272.89,
+          "gpu_days_loglog_interp": 11.37,
+          "gpu_hours_cubic_fit": 267.91,
+          "gpu_days_cubic_fit": 11.16
+        },
+        "301-500": {
+          "assays": 36,
+          "variants": 863598,
+          "gpu_hours_loglog_interp": 1774.05,
+          "gpu_days_loglog_interp": 73.92,
+          "gpu_hours_cubic_fit": 1777.41,
+          "gpu_days_cubic_fit": 74.06
+        },
+        "501-1000": {
+          "assays": 38,
+          "variants": 368706,
+          "gpu_hours_loglog_interp": 2680.05,
+          "gpu_days_loglog_interp": 111.67,
+          "gpu_hours_cubic_fit": 2685.21,
+          "gpu_days_cubic_fit": 111.88
+        },
+        ">1000": {
+          "assays": 10,
+          "variants": 37212,
+          "gpu_hours_loglog_interp": 2995.04,
+          "gpu_days_loglog_interp": 124.79,
+          "gpu_hours_cubic_fit": 3232.07,
+          "gpu_days_cubic_fit": 134.67
+        },
+        "top70_by_L2N": {
+          "assays": 70,
+          "variants": 124629,
+          "gpu_hours_loglog_interp": 10.28,
+          "gpu_days_loglog_interp": 0.43,
+          "gpu_hours_cubic_fit": 10.68,
+          "gpu_days_cubic_fit": 0.44
+        },
+        "remaining_106": {
+          "assays": 106,
+          "variants": 2243059,
+          "gpu_hours_loglog_interp": 7745.28,
+          "gpu_days_loglog_interp": 322.72,
+          "gpu_hours_cubic_fit": 7983.52,
+          "gpu_days_cubic_fit": 332.65
+        },
+        "all_176": {
+          "assays": 176,
+          "variants": 2367688,
+          "gpu_hours_loglog_interp": 7755.56,
+          "gpu_days_loglog_interp": 323.15,
+          "gpu_hours_cubic_fit": 7994.19,
+          "gpu_days_cubic_fit": 333.09
+        }
+      }
+    },
+    "native_mode": {
+      "n_ok": 10,
+      "n_oom": 6,
+      "max_ok_L": 648,
+      "min_oom_L": 805,
+      "poly_coef_L100_3_2_1_0": [
+        117.09083363469196,
+        168.41715835458774,
+        154.8505454034824,
+        198.51165153865298
+      ],
+      "cohorts": {
+        "<=200": {
+          "assays": 67,
+          "variants": 342145,
+          "gpu_hours_loglog_interp": 83.22,
+          "gpu_days_loglog_interp": 3.47,
+          "gpu_hours_cubic_fit": 88.76,
+          "gpu_days_cubic_fit": 3.7
+        },
+        "201-300": {
+          "assays": 25,
+          "variants": 756027,
+          "gpu_hours_loglog_interp": 578.61,
+          "gpu_days_loglog_interp": 24.11,
+          "gpu_hours_cubic_fit": 581.45,
+          "gpu_days_cubic_fit": 24.23
+        },
+        "301-500": {
+          "assays": 36,
+          "variants": 863598,
+          "gpu_hours_loglog_interp": 3430.44,
+          "gpu_days_loglog_interp": 142.93,
+          "gpu_hours_cubic_fit": 3421.46,
+          "gpu_days_cubic_fit": 142.56
+        },
+        "501-1000": {
+          "assays": 38,
+          "variants": 368706,
+          "gpu_hours_loglog_interp": 5409.45,
+          "gpu_days_loglog_interp": 225.39,
+          "gpu_hours_cubic_fit": 5434.87,
+          "gpu_days_cubic_fit": 226.45
+        },
+        ">1000": {
+          "assays": 10,
+          "variants": 37212,
+          "gpu_hours_loglog_interp": 6869.65,
+          "gpu_days_loglog_interp": 286.24,
+          "gpu_hours_cubic_fit": 7632.98,
+          "gpu_days_cubic_fit": 318.04
+        },
+        "top70_by_L2N": {
+          "assays": 70,
+          "variants": 124629,
+          "gpu_hours_loglog_interp": 28.16,
+          "gpu_days_loglog_interp": 1.17,
+          "gpu_hours_cubic_fit": 29.1,
+          "gpu_days_cubic_fit": 1.21
+        },
+        "remaining_106": {
+          "assays": 106,
+          "variants": 2243059,
+          "gpu_hours_loglog_interp": 16343.21,
+          "gpu_days_loglog_interp": 680.97,
+          "gpu_hours_cubic_fit": 17130.41,
+          "gpu_days_cubic_fit": 713.77
+        },
+        "all_176": {
+          "assays": 176,
+          "variants": 2367688,
+          "gpu_hours_loglog_interp": 16371.37,
+          "gpu_days_loglog_interp": 682.14,
+          "gpu_hours_cubic_fit": 17159.52,
+          "gpu_days_cubic_fit": 714.98
+        }
+      }
+    }
+  }
+}

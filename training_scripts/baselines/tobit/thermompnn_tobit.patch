@@ -1,0 +1,231 @@
+--- a/inference_scripts/baselines/thermompnn_inference.py
++++ b/inference_scripts/baselines/thermompnn_inference.py
+@@ -33,6 +33,7 @@
+ import argparse
+ import inspect
+ import json
++import math
+ import os
+ import sys
+ from pathlib import Path
+@@ -64,6 +65,136 @@
+ ROSETTA = str(paths.ROSETTA_DIR) + '/'
+ CONFIGS = {'single': 'train_single.yaml', 'epistatic': 'train_epistatic.yaml'}
+ 
++_LOG_SQRT_2PI = 0.5 * math.log(2.0 * math.pi)
++TOBIT_SIGMA_Y, TOBIT_MU_F, TOBIT_SIGMA_F = 0.28, -0.14, 0.50
++
++
++def tobit_regression_loss(z, y, bound, cens, sigma_y=TOBIT_SIGMA_Y, mu_f=TOBIT_MU_F, sigma_f=TOBIT_SIGMA_F):
++    """Exact ESM-MSR noisy-floor Tobit NLL on absolute unfolding dG (kcal/mol)."""
++    z, y, bound = z.float(), y.float(), bound.float()
++    scale = 2.0 * sigma_y ** 2
++    lo, hi = cens < 0, cens > 0
++    num = (cens == 0) & torch.isfinite(y)
++    y_s = torch.where(num, y, torch.zeros_like(y))
++    t1 = -0.5 * ((y_s - z) / sigma_y) ** 2 - math.log(sigma_y) - _LOG_SQRT_2PI + torch.special.log_ndtr((y_s - mu_f) / sigma_f)
++    t2 = -0.5 * ((y_s - mu_f) / sigma_f) ** 2 - math.log(sigma_f) - _LOG_SQRT_2PI + torch.special.log_ndtr((y_s - z) / sigma_y)
++    L_num = scale * (-torch.logaddexp(t1, t2) - (math.log(sigma_y) + _LOG_SQRT_2PI))
++    b_ok = torch.isfinite(bound)
++    b_s = torch.where(b_ok, bound, torch.zeros_like(bound))
++    L_lo = -scale * torch.special.log_ndtr((b_s - z) / sigma_y)
++    L_hi = -scale * torch.special.log_ndtr((z - b_s) / sigma_y)
++    zero = torch.zeros_like(L_num)
++    return torch.where(num, L_num, zero) + torch.where(lo & b_ok, L_lo, zero) + torch.where(hi & b_ok, L_hi, zero)
++
++
++class OctItemsTobitDataset(MegaScaleDatasetv2):
++    """OctItemsDataset with dG_ref / dG_bound / cens for Tobit NLL on both direct and double-aug rows."""
++
++    def __init__(self, cfg, split, items=None):
++        self.cfg = cfg
++        self.split = split
++        self.side_chains = self.cfg.data.get('side_chains', False)
++        items = pd.read_csv(os.path.join(DATA, f'items_{split}.csv'), low_memory=False) if items is None else items
++        items = items.copy()
++        items['WT_name'] = items['code'] + '.pdb'
++        items['aa_seq'] = items['wt_seq']
++        items['dG_ref'] = items['dG_wt'].astype(float)
++        if 'dG_bound' not in items.columns:
++            items['dG_bound'] = np.nan
++        if 'cens' not in items.columns:
++            items['cens'] = 0
++        items['cens'] = items['cens'].fillna(0).astype(int)
++        is_double = items['mut_type'].str.contains(':')
++
++        mut_list = []
++        if 'single' in cfg.data.mut_types:
++            mut_list.append(items.loc[~is_double])
++        if 'double' in cfg.data.mut_types:
++            mut_list.append(items.loc[is_double])
++        df = pd.concat(mut_list, axis=0).reset_index(drop=True)
++        df['DIRECT'] = True
++        df['wt_orig'] = df['mut_type'].str[0]
++
++        self.wt_names = sorted(items['WT_name'].unique())
++        self.pdb_data = {}
++        for wt_name in self.wt_names:
++            code = wt_name.removesuffix('.pdb')
++            self.pdb_data[code] = parse_PDB(os.path.join(DATA, 'pdbs', f'{code}.pdb'), side_chains=self.side_chains)[0]
++            assert self.pdb_data[code]['seq'] == items.loc[items.code == code, 'wt_seq'].iloc[0], code
++
++        df_list = [df]
++        if 'double-aug' in cfg.data.mut_types:
++            all_wt_singles = items.loc[items['kind'] == 'single'].reset_index(drop=True)
++            start_pool = all_wt_singles.loc[all_wt_singles['cens'] == 0].reset_index(drop=True)
++            pdb_sets = {}
++            for code in start_pool['code'].unique():
++                d = os.path.join(ROSETTA, code, 'pdb_models')
++                if os.path.isdir(d):
++                    pdb_sets[code] = set(os.listdir(d))
++                    os.makedirs(os.path.join(ROSETTA, code, 'pt_models'), exist_ok=True)
++                else:
++                    pdb_sets[code] = set()
++            has_model = pd.Series(
++                [f"A[{mt}].pdb" in pdb_sets[c] for c, mt in zip(start_pool['code'], start_pool['mut_type'])],
++                index=start_pool.index,
++            )
++            start_pool = start_pool.loc[has_model].reset_index(drop=True)
++            if len(start_pool):
++                double_aug = self._augment_double_mutants_tobit(start_pool, all_wt_singles, c=1)
++                double_aug['DIRECT'] = False
++                self.tmp = start_pool
++                df_list.append(double_aug)
++        self.df = pd.concat(df_list, axis=0).sort_values(by='WT_name').reset_index(drop=True)
++        self._sort_dataset()
++
++    def _augment_double_mutants_tobit(self, start_df, dest_df, c=1):
++        s_pos = start_df['mut_type'].str[1:-1].values
++        s_wtn, s_mut = start_df['WT_name'].values, start_df['mut_type'].values
++        s_ddg, s_dgw = start_df['ddG_ML'].values.astype(float), start_df['dG_wt'].values.astype(float)
++        d_pos = dest_df['mut_type'].str[1:-1].values
++        d_wtn, d_mut = dest_df['WT_name'].values, dest_df['mut_type'].values
++        d_ddg = dest_df['ddG_ML'].values.astype(float)
++        d_bnd, d_cns = dest_df['dG_bound'].values.astype(float), dest_df['cens'].values.astype(int)
++        wtn_chunks = {u: (d_wtn == u) for u in np.unique(d_wtn)}
++        pos_chunks = {p: (d_pos == p) for p in np.unique(d_pos)}
++        all_probs = ((-d_ddg - np.min(-d_ddg)) ** int(self.cfg.data.range)) if self.cfg.data.range is not None else None
++        if 'seed' in self.cfg.data:
++            np.random.seed(self.cfg.data.seed)
++        muts, ddgs, dgrefs, bnds, cnss = [], [], [], [], []
++        for p, wtn, m, dA, dgw in zip(s_pos, s_wtn, s_mut, s_ddg, s_dgw):
++            mask = wtn_chunks[wtn] & (~pos_chunks[p]) if p in pos_chunks else wtn_chunks[wtn]
++            opts, ddgB, bndB, cnsB = d_mut[mask], d_ddg[mask], d_bnd[mask], d_cns[mask]
++            pr = (all_probs[mask] / np.sum(all_probs[mask])) if (all_probs is not None and np.sum(all_probs[mask]) > 0) else None
++            for ch in np.random.choice(np.arange(opts.size), size=c, p=pr):
++                muts.append(m[-1] + m[1:-1] + m[0] + ':' + opts[ch])
++                ddgs.append(float(ddgB[ch]) - float(dA))
++                dgrefs.append(float(dgw) + float(dA))
++                bnds.append(float(bndB[ch]))
++                cnss.append(int(cnsB[ch]))
++        parts = []
++        for c_i in range(c):
++            tmp = start_df.copy(deep=True)
++            tmp['mut_type'], tmp['ddG_ML'] = muts[c_i::c], ddgs[c_i::c]
++            tmp['dG_ref'], tmp['dG_bound'], tmp['cens'] = dgrefs[c_i::c], bnds[c_i::c], cnss[c_i::c]
++            parts.append(tmp)
++        return pd.concat(parts, axis=0).reset_index(drop=True)
++
++    def __getitem__(self, idx):
++        tmp_pdb = super().__getitem__(idx)
++        row = self.df.iloc[idx]
++        tmp_pdb['tobit_dG_ref'] = float(row['dG_ref'])
++        tmp_pdb['tobit_dG_bound'] = float(row['dG_bound']) if np.isfinite(row['dG_bound']) else float('nan')
++        tmp_pdb['tobit_cens'] = int(row['cens'])
++        return tmp_pdb
++
++
++def collate_tobit(batch, side_chains=False):
++    base = tied_featurize_mut(batch, side_chains=side_chains)
++    dG_ref = torch.tensor([[b['tobit_dG_ref']] for b in batch], dtype=torch.float32)
++    dG_bound = torch.tensor([[b['tobit_dG_bound']] for b in batch], dtype=torch.float32)
++    cens = torch.tensor([[b['tobit_cens']] for b in batch], dtype=torch.int64)
++    return (*base, dG_ref, dG_bound, cens)
++
+ 
+ class OctItemsDataset(MegaScaleDatasetv2):
+     def __init__(self, cfg, split, items=None):
+@@ -160,8 +291,65 @@
+     # ThermoMPNN loads the vanilla ProteinMPNN weights relative to its repo dir
+     os.chdir(os.path.join(TMPNN, 'thermompnn'))
+ 
+-    train_ds, val_ds = OctItemsDataset(cfg, 'train'), OctItemsDataset(cfg, 'val')
+-    collate = lambda b: tied_featurize_mut(b, side_chains=cfg.data.side_chains)  # noqa: E731
++    if getattr(args, 'tobit', False):
++        class TransferModelPLv2Tobit(TransferModelPLv2):
++            def shared_eval(self, batch, batch_idx, prefix):
++                (*base, dG_ref, dG_bound, cens) = batch
++                X, S, mask, lengths, chain_M, chain_encoding_all, residue_idx, mut_positions, mut_wildtype_AAs, mut_mutant_AAs, mut_ddGs, atom_mask = base
++                preds, _ = self(X, S, mask, chain_M, residue_idx, chain_encoding_all, mut_positions, mut_wildtype_AAs, mut_mutant_AAs, mut_ddGs, atom_mask)
++                dG_ref, dG_bound, cens = dG_ref.to(preds.device).view_as(mut_ddGs), dG_bound.to(preds.device).view_as(mut_ddGs), cens.to(preds.device).view_as(mut_ddGs)
++                loss = tobit_regression_loss(dG_ref - preds, dG_ref - mut_ddGs, dG_bound, cens).mean()
++                self.log(f'{prefix}_tobit_loss', loss, prog_bar=True, on_step=False, on_epoch=True, batch_size=len(mut_ddGs))
++                unc = (cens == 0).view(-1)
++                if unc.any():
++                    for out in self.out:
++                        for metric in self.metrics[f'{prefix}_metrics'][out].values():
++                            try: metric.update(preds.view(-1)[unc], mut_ddGs.view(-1)[unc])
++                            except IndexError: continue
++                        for name, metric in self.metrics[f'{prefix}_metrics'][out].items():
++                            try: metric.compute()
++                            except ValueError: continue
++                            self.log(f'{prefix}_{out}_{name}', metric, prog_bar=True, on_step=False, on_epoch=True, batch_size=len(mut_ddGs))
++                return loss
++            def configure_optimizers(self):
++                ret = super().configure_optimizers()
++                if isinstance(ret, dict) and 'monitor' in ret: ret['monitor'] = 'val_tobit_loss'
++                return ret
++
++        class TransferModelPLv2SiameseTobit(TransferModelPLv2Siamese):
++            def shared_eval(self, batch, batch_idx, prefix):
++                (*base, dG_ref, dG_bound, cens) = batch
++                X, S, mask, lengths, chain_M, chain_encoding_all, residue_idx, mut_positions, mut_wildtype_AAs, mut_mutant_AAs, mut_ddGs, atom_mask = base
++                pred_A, pred_B = self(X, S, mask, chain_M, residue_idx, chain_encoding_all, mut_positions, mut_wildtype_AAs, mut_mutant_AAs, mut_ddGs, atom_mask)
++                pred_avg, pred_sym = 0.5 * (pred_A + pred_B), 0.5 * torch.abs(pred_A - pred_B)
++                dG_ref, dG_bound, cens = dG_ref.to(pred_avg.device).view_as(mut_ddGs), dG_bound.to(pred_avg.device).view_as(mut_ddGs), cens.to(pred_avg.device).view_as(mut_ddGs)
++                loss = self.ALPHA * tobit_regression_loss(dG_ref - pred_avg, dG_ref - mut_ddGs, dG_bound, cens).mean() + self.BETA * torch.mean(pred_sym)
++                self.log(f'{prefix}_tobit_loss', loss, prog_bar=True, on_step=False, on_epoch=True, batch_size=len(mut_ddGs))
++                unc = (cens == 0).view(-1)
++                if unc.any():
++                    for out in self.out:
++                        for name, metric in self.metrics[f'{prefix}_metrics'][out].items():
++                            try:
++                                if 'sym' in name: metric.update(pred_sym.view(-1)[unc], torch.zeros_like(pred_sym.view(-1)[unc]))
++                                else: metric.update(pred_avg.view(-1)[unc], mut_ddGs.view(-1)[unc])
++                            except IndexError: continue
++                        for name, metric in self.metrics[f'{prefix}_metrics'][out].items():
++                            try: metric.compute()
++                            except ValueError: continue
++                            self.log(f'{prefix}_{out}_{name}', metric, prog_bar=True, on_step=False, on_epoch=True, batch_size=len(mut_ddGs))
++                return loss
++            def configure_optimizers(self):
++                ret = super().configure_optimizers()
++                if isinstance(ret, dict) and 'monitor' in ret: ret['monitor'] = 'val_tobit_loss'
++                return ret
++
++        train_ds, val_ds = OctItemsTobitDataset(cfg, 'train'), OctItemsTobitDataset(cfg, 'val')
++        collate = lambda b: collate_tobit(b, side_chains=cfg.data.side_chains)  # noqa: E731
++        model_pl = TransferModelPLv2SiameseTobit(cfg) if cfg.model.aggregation == 'siamese' else TransferModelPLv2Tobit(cfg)
++    else:
++        train_ds, val_ds = OctItemsDataset(cfg, 'train'), OctItemsDataset(cfg, 'val')
++        collate = lambda b: tied_featurize_mut(b, side_chains=cfg.data.side_chains)  # noqa: E731
++        model_pl = TransferModelPLv2Siamese(cfg) if cfg.model.aggregation == 'siamese' else TransferModelPLv2(cfg)
+     nw = cfg.training.num_workers
+     train_loader = DataLoader(train_ds, collate_fn=collate, shuffle=cfg.training.shuffle,
+                               num_workers=nw, batch_size=cfg.training.batch_size,
+@@ -169,7 +357,6 @@
+     val_loader = DataLoader(val_ds, collate_fn=collate, shuffle=False,
+                             num_workers=nw, batch_size=cfg.training.batch_size,
+                             pin_memory=True, persistent_workers=(nw > 0))
+-    model_pl = TransferModelPLv2Siamese(cfg) if cfg.model.aggregation == 'siamese' else TransferModelPLv2(cfg)
+     os.makedirs(args.out, exist_ok=True)
+     with open(os.path.join(args.out, 'train_data.json'), 'w') as f:      # a Lightning checkpoint does not say which tables it was trained on
+         json.dump({'data_dir': DATA, **paths.variant_info(DATA)}, f, indent=1)
+@@ -629,6 +816,7 @@
+     ap.add_argument('--num_workers', type=int, default=None)
+     ap.add_argument('--epochs', type=int, default=None)
+     ap.add_argument('--batch_fraction', type=float, default=None)
++    ap.add_argument('--tobit', action='store_true', help='train with ESM-MSR noisy-floor Tobit NLL')
+     ap.add_argument('--split', default='test', help='test: which prepared item table (test | val); `all` does both')
+     ap.add_argument('--data_dir', default=None, help='train, test, all: the prepare_baseline_data.py output of one split (default: $MSR_BASELINE_DATA)')
+     ap.add_argument('--tsuboyama_split', default=None, help='the split --data_dir must have been prepared from (checked against its variant.json)')

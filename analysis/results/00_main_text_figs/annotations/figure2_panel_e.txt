@@ -1,0 +1,4 @@
+Figure 2, Panel e — Level 2: Per-domain floor-corrected epistasis decomposition and benchmark
+=============================================================================================
+
+Left: schematic of per-domain floor-curve subtraction yielding flattened residuals (r, r'). Middle: mean per-domain Spearman's rho on per-domain floor-corrected epistasis residuals using an adaptive quantile-bin smoother (<=15 bins, >=25 doubles/bin) fitted separately inside each domain on measured ΔG_add = ΔG_wt + ΔΔG_A + ΔΔG_B and on each model's predicted singles sum ΣΔΔG' (because ΔG_wt is constant within each domain, both smoothers share identical conditioning and the trivial -ΔG_add floor control collapses to 0.000; n = 12,455 doubles across 13 domains; B = 10,000; vertical black ticks: ΔG_add > 0 subset). Right: residual formulas and remaining 32.2% non-floor variance.

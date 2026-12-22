@@ -1,0 +1,22 @@
+model,capped val (leak code),capped test (leak code)
+"ESM-MSR (baseline), combined (3 seeds)",h.20 V,h.16
+"ESM-MSR (baseline), WT head (3 seeds)",h.20 V,h.16
+"ESM-MSR (devel), combined (3 seeds)",h.20 V,h.16
+"ESM-MSR (devel), WT head",h.20 V,h.16
+MutateEverything st1 (3 seeds),h.20 V,h.16
+MutateEverything st2 (3 seeds),h.20 V,h.16
+"ThermoMPNN (additive, 3 seeds)",h.20 V,h.16
+ThermoMPNN + ThermoMPNN-D (3 seeds),h.07 V,h.12
+"SPURS (retrained, 3 seeds)",h.20 V,h.16
+"SPURS multi (retrained, 3 seeds)",h.20 V,h.16
+ESMtherm,M.44 P.46 H.03 h.02 V.05,M.51 P.34 H.04 h.03 V.06
+DDGemb (server),–,h.02
+DDMut (server),–,–
+"IFUM, WT backbone",M?.70 P.01 h.07 V?.28,M?.46 P.02 H.07 h.06 V?.47
+"IFUM, ESMFold per variant",M?.70 P.01 h.07 V?.28,M?.46 P.02 H.07 h.06 V?.47
+GeoDDG-3D (FASPR),–,h.07
+ESM3ΔG,P.19 H.30 h.24,H.41 h.50
+ProSST (zero-shot),–,–
+ProteinMPNN (zero-shot),–,–
+"ESM3-small-open, σ = 0 (zero-shot)",–,–
+"ESM3-large (Forge, zero-shot)",–,–

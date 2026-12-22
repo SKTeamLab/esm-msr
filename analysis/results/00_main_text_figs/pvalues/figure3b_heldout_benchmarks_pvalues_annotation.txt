@@ -1,0 +1,37 @@
+Statistical Annotation: figure3b_heldout_benchmarks_pvalues.csv
+=================================================================
+Figure / Panel: Main-Text Figure 3, Panel b (MegaScale test and held-out external benchmarks: Homology-Restricted MegaScale test, MGnify per-WT avg., Rocklin Designs per-WT avg., ProteinGym avg., Domainome avg.).
+
+Metrics & Resampling Units (per-domain / per-WT averages and paired per-domain/per-WT bootstrap across all 5 benchmarks, matching Figure 3b exactly):
+  0. Homology-Restricted MegaScale test (33 held-out domains; 48,740 variants: 35,421 singles + 13,319 doubles):
+     Mean per-domain Spearman's rho using deployed single/double readouts (ProSST canonical WT-view additive).
+     Resampling unit: paired domain-cluster x replicate bootstrap (B = 10,000).
+     ESM3ΔG is shown here (omitted from Figure 1) and excluded from the clean family due to 41% strong-homolog
+     overlap (H 41%) between MegaScale test domains and its MGnify Stability training set.
+  1. ProteinGym avg. (176 held-out assays across 162 unique (UniProt_ID, Selection Type) units):
+     Official ProteinGym 3-level hierarchy (performance_DMS_benchmarks.py): per-assay Spearman's rho is first
+     averaged across assays sharing (UniProt_ID, Selection Type), then averaged across unique units within each
+     of the 5 functional categories (Stability: 37, Expression: 18, Activity: 36, Binding: 12, Org. fitness: 59),
+     and then equally averaged across the 5 categories.
+     Resampling unit: paired category-stratified (UniProt_ID, category) x training-seed bootstrap (B = 10,000).
+     Zero length-based exclusions; every compared model has full 176/176 held-out ProteinGym coverage.
+     ESM3ΔG is excluded from the clean family (H 2% training overlap).
+  2. Domainome avg. (436 held-out domains): Mean per-domain Spearman's rho.
+     Resampling unit: paired domain-cluster x replicate bootstrap (B = 10,000).
+  3. MGnify per-WT avg. (5,505 held-out WTs with >= 10 variants) and Rocklin Designs per-WT avg.
+     (618 held-out WTs with >= 10 variants): Mean per-WT Spearman's rho (invariant to monotonic observation links;
+     no Tobit link required).
+     Resampling unit: paired scaffold x replicate bootstrap (`scaffold_x_seed`, B = 10,000).
+     ESM3ΔG is excluded from the clean family on MGnify and Rocklin (fine-tuned on MGnify stability data).
+
+Test Types & Hypotheses:
+  - pairwise / pairwise_sigma05: Individual paired tests of ESM-MSR (σ=1.0) and ESM-MSR (σ=0.5) against every
+    external comparator (and against each other as internal variants), reporting both one-sided and two-sided
+    uncorrected p-values and auxiliary step-down Holm-Bonferroni p-values across clean external comparators.
+  - iut_beats_all_clean / iut_sigma05_beats_all_clean: Berger (1982) Intersection-Union Test of beating all clean
+    external comparators simultaneously (p_IUT = max_j p_j_one_sided_uncorrected; zero multiplicity penalty).
+
+Companion Point Metrics (No Additional Significance Testing):
+Columns `pearson_r_msr`, `pearson_r_comparator`, `rmse_msr`, `rmse_comparator`, and `n_variants` report
+  companion point metrics without additional significance testing. ProteinGym RMSE is NaN because ProteinGym
+  DMS assay scores are on heterogeneous, non-kcal/mol scales (whereas Pearson r is scale-invariant).

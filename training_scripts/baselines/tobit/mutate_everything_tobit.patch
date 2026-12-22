@@ -1,0 +1,220 @@
+--- a/data.py
++++ b/data.py
+@@ -134,6 +134,11 @@
+             ret['seq'] = ret['seq'][start_pos: end_pos]
+             ret['ddg_dense'] = ret['ddg_dense'][start_pos: end_pos]
+             ret['ddg_dense2'] = ret['ddg_dense2'][start_pos: end_pos, :, start_pos: end_pos, :]
++            if 'cens_dense' in ret:
++                ret['cens_dense'] = ret['cens_dense'][start_pos: end_pos]
++                ret['bound_dense'] = ret['bound_dense'][start_pos: end_pos]
++                ret['cens_dense2'] = ret['cens_dense2'][start_pos: end_pos, :, start_pos: end_pos, :]
++                ret['bound_dense2'] = ret['bound_dense2'][start_pos: end_pos, :, start_pos: end_pos, :]
+             assert len(ret['ddg_list']) == 0
+         return ret
+ 
+@@ -158,6 +163,12 @@
+     ret = {}
+     ddg_dense = np.ones((len(seq), 20), dtype=np.float32) * UNKNOWN_VALUE
+     ddg_dense2 = np.ones((len(seq), 20, len(seq), 20), dtype=np.float32) * UNKNOWN_VALUE
++    has_tobit = ('dG_wt' in df.columns)
++    dG_wt_val = float(df['dG_wt'].iloc[0]) if has_tobit else float('nan')
++    cens_dense = np.zeros((len(seq), 20), dtype=np.int8)
++    bound_dense = np.full((len(seq), 20), np.nan, dtype=np.float32)
++    cens_dense2 = np.zeros((len(seq), 20, len(seq), 20), dtype=np.int8)
++    bound_dense2 = np.full((len(seq), 20, len(seq), 20), np.nan, dtype=np.float32)
+     for _, row in df.iterrows():
+         ddg = row['ddg']
+         if row.mut_info.count(':') == 1:
+@@ -174,6 +185,9 @@
+ 
+             ddg_dense2[pos1 - 1, fr1_aa_idx, pos2 - 1, fr2_aa_idx] = self_mut_value
+             ddg_dense2[pos1 - 1, to1_aa_idx, pos2 - 1, to2_aa_idx] = ddg + 1e-6 * torch.randn(1).item()
++            if has_tobit:
++                cens_dense2[pos1 - 1, to1_aa_idx, pos2 - 1, to2_aa_idx] = int(row['cens']) if pd.notna(row['cens']) else 0
++                bound_dense2[pos1 - 1, to1_aa_idx, pos2 - 1, to2_aa_idx] = float(row['dG_bound']) if pd.notna(row['dG_bound']) else np.nan
+         elif ':' not in row.mut_info:
+             mut_info = row['mut_info']
+ 
+@@ -184,8 +198,11 @@
+ 
+             ddg_dense[pos - 1, fr_aa_idx] = self_mut_value
+             ddg_dense[pos - 1, to_aa_idx] = ddg + 1e-6 * torch.randn(1).item()
++            if has_tobit:
++                cens_dense[pos - 1, to_aa_idx] = int(row['cens']) if pd.notna(row['cens']) else 0
++                bound_dense[pos - 1, to_aa_idx] = float(row['dG_bound']) if pd.notna(row['dG_bound']) else np.nan
+ 
+-    ret = {'seq': seq, 'ddg_dense': ddg_dense, 'ddg_dense2': ddg_dense2}
++    ret = {'seq': seq, 'ddg_dense': ddg_dense, 'ddg_dense2': ddg_dense2, 'dG_wt': dG_wt_val, 'cens_dense': cens_dense, 'bound_dense': bound_dense, 'cens_dense2': cens_dense2, 'bound_dense2': bound_dense2}
+     ret['pdb_id'] = df.pdb_id.unique().item()
+ 
+     one_letter_idx = np.array([one_letters_list.index(aa) if aa in one_letters_list else 0 for aa in seq])
+@@ -248,9 +265,27 @@
+         l = ddg_dense2.shape[0]
+         padded_ddg_dense2[b,:l,:,:l,:] = ddg_dense2
+ 
++    dG_wt = torch.tensor([float(getattr(pdb, 'dG_wt', float('nan'))) for pdb in batch], dtype=torch.float32)
++    padded_cens1 = torch.zeros(len(batch), max_seq_len, 20, dtype=torch.int8)
++    padded_bound1 = torch.full((len(batch), max_seq_len, 20), float('nan'), dtype=torch.float32)
++    padded_cens2 = torch.zeros(len(batch), max_seq_len, 20, max_seq_len, 20, dtype=torch.int8)
++    padded_bound2 = torch.full((len(batch), max_seq_len, 20, max_seq_len, 20), float('nan'), dtype=torch.float32)
++    for b, pdb in enumerate(batch):
++        l = pdb.ddg_dense.shape[0]
++        if hasattr(pdb, 'cens_dense'):
++            padded_cens1[b, :l] = torch.tensor(pdb.cens_dense, dtype=torch.int8)
++            padded_bound1[b, :l] = torch.tensor(pdb.bound_dense, dtype=torch.float32)
++            padded_cens2[b, :l, :, :l, :] = torch.tensor(pdb.cens_dense2, dtype=torch.int8)
++            padded_bound2[b, :l, :, :l, :] = torch.tensor(pdb.bound_dense2, dtype=torch.float32)
++
+     return {
+         'ddg_dense': padded_ddg_dense,
+         'ddg_dense2': padded_ddg_dense2,
++        'dG_wt': dG_wt,
++        'cens_dense': padded_cens1,
++        'bound_dense': padded_bound1,
++        'cens_dense2': padded_cens2,
++        'bound_dense2': padded_bound2,
+         'one_letter_idx': one_letter_idx,
+         'pdb_ids': [pdb.pdb_id for pdb in batch],
+         'seqs': [pdb.seq for pdb in batch],
+--- a/main_train.py
++++ b/main_train.py
+@@ -72,6 +72,7 @@
+     parser.add_argument('--eval_period', type=int, default=10)
+     parser.add_argument('--save_period', type=int, default=1000)
+     parser.add_argument('--disable_wandb', action='store_true')
++    parser.add_argument('--use_tobit', action='store_true', help='Use ESM-MSR noisy-floor Tobit NLL')
+ 
+     # distributed training parameters
+     parser.add_argument('--device', default='cuda')
+--- a/modeling/criterion.py
++++ b/modeling/criterion.py
+@@ -1,8 +1,52 @@
++import math
+ import torch
+ import torch.nn.functional as F
+-
+ import numpy as np
+ 
++_LOG_SQRT_2PI = 0.5 * math.log(2.0 * math.pi)
++TOBIT_SIGMA_Y = 0.28
++TOBIT_MU_F = -0.14
++TOBIT_SIGMA_F = 0.50
++
++
++def tobit_regression_loss(
++    z: torch.Tensor,
++    y: torch.Tensor,
++    bound: torch.Tensor,
++    cens: torch.Tensor,
++    sigma_y: float = TOBIT_SIGMA_Y,
++    mu_f: float = TOBIT_MU_F,
++    sigma_f: float = TOBIT_SIGMA_F,
++) -> torch.Tensor:
++    z, y, bound = z.float(), y.float(), bound.float()
++    scale = 2.0 * sigma_y ** 2
++    lo, hi = cens < 0, cens > 0
++    num = (cens == 0) & torch.isfinite(y)
++    y_s = torch.where(num, y, torch.zeros_like(y))
++    t1 = (
++        -0.5 * ((y_s - z) / sigma_y) ** 2
++        - math.log(sigma_y)
++        - _LOG_SQRT_2PI
++        + torch.special.log_ndtr((y_s - mu_f) / sigma_f)
++    )
++    t2 = (
++        -0.5 * ((y_s - mu_f) / sigma_f) ** 2
++        - math.log(sigma_f)
++        - _LOG_SQRT_2PI
++        + torch.special.log_ndtr((y_s - z) / sigma_y)
++    )
++    L_num = scale * (-torch.logaddexp(t1, t2) - (math.log(sigma_y) + _LOG_SQRT_2PI))
++    b_ok = torch.isfinite(bound)
++    b_s = torch.where(b_ok, bound, torch.zeros_like(bound))
++    L_lo = -scale * torch.special.log_ndtr((b_s - z) / sigma_y)
++    L_hi = -scale * torch.special.log_ndtr((z - b_s) / sigma_y)
++    zero = torch.zeros_like(L_num)
++    return (
++        torch.where(num, L_num, zero)
++        + torch.where(lo & b_ok, L_lo, zero)
++        + torch.where(hi & b_ok, L_hi, zero)
++    )
++
+ 
+ def loss_single_double(pred: dict, ddg_dense1, ddg_dense2, batch, args, train) -> dict:
+     # sample fewer destabilizing mutations
+@@ -16,32 +60,61 @@
+             if n_destbl < stbl_ratio * n_stbl:
+                 continue
+             mask_inds = np.random.choice(n_destbl, n_destbl - int(stbl_ratio * n_stbl), replace=False)
+-            ddg_dense2[b][destbl_inds[mask_inds].split(1,dim=1)] = 999
++            ddg_dense2[b][destbl_inds[mask_inds].split(1, dim=1)] = 999
+ 
+-    # mask unknown values
+     unknown_mask1 = ddg_dense1 == 999
+     unknown_mask2 = ddg_dense2 == 999
++    use_tobit = getattr(args, "use_tobit", False)
++
++    if use_tobit:
++        dev = ddg_dense1.device
++        dG_wt = batch["dG_wt"].to(dev)
++        cens1 = batch["cens_dense"].to(dev)
++        bound1 = batch["bound_dense"].to(dev)
++        cens2 = batch["cens_dense2"].to(dev)
++        bound2 = batch["bound_dense2"].to(dev)
++        dG_wt1 = dG_wt[:, None, None].expand_as(ddg_dense1)
++        dG_wt2 = dG_wt[:, None, None, None, None].expand_as(ddg_dense2)
+ 
+     losses = {}
+ 
+     if unknown_mask1.all():
+-        losses['loss1'] = 0. * pred['mut1_ddg'].sum()
++        losses["loss1"] = 0.0 * pred["mut1_ddg"].sum()
+     else:
+-        losses['loss1'] = F.huber_loss(pred['mut1_ddg'][~unknown_mask1], ddg_dense1[~unknown_mask1]) * args.lambda_single
++        m1 = ~unknown_mask1
++        if use_tobit:
++            # 0.5 factor matches Huber(delta=1.0) small-error scale 0.5*e^2
++            L1 = 0.5 * tobit_regression_loss(
++                dG_wt1[m1] - pred["mut1_ddg"][m1],
++                dG_wt1[m1] - ddg_dense1[m1],
++                bound1[m1],
++                cens1[m1],
++            )
++            losses["loss1"] = L1.mean() * args.lambda_single
++        else:
++            losses["loss1"] = F.huber_loss(pred["mut1_ddg"][m1], ddg_dense1[m1]) * args.lambda_single
+ 
+-    if args.multi_dec == 'epistasis':
+-        # unknown if any of (ddg_ij, ddg_i, ddg_j) are unknown
+-        unknown_mask2 |= (unknown_mask1[:,None,None,:,:] | unknown_mask1[:,:,:,None,None])
++    if args.multi_dec == "epistasis":
++        unknown_mask2 |= unknown_mask1[:, None, None, :, :] | unknown_mask1[:, :, :, None, None]
+ 
+     if ~unknown_mask2.all():
+-        pos_mask = (ddg_dense2 <= 0)[~unknown_mask2]
+-        weight2 = torch.cat([n_b.new_ones(n_b) / n_b for n_b in (~unknown_mask2).flatten(1,-1).sum(1)])
++        m2 = ~unknown_mask2
++        pos_mask = (ddg_dense2 <= 0)[m2]
++        weight2 = torch.cat([n_b.new_ones(n_b) / n_b for n_b in m2.flatten(1, -1).sum(1)])
+         weight2 *= 1 + pos_mask * (args.lambda_pos - 1)
+-        losses2 = F.huber_loss(pred['mut2_ddg'][~unknown_mask2], ddg_dense2[~unknown_mask2], reduction='none')
++        if use_tobit:
++            losses2 = 0.5 * tobit_regression_loss(
++                dG_wt2[m2] - pred["mut2_ddg"][m2],
++                dG_wt2[m2] - ddg_dense2[m2],
++                bound2[m2],
++                cens2[m2],
++            )
++        else:
++            losses2 = F.huber_loss(pred["mut2_ddg"][m2], ddg_dense2[m2], reduction="none")
+         loss2 = (losses2 * weight2).sum() / weight2.sum()
+-        losses['loss2'] = loss2 * args.lambda_double
+-    elif 'mut2_ddg' not in pred:
+-        losses['loss2'] = losses['loss1'] * 0.
++        losses["loss2"] = loss2 * args.lambda_double
++    elif "mut2_ddg" not in pred:
++        losses["loss2"] = losses["loss1"] * 0.0
+     else:
+-        losses['loss2'] = 0. * pred['mut2_ddg'].sum()
++        losses["loss2"] = 0.0 * pred["mut2_ddg"].sum()
+     return losses

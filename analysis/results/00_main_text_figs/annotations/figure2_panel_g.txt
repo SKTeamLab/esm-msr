@@ -1,0 +1,4 @@
+Figure 2, Panel g — Level 3: Partner-identity epistasis decomposition and benchmark
+===================================================================================
+
+Left: schematic of extracting average partner-identity offsets via exact 2-way OLS on site-pair-centered matrices from panel f. Middle: mean per-domain Spearman's rho across site-pair-centered partner-identity row and column main-effect offsets (>= 3 measured doubles per row/column inside site-pair matrices >= 20 doubles; B = 10,000; vertical black ticks: ΔG_add > 0 subset). Right: 2-way OLS summary and 15.5% total variance share.

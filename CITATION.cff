@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use ESM-MSR, its checkpoints, or the homology-restricted benchmarks in your work, please cite the preprint below (currently hosted on bioRxiv)."
+type: software
+title: "ESM-MSR: ESM-Mutant Stability Ranker"
+version: 1.0.0
+license: MIT
+repository-code: "https://github.com/SKTeamLab/esm-msr"
+url: "https://www.biorxiv.org/content/10.64898/2026.06.04.730231v1"
+doi: "10.64898/2026.06.04.730231"
+authors:
+  - family-names: Reeves
+    given-names: Shawn
+    affiliation: "University of Waterloo"
+  - family-names: Kalyaanamoorthy
+    given-names: Subha
+    affiliation: "University of Waterloo"
+preferred-citation:
+  type: article
+  title: "Robust Multi-Mutant Protein Stability Prediction from a Fine-Tuned Evolutionary Scale Model"
+  authors:
+    - family-names: Reeves
+      given-names: Shawn
+    - family-names: Kalyaanamoorthy
+      given-names: Subha
+  journal: "bioRxiv"
+  year: 2026
+  doi: "10.64898/2026.06.04.730231"
+  url: "https://www.biorxiv.org/content/10.64898/2026.06.04.730231v1"
+  notes: "Preprint currently hosted on bioRxiv."

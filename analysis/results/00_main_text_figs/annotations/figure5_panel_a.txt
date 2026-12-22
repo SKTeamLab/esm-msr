@@ -1,0 +1,17 @@
+Figure 5, Panel a: ChimeraX-ESM-MSR interactive post-screening 3D visualization
+
+Description:
+  UCSF ChimeraX 1.11.1 rendering of the AlphaFold structure of E. coli FecA N-terminal signaling domain
+  (2D1U, 72 aa; Homology-Restricted MegaScale test set, single-mutant Spearman's rho = 0.867 across 1,212
+  uncensored singles; 3-seed mean 0.869) produced via the ChimeraX-ESM-MSR plugin GUI (v0.5.0) after
+  running a WT-view single-mutant site-saturation screen (1,368 variants; 1,227 non-Cys/Pro;
+  LoRA_models/esm-msr-small/lora_seed1.safetensors, --skip_reverse, float32 on CPU). Enabling "Color
+  Backbone by Highest Additive ddG" maps each residue's best non-Cys/Pro single-mutant prediction onto
+  the colorblind-safe Purple-White-Green (PRGn) palette (range [-1.20, +1.20] kcal/mol),
+  revealing mutation-sensitive purple regions and stabilizable green sites. At the +0.75 kcal/mol stabilizing
+  threshold (and -10.00 kcal/mol destabilizing threshold, hiding destabilizing sticks), the top 6 stabilizing
+  non-Cys/Pro positions are displayed as green score-colored sidechains (heteroatoms by element): S20F (+1.23,
+  exp +2.00), E46W (+1.22, exp +0.70), S25I (+0.95, exp +1.42), D10W (+0.94, exp +0.86), P62Y (+0.79, exp
+  +1.59), and H19L (+0.76, exp +0.91 kcal/mol)—all 6/6 experimentally confirmed stabilizing in MegaScale.
+  Enabling "Nearby atoms within: 3.50 A (Exclude backbone)" highlights contacting wild-type sidechains as
+  translucent grey sticks (50% transparency) with orange contacting-atom spheres.

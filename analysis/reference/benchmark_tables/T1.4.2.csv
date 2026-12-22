@@ -1,0 +1,18 @@
+model,PG avg (leak code),Stability (leak code),DMS mean (leak code)
+"ESM-MSR (released), combined",M.02 m<.001 H.002 h.003,M.02 m<.001 H.002 h.003,M.02 m<.001 H.002 h.003
+"ESM-MSR (released), WT head",M.02 m<.001 H.002 h.003,M.02 m<.001 H.002 h.003,M.02 m<.001 H.002 h.003
+"ESM-MSR (devel), combined (3 seeds)",M.02 m<.001 H.002 h.003,M.02 m<.001 H.002 h.003,M.02 m<.001 H.002 h.003
+MutateEverything st1 (3 seeds),M.010 m.009 P<.001 H.002 h.003,M.010 m.009 P<.001 H.002 h.003,M.010 m.009 P<.001 H.002 h.003
+MutateEverything st2 (3 seeds),M.02 m<.001 H.002 h.003,M.02 m<.001 H.002 h.003,M.02 m<.001 H.002 h.003
+"ThermoMPNN (additive, 3 seeds)",M.010 m.009 P<.001 H.002 h.003,M.010 m.009 P<.001 H.002 h.003,M.010 m.009 P<.001 H.002 h.003
+"SPURS (retrained, 3 seeds)",M.010 m.009 P<.001 H.002 h.003,M.010 m.009 P<.001 H.002 h.003,M.010 m.009 P<.001 H.002 h.003
+"SPURS multi (retrained, 3 seeds)",M.02 m<.001 H.002 h.003,M.02 m<.001 H.002 h.003,M.02 m<.001 H.002 h.003
+ESMtherm,M.02 P.02 H.004 h<.001 V.003,M.02 P.02 H.004 h<.001 V.003,M.02 P.02 H.004 h<.001 V.003
+GeoDDG-3D (FASPR),n.a.,n.a.,n.a.
+ESM3ΔG,P.003 H.02 h.33,P.003 H.02 h.33,P.003 H.02 h.33
+ProSST (zero-shot),–,–,–
+Rosetta Cartesian ΔΔG,V.002,V.002,V.002
+ProteinMPNN (zero-shot),–,–,–
+"ProteinMPNN, ProteinGym published recipe",–,–,–
+"ESM3-small-open, σ = 0 (zero-shot)",–,–,–
+"ESM3-open, ProteinGym published recipe",–,–,–

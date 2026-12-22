@@ -1,0 +1,11 @@
+Figure 5, Panel b: ChimeraX-ESM-MSR Visualization GUI tab
+
+Description:
+  Live 3x HiDPI capture of the ChimeraX-ESM-MSR plugin (v0.5.0) Visualization tab configured for the
+  Panel a FecA domain (2D1U, 72 aa) WT-view single-mutant screen, showing the loaded CSV summary
+  (1,227 non-Cys/Pro singles across 72 positions; range [-4.80, +1.23] kcal/mol), Target Configuration
+  synced with screening, Display Mode and Priority selectors, colorblind-safe PRGn Color Scale and
+  2D heatmap/pair-card export controls, interactive Ranked Results table (top hits S20F, E46W, S20Y),
+  Global Filters (excluding mutant Cys/Pro), auto-detected WT LoRA score mode, Global Thresholds
+  (+0.75 / -10.00 kcal/mol), backbone coloring and 3.50 A nearby-contact toggles, Rendering and Styling
+  controls, and live status readout.

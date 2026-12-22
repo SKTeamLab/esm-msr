@@ -1,0 +1,42 @@
+Statistical Annotation: figure2e_epistasis_hierarchy_pvalues.csv
+==================================================================
+Figure / Panel: Main-Text Figure 2, Panels d–g (Four-level domain-grouped epistasis residual hierarchy on Homology-Restricted MegaScale test doubles).
+
+Metrics Tested:
+  All 4 per-domain epistasis levels (mean Spearman's rho across the 13 test domains) on unlinked latent predictions in both regimes (all doubles, n = 12,455; unsaturated doubles dG_add > 0, n = 7,405):
+    1. naive_rho / naive_rho_sub0: per-domain raw Spearman's rho between predicted and measured δΔΔG.
+    2. beyond_rho / beyond_rho_sub0: per-domain floor-corrected residual rho subtracting adaptive quantile-bin smoothers (<=15 bins, >=25 doubles/bin) fitted separately inside each domain on measured dG_add = dG_wt + ddG_A + ddG_B and predicted ddG'_A + ddG'_B (dG_wt is constant within each domain, collapsing -dG_add to 0.000).
+    3. line_rho / line_rho_sub0: per-domain Spearman's rho of site-pair-centered row/column partner-identity main effects (>= 3 cells per row/col inside matrices >= 20 cells).
+    4. cell_mag_pooled / cell_mag_pooled_sub0: per-domain Spearman's rho across NaN-aware double-centered mutant-pair cells (per-domain floor-corrected measured r vs. unsmoothed predicted δΔΔG').
+
+Statistical Test & Resampling Procedure:
+  Exact vectorized paired domain x training-seed bootstrap replicates saved by pipeline p06
+  (`fig5_epistasis_levels_p0_reps_test.npz`, B = 10,000, N_domains = 13 test domains with doubles).
+  Because every metric is evaluated strictly within each domain d, joint [domain x seed] resampling averages per-domain scores across resampled domains and training seeds.
+
+Hypotheses & Test Types Included:
+  - pairwise: H0: rho_ESM-MSR <= rho_X vs H1 (one-sided): rho_ESM-MSR > rho_X (and two-sided !=).
+  - iut_beats_all_clean: Berger (1982) Intersection-Union Test of ESM-MSR strictly beating ALL 8 clean external
+    comparators simultaneously (p_IUT = max_j p_j; zero multiplicity penalty).
+  - above_zero_floor: H0: rho_X <= 0 vs H1 (one-sided): rho_X > 0 (and two-sided != 0) for EVERY model X across
+    all 4 levels and both regimes, directly testing which models escape the zero/floor baseline (especially at cell level).
+  Exact Monte Carlo one-sided p-value: p = (1 + #{b: delta^(b) <= 0}) / (B + 1),
+  with minimum resolution 1 / (10,001) = 9.999e-05.
+
+Auxiliary Multiple-Testing Adjustment (Holm-Bonferroni):
+  Within each (level, regime), step-down Holm-Bonferroni adjustment is reported over m = 8 clean external
+  comparator models (`ProSST`, `ProteinMPNN`, `ESM3-small-open`, `Mutate Everything Stage 2`, `ThermoMPNN-D`,
+  `SPURS-multi`, `GeoDDG-3D`, `Rosetta`) for pairwise tests, and over m = 9 non-internal models for `above_zero_floor`.
+  Internal controls (`ESM-MSR ctx ctrl` and `−dG_add (floor ceiling)`) are reported with their uncorrected p-values
+  and marked `internal_control_or_variant = True`.
+
+Key Assumptions & Limitations:
+  - Re-computing the saturation curve and ANOVA decomposition inside every domain-resampled draw avoids
+    underestimating variance from fixed-smooth conditioning.
+  - B = 10,000 matches the canonical p06 pipeline replicates (minimum resolution 1 / (10,001) = 9.999e-05); with N = 13 domains,
+    domain-cluster uncertainty dominates Monte Carlo variance.
+
+Companion Point Metrics (No Additional Significance Testing):
+Columns `pearson_r_msr`, `pearson_r_comparator`, `rmse_msr`, and `rmse_comparator` report the
+  seed-averaged Pearson r and RMSE (kcal/mol) computed on the exact same pooled residual vectors at each
+  hierarchy level; `n_variants` records the exact item count (doubles, pairs, lines, or double-centered cells).

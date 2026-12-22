@@ -1,0 +1,4 @@
+Figure 4, Panel c — Homology-Restricted MegaScale single-mutant hit recovery probability
+========================================================================================
+
+Probability of finding at least one stabilizing hit (measured ΔΔG > 0.5 kcal/mol) among the top-K single-mutant picks on the Homology-Restricted MegaScale test set excluding mutations to cysteine (33 proteins; same models and budgets K = 1..100 as Panel b). Shaded grey band indicates the 95% bootstrap confidence interval (B = 10,000) for ESM-MSR WT-view only; dotted black and dashed red lines indicate oracle and random selection.

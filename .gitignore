@@ -1,0 +1,148 @@
+__pycache__/
+*.py[cod]
+
+# Untracked notebook prediction / stats / resource outputs
+/analysis/notebooks/predictions/
+/analysis/notebooks/resources/
+/analysis/notebooks/stats/
+
+# Python
+*.pyc
+*.egg-info/
+
+# Model weights: ESM-MSR LoRA checkpoints are hosted on HuggingFace
+# (https://huggingface.co/sareeves96/esm-msr); downloaded local folders live in LoRA_models/.
+LoRA_models/*
+!LoRA_models/README.md
+
+# ProteinGym artifacts (regenerate with preprocessing/pgym_preprocess.py;
+# results can be multi-GB)
+pgym_inputs/
+pgym_results/
+
+# ESM3 weights / tokenizer cache (machine-specific, downloaded on first run)
+data/weights
+data/1utn.pdb
+data/*.npz
+data/*.npy
+data/*.pkl
+data/*.list
+data/*.txt
+data/*.csv
+data/*.json
+
+# Cluster environments, job logs, and downloaded data
+venv_*/
+msr_venv/
+logs/
+data/tsuboyama/
+data/domainome1/
+data/mgnify/
+data/mgnify_v2/
+
+# test artifacts: tests/test_resumable_dataloading.py writes Lightning checkpoints here
+/checkpoints/
+
+# Private working notes (not published)
+/docs/OUTSTANDING_EXPERIMENTS.md
+
+# Figure-reproduction source data tables (excluded by tag)
+*_sourcedata.csv
+*_sourcedata.tsv
+*_sourcedata.parquet
+
+# AI agent, IDE, and local scratch clutter
+.agents/
+.claude/
+.claude-handoff/
+.gemini/
+tmp/
+.pytest_cache/
+*.log
+slurm-*.out
+
+# Binary / intermediate caches and model checkpoints
+*.pkl
+*.npz
+*.npy
+*.pt
+*.pth
+*.ckpt
+*.sqlite
+!data/splits_oct06_capped.pkl
+!data/splits_oct06_capped.csv
+!data/splits_oct06_capped_library_assignment.csv
+!data/mega_splits.pkl
+!data/hyperopt_splits.pkl
+!data/hyperopt_splits.csv
+!analysis/reference/leak_audit.sqlite
+
+# LaTeX build artifacts
+*.aux
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# ChimeraX bundle build artifacts
+ChimeraX-ESM_MSR/build/
+ChimeraX-ESM_MSR/dist/
+*.whl
+
+# Local credentials / environment overrides
+.comet.config
+.env
+*_API_KEY*
+
+# Regenerable figure PNGs/PDFs, SI drafts, exploratory, and externalized results
+/analysis/results/00_main_text_figs/*.png
+/analysis/results/00_main_text_figs/*.pdf
+/analysis/results/00_extended_data_figs/
+/analysis/results/00_supplementary_figs/
+/analysis/results/01_megascale/
+/analysis/results/00_for_reviewers/
+/analysis/results/esm_family_main_figs/
+/analysis/results/manifest_outputs.csv
+/analysis/results/table_figure_map.csv
+/analysis/results/0[2-9]_*/
+/analysis/results/10_*/
+/analysis/results/99_misc/
+/analysis/non_manuscript_scripts/
+
+# Local reviewer notes, history backup bundles, duplicate schematic PNGs, and raw profiler dumps
+reviewer_response_template.*
+*.bundle
+_assets/esm_msr_horizontal.png
+_assets/esm_msr_vertical.png
+inference_scripts/baselines/resources_rtx5090/**/resources_scopes.jsonl
+inference_scripts/baselines/resources_rtx5090/**/resources_scopes.csv
+
+# Analysis local cache (merged from analysis/.gitignore)
+/analysis/cache/
+
+# Homology & splits audit intermediates (merged from analysis/audits/homology_and_splits/data/.gitignore)
+/analysis/audits/homology_and_splits/data/*.pkl
+/analysis/audits/homology_and_splits/data/*.gz
+/analysis/audits/homology_and_splits/data/*.m8
+/analysis/audits/homology_and_splits/data/*.fa
+/analysis/audits/homology_and_splits/data/*.fasta
+!/analysis/audits/homology_and_splits/data/S2450.fasta
+/analysis/audits/homology_and_splits/data/GS_S8754.csv
+/analysis/audits/homology_and_splits/data/mgnify*
+/analysis/audits/homology_and_splits/data/mmseqs*
+/analysis/audits/homology_and_splits/data/foldseek*
+/analysis/audits/homology_and_splits/data/testsets/
+/analysis/audits/homology_and_splits/data/inventory_proteins/
+/analysis/audits/homology_and_splits/data/work/
+/analysis/audits/homology_and_splits/data/out/
+
+# Internal cluster orchestration, Comet patching, and private audits (untracked locally)
+/analysis/scoring/distributed_eval.py
+/analysis/scoring/distributed_train.py
+/analysis/scoring/collect_predictions.py
+/scripts/revision_ablations_comet.py
+/scripts/revision_ablations_rescore.py
+/scripts/cluster/esm3_masked_gamut.sh
+/analysis/audits/baseline_bridge/
+/analysis/tests/test_distributed_eval.py
+/tests/test_collect_predictions.py
+/tests/test_revision_ablations_rescore.py

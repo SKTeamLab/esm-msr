@@ -1,0 +1,192 @@
+--- /dev/null
++++ b/spurs/modules/tobitloss.py
+@@ -0,0 +1,87 @@
++import math
++import torch
++from torch import Tensor, nn
++
++_LOG_SQRT_2PI = 0.5 * math.log(2.0 * math.pi)
++TOBIT_SIGMA_Y = 0.28
++TOBIT_MU_F = -0.14
++TOBIT_SIGMA_F = 0.50
++
++
++def tobit_regression_loss(
++    z: Tensor,
++    y: Tensor,
++    bound: Tensor,
++    cens: Tensor,
++    sigma_y: float = TOBIT_SIGMA_Y,
++    mu_f: float = TOBIT_MU_F,
++    sigma_f: float = TOBIT_SIGMA_F,
++) -> Tensor:
++    """Exact ESM-MSR noisy-floor Tobit NLL on absolute unfolding dG (kcal/mol)."""
++    z, y, bound = z.float(), y.float(), bound.float()
++    scale = 2.0 * sigma_y ** 2
++    lo, hi = cens < 0, cens > 0
++    num = (cens == 0) & torch.isfinite(y)
++    y_s = torch.where(num, y, torch.zeros_like(y))
++    t1 = (
++        -0.5 * ((y_s - z) / sigma_y) ** 2
++        - math.log(sigma_y)
++        - _LOG_SQRT_2PI
++        + torch.special.log_ndtr((y_s - mu_f) / sigma_f)
++    )
++    t2 = (
++        -0.5 * ((y_s - mu_f) / sigma_f) ** 2
++        - math.log(sigma_f)
++        - _LOG_SQRT_2PI
++        + torch.special.log_ndtr((y_s - z) / sigma_y)
++    )
++    L_num = scale * (-torch.logaddexp(t1, t2) - (math.log(sigma_y) + _LOG_SQRT_2PI))
++    b_ok = torch.isfinite(bound)
++    b_s = torch.where(b_ok, bound, torch.zeros_like(bound))
++    L_lo = -scale * torch.special.log_ndtr((b_s - z) / sigma_y)
++    L_hi = -scale * torch.special.log_ndtr((z - b_s) / sigma_y)
++    zero = torch.zeros_like(L_num)
++    return (
++        torch.where(num, L_num, zero)
++        + torch.where(lo & b_ok, L_lo, zero)
++        + torch.where(hi & b_ok, L_hi, zero)
++    )
++
++
++class TobitLoss(nn.Module):
++    def __init__(
++        self,
++        sigma_y: float = TOBIT_SIGMA_Y,
++        mu_f: float = TOBIT_MU_F,
++        sigma_f: float = TOBIT_SIGMA_F,
++    ):
++        super().__init__()
++        self.sigma_y = float(sigma_y)
++        self.mu_f = float(mu_f)
++        self.sigma_f = float(sigma_f)
++
++    def forward(
++        self,
++        pred_value: Tensor,
++        y: Tensor,
++        dG_wt: Tensor,
++        dG_bound: Tensor,
++        cens: Tensor,
++    ):
++        # SPURS predicts destabilizing-positive ddG (= -ddG_ML).
++        # Absolute unfolding dG: z = dG_wt - pred, y_abs = dG_wt - y (= dG_wt + ddG_ML).
++        z = dG_wt.to(pred_value.device) - pred_value
++        y_abs = dG_wt.to(pred_value.device) - y
++        bound = dG_bound.to(pred_value.device)
++        cens_t = cens.to(pred_value.device)
++        L = tobit_regression_loss(
++            z, y_abs, bound, cens_t,
++            sigma_y=self.sigma_y, mu_f=self.mu_f, sigma_f=self.sigma_f,
++        )
++        loss_avg = L.mean()
++        logging_output = {
++            "loss_sum": loss_avg.data,
++            "pred_value": pred_value,
++            "y": y,
++        }
++        return loss_avg, logging_output
+--- a/spurs/datamodules/datasets/items.py
++++ b/spurs/datamodules/datasets/items.py
+@@ -13,6 +13,20 @@
+ log = utils.get_logger(__name__)
+ 
+ 
++
++def _attach_tobit_fields(protein, mut_data):
++    n = len(mut_data)
++    assert len(protein['ddG']) == n, f"ddG len {len(protein['ddG'])} != mut_data len {n}"
++    dev = protein['ddG'].device
++    dg_wt = torch.tensor(mut_data['dG_wt'].to_numpy(dtype=np.float32), dtype=torch.float32, device=dev)
++    dg_bound = torch.tensor(mut_data['dG_bound'].to_numpy(dtype=np.float32), dtype=torch.float32, device=dev) if 'dG_bound' in mut_data.columns else torch.full((n,), float('nan'), dtype=torch.float32, device=dev)
++    cens = torch.tensor(mut_data['cens'].to_numpy(dtype=np.int64), dtype=torch.int64, device=dev) if 'cens' in mut_data.columns else torch.zeros((n,), dtype=torch.int64, device=dev)
++    protein['dG_wt'] = dg_wt
++    protein['dG_bound'] = dg_bound
++    protein['cens'] = cens
++    return protein
++
++
+ class ItemsTableDataset(MegaScaleDataset):
+     """Single-mutation Megascale data from prepared item tables instead of mega_splits.pkl + the raw Tsuboyama csv.
+ 
+@@ -59,6 +73,11 @@
+         self.mut_seq, self.single_mut = mut_seq, single_mut
+         self.std_ratio, self.loss_ratio, self.train_ratio = std_ratio, loss_ratio, train_ratio
+ 
++    def _get_wt_item(self, index):
++        protein = super()._get_wt_item(index)
++        mut_data = self.mut_rows[self.wt_names[index]]
++        return _attach_tobit_fields(protein, mut_data)
++
+ 
+ class ItemsTableDoubleDataset(MegaScaleDoubleDataset):
+     """SPURS-multi data (two-mutation variants, `kind == double`) from the same item tables; item layout, targets and
+@@ -92,3 +111,8 @@
+         parse_pdb(self.structure_path, structure_json)
+         with open(structure_json) as f:
+             self.json_dataset = json.load(f)
++
++    def _get_wt_item(self, index):
++        protein = super()._get_wt_item(index)
++        mut_data = self.mut_rows[self.wt_names[index]]
++        return _attach_tobit_fields(protein, mut_data)
+--- a/spurs/datamodules/datasets/megascale_multi.py
++++ b/spurs/datamodules/datasets/megascale_multi.py
+@@ -27,7 +27,10 @@
+ from collections import defaultdict
+ import math
+ import random
+-from IPython import embed
++try:
++    from IPython import embed
++except ImportError:
++    embed = None
+ 
+ class MegaScaleDoubleDataset(torch.utils.data.Dataset):
+     """A dataset class for handling double mutations from the MegaScale dataset.
+--- a/spurs/tasks/stability/megascale.py
++++ b/spurs/tasks/stability/megascale.py
+@@ -130,7 +130,15 @@
+             pre_ddg = pre_ddg.squeeze(1)
+         batch['ddG'] = batch['ddG'].reshape(-1)
+         if stage == 'train_val':
+-            if self.criterion.__class__.__name__ == 'RANKLoss':
++            if self.criterion.__class__.__name__ == 'TobitLoss':
++                loss, logging_output = self.criterion(
++                    pre_ddg,
++                    batch['ddG'],
++                    batch['dG_wt'].reshape(-1),
++                    batch['dG_bound'].reshape(-1),
++                    batch['cens'].reshape(-1),
++                )
++            elif self.criterion.__class__.__name__ == 'RANKLoss':
+                 loss, logging_output = self.criterion(pre_ddg, batch['ddG'])
+             elif self.criterion.__class__.__name__ == 'BINLoss':
+                 # breakpoint()
+@@ -140,12 +148,21 @@
+             else:
+                 loss, logging_output = self.criterion(pre_ddg, batch['ddG'],pre,batch['append_tensors'][:,:21])
+             # log.info(f"Loss: {loss.item()}")
+-            if loss>100:
+-                breakpoint()
++            if not torch.isfinite(loss):
++                raise RuntimeError(f'Non-finite loss: {loss}')
+             return loss, logging_output
+         elif stage == 'test':
+             loss = 0
+-            loss, logging_output = self.criterion(pre_ddg, batch['ddG'])
++            if self.criterion.__class__.__name__ == 'TobitLoss':
++                loss, logging_output = self.criterion(
++                    pre_ddg,
++                    batch['ddG'],
++                    batch['dG_wt'].reshape(-1),
++                    batch['dG_bound'].reshape(-1),
++                    batch['cens'].reshape(-1),
++                )
++            else:
++                loss, logging_output = self.criterion(pre_ddg, batch['ddG'])
+             assert logging_output['pred_value'].shape==logging_output['y'].shape
+             logging_output = {
+                 'pred_value': logging_output['pred_value'],

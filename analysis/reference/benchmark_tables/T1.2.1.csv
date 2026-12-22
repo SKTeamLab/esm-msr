@@ -1,0 +1,22 @@
+model,capped val,capped test
+"ESM-MSR (baseline), combined (3 seeds)",**0.855ʰ**,0.847ʰ
+"ESM-MSR (baseline), WT head (3 seeds)",0.841ʰ,0.829ʰ
+"ESM-MSR (devel), combined (3 seeds)",0.854ʰ,**0.849ʰ**
+"ESM-MSR (devel), WT head",0.837ʰ,0.828ʰ
+MutateEverything st1 (3 seeds),0.754ʰ,0.771ʰ
+MutateEverything st2 (3 seeds),0.730ʰ,0.760ʰ
+"ThermoMPNN (additive, 3 seeds)",0.787ʰ,0.794ʰ
+ThermoMPNN + ThermoMPNN-D (3 seeds),0.785ʰ,0.784ʰ
+"SPURS (retrained, 3 seeds)",0.801ʰ,0.800ʰ
+"SPURS multi (retrained, 3 seeds)",0.765ʰ,0.775ʰ
+ESMtherm,0.716ᴹ,0.774ᴹ
+DDGemb (server),0.490,0.508ʰ
+DDMut (server),–,–
+"IFUM, WT backbone",0.666ᴹ,0.711ᴹ
+"IFUM, ESMFold per variant",0.713ᴹ,0.752ᴹ
+GeoDDG-3D (FASPR),0.595,0.609ʰ
+ESM3ΔG,0.811ᴾ,0.811ᴴ
+ProSST (zero-shot),0.593,0.596
+ProteinMPNN (zero-shot),0.541,0.542
+"ESM3-small-open, σ = 0 (zero-shot)",0.565,0.578
+"ESM3-large (Forge, zero-shot)",–,–

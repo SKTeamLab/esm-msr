@@ -1,0 +1,522 @@
+spine_idx,id,PDB,mut_info,mut_info_seq_pos,y_orig,y_clean,action,reason
+108,1CAHA_H106A:E116N,1CAHA,H106A:E116N,H106A:E116N,12.4,12.4,drop_corrupted,"1CAH HCA II H106A:E116N (+12.40, Almstedt et al. 2008): confirmed destabilizing; +12.40 is sign-inverted and unit-corrupted (kJ/mol)"
+188,1EY0A_V23K:L36E,1EY0A,V23K:L36E,V23K:L36E,11.3,-11.3,negate,1EY0 SNase buried core ion pairs V23K:L36E (+11.30 -> -11.30) & V23E:L36K (+9.30 -> -9.30) (Garcia-Moreno lab): destabilize Delta+PHS (~12 kcal/mol) down to ~0.6 and ~2.6 kcal/mol
+189,1EY0A_V23E:L36K,1EY0A,V23E:L36K,V23E:L36K,9.3,-9.3,negate,1EY0 SNase buried core ion pairs V23K:L36E (+11.30 -> -11.30) & V23E:L36K (+9.30 -> -9.30) (Garcia-Moreno lab): destabilize Delta+PHS (~12 kcal/mol) down to ~0.6 and ~2.6 kcal/mol
+426,1FLVA_F7L:H34A,1FLVA,F7L:H34A,F7L:H34A,0.71,-0.71,negate,1FLV Anabaena flavodoxin H34A:F7L & H34A:Y47F (Sancho lab; 4 rows): H34A (-1.18) and Y47F (-0.76) destabilize; exact negation of PTMUL
+427,1FLVA_F7L:H34A,1FLVA,F7L:H34A,F7L:H34A,1.64,-1.64,negate,1FLV Anabaena flavodoxin H34A:F7L & H34A:Y47F (Sancho lab; 4 rows): H34A (-1.18) and Y47F (-0.76) destabilize; exact negation of PTMUL
+428,1FLVA_H34A:Y47F,1FLVA,H34A:Y47F,H34A:Y47F,0.63,-0.63,negate,1FLV Anabaena flavodoxin H34A:F7L & H34A:Y47F (Sancho lab; 4 rows): H34A (-1.18) and Y47F (-0.76) destabilize; exact negation of PTMUL
+429,1FLVA_H34A:Y47F,1FLVA,H34A:Y47F,H34A:Y47F,1.54,-1.54,negate,1FLV Anabaena flavodoxin H34A:F7L & H34A:Y47F (Sancho lab; 4 rows): H34A (-1.18) and Y47F (-0.76) destabilize; exact negation of PTMUL
+445,1H7MA_K48A:E64A,1H7MA,K48A:E64A,K48A:E64A,1.886883,-1.886883,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+446,1H7MA_K48A:E64A,1H7MA,K48A:E64A,K48A:E64A,1.910768,-1.910768,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+447,1H7MA_K48A:E64A,1H7MA,K48A:E64A,K48A:E64A,2.006306,-2.006306,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+448,1H7MA_K48A:E64A,1H7MA,K48A:E64A,K48A:E64A,2.292922,-2.292922,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+449,1H7MA_K48A:E64A,1H7MA,K48A:E64A,K48A:E64A,2.890037,-2.890037,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+450,1H7MA_K48A:E64A,1H7MA,K48A:E64A,K48A:E64A,3.081113,-3.081113,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+451,1H7MA_K48M:E64A,1H7MA,K48M:E64A,K48M:E64A,1.6958069999999998,-1.6958069999999998,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+452,1H7MA_K48M:E64A,1H7MA,K48M:E64A,K48M:E64A,1.719691,-1.719691,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+453,1H7MA_K48M:E64A,1H7MA,K48M:E64A,K48M:E64A,1.7435759999999991,-1.7435759999999991,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+454,1H7MA_K48M:E64A,1H7MA,K48M:E64A,K48M:E64A,1.81523,-1.81523,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+455,1H7MA_K48M:E64A,1H7MA,K48M:E64A,K48M:E64A,1.958537,-1.958537,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+456,1H7MA_K48M:E64A,1H7MA,K48M:E64A,K48M:E64A,1.910768,-1.910768,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+457,1H7MA_E8A:R94A,1H7MA,E8A:R94A,E8A:R94A,1.552499,-1.552499,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+458,1H7MA_E8A:R94A,1H7MA,E8A:R94A,E8A:R94A,1.552499,-1.552499,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+459,1H7MA_E8A:R94A,1H7MA,E8A:R94A,E8A:R94A,1.480845,-1.480845,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+460,1H7MA_E8A:R94A,1H7MA,E8A:R94A,E8A:R94A,1.361422,-1.361422,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+461,1H7MA_E8A:R94A,1H7MA,E8A:R94A,E8A:R94A,1.600268,-1.600268,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+462,1H7MA_E8A:R94A,1H7MA,E8A:R94A,E8A:R94A,1.337538,-1.337538,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+463,1H7MA_E8A:R94M,1H7MA,E8A:R94M,E8A:R94M,1.241999,-1.241999,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+464,1H7MA_E8A:R94M,1H7MA,E8A:R94M,E8A:R94M,1.19423,-1.19423,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+465,1H7MA_E8A:R94M,1H7MA,E8A:R94M,E8A:R94M,1.122576,-1.122576,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+466,1H7MA_E8A:R94M,1H7MA,E8A:R94M,E8A:R94M,1.122576,-1.122576,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+467,1H7MA_E8A:R94M,1H7MA,E8A:R94M,E8A:R94M,1.241999,-1.241999,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+468,1H7MA_E8A:R94M,1H7MA,E8A:R94M,E8A:R94M,1.170345,-1.170345,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+469,1H7MA_E92A:R94A,1H7MA,E92A:R94A,E92A:R94A,0.597115,-0.597115,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+470,1H7MA_E92A:R94A,1H7MA,E92A:R94A,E92A:R94A,0.716538,-0.716538,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+471,1H7MA_E92A:R94A,1H7MA,E92A:R94A,E92A:R94A,0.644884,-0.644884,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+472,1H7MA_E92A:R94A,1H7MA,E92A:R94A,E92A:R94A,0.3343839999999999,-0.3343839999999999,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+473,1H7MA_E92A:R94A,1H7MA,E92A:R94A,E92A:R94A,0.883729999999999,-0.883729999999999,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+474,1H7MA_E92A:R94A,1H7MA,E92A:R94A,E92A:R94A,0.621,-0.621,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+475,1H7MA_E92A:R94M,1H7MA,E92A:R94M,E92A:R94M,0.429923,-0.429923,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+476,1H7MA_E92A:R94M,1H7MA,E92A:R94M,E92A:R94M,0.4060379999999999,-0.4060379999999999,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+477,1H7MA_E92A:R94M,1H7MA,E92A:R94M,E92A:R94M,0.5015769999999999,-0.5015769999999999,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+478,1H7MA_E92A:R94M,1H7MA,E92A:R94M,E92A:R94M,0.262731,-0.262731,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+479,1H7MA_E92A:R94M,1H7MA,E92A:R94M,E92A:R94M,0.4538069999999999,-0.4538069999999999,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+480,1H7MA_E92A:R94M,1H7MA,E92A:R94M,E92A:R94M,0.262731,-0.262731,negate,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets
+628,1OH0A_Y32F:V101L,1OH0A,Y32F:V101L,Y32F:V101L,6.5,6.5,drop_corrupted,"1OH0 KSI active-site double mutants (+6.50, +7.90): opposite sign and ~4x magnitude of curated singles (Y32F +0.20, Y57F -1.22, V101L -1.72; kJ/mol or catalytic ddG_ddagger)"
+629,1OH0A_Y57F:V101L,1OH0A,Y57F:V101L,Y57F:V101L,7.9,7.9,drop_corrupted,"1OH0 KSI active-site double mutants (+6.50, +7.90): opposite sign and ~4x magnitude of curated singles (Y32F +0.20, Y57F -1.22, V101L -1.72; kJ/mol or catalytic ddG_ddagger)"
+658,1PDOA_W32F:W68F,1PDOA,W32F:W68F,W32F:W68F,5.254612,-5.254612,negate,1PDO E. coli IIA-Man W32F:W68F (Erni lab): both W32F (-1.08) and W68F (-2.15) destabilize; +5.25 -> -5.25
+759,1SHGA_K18Y:F52Y:K59Y,1SHGA,K18Y:F52Y:K59Y,K18Y:F52Y:K59Y,2.11,2.11,drop_inverted_dup,"1SHG T=25 sign-inverted duplicate of verified T=24 negative entry (Viguera, Vega & Serrano 2002 PNAS)"
+761,1SHGA_Y13F:K18F:K59F,1SHGA,Y13F:K18F:K59F,Y13F:K18F:K59F,2.44,2.44,drop_inverted_dup,"1SHG T=25 sign-inverted duplicate of verified T=24 negative entry (Viguera, Vega & Serrano 2002 PNAS)"
+763,1SHGA_Y13F:K18F:Y57F:K59F,1SHGA,Y13F:K18F:Y57F:K59F,Y13F:K18F:Y57F:K59F,2.48,2.48,drop_inverted_dup,"1SHG T=25 sign-inverted duplicate of verified T=24 negative entry (Viguera, Vega & Serrano 2002 PNAS)"
+767,1SHGA_Y57F:K59Y,1SHGA,Y57F:K59Y,Y57F:K59Y,0.97,0.97,drop_inverted_dup,"1SHG T=25 sign-inverted duplicate of verified T=24 negative entry (Viguera, Vega & Serrano 2002 PNAS)"
+773,1SHGA_K18Y:K59F,1SHGA,K18Y:K59F,K18Y:K59F,1.22525,1.22525,drop_inverted_dup,"1SHG T=25 sign-inverted duplicate of verified T=24 negative entry (Viguera, Vega & Serrano 2002 PNAS)"
+857,1WPQA_R269A:N270A,1WPQA,R269A:N270A,R269A:N270A,11.5,11.5,drop_non_stability,"1WPQ hlGPDH R269A:N270A (+11.50, Richard lab): catalytic transition-state activation barrier ddG_ddagger, NOT protein folding stability"
+897,2AFGA_C83T:C117V,2AFGA,C83T:C117V,C83T:C117V,-1.456961,-1.456961,drop_inverted_dup,"2AFG FGF-1 C83T:C117V T=24 (-1.457, kJ/mol sign-inverted collision): Blaber lab confirms C83T:C117V stabilizes FGF-1 (keeping T=25 +0.505)"
+923,2AFGA_L44W:F132W,2AFGA,L44W:F132W,L44W:F132W,0.931499,0.931499,drop_conflict_dup,2AFG L44W:F132W unresolved exact +/-0.93 sign conflict at pH 6 T=24 (+0.931) vs T=25 (-0.930); dropped
+924,2AFGA_L44W:F132W,2AFGA,L44W:F132W,L44W:F132W,-0.93,-0.93,drop_conflict_dup,2AFG L44W:F132W unresolved exact +/-0.93 sign conflict at pH 6 T=24 (+0.931) vs T=25 (-0.930); dropped
+971,2JYSA_H22L:T28D,2JYSA,H22L:T28D,H22L:T28D,-0.23,-0.23,drop_conflict_dup,2JYS H22L:T28D unresolved exact +/-0.23 sign conflict at pH 6 (-0.23) vs pH 7 (+0.23); dropped
+972,2JYSA_H22L:T28D,2JYSA,H22L:T28D,H22L:T28D,0.23,0.23,drop_conflict_dup,2JYS H22L:T28D unresolved exact +/-0.23 sign conflict at pH 6 (-0.23) vs pH 7 (+0.23); dropped
+1055,2LZMA_K135E:K147E,2LZMA,K135E:K147E,K135E:K147E,0.3,-0.3,negate,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol
+1056,2LZMA_K135E:K147E,2LZMA,K135E:K147E,K135E:K147E,1.5,-1.5,negate,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol
+1057,2LZMA_K16E:K135E:K147E,2LZMA,K16E:K135E:K147E,K16E:K135E:K147E,0.8,-0.8,negate,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol
+1058,2LZMA_K16E:K135E:K147E,2LZMA,K16E:K135E:K147E,K16E:K135E:K147E,1.7000000000000002,-1.7000000000000002,negate,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol
+1059,2LZMA_K16E:R119E:K135E:K147E,2LZMA,K16E:R119E:K135E:K147E,K16E:R119E:K135E:K147E,0.9,-0.9,negate,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol
+1060,2LZMA_K16E:R119E:K135E:K147E,2LZMA,K16E:R119E:K135E:K147E,K16E:R119E:K135E:K147E,1.0,-1.0,negate,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol
+1061,2LZMA_R119E:K135E:K147E,2LZMA,R119E:K135E:K147E,R119E:K135E:K147E,0.3,-0.3,negate,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol
+1062,2LZMA_R119E:K135E:K147E,2LZMA,R119E:K135E:K147E,R119E:K135E:K147E,1.6,-1.6,negate,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol
+1063,2LZMA_K16E:K135E,2LZMA,K16E:K135E,K16E:K135E,0.9,-0.9,negate,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol
+1064,2LZMA_K16E:K135E,2LZMA,K16E:K135E,K16E:K135E,0.7000000000000001,-0.7000000000000001,negate,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol
+1065,2LZMA_R119E:K135E,2LZMA,R119E:K135E,R119E:K135E,0.5,-0.5,negate,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol
+1066,2LZMA_R119E:K135E,2LZMA,R119E:K135E,R119E:K135E,1.1,-1.1,negate,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol
+1070,2LZMA_K16E:R119E,2LZMA,K16E:R119E,K16E:R119E,0.56,-0.56,negate,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol
+1071,2LZMA_K16E:R119E,2LZMA,K16E:R119E,K16E:R119E,-0.4,0.4,negate,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol
+1072,2LZMA_K16E:R154E,2LZMA,K16E:R154E,K16E:R154E,-0.1,0.1,negate,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol
+1073,2LZMA_K16E:R154E,2LZMA,K16E:R154E,K16E:R154E,0.8,-0.8,negate,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol
+1173,3GDLA_Q215A:R235A,3GDLA,Q215A:R235A,Q215A:R235A,-8.0,-8.0,drop_non_stability,"3GDL ScOMPDC (Richard lab): catalytic transition-state stabilization ddG_ddagger (-4.8 to -14.0 kcal/mol), NOT protein folding stability"
+1174,3GDLA_S154A:Q215A:R235A,3GDLA,S154A:Q215A:R235A,S154A:Q215A:R235A,-12.0,-12.0,drop_non_stability,"3GDL ScOMPDC (Richard lab): catalytic transition-state stabilization ddG_ddagger (-4.8 to -14.0 kcal/mol), NOT protein folding stability"
+1175,3GDLA_S154A:Q215A:Y217F:R235A,3GDLA,S154A:Q215A:Y217F:R235A,S154A:Q215A:Y217F:R235A,-13.4,-13.4,drop_non_stability,"3GDL ScOMPDC (Richard lab): catalytic transition-state stabilization ddG_ddagger (-4.8 to -14.0 kcal/mol), NOT protein folding stability"
+1176,3GDLA_Q215A:Y217F:R235A,3GDLA,Q215A:Y217F:R235A,Q215A:Y217F:R235A,-11.6,-11.6,drop_non_stability,"3GDL ScOMPDC (Richard lab): catalytic transition-state stabilization ddG_ddagger (-4.8 to -14.0 kcal/mol), NOT protein folding stability"
+1177,3GDLA_S154A:Q215A,3GDLA,S154A:Q215A,S154A:Q215A,-6.1,-6.1,drop_non_stability,"3GDL ScOMPDC (Richard lab): catalytic transition-state stabilization ddG_ddagger (-4.8 to -14.0 kcal/mol), NOT protein folding stability"
+1178,3GDLA_S154A:Q215A:Y217F,3GDLA,S154A:Q215A:Y217F,S154A:Q215A:Y217F,-10.4,-10.4,drop_non_stability,"3GDL ScOMPDC (Richard lab): catalytic transition-state stabilization ddG_ddagger (-4.8 to -14.0 kcal/mol), NOT protein folding stability"
+1179,3GDLA_Q215A:Y217F,3GDLA,Q215A:Y217F,Q215A:Y217F,-4.8,-4.8,drop_non_stability,"3GDL ScOMPDC (Richard lab): catalytic transition-state stabilization ddG_ddagger (-4.8 to -14.0 kcal/mol), NOT protein folding stability"
+1180,3GDLA_S154A:R235A,3GDLA,S154A:R235A,S154A:R235A,-11.7,-11.7,drop_non_stability,"3GDL ScOMPDC (Richard lab): catalytic transition-state stabilization ddG_ddagger (-4.8 to -14.0 kcal/mol), NOT protein folding stability"
+1181,3GDLA_S154A:Y217F:R235A,3GDLA,S154A:Y217F:R235A,S154A:Y217F:R235A,-14.0,-14.0,drop_non_stability,"3GDL ScOMPDC (Richard lab): catalytic transition-state stabilization ddG_ddagger (-4.8 to -14.0 kcal/mol), NOT protein folding stability"
+1182,3GDLA_Y217F:R235A,3GDLA,Y217F:R235A,Y217F:R235A,-8.8,-8.8,drop_non_stability,"3GDL ScOMPDC (Richard lab): catalytic transition-state stabilization ddG_ddagger (-4.8 to -14.0 kcal/mol), NOT protein folding stability"
+1183,3GDLA_S154A:Y217F,3GDLA,S154A:Y217F,S154A:Y217F,-9.8,-9.8,drop_non_stability,"3GDL ScOMPDC (Richard lab): catalytic transition-state stabilization ddG_ddagger (-4.8 to -14.0 kcal/mol), NOT protein folding stability"
+1188,3X3UA_S11V:E59K:E61T,3X3UA,S11V:E59K:E61T,S11V:E59K:E61T,10.61,10.61,drop_unit_oligomer,3X3U E. coli CutA1 homotrimer (Matsuura et al. 2015 Sci Rep 5:15545): +5.47 to +22.39 reported on kJ/mol or homotrimer scale (~3-4x monomer kcal/mol)
+1189,3X3UA_E59K:E61V,3X3UA,E59K:E61V,E59K:E61V,5.47,5.47,drop_unit_oligomer,3X3U E. coli CutA1 homotrimer (Matsuura et al. 2015 Sci Rep 5:15545): +5.47 to +22.39 reported on kJ/mol or homotrimer scale (~3-4x monomer kcal/mol)
+1190,3X3UA_S11V:E61T:Q73V,3X3UA,S11V:E61T:Q73V,S11V:E61T:Q73V,8.89,8.89,drop_unit_oligomer,3X3U E. coli CutA1 homotrimer (Matsuura et al. 2015 Sci Rep 5:15545): +5.47 to +22.39 reported on kJ/mol or homotrimer scale (~3-4x monomer kcal/mol)
+1191,3X3UA_S11V:E61T,3X3UA,S11V:E61T,S11V:E61T,8.63,8.63,drop_unit_oligomer,3X3U E. coli CutA1 homotrimer (Matsuura et al. 2015 Sci Rep 5:15545): +5.47 to +22.39 reported on kJ/mol or homotrimer scale (~3-4x monomer kcal/mol)
+1192,3X3UA_S11V:E61V:Q73V,3X3UA,S11V:E61V:Q73V,S11V:E61V:Q73V,22.39,22.39,drop_unit_oligomer,3X3U E. coli CutA1 homotrimer (Matsuura et al. 2015 Sci Rep 5:15545): +5.47 to +22.39 reported on kJ/mol or homotrimer scale (~3-4x monomer kcal/mol)
+1193,3X3UA_S11V:E61V,3X3UA,S11V:E61V,S11V:E61V,19.07,19.07,drop_unit_oligomer,3X3U E. coli CutA1 homotrimer (Matsuura et al. 2015 Sci Rep 5:15545): +5.47 to +22.39 reported on kJ/mol or homotrimer scale (~3-4x monomer kcal/mol)
+6,1AJ3A_W22Y:S74L,1AJ3A,W22Y:S74L,W22Y:S74L,-0.23,-0.5750000000000001,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.69) -> median y=-0.58
+7,1AJ3A_W22Y:S74L,1AJ3A,W22Y:S74L,W22Y:S74L,-0.92,,drop_cond_dup,"Condition replicate (pH=7, T=37, y=-0.92) collapsed into var_key 1AJ3A|W22Y:S74L"
+12,1AQHA_Q58C:A99C,1AQHA,Q58C:A99C,Q58C:A99C,0.3,,drop_cond_dup,"Condition replicate (pH=7, T=15, y=0.30) collapsed into var_key 1AQHA|Q58C:A99C"
+13,1AQHA_Q58C:A99C,1AQHA,Q58C:A99C,Q58C:A99C,1.87,1.085,dedup_median,Collapsed 2 consistent pH/T replicates (spread=1.57) -> median y=1.08
+25,1AV1A_L188P:L191P:Y194P,1AV1A,L188P:L191P:Y194P,L188P:L191P:Y194P,0.1,,drop_cond_dup,"Condition replicate (pH=7, T=4, y=0.10) collapsed into var_key 1AV1A|L188P:L191P:Y194P"
+31,1AV1A_L188P:L191P:Y194P,1AV1A,L188P:L191P:Y194P,L188P:L191P:Y194P,0.1999999999999999,0.14999999999999997,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.10) -> median y=0.15
+32,1B26A_K194A:E232A,1B26A,K194A:E232A,K194A:E232A,0.26,,drop_cond_dup,"Condition replicate (pH=7, T=69, y=0.26) collapsed into var_key 1B26A|K194A:E232A"
+35,1B26A_K194A:E232A,1B26A,K194A:E232A,K194A:E232A,0.7833333333333333,0.5216666666666667,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.52) -> median y=0.52
+33,1B26A_R191A:K194A:E232A,1B26A,R191A:K194A:E232A,R191A:K194A:E232A,0.2,,drop_cond_dup,"Condition replicate (pH=7, T=69, y=0.20) collapsed into var_key 1B26A|R191A:K194A:E232A"
+36,1B26A_R191A:K194A:E232A,1B26A,R191A:K194A:E232A,R191A:K194A:E232A,0.0366666666666666,0.1183333333333333,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.16) -> median y=0.12
+34,1B26A_R191A:E232A,1B26A,R191A:E232A,R191A:E232A,-0.15,,drop_cond_dup,"Condition replicate (pH=7, T=69, y=-0.15) collapsed into var_key 1B26A|R191A:E232A"
+37,1B26A_R191A:E232A,1B26A,R191A:E232A,R191A:E232A,-0.64,-0.395,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.49) -> median y=-0.40
+44,1BNIA_A43C:S80C,1BNIA,A43C:S80C,A43C:S80C,1.21,,drop_cond_dup,"Condition replicate (pH=6, T=25, y=1.21) collapsed into var_key 1BNIA|A43C:S80C"
+45,1BNIA_A43C:S80C,1BNIA,A43C:S80C,A43C:S80C,1.9,1.85,dedup_median,Collapsed 3 consistent pH/T replicates (spread=0.69) -> median y=1.85
+46,1BNIA_A43C:S80C,1BNIA,A43C:S80C,A43C:S80C,1.85,,drop_cond_dup,"Condition replicate (pH=7, T=37, y=1.85) collapsed into var_key 1BNIA|A43C:S80C"
+51,1BNIA_T26H:D54N,1BNIA,T26H:D54N,T26H:D54N,-5.74,,drop_cond_dup,"Condition replicate (pH=4, T=25, y=-5.74) collapsed into var_key 1BNIA|T26H:D54N"
+52,1BNIA_T26H:D54N,1BNIA,T26H:D54N,T26H:D54N,-4.27,-5.005,dedup_median,Collapsed 2 consistent pH/T replicates (spread=1.47) -> median y=-5.00
+58,1BNIA_S85C:H102C,1BNIA,S85C:H102C,S85C:H102C,4.1,,drop_cond_dup,"Condition replicate (pH=6, T=25, y=4.10) collapsed into var_key 1BNIA|S85C:H102C"
+59,1BNIA_S85C:H102C,1BNIA,S85C:H102C,S85C:H102C,4.3,4.3,dedup_median,Collapsed 3 consistent pH/T replicates (spread=0.45) -> median y=4.30
+60,1BNIA_S85C:H102C,1BNIA,S85C:H102C,S85C:H102C,4.55,,drop_cond_dup,"Condition replicate (pH=7, T=37, y=4.55) collapsed into var_key 1BNIA|S85C:H102C"
+62,1BNIA_H18G:W94L,1BNIA,H18G:W94L,H18G:W94L,-1.17,,drop_cond_dup,"Condition replicate (pH=5, T=25, y=-1.17) collapsed into var_key 1BNIA|H18G:W94L"
+63,1BNIA_H18G:W94L,1BNIA,H18G:W94L,H18G:W94L,0.33,0.33,dedup_phys,"Collapsed 3 pH/T replicates (opp-sign spread=1.50) -> kept closest to pH 7/25 C (pH=8, T=25, y=0.33)"
+64,1BNIA_H18G:W94L,1BNIA,H18G:W94L,H18G:W94L,0.31,,drop_cond_dup,"Condition replicate (pH=9, T=25, y=0.31) collapsed into var_key 1BNIA|H18G:W94L"
+89,1C9OA_E46A:L66E,1C9OA,E46A:L66E,E46A:L66E,-1.385307,,drop_cond_dup,"Condition replicate (pH=7, T=70, y=-1.39) collapsed into var_key 1C9OA|E46A:L66E"
+96,1C9OA_E46A:L66E,1C9OA,E46A:L66E,E46A:L66E,-0.8379805,-1.11164375,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.55) -> median y=-1.11
+90,1C9OA_R3E:E46A:L66E,1C9OA,R3E:E46A:L66E,R3E:E46A:L66E,-1.648037,-2.8661519999999996,dedup_median,Collapsed 2 consistent pH/T replicates (spread=2.44) -> median y=-2.87
+91,1C9OA_R3E:E46A:L66E,1C9OA,R3E:E46A:L66E,R3E:E46A:L66E,-4.084267,,drop_cond_dup,"Condition replicate (pH=7, T=70, y=-4.08) collapsed into var_key 1C9OA|R3E:E46A:L66E"
+92,1C9OA_R3E:E46A,1C9OA,R3E:E46A,R3E:E46A,-1.958537,,drop_cond_dup,"Condition replicate (pH=7, T=70, y=-1.96) collapsed into var_key 1C9OA|R3E:E46A"
+97,1C9OA_R3E:E46A,1C9OA,R3E:E46A,R3E:E46A,-0.4299615,-1.19424925,dedup_median,Collapsed 2 consistent pH/T replicates (spread=1.53) -> median y=-1.19
+93,1C9OA_G23Q:S24D,1C9OA,G23Q:S24D,G23Q:S24D,-0.119423,,drop_cond_dup,"Condition replicate (pH=7, T=70, y=-0.12) collapsed into var_key 1C9OA|G23Q:S24D"
+103,1C9OA_G23Q:S24D,1C9OA,G23Q:S24D,G23Q:S24D,0.0708269,-0.02429805,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.19) -> median y=-0.02
+94,1C9OA_R3E:L66E,1C9OA,R3E:L66E,R3E:L66E,-1.934653,-3.4393825000000002,dedup_median,Collapsed 2 consistent pH/T replicates (spread=3.01) -> median y=-3.44
+95,1C9OA_R3E:L66E,1C9OA,R3E:L66E,R3E:L66E,-4.9441120000000005,,drop_cond_dup,"Condition replicate (pH=7, T=70, y=-4.94) collapsed into var_key 1C9OA|R3E:L66E"
+139,1CHKA_W28F:W101F,1CHKA,W28F:W101F,W28F:W101F,-5.8,-5.8,dedup_median,Collapsed 3 consistent pH/T replicates (spread=6.52) -> median y=-5.80
+140,1CHKA_W28F:W101F,1CHKA,W28F:W101F,W28F:W101F,-8.03,,drop_cond_dup,"Condition replicate (pH=7, T=43, y=-8.03) collapsed into var_key 1CHKA|W28F:W101F"
+141,1CHKA_W28F:W101F,1CHKA,W28F:W101F,W28F:W101F,-1.51,,drop_cond_dup,"Condition replicate (pH=7, T=52, y=-1.51) collapsed into var_key 1CHKA|W28F:W101F"
+163,1CSPA_E3R:E66L,1CSPA,E3R:E66L,E3R:E66L,3.391612999999999,,drop_cond_dup,"Condition replicate (pH=7, T=70, y=3.39) collapsed into var_key 1CSPA|E3R:E66L"
+172,1CSPA_E3R:E66L,1CSPA,E3R:E66L,E3R:E66L,1.529307,2.4604599999999994,dedup_median,Collapsed 2 consistent pH/T replicates (spread=1.86) -> median y=2.46
+178,1E65A_C3A:C26A,1E65A,C3A:C26A,C3A:C26A,-6.472727,-6.6363635,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.33) -> median y=-6.64
+179,1E65A_C3A:C26A,1E65A,C3A:C26A,C3A:C26A,-6.8,,drop_cond_dup,"Condition replicate (pH=7, T=40, y=-6.80) collapsed into var_key 1E65A|C3A:C26A"
+182,1EY0A_V66L:G79S:G88V,1EY0A,V66L:G79S:G88V,V66L:G79S:G88V,0.5,,drop_cond_dup,"Condition replicate (pH=5, T=47, y=0.50) collapsed into var_key 1EY0A|V66L:G79S:G88V"
+183,1EY0A_V66L:G79S:G88V,1EY0A,V66L:G79S:G88V,V66L:G79S:G88V,0.3,,drop_cond_dup,"Condition replicate (pH=7, T=51, y=0.30) collapsed into var_key 1EY0A|V66L:G79S:G88V"
+219,1EY0A_V66L:G79S:G88V,1EY0A,V66L:G79S:G88V,V66L:G79S:G88V,-2.0333333333333337,-2.0333333333333337,dedup_phys,"Collapsed 3 pH/T replicates (opp-sign spread=2.53) -> kept closest to pH 7/25 C (pH=7, T=20, y=-2.03)"
+184,1EY0A_G79S:H124L,1EY0A,G79S:H124L,G79S:H124L,1.01,1.77,dedup_median,Collapsed 2 consistent pH/T replicates (spread=1.52) -> median y=1.77
+185,1EY0A_G79S:H124L,1EY0A,G79S:H124L,G79S:H124L,2.53,,drop_cond_dup,"Condition replicate (pH=5, T=39, y=2.53) collapsed into var_key 1EY0A|G79S:H124L"
+186,1EY0A_V66L:G88V,1EY0A,V66L:G88V,V66L:G88V,1.2,,drop_cond_dup,"Condition replicate (pH=5, T=47, y=1.20) collapsed into var_key 1EY0A|V66L:G88V"
+187,1EY0A_V66L:G88V,1EY0A,V66L:G88V,V66L:G88V,1.0,,drop_cond_dup,"Condition replicate (pH=7, T=51, y=1.00) collapsed into var_key 1EY0A|V66L:G88V"
+233,1EY0A_V66L:G88V,1EY0A,V66L:G88V,V66L:G88V,-1.7057142857142855,-1.7057142857142855,dedup_phys,"Collapsed 3 pH/T replicates (opp-sign spread=2.91) -> kept closest to pH 7/25 C (pH=7, T=20, y=-1.71)"
+426,1FLVA_F7L:H34A,1FLVA,F7L:H34A,F7L:H34A,0.71,-1.1749999999999998,negate+dedup_median,1FLV Anabaena flavodoxin H34A:F7L & H34A:Y47F (Sancho lab; 4 rows): H34A (-1.18) and Y47F (-0.76) destabilize; exact negation of PTMUL; Collapsed 2 consistent pH/T replicates (spread=0.93) -> median y=-1.17
+427,1FLVA_F7L:H34A,1FLVA,F7L:H34A,F7L:H34A,1.64,,drop_cond_dup,"Condition replicate (pH=8, T=25, y=-1.64) collapsed into var_key 1FLVA|F7L:H34A"
+428,1FLVA_H34A:Y47F,1FLVA,H34A:Y47F,H34A:Y47F,0.63,-1.085,negate+dedup_median,1FLV Anabaena flavodoxin H34A:F7L & H34A:Y47F (Sancho lab; 4 rows): H34A (-1.18) and Y47F (-0.76) destabilize; exact negation of PTMUL; Collapsed 2 consistent pH/T replicates (spread=0.91) -> median y=-1.08
+429,1FLVA_H34A:Y47F,1FLVA,H34A:Y47F,H34A:Y47F,1.54,,drop_cond_dup,"Condition replicate (pH=8, T=25, y=-1.54) collapsed into var_key 1FLVA|H34A:Y47F"
+435,1FTGA_E19K:E71K,1FTGA,E19K:E71K,E19K:E71K,0.5,,drop_cond_dup,"Condition replicate (pH=7, T=43, y=0.50) collapsed into var_key 1FTGA|E19K:E71K"
+439,1FTGA_E19K:E71K,1FTGA,E19K:E71K,E19K:E71K,0.35,0.425,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.15) -> median y=0.42
+445,1H7MA_K48A:E64A,1H7MA,K48A:E64A,K48A:E64A,1.886883,-2.1496139999999997,negate+dedup_median,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets; Collapsed 6 consistent pH/T replicates (spread=1.19) -> median y=-2.15
+446,1H7MA_K48A:E64A,1H7MA,K48A:E64A,K48A:E64A,1.910768,,drop_cond_dup,"Condition replicate (pH=5, T=35, y=-1.91) collapsed into var_key 1H7MA|K48A:E64A"
+447,1H7MA_K48A:E64A,1H7MA,K48A:E64A,K48A:E64A,2.006306,,drop_cond_dup,"Condition replicate (pH=5, T=45, y=-2.01) collapsed into var_key 1H7MA|K48A:E64A"
+448,1H7MA_K48A:E64A,1H7MA,K48A:E64A,K48A:E64A,2.292922,,drop_cond_dup,"Condition replicate (pH=5, T=55, y=-2.29) collapsed into var_key 1H7MA|K48A:E64A"
+449,1H7MA_K48A:E64A,1H7MA,K48A:E64A,K48A:E64A,2.890037,,drop_cond_dup,"Condition replicate (pH=5, T=65, y=-2.89) collapsed into var_key 1H7MA|K48A:E64A"
+450,1H7MA_K48A:E64A,1H7MA,K48A:E64A,K48A:E64A,3.081113,,drop_cond_dup,"Condition replicate (pH=5, T=75, y=-3.08) collapsed into var_key 1H7MA|K48A:E64A"
+451,1H7MA_K48M:E64A,1H7MA,K48M:E64A,K48M:E64A,1.6958069999999998,-1.7794029999999994,negate+dedup_median,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets; Collapsed 6 consistent pH/T replicates (spread=0.26) -> median y=-1.78
+452,1H7MA_K48M:E64A,1H7MA,K48M:E64A,K48M:E64A,1.719691,,drop_cond_dup,"Condition replicate (pH=5, T=35, y=-1.72) collapsed into var_key 1H7MA|K48M:E64A"
+453,1H7MA_K48M:E64A,1H7MA,K48M:E64A,K48M:E64A,1.7435759999999991,,drop_cond_dup,"Condition replicate (pH=5, T=45, y=-1.74) collapsed into var_key 1H7MA|K48M:E64A"
+454,1H7MA_K48M:E64A,1H7MA,K48M:E64A,K48M:E64A,1.81523,,drop_cond_dup,"Condition replicate (pH=5, T=55, y=-1.82) collapsed into var_key 1H7MA|K48M:E64A"
+455,1H7MA_K48M:E64A,1H7MA,K48M:E64A,K48M:E64A,1.958537,,drop_cond_dup,"Condition replicate (pH=5, T=65, y=-1.96) collapsed into var_key 1H7MA|K48M:E64A"
+456,1H7MA_K48M:E64A,1H7MA,K48M:E64A,K48M:E64A,1.910768,,drop_cond_dup,"Condition replicate (pH=5, T=75, y=-1.91) collapsed into var_key 1H7MA|K48M:E64A"
+457,1H7MA_E8A:R94A,1H7MA,E8A:R94A,E8A:R94A,1.552499,-1.516672,negate+dedup_median,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets; Collapsed 6 consistent pH/T replicates (spread=0.26) -> median y=-1.52
+458,1H7MA_E8A:R94A,1H7MA,E8A:R94A,E8A:R94A,1.552499,,drop_cond_dup,"Condition replicate (pH=5, T=35, y=-1.55) collapsed into var_key 1H7MA|E8A:R94A"
+459,1H7MA_E8A:R94A,1H7MA,E8A:R94A,E8A:R94A,1.480845,,drop_cond_dup,"Condition replicate (pH=5, T=45, y=-1.48) collapsed into var_key 1H7MA|E8A:R94A"
+460,1H7MA_E8A:R94A,1H7MA,E8A:R94A,E8A:R94A,1.361422,,drop_cond_dup,"Condition replicate (pH=5, T=55, y=-1.36) collapsed into var_key 1H7MA|E8A:R94A"
+461,1H7MA_E8A:R94A,1H7MA,E8A:R94A,E8A:R94A,1.600268,,drop_cond_dup,"Condition replicate (pH=5, T=65, y=-1.60) collapsed into var_key 1H7MA|E8A:R94A"
+462,1H7MA_E8A:R94A,1H7MA,E8A:R94A,E8A:R94A,1.337538,,drop_cond_dup,"Condition replicate (pH=5, T=75, y=-1.34) collapsed into var_key 1H7MA|E8A:R94A"
+463,1H7MA_E8A:R94M,1H7MA,E8A:R94M,E8A:R94M,1.241999,-1.1822875,negate+dedup_median,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets; Collapsed 6 consistent pH/T replicates (spread=0.12) -> median y=-1.18
+464,1H7MA_E8A:R94M,1H7MA,E8A:R94M,E8A:R94M,1.19423,,drop_cond_dup,"Condition replicate (pH=5, T=35, y=-1.19) collapsed into var_key 1H7MA|E8A:R94M"
+465,1H7MA_E8A:R94M,1H7MA,E8A:R94M,E8A:R94M,1.122576,,drop_cond_dup,"Condition replicate (pH=5, T=45, y=-1.12) collapsed into var_key 1H7MA|E8A:R94M"
+466,1H7MA_E8A:R94M,1H7MA,E8A:R94M,E8A:R94M,1.122576,,drop_cond_dup,"Condition replicate (pH=5, T=55, y=-1.12) collapsed into var_key 1H7MA|E8A:R94M"
+467,1H7MA_E8A:R94M,1H7MA,E8A:R94M,E8A:R94M,1.241999,,drop_cond_dup,"Condition replicate (pH=5, T=65, y=-1.24) collapsed into var_key 1H7MA|E8A:R94M"
+468,1H7MA_E8A:R94M,1H7MA,E8A:R94M,E8A:R94M,1.170345,,drop_cond_dup,"Condition replicate (pH=5, T=75, y=-1.17) collapsed into var_key 1H7MA|E8A:R94M"
+469,1H7MA_E92A:R94A,1H7MA,E92A:R94A,E92A:R94A,0.597115,-0.632942,negate+dedup_median,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets; Collapsed 6 consistent pH/T replicates (spread=0.55) -> median y=-0.63
+470,1H7MA_E92A:R94A,1H7MA,E92A:R94A,E92A:R94A,0.716538,,drop_cond_dup,"Condition replicate (pH=5, T=35, y=-0.72) collapsed into var_key 1H7MA|E92A:R94A"
+471,1H7MA_E92A:R94A,1H7MA,E92A:R94A,E92A:R94A,0.644884,,drop_cond_dup,"Condition replicate (pH=5, T=45, y=-0.64) collapsed into var_key 1H7MA|E92A:R94A"
+472,1H7MA_E92A:R94A,1H7MA,E92A:R94A,E92A:R94A,0.3343839999999999,,drop_cond_dup,"Condition replicate (pH=5, T=55, y=-0.33) collapsed into var_key 1H7MA|E92A:R94A"
+473,1H7MA_E92A:R94A,1H7MA,E92A:R94A,E92A:R94A,0.883729999999999,,drop_cond_dup,"Condition replicate (pH=5, T=65, y=-0.88) collapsed into var_key 1H7MA|E92A:R94A"
+474,1H7MA_E92A:R94A,1H7MA,E92A:R94A,E92A:R94A,0.621,,drop_cond_dup,"Condition replicate (pH=5, T=75, y=-0.62) collapsed into var_key 1H7MA|E92A:R94A"
+475,1H7MA_E92A:R94M,1H7MA,E92A:R94M,E92A:R94M,0.429923,-0.4179805,negate+dedup_median,1H7M T. celer L30e salt-bridge double mutants (Lee et al. 2005 Biochemistry 44:16817-16825; 36 rows = 6 variants x 6 temps): confirmed destabilizing across paper & all 4 single-mutant sets; Collapsed 6 consistent pH/T replicates (spread=0.24) -> median y=-0.42
+476,1H7MA_E92A:R94M,1H7MA,E92A:R94M,E92A:R94M,0.4060379999999999,,drop_cond_dup,"Condition replicate (pH=5, T=35, y=-0.41) collapsed into var_key 1H7MA|E92A:R94M"
+477,1H7MA_E92A:R94M,1H7MA,E92A:R94M,E92A:R94M,0.5015769999999999,,drop_cond_dup,"Condition replicate (pH=5, T=45, y=-0.50) collapsed into var_key 1H7MA|E92A:R94M"
+478,1H7MA_E92A:R94M,1H7MA,E92A:R94M,E92A:R94M,0.262731,,drop_cond_dup,"Condition replicate (pH=5, T=55, y=-0.26) collapsed into var_key 1H7MA|E92A:R94M"
+479,1H7MA_E92A:R94M,1H7MA,E92A:R94M,E92A:R94M,0.4538069999999999,,drop_cond_dup,"Condition replicate (pH=5, T=65, y=-0.45) collapsed into var_key 1H7MA|E92A:R94M"
+480,1H7MA_E92A:R94M,1H7MA,E92A:R94M,E92A:R94M,0.262731,,drop_cond_dup,"Condition replicate (pH=5, T=75, y=-0.26) collapsed into var_key 1H7MA|E92A:R94M"
+482,1HFYA_A30I:T33I,1HFYA,A30I:T33I,A30I:T33I,0.585,,drop_cond_dup,"Condition replicate (pH=2, T=20, y=0.58) collapsed into var_key 1HFYA|A30I:T33I"
+483,1HFYA_A30I:T33I,1HFYA,A30I:T33I,A30I:T33I,0.4,0.4925,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.18) -> median y=0.49
+486,1HRCA_Y67R:M80A,1HRCA,Y67R:M80A,Y67R:M80A,-2.8,,drop_cond_dup,"Condition replicate (pH=4, T=22, y=-2.80) collapsed into var_key 1HRCA|Y67R:M80A"
+487,1HRCA_Y67R:M80A,1HRCA,Y67R:M80A,Y67R:M80A,-3.25,-3.025,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.45) -> median y=-3.02
+492,1I5TA_P30A:Y67F,1I5TA,P30A:Y67F,P30A:Y67F,-2.41,,drop_cond_dup,"Condition replicate (pH=7, T=15, y=-2.41) collapsed into var_key 1I5TA|P30A:Y67F"
+493,1I5TA_P30A:Y67F,1I5TA,P30A:Y67F,P30A:Y67F,-2.76,-2.585,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.35) -> median y=-2.58
+500,1IMQA_V37L:E41V:V71I,1IMQA,V37L:E41V:V71I,V37L:E41V:V71I,0.5277305,,drop_cond_dup,"Condition replicate (pH=6, T=10, y=0.53) collapsed into var_key 1IMQA|V37L:E41V:V71I"
+501,1IMQA_V37L:E41V:V71I,1IMQA,V37L:E41V:V71I,V37L:E41V:V71I,1.050461,0.78909575,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.52) -> median y=0.79
+503,1IRLA_L18M:L19S,1IRLA,L18M:L19S,L18M:L19S,-0.4,,drop_cond_dup,"Condition replicate (pH=4, T=25, y=-0.40) collapsed into var_key 1IRLA|L18M:L19S"
+504,1IRLA_L18M:L19S,1IRLA,L18M:L19S,L18M:L19S,0.0,-0.2,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.40) -> median y=-0.20
+535,1LNIA_D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79A,1LNIA,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79A,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79A,2.2,,drop_cond_dup,"Condition replicate (pH=7, T=60, y=2.20) collapsed into var_key 1LNIA|D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79A"
+552,1LNIA_D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79A,1LNIA,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79A,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79A,4.9,3.5500000000000003,dedup_median,Collapsed 2 consistent pH/T replicates (spread=2.70) -> median y=3.55
+536,1LNIA_D25K:S31P:S42G:S48P:I70D:E74K:T76P:Q77G:D79F,1LNIA,D25K:S31P:S42G:S48P:I70D:E74K:T76P:Q77G:D79F,D25K:S31P:S42G:S48P:I70D:E74K:T76P:Q77G:D79F,-9.5,,drop_cond_dup,"Condition replicate (pH=7, T=60, y=-9.50) collapsed into var_key 1LNIA|D25K:S31P:S42G:S48P:I70D:E74K:T76P:Q77G:D79F"
+553,1LNIA_D25K:S31P:S42G:S48P:I70D:E74K:T76P:Q77G:D79F,1LNIA,D25K:S31P:S42G:S48P:I70D:E74K:T76P:Q77G:D79F,D25K:S31P:S42G:S48P:I70D:E74K:T76P:Q77G:D79F,-3.6,-6.55,dedup_median,Collapsed 2 consistent pH/T replicates (spread=5.90) -> median y=-6.55
+537,1LNIA_D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:I92A,1LNIA,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:I92A,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:I92A,-3.2,,drop_cond_dup,"Condition replicate (pH=7, T=60, y=-3.20) collapsed into var_key 1LNIA|D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:I92A"
+554,1LNIA_D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:I92A,1LNIA,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:I92A,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:I92A,1.9,1.9,dedup_phys,"Collapsed 2 pH/T replicates (opp-sign spread=5.10) -> kept closest to pH 7/25 C (pH=7, T=25, y=1.90)"
+538,1LNIA_D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:I92D,1LNIA,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:I92D,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:I92D,-7.1,,drop_cond_dup,"Condition replicate (pH=7, T=60, y=-7.10) collapsed into var_key 1LNIA|D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:I92D"
+555,1LNIA_D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:I92D,1LNIA,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:I92D,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:I92D,-2.2,-4.65,dedup_median,Collapsed 2 consistent pH/T replicates (spread=4.90) -> median y=-4.65
+539,1LNIA_D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F,1LNIA,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F,7.7,,drop_cond_dup,"Condition replicate (pH=7, T=60, y=7.70) collapsed into var_key 1LNIA|D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F"
+556,1LNIA_D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F,1LNIA,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F,6.3,7.0,dedup_median,Collapsed 2 consistent pH/T replicates (spread=1.40) -> median y=7.00
+540,1LNIA_D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:Y80A,1LNIA,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:Y80A,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:Y80A,-4.8,,drop_cond_dup,"Condition replicate (pH=7, T=60, y=-4.80) collapsed into var_key 1LNIA|D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:Y80A"
+557,1LNIA_D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:Y80A,1LNIA,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:Y80A,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:D79F:Y80A,0.1,0.1,dedup_phys,"Collapsed 2 pH/T replicates (opp-sign spread=4.90) -> kept closest to pH 7/25 C (pH=7, T=25, y=0.10)"
+541,1LNIA_D25K:E74K,1LNIA,D25K:E74K,D25K:E74K,0.8,,drop_cond_dup,"Condition replicate (pH=7, T=60, y=0.80) collapsed into var_key 1LNIA|D25K:E74K"
+558,1LNIA_D25K:E74K,1LNIA,D25K:E74K,D25K:E74K,0.4666666666666667,0.6333333333333333,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.33) -> median y=0.63
+542,1LNIA_D25K:S31P:S42G:S48P:E74K:T76P:Q77G:I92D,1LNIA,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:I92D,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:I92D,-9.6,,drop_cond_dup,"Condition replicate (pH=7, T=60, y=-9.60) collapsed into var_key 1LNIA|D25K:S31P:S42G:S48P:E74K:T76P:Q77G:I92D"
+559,1LNIA_D25K:S31P:S42G:S48P:E74K:T76P:Q77G:I92D,1LNIA,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:I92D,D25K:S31P:S42G:S48P:E74K:T76P:Q77G:I92D,-5.1,-7.35,dedup_median,Collapsed 2 consistent pH/T replicates (spread=4.50) -> median y=-7.35
+543,1LNIA_D25K:S31P:S42G:S48P:E74K:T76P:Q77G,1LNIA,D25K:S31P:S42G:S48P:E74K:T76P:Q77G,D25K:S31P:S42G:S48P:E74K:T76P:Q77G,5.3,,drop_cond_dup,"Condition replicate (pH=7, T=60, y=5.30) collapsed into var_key 1LNIA|D25K:S31P:S42G:S48P:E74K:T76P:Q77G"
+560,1LNIA_D25K:S31P:S42G:S48P:E74K:T76P:Q77G,1LNIA,D25K:S31P:S42G:S48P:E74K:T76P:Q77G,D25K:S31P:S42G:S48P:E74K:T76P:Q77G,3.9,4.6,dedup_median,Collapsed 2 consistent pH/T replicates (spread=1.40) -> median y=4.60
+544,1LNIA_D1K:D17K:D25K:E41K:E74K:D79K,1LNIA,D1K:D17K:D25K:E41K:E74K:D79K,D1K:D17K:D25K:E41K:E74K:D79K,0.2,,drop_cond_dup,"Condition replicate (pH=3, T=25, y=0.20) collapsed into var_key 1LNIA|D1K:D17K:D25K:E41K:E74K:D79K"
+545,1LNIA_D1K:D17K:D25K:E41K:E74K:D79K,1LNIA,D1K:D17K:D25K:E41K:E74K:D79K,D1K:D17K:D25K:E41K:E74K:D79K,0.7,0.44999999999999996,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.50) -> median y=0.45
+546,1LNIA_D1K:D17K:D25K:S31K:E41K:E74K:D79K,1LNIA,D1K:D17K:D25K:S31K:E41K:E74K:D79K,D1K:D17K:D25K:S31K:E41K:E74K:D79K,0.0,,drop_cond_dup,"Condition replicate (pH=3, T=25, y=0.00) collapsed into var_key 1LNIA|D1K:D17K:D25K:S31K:E41K:E74K:D79K"
+547,1LNIA_D1K:D17K:D25K:S31K:E41K:E74K:D79K,1LNIA,D1K:D17K:D25K:S31K:E41K:E74K:D79K,D1K:D17K:D25K:S31K:E41K:E74K:D79K,0.2,0.1,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.20) -> median y=0.10
+548,1LNIA_D1K:D17K:D25K:E41K:E74K,1LNIA,D1K:D17K:D25K:E41K:E74K,D1K:D17K:D25K:E41K:E74K,0.9,,drop_cond_dup,"Condition replicate (pH=3, T=25, y=0.90) collapsed into var_key 1LNIA|D1K:D17K:D25K:E41K:E74K"
+549,1LNIA_D1K:D17K:D25K:E41K:E74K,1LNIA,D1K:D17K:D25K:E41K:E74K,D1K:D17K:D25K:E41K:E74K,-0.7,-0.7,dedup_phys,"Collapsed 2 pH/T replicates (opp-sign spread=1.60) -> kept closest to pH 7/25 C (pH=7, T=25, y=-0.70)"
+550,1LNIA_D1K:D17K:E41K,1LNIA,D1K:D17K:E41K,D1K:D17K:E41K,0.7,,drop_cond_dup,"Condition replicate (pH=3, T=25, y=0.70) collapsed into var_key 1LNIA|D1K:D17K:E41K"
+551,1LNIA_D1K:D17K:E41K,1LNIA,D1K:D17K:E41K,D1K:D17K:E41K,-2.7,-2.7,dedup_phys,"Collapsed 2 pH/T replicates (opp-sign spread=3.40) -> kept closest to pH 7/25 C (pH=7, T=25, y=-2.70)"
+561,1LNIA_R40E:R63E,1LNIA,R40E:R63E,R40E:R63E,1.1,,drop_cond_dup,"Condition replicate (pH=3, T=25, y=1.10) collapsed into var_key 1LNIA|R40E:R63E"
+562,1LNIA_R40E:R63E,1LNIA,R40E:R63E,R40E:R63E,-0.6000000000000001,-0.6000000000000001,dedup_phys,"Collapsed 2 pH/T replicates (opp-sign spread=1.70) -> kept closest to pH 7/25 C (pH=7, T=25, y=-0.60)"
+563,1LNIA_R40E:R63E:R65A,1LNIA,R40E:R63E:R65A,R40E:R63E:R65A,-0.5,,drop_cond_dup,"Condition replicate (pH=3, T=25, y=-0.50) collapsed into var_key 1LNIA|R40E:R63E:R65A"
+564,1LNIA_R40E:R63E:R65A,1LNIA,R40E:R63E:R65A,R40E:R63E:R65A,-1.8,-1.15,dedup_median,Collapsed 2 consistent pH/T replicates (spread=1.30) -> median y=-1.15
+565,1LNIA_R40E:R63E:R65A:R68A:R69A,1LNIA,R40E:R63E:R65A:R68A:R69A,R40E:R63E:R65A:R68A:R69A,2.7,,drop_cond_dup,"Condition replicate (pH=3, T=25, y=2.70) collapsed into var_key 1LNIA|R40E:R63E:R65A:R68A:R69A"
+566,1LNIA_R40E:R63E:R65A:R68A:R69A,1LNIA,R40E:R63E:R65A:R68A:R69A,R40E:R63E:R65A:R68A:R69A,-2.5,-2.5,dedup_phys,"Collapsed 2 pH/T replicates (opp-sign spread=5.20) -> kept closest to pH 7/25 C (pH=7, T=25, y=-2.50)"
+567,1LRPA_G46A:G48A,1LRPA,G46A:G48A,G46A:G48A,1.7,1.7000000000000002,dedup_median,Collapsed 5 consistent pH/T replicates (spread=0.80) -> median y=1.70
+568,1LRPA_G46A:G48A,1LRPA,G46A:G48A,G46A:G48A,1.7000000000000002,,drop_cond_dup,"Condition replicate (pH=7, T=55, y=1.70) collapsed into var_key 1LRPA|G46A:G48A"
+569,1LRPA_G46A:G48A,1LRPA,G46A:G48A,G46A:G48A,1.1,,drop_cond_dup,"Condition replicate (pH=8, T=53, y=1.10) collapsed into var_key 1LRPA|G46A:G48A"
+570,1LRPA_G46A:G48A,1LRPA,G46A:G48A,G46A:G48A,1.9,,drop_cond_dup,"Condition replicate (pH=8, T=60, y=1.90) collapsed into var_key 1LRPA|G46A:G48A"
+584,1LRPA_G46A:G48A,1LRPA,G46A:G48A,G46A:G48A,1.79,,drop_cond_dup,"Condition replicate (pH=8, T=37, y=1.79) collapsed into var_key 1LRPA|G46A:G48A"
+571,1LRPA_G46A:G48A:P78A,1LRPA,G46A:G48A:P78A,G46A:G48A:P78A,0.2,0.2,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.00) -> median y=0.20
+572,1LRPA_G46A:G48A:P78A,1LRPA,G46A:G48A:P78A,G46A:G48A:P78A,0.2,,drop_cond_dup,"Condition replicate (pH=7, T=55, y=0.20) collapsed into var_key 1LRPA|G46A:G48A:P78A"
+574,1LRPA_V36F:M40F:V47I:L65F,1LRPA,V36F:M40F:V47I:L65F,V36F:M40F:V47I:L65F,-1.6,,drop_cond_dup,"Condition replicate (pH=7, T=5, y=-1.60) collapsed into var_key 1LRPA|V36F:M40F:V47I:L65F"
+585,1LRPA_V36F:M40F:V47I:L65F,1LRPA,V36F:M40F:V47I:L65F,V36F:M40F:V47I:L65F,-1.7000000000000002,-1.6500000000000001,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.10) -> median y=-1.65
+575,1LRPA_V36F:M40F:V47F,1LRPA,V36F:M40F:V47F,V36F:M40F:V47F,-3.1,,drop_cond_dup,"Condition replicate (pH=7, T=5, y=-3.10) collapsed into var_key 1LRPA|V36F:M40F:V47F"
+586,1LRPA_V36F:M40F:V47F,1LRPA,V36F:M40F:V47F,V36F:M40F:V47F,-3.0,-3.05,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.10) -> median y=-3.05
+576,1LRPA_V36L:M40L:V47I,1LRPA,V36L:M40L:V47I,V36L:M40L:V47I,-0.1,,drop_cond_dup,"Condition replicate (pH=7, T=5, y=-0.10) collapsed into var_key 1LRPA|V36L:M40L:V47I"
+589,1LRPA_V36L:M40L:V47I,1LRPA,V36L:M40L:V47I,V36L:M40L:V47I,0.5,0.2,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.60) -> median y=0.20
+605,1LZ1A_C77A:C95A,1LZ1A,C77A:C95A,C77A:C95A,-4.6,,drop_cond_dup,"Condition replicate (pH=3, T=57, y=-4.60) collapsed into var_key 1LZ1A|C77A:C95A"
+608,1LZ1A_C77A:C95A,1LZ1A,C77A:C95A,C77A:C95A,-5.7,,drop_cond_dup,"Condition replicate (pH=3, T=10, y=-5.70) collapsed into var_key 1LZ1A|C77A:C95A"
+609,1LZ1A_C77A:C95A,1LZ1A,C77A:C95A,C77A:C95A,-5.8,-5.7,dedup_median,Collapsed 3 consistent pH/T replicates (spread=1.20) -> median y=-5.70
+606,1LZ1A_P71G:P103G,1LZ1A,P71G:P103G,P71G:P103G,-1.6,,drop_cond_dup,"Condition replicate (pH=2, T=68, y=-1.60) collapsed into var_key 1LZ1A|P71G:P103G"
+610,1LZ1A_P71G:P103G,1LZ1A,P71G:P103G,P71G:P103G,-1.1,-1.35,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.50) -> median y=-1.35
+683,1RN1C_Q25K:E58A,1RN1C,Q25K:E58A,Q25K:E58A,0.06,,drop_cond_dup,"Condition replicate (pH=7, T=48, y=0.06) collapsed into var_key 1RN1C|Q25K:E58A"
+689,1RN1C_Q25K:E58A,1RN1C,Q25K:E58A,Q25K:E58A,-0.0824999999999999,-0.011249999999999954,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.14) -> median y=-0.01
+692,1RTBA_I107C:A122C,1RTBA,I107C:A122C,I107C:A122C,-2.436229,,drop_cond_dup,"Condition replicate (pH=8, T=65, y=-2.44) collapsed into var_key 1RTBA|I107C:A122C"
+702,1RTBA_I107C:A122C,1RTBA,I107C:A122C,I107C:A122C,-2.2695185,-2.35287375,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.17) -> median y=-2.35
+694,1RTBA_A4C:V118C,1RTBA,A4C:V118C,A4C:V118C,2.006306,,drop_cond_dup,"Condition replicate (pH=8, T=64, y=2.01) collapsed into var_key 1RTBA|A4C:V118C"
+695,1RTBA_A4C:V118C,1RTBA,A4C:V118C,A4C:V118C,1.7435759999999991,,drop_cond_dup,"Condition replicate (pH=8, T=65, y=1.74) collapsed into var_key 1RTBA|A4C:V118C"
+703,1RTBA_A4C:V118C,1RTBA,A4C:V118C,A4C:V118C,1.121288,1.7435759999999991,dedup_median,Collapsed 3 consistent pH/T replicates (spread=0.89) -> median y=1.74
+697,1RTBA_H105C:V124C,1RTBA,H105C:V124C,H105C:V124C,-0.238846,,drop_cond_dup,"Condition replicate (pH=8, T=65, y=-0.24) collapsed into var_key 1RTBA|H105C:V124C"
+704,1RTBA_H105C:V124C,1RTBA,H105C:V124C,H105C:V124C,-0.1197115,-0.17927875,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.12) -> median y=-0.18
+700,1RTBA_R10C:R33C,1RTBA,R10C:R33C,R10C:R33C,-2.675075,,drop_cond_dup,"Condition replicate (pH=8, T=65, y=-2.68) collapsed into var_key 1RTBA|R10C:R33C"
+705,1RTBA_R10C:R33C,1RTBA,R10C:R33C,R10C:R33C,-1.3876535,-2.03136425,dedup_median,Collapsed 2 consistent pH/T replicates (spread=1.29) -> median y=-2.03
+701,1RTBA_V43C:R85C,1RTBA,V43C:R85C,V43C:R85C,0.764307,,drop_cond_dup,"Condition replicate (pH=8, T=65, y=0.76) collapsed into var_key 1RTBA|V43C:R85C"
+706,1RTBA_V43C:R85C,1RTBA,V43C:R85C,V43C:R85C,1.0015765,0.8829417500000001,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.24) -> median y=0.88
+726,1SHGA_V9I:A11I:V23I:M25I:V44I:V53I:V58I,1SHGA,V9I:A11I:V23I:M25I:V44I:V53I:V58I,V9I:A11I:V23I:M25I:V44I:V53I:V58I,-1.5,,drop_cond_dup,"Condition replicate (pH=7, T=24, y=-1.50) collapsed into var_key 1SHGA|V9I:A11I:V23I:M25I:V44I:V53I:V58I"
+727,1SHGA_V9I:A11I:V23I:M25I:V44I:V53I:V58I,1SHGA,V9I:A11I:V23I:M25I:V44I:V53I:V58I,V9I:A11I:V23I:M25I:V44I:V53I:V58I,-1.5,-1.5,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.00) -> median y=-1.50
+728,1SHGA_V9L:A11V:V23L:M25I:L31I:L33I:V44L:V53F:V58L,1SHGA,V9L:A11V:V23L:M25I:L31I:L33I:V44L:V53F:V58L,V9L:A11V:V23L:M25I:L31I:L33I:V44L:V53F:V58L,-3.1,,drop_cond_dup,"Condition replicate (pH=7, T=24, y=-3.10) collapsed into var_key 1SHGA|V9L:A11V:V23L:M25I:L31I:L33I:V44L:V53F:V58L"
+729,1SHGA_V9L:A11V:V23L:M25I:L31I:L33I:V44L:V53F:V58L,1SHGA,V9L:A11V:V23L:M25I:L31I:L33I:V44L:V53F:V58L,V9L:A11V:V23L:M25I:L31I:L33I:V44L:V53F:V58L,-3.1,-3.1,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.00) -> median y=-3.10
+730,1SHGA_V9L:A11V:V23L:M25I:L33I:V44I:V53I:V58I,1SHGA,V9L:A11V:V23L:M25I:L33I:V44I:V53I:V58I,V9L:A11V:V23L:M25I:L33I:V44I:V53I:V58I,-2.4,,drop_cond_dup,"Condition replicate (pH=7, T=24, y=-2.40) collapsed into var_key 1SHGA|V9L:A11V:V23L:M25I:L33I:V44I:V53I:V58I"
+731,1SHGA_V9L:A11V:V23L:M25I:L33I:V44I:V53I:V58I,1SHGA,V9L:A11V:V23L:M25I:L33I:V44I:V53I:V58I,V9L:A11V:V23L:M25I:L33I:V44I:V53I:V58I,-2.4,-2.4,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.00) -> median y=-2.40
+732,1SHGA_V9L:A11V:V23L:M25I:L33I:V53I:V58I,1SHGA,V9L:A11V:V23L:M25I:L33I:V53I:V58I,V9L:A11V:V23L:M25I:L33I:V53I:V58I,-2.5,,drop_cond_dup,"Condition replicate (pH=7, T=24, y=-2.50) collapsed into var_key 1SHGA|V9L:A11V:V23L:M25I:L33I:V53I:V58I"
+733,1SHGA_V9L:A11V:V23L:M25I:L33I:V53I:V58I,1SHGA,V9L:A11V:V23L:M25I:L33I:V53I:V58I,V9L:A11V:V23L:M25I:L33I:V53I:V58I,-2.5,-2.5,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.00) -> median y=-2.50
+734,1SHGA_V9I:A11V:V23L:M25I:V44I:V53I:V58I,1SHGA,V9I:A11V:V23L:M25I:V44I:V53I:V58I,V9I:A11V:V23L:M25I:V44I:V53I:V58I,-2.0,,drop_cond_dup,"Condition replicate (pH=7, T=24, y=-2.00) collapsed into var_key 1SHGA|V9I:A11V:V23L:M25I:V44I:V53I:V58I"
+735,1SHGA_V9I:A11V:V23L:M25I:V44I:V53I:V58I,1SHGA,V9I:A11V:V23L:M25I:V44I:V53I:V58I,V9I:A11V:V23L:M25I:V44I:V53I:V58I,-2.0,-2.0,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.00) -> median y=-2.00
+736,1SHGA_A11V:V23L:M25I:V44I:V58L,1SHGA,A11V:V23L:M25I:V44I:V58L,A11V:V23L:M25I:V44I:V58L,0.2,,drop_cond_dup,"Condition replicate (pH=7, T=24, y=0.20) collapsed into var_key 1SHGA|A11V:V23L:M25I:V44I:V58L"
+737,1SHGA_A11V:V23L:M25I:V44I:V58L,1SHGA,A11V:V23L:M25I:V44I:V58L,A11V:V23L:M25I:V44I:V58L,0.2,0.2,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.00) -> median y=0.20
+738,1SHGA_V9I:A11V:V23L:M25I:V53F:V58L,1SHGA,V9I:A11V:V23L:M25I:V53F:V58L,V9I:A11V:V23L:M25I:V53F:V58L,-2.6,,drop_cond_dup,"Condition replicate (pH=7, T=24, y=-2.60) collapsed into var_key 1SHGA|V9I:A11V:V23L:M25I:V53F:V58L"
+739,1SHGA_V9I:A11V:V23L:M25I:V53F:V58L,1SHGA,V9I:A11V:V23L:M25I:V53F:V58L,V9I:A11V:V23L:M25I:V53F:V58L,-2.6,-2.6,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.00) -> median y=-2.60
+740,1SHGA_A11V:V23L:M25I:V53I:V58L,1SHGA,A11V:V23L:M25I:V53I:V58L,A11V:V23L:M25I:V53I:V58L,-0.1,,drop_cond_dup,"Condition replicate (pH=7, T=24, y=-0.10) collapsed into var_key 1SHGA|A11V:V23L:M25I:V53I:V58L"
+741,1SHGA_A11V:V23L:M25I:V53I:V58L,1SHGA,A11V:V23L:M25I:V53I:V58L,A11V:V23L:M25I:V53I:V58L,-0.1,-0.1,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.00) -> median y=-0.10
+742,1SHGA_A11V:V23L:M25I:V58L,1SHGA,A11V:V23L:M25I:V58L,A11V:V23L:M25I:V58L,2.0,,drop_cond_dup,"Condition replicate (pH=7, T=24, y=2.00) collapsed into var_key 1SHGA|A11V:V23L:M25I:V58L"
+770,1SHGA_A11V:V23L:M25I:V58L,1SHGA,A11V:V23L:M25I:V58L,A11V:V23L:M25I:V58L,2.0,2.0,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.00) -> median y=2.00
+743,1SHGA_A11V:M25I:V44I:V58L,1SHGA,A11V:M25I:V44I:V58L,A11V:M25I:V44I:V58L,0.5,,drop_cond_dup,"Condition replicate (pH=7, T=24, y=0.50) collapsed into var_key 1SHGA|A11V:M25I:V44I:V58L"
+744,1SHGA_A11V:M25I:V44I:V58L,1SHGA,A11V:M25I:V44I:V58L,A11V:M25I:V44I:V58L,0.5,0.5,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.00) -> median y=0.50
+745,1SHGA_A11V:M25I:V58L,1SHGA,A11V:M25I:V58L,A11V:M25I:V58L,2.2,,drop_cond_dup,"Condition replicate (pH=7, T=24, y=2.20) collapsed into var_key 1SHGA|A11V:M25I:V58L"
+746,1SHGA_A11V:M25I:V58L,1SHGA,A11V:M25I:V58L,A11V:M25I:V58L,2.2,2.2,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.00) -> median y=2.20
+747,1SHGA_A11V:V23L:M25L:V44A:V53F:V58L,1SHGA,A11V:V23L:M25L:V44A:V53F:V58L,A11V:V23L:M25L:V44A:V53F:V58L,-3.3,,drop_cond_dup,"Condition replicate (pH=7, T=24, y=-3.30) collapsed into var_key 1SHGA|A11V:V23L:M25L:V44A:V53F:V58L"
+748,1SHGA_A11V:V23L:M25L:V44A:V53F:V58L,1SHGA,A11V:V23L:M25L:V44A:V53F:V58L,A11V:V23L:M25L:V44A:V53F:V58L,-3.3,-3.3,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.00) -> median y=-3.30
+749,1SHGA_V9L:A11V:V23L:M25L:V53L:V58L,1SHGA,V9L:A11V:V23L:M25L:V53L:V58L,V9L:A11V:V23L:M25L:V53L:V58L,-2.8,,drop_cond_dup,"Condition replicate (pH=7, T=24, y=-2.80) collapsed into var_key 1SHGA|V9L:A11V:V23L:M25L:V53L:V58L"
+750,1SHGA_V9L:A11V:V23L:M25L:V53L:V58L,1SHGA,V9L:A11V:V23L:M25L:V53L:V58L,V9L:A11V:V23L:M25L:V53L:V58L,-2.8,-2.8,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.00) -> median y=-2.80
+751,1SHGA_A11V:V23L:M25V:V44I:V58L,1SHGA,A11V:V23L:M25V:V44I:V58L,A11V:V23L:M25V:V44I:V58L,1.0,,drop_cond_dup,"Condition replicate (pH=7, T=24, y=1.00) collapsed into var_key 1SHGA|A11V:V23L:M25V:V44I:V58L"
+752,1SHGA_A11V:V23L:M25V:V44I:V58L,1SHGA,A11V:V23L:M25V:V44I:V58L,A11V:V23L:M25V:V44I:V58L,1.0,1.0,dedup_median,Collapsed 4 consistent pH/T replicates (spread=0.47) -> median y=1.00
+771,1SHGA_A11V:V23L:M25V:V44I:V58L,1SHGA,A11V:V23L:M25V:V44I:V58L,A11V:V23L:M25V:V44I:V58L,1.158403,,drop_cond_dup,"Condition replicate (pH=2, T=24, y=1.16) collapsed into var_key 1SHGA|A11V:V23L:M25V:V44I:V58L"
+772,1SHGA_A11V:V23L:M25V:V44I:V58L,1SHGA,A11V:V23L:M25V:V44I:V58L,A11V:V23L:M25V:V44I:V58L,0.6926535,,drop_cond_dup,"Condition replicate (pH=3, T=24, y=0.69) collapsed into var_key 1SHGA|A11V:V23L:M25V:V44I:V58L"
+753,1SHGA_A11V:V23L:M25V:V53I:V58L,1SHGA,A11V:V23L:M25V:V53I:V58L,A11V:V23L:M25V:V53I:V58L,1.7000000000000002,,drop_cond_dup,"Condition replicate (pH=7, T=24, y=1.70) collapsed into var_key 1SHGA|A11V:V23L:M25V:V53I:V58L"
+754,1SHGA_A11V:V23L:M25V:V53I:V58L,1SHGA,A11V:V23L:M25V:V53I:V58L,A11V:V23L:M25V:V53I:V58L,1.7,1.7000000000000002,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.00) -> median y=1.70
+755,1SHGA_A11V:M25V:V44I:V58L,1SHGA,A11V:M25V:V44I:V58L,A11V:M25V:V44I:V58L,1.5,,drop_cond_dup,"Condition replicate (pH=7, T=24, y=1.50) collapsed into var_key 1SHGA|A11V:M25V:V44I:V58L"
+756,1SHGA_A11V:M25V:V44I:V58L,1SHGA,A11V:M25V:V44I:V58L,A11V:M25V:V44I:V58L,1.5,1.5,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.00) -> median y=1.50
+765,1SHGA_K18Y:Y57F:K59F,1SHGA,K18Y:Y57F:K59F,K18Y:Y57F:K59F,-2.46,,drop_cond_dup,"Condition replicate (pH=7, T=24, y=-2.46) collapsed into var_key 1SHGA|K18Y:Y57F:K59F"
+776,1SHGA_K18Y:Y57F:K59F,1SHGA,K18Y:Y57F:K59F,K18Y:Y57F:K59F,-0.8213333333333334,-1.6406666666666667,dedup_median,Collapsed 2 consistent pH/T replicates (spread=1.64) -> median y=-1.64
+769,1SHGA_Y13F:Y57F,1SHGA,Y13F:Y57F,Y13F:Y57F,-0.25,,drop_cond_dup,"Condition replicate (pH=7, T=24, y=-0.25) collapsed into var_key 1SHGA|Y13F:Y57F"
+777,1SHGA_Y13F:Y57F,1SHGA,Y13F:Y57F,Y13F:Y57F,-0.58675,-0.418375,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.34) -> median y=-0.42
+778,1SPDA_C6A:C111S,1SPDA,C6A:C111S,C6A:C111S,0.5,0.5,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.00) -> median y=0.50
+779,1SPDA_C6A:C111S,1SPDA,C6A:C111S,C6A:C111S,0.5,,drop_cond_dup,"Condition replicate (pH=7, T=74, y=0.50) collapsed into var_key 1SPDA|C6A:C111S"
+780,1SPHA_G49E:D69A,1SPHA,G49E:D69A,G49E:D69A,0.4,,drop_cond_dup,"Condition replicate (pH=5, T=25, y=0.40) collapsed into var_key 1SPHA|G49E:D69A"
+781,1SPHA_G49E:D69A,1SPHA,G49E:D69A,G49E:D69A,-0.2666666666666666,0.06666666666666671,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.67) -> median y=0.07
+863,1YCCA_T74E:C107T,1YCCA,T74E:C107T,T74E:C107T,1.4,,drop_cond_dup,"Condition replicate (pH=4, T=51, y=1.40) collapsed into var_key 1YCCA|T74E:C107T"
+864,1YCCA_T74E:C107T,1YCCA,T74E:C107T,T74E:C107T,1.5,1.45,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.10) -> median y=1.45
+865,1YCCA_T74E:T101A:C107T,1YCCA,T74E:T101A:C107T,T74E:T101A:C107T,1.3,,drop_cond_dup,"Condition replicate (pH=4, T=51, y=1.30) collapsed into var_key 1YCCA|T74E:T101A:C107T"
+866,1YCCA_T74E:T101A:C107T,1YCCA,T74E:T101A:C107T,T74E:T101A:C107T,1.4,1.35,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.10) -> median y=1.35
+867,1YCCA_T101A:C107T,1YCCA,T101A:C107T,T101A:C107T,0.8,,drop_cond_dup,"Condition replicate (pH=4, T=51, y=0.80) collapsed into var_key 1YCCA|T101A:C107T"
+868,1YCCA_T101A:C107T,1YCCA,T101A:C107T,T101A:C107T,1.0,0.9,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.20) -> median y=0.90
+869,1YCCA_F87Y:L90A,1YCCA,F87Y:L90A,F87Y:L90A,-2.9,-3.0,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.20) -> median y=-3.00
+870,1YCCA_F87Y:L90A,1YCCA,F87Y:L90A,F87Y:L90A,-3.1,,drop_cond_dup,"Condition replicate (pH=6, T=60, y=-3.10) collapsed into var_key 1YCCA|F87Y:L90A"
+872,1YCCA_G11A:N57I,1YCCA,G11A:N57I,G11A:N57I,-1.26,,drop_cond_dup,"Condition replicate (pH=4, T=37, y=-1.26) collapsed into var_key 1YCCA|G11A:N57I"
+873,1YCCA_G11A:N57I,1YCCA,G11A:N57I,G11A:N57I,-1.26,,drop_cond_dup,"Condition replicate (pH=4, T=62, y=-1.26) collapsed into var_key 1YCCA|G11A:N57I"
+880,1YCCA_G11A:N57I,1YCCA,G11A:N57I,G11A:N57I,-0.085,-1.26,dedup_median,Collapsed 3 consistent pH/T replicates (spread=1.18) -> median y=-1.26
+894,2AFGA_C83S:C117S,2AFGA,C83S:C117S,C83S:C117S,-1.79,-1.8032875,dedup_median,Collapsed 3 consistent pH/T replicates (spread=0.36) -> median y=-1.80
+895,2AFGA_C83S:C117S,2AFGA,C83S:C117S,C83S:C117S,-2.149614,,drop_cond_dup,"Condition replicate (pH=6, T=39, y=-2.15) collapsed into var_key 2AFGA|C83S:C117S"
+945,2AFGA_C83S:C117S,2AFGA,C83S:C117S,C83S:C117S,-1.8032875,,drop_cond_dup,"Condition replicate (pH=6, T=24, y=-1.80) collapsed into var_key 2AFGA|C83S:C117S"
+898,2AFGA_L44F:C83T:C117V:F132W,2AFGA,L44F:C83T:C117V:F132W,L44F:C83T:C117V:F132W,0.0955384,,drop_cond_dup,"Condition replicate (pH=6, T=24, y=0.10) collapsed into var_key 2AFGA|L44F:C83T:C117V:F132W"
+899,2AFGA_L44F:C83T:C117V:F132W,2AFGA,L44F:C83T:C117V:F132W,L44F:C83T:C117V:F132W,-0.1,-0.002230800000000005,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.20) -> median y=-0.00
+900,2AFGA_K12V:C117V,2AFGA,K12V:C117V,K12V:C117V,1.862999,,drop_cond_dup,"Condition replicate (pH=6, T=24, y=1.86) collapsed into var_key 2AFGA|K12V:C117V"
+901,2AFGA_K12V:C117V,2AFGA,K12V:C117V,K12V:C117V,1.7435759999999991,1.8032874999999997,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.12) -> median y=1.80
+902,2AFGA_C16S:H93G,2AFGA,C16S:H93G,C16S:H93G,-0.93,-0.93,dedup_median,Collapsed 3 consistent pH/T replicates (spread=0.32) -> median y=-0.93
+903,2AFGA_C16S:H93G,2AFGA,C16S:H93G,C16S:H93G,-0.8359610000000001,,drop_cond_dup,"Condition replicate (pH=6, T=39, y=-0.84) collapsed into var_key 2AFGA|C16S:H93G"
+947,2AFGA_C16S:H93G,2AFGA,C16S:H93G,C16S:H93G,-1.158403,,drop_cond_dup,"Condition replicate (pH=6, T=24, y=-1.16) collapsed into var_key 2AFGA|C16S:H93G"
+904,2AFGA_H102Y:F108Y,2AFGA,H102Y:F108Y,H102Y:F108Y,0.660999999999999,0.5804999999999996,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.16) -> median y=0.58
+905,2AFGA_H102Y:F108Y,2AFGA,H102Y:F108Y,H102Y:F108Y,0.5,,drop_cond_dup,"Condition replicate (pH=7, T=40, y=0.50) collapsed into var_key 2AFGA|H102Y:F108Y"
+906,2AFGA_H21Y:H102Y:F108Y,2AFGA,H21Y:H102Y:F108Y,H21Y:H102Y:F108Y,1.359,1.0834999999999995,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.55) -> median y=1.08
+907,2AFGA_H21Y:H102Y:F108Y,2AFGA,H21Y:H102Y:F108Y,H21Y:H102Y:F108Y,0.807999999999999,,drop_cond_dup,"Condition replicate (pH=7, T=40, y=0.81) collapsed into var_key 2AFGA|H21Y:H102Y:F108Y"
+908,2AFGA_H21Y:Q40P:L44F:S47I:H93G:H102Y:F108Y,2AFGA,H21Y:Q40P:L44F:S47I:H93G:H102Y:F108Y,H21Y:Q40P:L44F:S47I:H93G:H102Y:F108Y,7.5,7.4,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.20) -> median y=7.40
+909,2AFGA_H21Y:Q40P:L44F:S47I:H93G:H102Y:F108Y,2AFGA,H21Y:Q40P:L44F:S47I:H93G:H102Y:F108Y,H21Y:Q40P:L44F:S47I:H93G:H102Y:F108Y,7.3,,drop_cond_dup,"Condition replicate (pH=7, T=40, y=7.30) collapsed into var_key 2AFGA|H21Y:Q40P:L44F:S47I:H93G:H102Y:F108Y"
+910,2AFGA_H21Y:Q40P:L44F:S47I:H102Y:F108Y,2AFGA,H21Y:Q40P:L44F:S47I:H102Y:F108Y,H21Y:Q40P:L44F:S47I:H102Y:F108Y,5.2,5.4,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.40) -> median y=5.40
+911,2AFGA_H21Y:Q40P:L44F:S47I:H102Y:F108Y,2AFGA,H21Y:Q40P:L44F:S47I:H102Y:F108Y,H21Y:Q40P:L44F:S47I:H102Y:F108Y,5.6,,drop_cond_dup,"Condition replicate (pH=7, T=40, y=5.60) collapsed into var_key 2AFGA|H21Y:Q40P:L44F:S47I:H102Y:F108Y"
+912,2AFGA_H21Y:L44F:S47I:H102Y:F108Y,2AFGA,H21Y:L44F:S47I:H102Y:F108Y,H21Y:L44F:S47I:H102Y:F108Y,3.8,4.0,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.40) -> median y=4.00
+913,2AFGA_H21Y:L44F:S47I:H102Y:F108Y,2AFGA,H21Y:L44F:S47I:H102Y:F108Y,H21Y:L44F:S47I:H102Y:F108Y,4.2,,drop_cond_dup,"Condition replicate (pH=7, T=40, y=4.20) collapsed into var_key 2AFGA|H21Y:L44F:S47I:H102Y:F108Y"
+914,2AFGA_L44F:H102Y:F108Y,2AFGA,L44F:H102Y:F108Y,L44F:H102Y:F108Y,0.936,0.9475,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.02) -> median y=0.95
+915,2AFGA_L44F:H102Y:F108Y,2AFGA,L44F:H102Y:F108Y,L44F:H102Y:F108Y,0.959,,drop_cond_dup,"Condition replicate (pH=7, T=40, y=0.96) collapsed into var_key 2AFGA|L44F:H102Y:F108Y"
+916,2AFGA_H21Y:F108Y,2AFGA,H21Y:F108Y,H21Y:F108Y,0.8150000000000001,0.7145,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.20) -> median y=0.71
+917,2AFGA_H21Y:F108Y,2AFGA,H21Y:F108Y,H21Y:F108Y,0.614,,drop_cond_dup,"Condition replicate (pH=7, T=40, y=0.61) collapsed into var_key 2AFGA|H21Y:F108Y"
+918,2AFGA_H21Y:L44F:F108Y,2AFGA,H21Y:L44F:F108Y,H21Y:L44F:F108Y,1.268,1.2105000000000001,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.11) -> median y=1.21
+919,2AFGA_H21Y:L44F:F108Y,2AFGA,H21Y:L44F:F108Y,H21Y:L44F:F108Y,1.153,,drop_cond_dup,"Condition replicate (pH=7, T=40, y=1.15) collapsed into var_key 2AFGA|H21Y:L44F:F108Y"
+920,2AFGA_L44F:F108Y,2AFGA,L44F:F108Y,L44F:F108Y,0.5760000000000001,0.6705000000000001,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.19) -> median y=0.67
+921,2AFGA_L44F:F108Y,2AFGA,L44F:F108Y,L44F:F108Y,0.765,,drop_cond_dup,"Condition replicate (pH=7, T=40, y=0.77) collapsed into var_key 2AFGA|L44F:F108Y"
+925,2AFGA_H21Y:H102Y,2AFGA,H21Y:H102Y,H21Y:H102Y,1.046,0.733,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.63) -> median y=0.73
+926,2AFGA_H21Y:H102Y,2AFGA,H21Y:H102Y,H21Y:H102Y,0.42,,drop_cond_dup,"Condition replicate (pH=7, T=40, y=0.42) collapsed into var_key 2AFGA|H21Y:H102Y"
+927,2AFGA_H21Y:L44F:H102Y,2AFGA,H21Y:L44F:H102Y,H21Y:L44F:H102Y,1.405,1.193,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.42) -> median y=1.19
+928,2AFGA_H21Y:L44F:H102Y,2AFGA,H21Y:L44F:H102Y,H21Y:L44F:H102Y,0.981,,drop_cond_dup,"Condition replicate (pH=7, T=40, y=0.98) collapsed into var_key 2AFGA|H21Y:L44F:H102Y"
+929,2AFGA_H21Y:Q40P:L44F:H102Y,2AFGA,H21Y:Q40P:L44F:H102Y,H21Y:Q40P:L44F:H102Y,3.3,3.5,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.40) -> median y=3.50
+930,2AFGA_H21Y:Q40P:L44F:H102Y,2AFGA,H21Y:Q40P:L44F:H102Y,H21Y:Q40P:L44F:H102Y,3.7,,drop_cond_dup,"Condition replicate (pH=7, T=40, y=3.70) collapsed into var_key 2AFGA|H21Y:Q40P:L44F:H102Y"
+931,2AFGA_L44F:H102Y,2AFGA,L44F:H102Y,L44F:H102Y,0.752,0.683,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.14) -> median y=0.68
+932,2AFGA_L44F:H102Y,2AFGA,L44F:H102Y,L44F:H102Y,0.614,,drop_cond_dup,"Condition replicate (pH=7, T=40, y=0.61) collapsed into var_key 2AFGA|L44F:H102Y"
+933,2AFGA_H21Y:L44F,2AFGA,H21Y:L44F,H21Y:L44F,1.094,0.992,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.20) -> median y=0.99
+934,2AFGA_H21Y:L44F,2AFGA,H21Y:L44F,H21Y:L44F,0.89,,drop_cond_dup,"Condition replicate (pH=7, T=40, y=0.89) collapsed into var_key 2AFGA|H21Y:L44F"
+935,2AFGA_Q40P:S47I:H93G,2AFGA,Q40P:S47I:H93G,Q40P:S47I:H93G,5.9,5.85,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.10) -> median y=5.85
+936,2AFGA_Q40P:S47I:H93G,2AFGA,Q40P:S47I:H93G,Q40P:S47I:H93G,5.8,,drop_cond_dup,"Condition replicate (pH=7, T=40, y=5.80) collapsed into var_key 2AFGA|Q40P:S47I:H93G"
+937,2AFGA_Q40P:L44F,2AFGA,Q40P:L44F,Q40P:L44F,1.9,2.0999999999999996,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.40) -> median y=2.10
+938,2AFGA_Q40P:L44F,2AFGA,Q40P:L44F,Q40P:L44F,2.3,,drop_cond_dup,"Condition replicate (pH=7, T=40, y=2.30) collapsed into var_key 2AFGA|Q40P:L44F"
+939,2AFGA_Q40P:L44F:S47I,2AFGA,Q40P:L44F:S47I,Q40P:L44F:S47I,4.1,4.25,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.30) -> median y=4.25
+940,2AFGA_Q40P:L44F:S47I,2AFGA,Q40P:L44F:S47I,Q40P:L44F:S47I,4.4,,drop_cond_dup,"Condition replicate (pH=7, T=40, y=4.40) collapsed into var_key 2AFGA|Q40P:L44F:S47I"
+941,2AFGA_L44F:S47I,2AFGA,L44F:S47I,L44F:S47I,2.3,2.55,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.50) -> median y=2.55
+942,2AFGA_L44F:S47I,2AFGA,L44F:S47I,L44F:S47I,2.8,,drop_cond_dup,"Condition replicate (pH=7, T=40, y=2.80) collapsed into var_key 2AFGA|L44F:S47I"
+949,2CI2I_E33A:E34A,2CI2I,E33A:E34A,E33A:E34A,-0.64,,drop_cond_dup,"Condition replicate (pH=3, T=25, y=-0.64) collapsed into var_key 2CI2I|E33A:E34A"
+950,2CI2I_E33A:E34A,2CI2I,E33A:E34A,E33A:E34A,-0.76,,drop_cond_dup,"Condition replicate (pH=6, T=46, y=-0.76) collapsed into var_key 2CI2I|E33A:E34A"
+956,2CI2I_E33A:E34A,2CI2I,E33A:E34A,E33A:E34A,-0.5233333333333333,-0.64,dedup_median,Collapsed 3 consistent pH/T replicates (spread=0.24) -> median y=-0.64
+951,2CI2I_S31A:E33A:E34A,2CI2I,S31A:E33A:E34A,S31A:E33A:E34A,-1.33,,drop_cond_dup,"Condition replicate (pH=3, T=25, y=-1.33) collapsed into var_key 2CI2I|S31A:E33A:E34A"
+952,2CI2I_S31A:E33A:E34A,2CI2I,S31A:E33A:E34A,S31A:E33A:E34A,-1.67,,drop_cond_dup,"Condition replicate (pH=6, T=46, y=-1.67) collapsed into var_key 2CI2I|S31A:E33A:E34A"
+957,2CI2I_S31A:E33A:E34A,2CI2I,S31A:E33A:E34A,S31A:E33A:E34A,-1.3766666666666667,-1.3766666666666667,dedup_median,Collapsed 3 consistent pH/T replicates (spread=0.34) -> median y=-1.38
+953,2CI2I_S31G:E33A:E34A,2CI2I,S31G:E33A:E34A,S31G:E33A:E34A,-1.28,,drop_cond_dup,"Condition replicate (pH=3, T=25, y=-1.28) collapsed into var_key 2CI2I|S31G:E33A:E34A"
+958,2CI2I_S31G:E33A:E34A,2CI2I,S31G:E33A:E34A,S31G:E33A:E34A,-1.37,-1.3250000000000002,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.09) -> median y=-1.33
+954,2CI2I_K43A:E45A,2CI2I,K43A:E45A,K43A:E45A,-0.72,,drop_cond_dup,"Condition replicate (pH=4, T=74, y=-0.72) collapsed into var_key 2CI2I|K43A:E45A"
+959,2CI2I_K43A:E45A,2CI2I,K43A:E45A,K43A:E45A,-0.95,-0.835,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.23) -> median y=-0.83
+955,2CI2I_I48A:I76V,2CI2I,I48A:I76V,I48A:I76V,-4.69,,drop_cond_dup,"Condition replicate (pH=3, T=25, y=-4.69) collapsed into var_key 2CI2I|I48A:I76V"
+960,2CI2I_I48A:I76V,2CI2I,I48A:I76V,I48A:I76V,-4.125,-4.407500000000001,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.57) -> median y=-4.41
+965,2H6XA_L78C:K90C,2H6XA,L78C:K90C,L78C:K90C,-2.7,,drop_cond_dup,"Condition replicate (pH=7, T=89, y=-2.70) collapsed into var_key 2H6XA|L78C:K90C"
+968,2H6XA_L78C:K90C,2H6XA,L78C:K90C,L78C:K90C,-1.9,-2.3,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.80) -> median y=-2.30
+966,2H6XA_L79C:T89C,2H6XA,L79C:T89C,L79C:T89C,2.7,,drop_cond_dup,"Condition replicate (pH=7, T=89, y=2.70) collapsed into var_key 2H6XA|L79C:T89C"
+969,2H6XA_L79C:T89C,2H6XA,L79C:T89C,L79C:T89C,1.5,2.1,dedup_median,Collapsed 2 consistent pH/T replicates (spread=1.20) -> median y=2.10
+967,2H6XA_T77C:V91C,2H6XA,T77C:V91C,T77C:V91C,2.1,,drop_cond_dup,"Condition replicate (pH=7, T=89, y=2.10) collapsed into var_key 2H6XA|T77C:V91C"
+970,2H6XA_T77C:V91C,2H6XA,T77C:V91C,T77C:V91C,1.4666666666666668,1.7833333333333334,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.63) -> median y=1.78
+973,2JYSA_Q8R:T28D,2JYSA,Q8R:T28D,Q8R:T28D,0.24,,drop_cond_dup,"Condition replicate (pH=6, T=37, y=0.24) collapsed into var_key 2JYSA|Q8R:T28D"
+974,2JYSA_Q8R:T28D,2JYSA,Q8R:T28D,Q8R:T28D,0.47,0.355,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.23) -> median y=0.35
+976,2L3YA_H36A:W39A,2L3YA,H36A:W39A,H36A:W39A,-2.2,,drop_cond_dup,"Condition replicate (pH=4, T=25, y=-2.20) collapsed into var_key 2L3YA|H36A:W39A"
+977,2L3YA_H36A:W39A,2L3YA,H36A:W39A,H36A:W39A,2.95,2.95,dedup_phys,"Collapsed 2 pH/T replicates (opp-sign spread=5.15) -> kept closest to pH 7/25 C (pH=7, T=25, y=2.95)"
+978,2LZMA_K83H:A112D,2LZMA,K83H:A112D,K83H:A112D,-1.2,,drop_cond_dup,"Condition replicate (pH=2, T=64, y=-1.20) collapsed into var_key 2LZMA|K83H:A112D"
+979,2LZMA_K83H:A112D,2LZMA,K83H:A112D,K83H:A112D,-1.3,,drop_cond_dup,"Condition replicate (pH=5, T=64, y=-1.30) collapsed into var_key 2LZMA|K83H:A112D"
+980,2LZMA_K83H:A112D,2LZMA,K83H:A112D,K83H:A112D,-1.5,-1.3,dedup_median,Collapsed 3 consistent pH/T replicates (spread=0.30) -> median y=-1.30
+991,2LZMA_I3L:S38D:A41V:A82P:N116D:V131A:N144D,2LZMA,I3L:S38D:A41V:A82P:N116D:V131A:N144D,I3L:S38D:A41V:A82P:N116D:V131A:N144D,2.92,,drop_cond_dup,"Condition replicate (pH=3, T=53, y=2.92) collapsed into var_key 2LZMA|I3L:S38D:A41V:A82P:N116D:V131A:N144D"
+992,2LZMA_I3L:S38D:A41V:A82P:N116D:V131A:N144D,2LZMA,I3L:S38D:A41V:A82P:N116D:V131A:N144D,I3L:S38D:A41V:A82P:N116D:V131A:N144D,3.5700000000000003,3.245,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.65) -> median y=3.25
+993,2LZMA_I3L:S38D:A41V:A82P:V131A:N144D,2LZMA,I3L:S38D:A41V:A82P:V131A:N144D,I3L:S38D:A41V:A82P:V131A:N144D,2.62,,drop_cond_dup,"Condition replicate (pH=3, T=53, y=2.62) collapsed into var_key 2LZMA|I3L:S38D:A41V:A82P:V131A:N144D"
+994,2LZMA_I3L:S38D:A41V:A82P:V131A:N144D,2LZMA,I3L:S38D:A41V:A82P:V131A:N144D,I3L:S38D:A41V:A82P:V131A:N144D,2.87,2.745,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.25) -> median y=2.75
+995,2LZMA_A41V:V131A,2LZMA,A41V:V131A,A41V:V131A,0.56,,drop_cond_dup,"Condition replicate (pH=2, T=41, y=0.56) collapsed into var_key 2LZMA|A41V:V131A"
+996,2LZMA_A41V:V131A,2LZMA,A41V:V131A,A41V:V131A,0.6000000000000001,,drop_cond_dup,"Condition replicate (pH=2, T=51, y=0.60) collapsed into var_key 2LZMA|A41V:V131A"
+997,2LZMA_A41V:V131A,2LZMA,A41V:V131A,A41V:V131A,0.76,,drop_cond_dup,"Condition replicate (pH=3, T=53, y=0.76) collapsed into var_key 2LZMA|A41V:V131A"
+998,2LZMA_A41V:V131A,2LZMA,A41V:V131A,A41V:V131A,0.66,0.6300000000000001,dedup_median,Collapsed 4 consistent pH/T replicates (spread=0.20) -> median y=0.63
+999,2LZMA_I3L:S38D:A82P:N144D,2LZMA,I3L:S38D:A82P:N144D,I3L:S38D:A82P:N144D,1.95,,drop_cond_dup,"Condition replicate (pH=3, T=53, y=1.95) collapsed into var_key 2LZMA|I3L:S38D:A82P:N144D"
+1000,2LZMA_I3L:S38D:A82P:N144D,2LZMA,I3L:S38D:A82P:N144D,I3L:S38D:A82P:N144D,2.32,2.135,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.37) -> median y=2.13
+1001,2LZMA_I3L:S38D:A82P:V131A:N144D,2LZMA,I3L:S38D:A82P:V131A:N144D,I3L:S38D:A82P:V131A:N144D,2.25,,drop_cond_dup,"Condition replicate (pH=3, T=53, y=2.25) collapsed into var_key 2LZMA|I3L:S38D:A82P:V131A:N144D"
+1002,2LZMA_I3L:S38D:A82P:V131A:N144D,2LZMA,I3L:S38D:A82P:V131A:N144D,I3L:S38D:A82P:V131A:N144D,2.5700000000000003,2.41,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.32) -> median y=2.41
+1003,2LZMA_S38D:A82P:N144D,2LZMA,S38D:A82P:N144D,S38D:A82P:N144D,1.05,,drop_cond_dup,"Condition replicate (pH=3, T=53, y=1.05) collapsed into var_key 2LZMA|S38D:A82P:N144D"
+1004,2LZMA_S38D:A82P:N144D,2LZMA,S38D:A82P:N144D,S38D:A82P:N144D,1.59,1.32,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.54) -> median y=1.32
+1005,2LZMA_A98V:T152S,2LZMA,A98V:T152S,A98V:T152S,-4.8,,drop_cond_dup,"Condition replicate (pH=3, T=40, y=-4.80) collapsed into var_key 2LZMA|A98V:T152S"
+1110,2LZMA_A98V:T152S,2LZMA,A98V:T152S,A98V:T152S,-5.5,-5.15,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.70) -> median y=-5.15
+1008,2LZMA_C54T:C97A,2LZMA,C54T:C97A,C54T:C97A,0.0,,drop_cond_dup,"Condition replicate (pH=2, T=28, y=0.00) collapsed into var_key 2LZMA|C54T:C97A"
+1009,2LZMA_C54T:C97A,2LZMA,C54T:C97A,C54T:C97A,-0.34,,drop_cond_dup,"Condition replicate (pH=2, T=38, y=-0.34) collapsed into var_key 2LZMA|C54T:C97A"
+1010,2LZMA_C54T:C97A,2LZMA,C54T:C97A,C54T:C97A,-0.77,,drop_cond_dup,"Condition replicate (pH=2, T=46, y=-0.77) collapsed into var_key 2LZMA|C54T:C97A"
+1011,2LZMA_C54T:C97A,2LZMA,C54T:C97A,C54T:C97A,-1.27,,drop_cond_dup,"Condition replicate (pH=3, T=53, y=-1.27) collapsed into var_key 2LZMA|C54T:C97A"
+1012,2LZMA_C54T:C97A,2LZMA,C54T:C97A,C54T:C97A,0.0,,drop_cond_dup,"Condition replicate (pH=5, T=65, y=0.00) collapsed into var_key 2LZMA|C54T:C97A"
+1013,2LZMA_C54T:C97A,2LZMA,C54T:C97A,C54T:C97A,0.0,-0.17,dedup_median,Collapsed 6 consistent pH/T replicates (spread=1.27) -> median y=-0.17
+1019,2LZMA_D127A:E128A:V131A:N132A:L133A,2LZMA,D127A:E128A:V131A:N132A:L133A,D127A:E128A:V131A:N132A:L133A,-2.27,,drop_cond_dup,"Condition replicate (pH=2, T=40, y=-2.27) collapsed into var_key 2LZMA|D127A:E128A:V131A:N132A:L133A"
+1020,2LZMA_D127A:E128A:V131A:N132A:L133A,2LZMA,D127A:E128A:V131A:N132A:L133A,D127A:E128A:V131A:N132A:L133A,-2.5,-2.385,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.23) -> median y=-2.38
+1021,2LZMA_D127A:E128A:V131A:N132A,2LZMA,D127A:E128A:V131A:N132A,D127A:E128A:V131A:N132A,1.01,,drop_cond_dup,"Condition replicate (pH=2, T=40, y=1.01) collapsed into var_key 2LZMA|D127A:E128A:V131A:N132A"
+1022,2LZMA_D127A:E128A:V131A:N132A,2LZMA,D127A:E128A:V131A:N132A,D127A:E128A:V131A:N132A,0.85,0.9299999999999999,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.16) -> median y=0.93
+1024,2LZMA_D89A:R96H,2LZMA,D89A:R96H,D89A:R96H,-4.3,,drop_cond_dup,"Condition replicate (pH=3, T=53, y=-4.30) collapsed into var_key 2LZMA|D89A:R96H"
+1025,2LZMA_D89A:R96H,2LZMA,D89A:R96H,D89A:R96H,-3.8,-4.05,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.50) -> median y=-4.05
+1027,2LZMA_L99A:E108V,2LZMA,L99A:E108V,L99A:E108V,-3.3,,drop_cond_dup,"Condition replicate (pH=3, T=51, y=-3.30) collapsed into var_key 2LZMA|L99A:E108V"
+1028,2LZMA_L99A:E108V,2LZMA,L99A:E108V,L99A:E108V,-3.1,-3.2,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.20) -> median y=-3.20
+1029,2LZMA_L99G:E108V,2LZMA,L99G:E108V,L99G:E108V,-6.2,,drop_cond_dup,"Condition replicate (pH=3, T=51, y=-6.20) collapsed into var_key 2LZMA|L99G:E108V"
+1030,2LZMA_L99G:E108V,2LZMA,L99G:E108V,L99G:E108V,-5.6,-5.9,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.60) -> median y=-5.90
+1034,2LZMA_E128A:V131A:N132A:L133A,2LZMA,E128A:V131A:N132A:L133A,E128A:V131A:N132A:L133A,-2.59,,drop_cond_dup,"Condition replicate (pH=2, T=40, y=-2.59) collapsed into var_key 2LZMA|E128A:V131A:N132A:L133A"
+1035,2LZMA_E128A:V131A:N132A:L133A,2LZMA,E128A:V131A:N132A:L133A,E128A:V131A:N132A:L133A,-2.5,-2.545,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.09) -> median y=-2.54
+1037,2LZMA_E128A:V131A:N132A,2LZMA,E128A:V131A:N132A,E128A:V131A:N132A,0.9,0.9125000000000001,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.03) -> median y=0.91
+1111,2LZMA_E128A:V131A:N132A,2LZMA,E128A:V131A:N132A,E128A:V131A:N132A,0.925,,drop_cond_dup,"Condition replicate (pH=2, T=40, y=0.93) collapsed into var_key 2LZMA|E128A:V131A:N132A"
+1039,2LZMA_E45A:K48A,2LZMA,E45A:K48A,E45A:K48A,0.38,,drop_cond_dup,"Condition replicate (pH=3, T=51, y=0.38) collapsed into var_key 2LZMA|E45A:K48A"
+1040,2LZMA_E45A:K48A,2LZMA,E45A:K48A,E45A:K48A,0.01,0.195,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.37) -> median y=0.20
+1041,2LZMA_L99A:F153A,2LZMA,L99A:F153A,L99A:F153A,-6.9,-7.6000000000000005,dedup_median,Collapsed 2 consistent pH/T replicates (spread=1.40) -> median y=-7.60
+1112,2LZMA_L99A:F153A,2LZMA,L99A:F153A,L99A:F153A,-8.3,,drop_cond_dup,"Condition replicate (pH=3, T=51, y=-8.30) collapsed into var_key 2LZMA|L99A:F153A"
+1043,2LZMA_L99F:F153L,2LZMA,L99F:F153L,L99F:F153L,0.03,,drop_cond_dup,"Condition replicate (pH=3, T=51, y=0.03) collapsed into var_key 2LZMA|L99F:F153L"
+1044,2LZMA_L99F:F153L,2LZMA,L99F:F153L,L99F:F153L,0.21,0.12,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.18) -> median y=0.12
+1045,2LZMA_L99F:M102L:F153L,2LZMA,L99F:M102L:F153L,L99F:M102L:F153L,-0.21,,drop_cond_dup,"Condition replicate (pH=3, T=51, y=-0.21) collapsed into var_key 2LZMA|L99F:M102L:F153L"
+1046,2LZMA_L99F:M102L:F153L,2LZMA,L99F:M102L:F153L,L99F:M102L:F153L,-0.22,-0.215,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.01) -> median y=-0.21
+1047,2LZMA_L99F:M102L:V111I:F153L,2LZMA,L99F:M102L:V111I:F153L,L99F:M102L:V111I:F153L,-0.54,,drop_cond_dup,"Condition replicate (pH=3, T=51, y=-0.54) collapsed into var_key 2LZMA|L99F:M102L:V111I:F153L"
+1048,2LZMA_L99F:M102L:V111I:F153L,2LZMA,L99F:M102L:V111I:F153L,L99F:M102L:V111I:F153L,-0.65,-0.595,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.11) -> median y=-0.59
+1049,2LZMA_L99F:V111I:F153L,2LZMA,L99F:V111I:F153L,L99F:V111I:F153L,-0.55,,drop_cond_dup,"Condition replicate (pH=3, T=51, y=-0.55) collapsed into var_key 2LZMA|L99F:V111I:F153L"
+1050,2LZMA_L99F:V111I:F153L,2LZMA,L99F:V111I:F153L,L99F:V111I:F153L,-0.43,-0.49,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.12) -> median y=-0.49
+1051,2LZMA_V111I:F153L,2LZMA,V111I:F153L,V111I:F153L,-1.09,,drop_cond_dup,"Condition replicate (pH=3, T=51, y=-1.09) collapsed into var_key 2LZMA|V111I:F153L"
+1052,2LZMA_V111I:F153L,2LZMA,V111I:F153L,V111I:F153L,-1.09,-1.09,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.00) -> median y=-1.09
+1055,2LZMA_K135E:K147E,2LZMA,K135E:K147E,K135E:K147E,0.3,,drop_cond_dup,"Condition replicate (pH=2, T=50, y=-0.30) collapsed into var_key 2LZMA|K135E:K147E"
+1056,2LZMA_K135E:K147E,2LZMA,K135E:K147E,K135E:K147E,1.5,-0.9,negate+dedup_median,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol; Collapsed 2 consistent pH/T replicates (spread=1.20) -> median y=-0.90
+1057,2LZMA_K16E:K135E:K147E,2LZMA,K16E:K135E:K147E,K16E:K135E:K147E,0.8,,drop_cond_dup,"Condition replicate (pH=2, T=50, y=-0.80) collapsed into var_key 2LZMA|K16E:K135E:K147E"
+1058,2LZMA_K16E:K135E:K147E,2LZMA,K16E:K135E:K147E,K16E:K135E:K147E,1.7000000000000002,-1.25,negate+dedup_median,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol; Collapsed 2 consistent pH/T replicates (spread=0.90) -> median y=-1.25
+1059,2LZMA_K16E:R119E:K135E:K147E,2LZMA,K16E:R119E:K135E:K147E,K16E:R119E:K135E:K147E,0.9,,drop_cond_dup,"Condition replicate (pH=2, T=50, y=-0.90) collapsed into var_key 2LZMA|K16E:R119E:K135E:K147E"
+1060,2LZMA_K16E:R119E:K135E:K147E,2LZMA,K16E:R119E:K135E:K147E,K16E:R119E:K135E:K147E,1.0,-0.95,negate+dedup_median,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol; Collapsed 2 consistent pH/T replicates (spread=0.10) -> median y=-0.95
+1061,2LZMA_R119E:K135E:K147E,2LZMA,R119E:K135E:K147E,R119E:K135E:K147E,0.3,,drop_cond_dup,"Condition replicate (pH=2, T=50, y=-0.30) collapsed into var_key 2LZMA|R119E:K135E:K147E"
+1062,2LZMA_R119E:K135E:K147E,2LZMA,R119E:K135E:K147E,R119E:K135E:K147E,1.6,-0.9500000000000001,negate+dedup_median,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol; Collapsed 2 consistent pH/T replicates (spread=1.30) -> median y=-0.95
+1063,2LZMA_K16E:K135E,2LZMA,K16E:K135E,K16E:K135E,0.9,,drop_cond_dup,"Condition replicate (pH=2, T=50, y=-0.90) collapsed into var_key 2LZMA|K16E:K135E"
+1064,2LZMA_K16E:K135E,2LZMA,K16E:K135E,K16E:K135E,0.7000000000000001,-0.8,negate+dedup_median,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol; Collapsed 2 consistent pH/T replicates (spread=0.20) -> median y=-0.80
+1065,2LZMA_R119E:K135E,2LZMA,R119E:K135E,R119E:K135E,0.5,,drop_cond_dup,"Condition replicate (pH=2, T=50, y=-0.50) collapsed into var_key 2LZMA|R119E:K135E"
+1066,2LZMA_R119E:K135E,2LZMA,R119E:K135E,R119E:K135E,1.1,-0.8,negate+dedup_median,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol; Collapsed 2 consistent pH/T replicates (spread=0.60) -> median y=-0.80
+1067,2LZMA_N144E:K147M,2LZMA,N144E:K147M,N144E:K147M,0.3,,drop_cond_dup,"Condition replicate (pH=2, T=28, y=0.30) collapsed into var_key 2LZMA|N144E:K147M"
+1068,2LZMA_N144E:K147M,2LZMA,N144E:K147M,N144E:K147M,0.5,,drop_cond_dup,"Condition replicate (pH=5, T=65, y=0.50) collapsed into var_key 2LZMA|N144E:K147M"
+1069,2LZMA_N144E:K147M,2LZMA,N144E:K147M,N144E:K147M,0.4,0.4,dedup_median,Collapsed 3 consistent pH/T replicates (spread=0.20) -> median y=0.40
+1070,2LZMA_K16E:R119E,2LZMA,K16E:R119E,K16E:R119E,0.56,,drop_cond_dup,"Condition replicate (pH=2, T=50, y=-0.56) collapsed into var_key 2LZMA|K16E:R119E"
+1071,2LZMA_K16E:R119E,2LZMA,K16E:R119E,K16E:R119E,-0.4,-0.08000000000000002,negate+dedup_median,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol; Collapsed 2 consistent pH/T replicates (spread=0.96) -> median y=-0.08
+1072,2LZMA_K16E:R154E,2LZMA,K16E:R154E,K16E:R154E,-0.1,,drop_cond_dup,"Condition replicate (pH=2, T=50, y=0.10) collapsed into var_key 2LZMA|K16E:R154E"
+1073,2LZMA_K16E:R154E,2LZMA,K16E:R154E,K16E:R154E,0.8,-0.35000000000000003,negate+dedup_median,2LZM T4 lysozyme charge-reversal series (Dao-Pin et al. 1991; 16 rows = 8 variants x 2 conds): exact negation of PTMUL at pH 5/66 C; Dao-Pin et al. confirms destabilizing down to -1.7 kcal/mol; Collapsed 2 consistent pH/T replicates (spread=0.90) -> median y=-0.35
+1075,2LZMA_L13D:K60H,2LZMA,L13D:K60H,L13D:K60H,-1.5,,drop_cond_dup,"Condition replicate (pH=2, T=40, y=-1.50) collapsed into var_key 2LZMA|L13D:K60H"
+1076,2LZMA_L13D:K60H,2LZMA,L13D:K60H,L13D:K60H,-2.8,,drop_cond_dup,"Condition replicate (pH=5, T=66, y=-2.80) collapsed into var_key 2LZMA|L13D:K60H"
+1077,2LZMA_L13D:K60H,2LZMA,L13D:K60H,L13D:K60H,-2.8,-2.8,dedup_median,Collapsed 3 consistent pH/T replicates (spread=1.30) -> median y=-2.80
+1078,2LZMA_K85A:R96H,2LZMA,K85A:R96H,K85A:R96H,-3.5,,drop_cond_dup,"Condition replicate (pH=3, T=53, y=-3.50) collapsed into var_key 2LZMA|K85A:R96H"
+1079,2LZMA_K85A:R96H,2LZMA,K85A:R96H,K85A:R96H,-3.6,-3.55,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.10) -> median y=-3.55
+1081,2LZMA_L99F:M102L,2LZMA,L99F:M102L,L99F:M102L,-0.71,,drop_cond_dup,"Condition replicate (pH=3, T=51, y=-0.71) collapsed into var_key 2LZMA|L99F:M102L"
+1082,2LZMA_L99F:M102L,2LZMA,L99F:M102L,L99F:M102L,-0.75,-0.73,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.04) -> median y=-0.73
+1083,2LZMA_L99F:M102L:V111I,2LZMA,L99F:M102L:V111I,L99F:M102L:V111I,-1.15,,drop_cond_dup,"Condition replicate (pH=3, T=51, y=-1.15) collapsed into var_key 2LZMA|L99F:M102L:V111I"
+1084,2LZMA_L99F:M102L:V111I,2LZMA,L99F:M102L:V111I,L99F:M102L:V111I,-1.2,-1.1749999999999998,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.05) -> median y=-1.17
+1085,2LZMA_L99F:V111I,2LZMA,L99F:V111I,L99F:V111I,-0.8200000000000001,,drop_cond_dup,"Condition replicate (pH=3, T=51, y=-0.82) collapsed into var_key 2LZMA|L99F:V111I"
+1086,2LZMA_L99F:V111I,2LZMA,L99F:V111I,L99F:V111I,-0.93,-0.875,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.11) -> median y=-0.88
+1087,2LZMA_M102L:V111F,2LZMA,M102L:V111F,M102L:V111F,-1.51,,drop_cond_dup,"Condition replicate (pH=3, T=51, y=-1.51) collapsed into var_key 2LZMA|M102L:V111F"
+1088,2LZMA_M102L:V111F,2LZMA,M102L:V111F,M102L:V111F,-2.11,-1.81,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.60) -> median y=-1.81
+1092,2LZMA_N116D:R119M,2LZMA,N116D:R119M,N116D:R119M,0.3,,drop_cond_dup,"Condition replicate (pH=2, T=40, y=0.30) collapsed into var_key 2LZMA|N116D:R119M"
+1093,2LZMA_N116D:R119M,2LZMA,N116D:R119M,N116D:R119M,-0.6000000000000001,-0.15000000000000005,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.90) -> median y=-0.15
+1098,2LZMA_S38D:N144D,2LZMA,S38D:N144D,S38D:N144D,0.6000000000000001,,drop_cond_dup,"Condition replicate (pH=3, T=53, y=0.60) collapsed into var_key 2LZMA|S38D:N144D"
+1099,2LZMA_S38D:N144D,2LZMA,S38D:N144D,S38D:N144D,1.03,0.8150000000000001,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.43) -> median y=0.82
+1101,2LZMA_S90H:Q122D,2LZMA,S90H:Q122D,S90H:Q122D,-1.4,,drop_cond_dup,"Condition replicate (pH=2, T=64, y=-1.40) collapsed into var_key 2LZMA|S90H:Q122D"
+1102,2LZMA_S90H:Q122D,2LZMA,S90H:Q122D,S90H:Q122D,-1.6,,drop_cond_dup,"Condition replicate (pH=5, T=64, y=-1.60) collapsed into var_key 2LZMA|S90H:Q122D"
+1103,2LZMA_S90H:Q122D,2LZMA,S90H:Q122D,S90H:Q122D,-2.2,-1.6,dedup_median,Collapsed 3 consistent pH/T replicates (spread=0.80) -> median y=-1.60
+1109,2LZMA_W126Y:W138Y:W158Y,2LZMA,W126Y:W138Y:W158Y,W126Y:W138Y:W158Y,-3.0,,drop_cond_dup,"Condition replicate (pH=2, T=36, y=-3.00) collapsed into var_key 2LZMA|W126Y:W138Y:W158Y"
+1113,2LZMA_W126Y:W138Y:W158Y,2LZMA,W126Y:W138Y:W158Y,W126Y:W138Y:W158Y,-1.795,-2.3975,dedup_median,Collapsed 2 consistent pH/T replicates (spread=1.21) -> median y=-2.40
+1133,2RN2A_K91R:D94E,2RN2A,K91R:D94E,K91R:D94E,-0.6000000000000001,,drop_cond_dup,"Condition replicate (pH=3, T=49, y=-0.60) collapsed into var_key 2RN2A|K91R:D94E"
+1134,2RN2A_K91R:D94E,2RN2A,K91R:D94E,K91R:D94E,-0.5,-0.55,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.10) -> median y=-0.55
+1135,2RN2A_K91R:D94E:K95G,2RN2A,K91R:D94E:K95G,K91R:D94E:K95G,-1.2,,drop_cond_dup,"Condition replicate (pH=3, T=49, y=-1.20) collapsed into var_key 2RN2A|K91R:D94E:K95G"
+1136,2RN2A_K91R:D94E:K95G,2RN2A,K91R:D94E:K95G,K91R:D94E:K95G,-0.01,-1.2,dedup_median,Collapsed 3 consistent pH/T replicates (spread=1.49) -> median y=-1.20
+1137,2RN2A_K91R:D94E:K95G,2RN2A,K91R:D94E:K95G,K91R:D94E:K95G,-1.5,,drop_cond_dup,"Condition replicate (pH=5, T=52, y=-1.50) collapsed into var_key 2RN2A|K91R:D94E:K95G"
+1138,2RN2A_D94R:K95G,2RN2A,D94R:K95G,D94R:K95G,1.1,,drop_cond_dup,"Condition replicate (pH=3, T=49, y=1.10) collapsed into var_key 2RN2A|D94R:K95G"
+1139,2RN2A_D94R:K95G,2RN2A,D94R:K95G,D94R:K95G,1.5,1.3,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.40) -> median y=1.30
+1140,2RN2A_K60R:E119V,2RN2A,K60R:E119V,K60R:E119V,-0.06,,drop_cond_dup,"Condition replicate (pH=3, T=50, y=-0.06) collapsed into var_key 2RN2A|K60R:E119V"
+1141,2RN2A_K60R:E119V,2RN2A,K60R:E119V,K60R:E119V,0.63,0.28500000000000003,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.69) -> median y=0.29
+1142,2RN2A_R41C:E119V,2RN2A,R41C:E119V,R41C:E119V,0.09,,drop_cond_dup,"Condition replicate (pH=3, T=50, y=0.09) collapsed into var_key 2RN2A|R41C:E119V"
+1143,2RN2A_R41C:E119V,2RN2A,R41C:E119V,R41C:E119V,1.2,0.645,dedup_median,Collapsed 2 consistent pH/T replicates (spread=1.11) -> median y=0.65
+1144,2RN2A_Y28F:R29H:G30A:R31H,2RN2A,Y28F:R29H:G30A:R31H,Y28F:R29H:G30A:R31H,0.7000000000000001,,drop_cond_dup,"Condition replicate (pH=3, T=49, y=0.70) collapsed into var_key 2RN2A|Y28F:R29H:G30A:R31H"
+1145,2RN2A_Y28F:R29H:G30A:R31H,2RN2A,Y28F:R29H:G30A:R31H,Y28F:R29H:G30A:R31H,0.9,0.8,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.20) -> median y=0.80
+1146,2RN2A_T40A:H62P:K122R,2RN2A,T40A:H62P:K122R,T40A:H62P:K122R,-0.5,,drop_cond_dup,"Condition replicate (pH=3, T=50, y=-0.50) collapsed into var_key 2RN2A|T40A:H62P:K122R"
+1147,2RN2A_T40A:H62P:K122R,2RN2A,T40A:H62P:K122R,T40A:H62P:K122R,0.85,0.85,dedup_phys,"Collapsed 2 pH/T replicates (opp-sign spread=1.35) -> kept closest to pH 7/25 C (pH=5, T=52, y=0.85)"
+1149,2RN2A_K91R:K95G,2RN2A,K91R:K95G,K91R:K95G,1.6,,drop_cond_dup,"Condition replicate (pH=3, T=49, y=1.60) collapsed into var_key 2RN2A|K91R:K95G"
+1150,2RN2A_K91R:K95G,2RN2A,K91R:K95G,K91R:K95G,1.6,1.6,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.00) -> median y=1.60
+1151,2TMAA_A74L:A78V:A81L,2TMAA,A74L:A78V:A81L,A74L:A78V:A81L,1.31,1.3,dedup_median,Collapsed 4 consistent pH/T replicates (spread=2.21) -> median y=1.30
+1152,2TMAA_A74L:A78V:A81L,2TMAA,A74L:A78V:A81L,A74L:A78V:A81L,0.85,,drop_cond_dup,"Condition replicate (pH=7, T=39, y=0.85) collapsed into var_key 2TMAA|A74L:A78V:A81L"
+1153,2TMAA_A74L:A78V:A81L,2TMAA,A74L:A78V:A81L,A74L:A78V:A81L,3.06,,drop_cond_dup,"Condition replicate (pH=7, T=52, y=3.06) collapsed into var_key 2TMAA|A74L:A78V:A81L"
+1154,2TMAA_A74L:A78V:A81L,2TMAA,A74L:A78V:A81L,A74L:A78V:A81L,1.29,,drop_cond_dup,"Condition replicate (pH=7, T=54, y=1.29) collapsed into var_key 2TMAA|A74L:A78V:A81L"
+1155,2TMAA_A74Q:A78N:A81Q,2TMAA,A74Q:A78N:A81Q,A74Q:A78N:A81Q,0.63,1.38,dedup_median,Collapsed 3 consistent pH/T replicates (spread=3.12) -> median y=1.38
+1156,2TMAA_A74Q:A78N:A81Q,2TMAA,A74Q:A78N:A81Q,A74Q:A78N:A81Q,3.75,,drop_cond_dup,"Condition replicate (pH=7, T=39, y=3.75) collapsed into var_key 2TMAA|A74Q:A78N:A81Q"
+1157,2TMAA_A74Q:A78N:A81Q,2TMAA,A74Q:A78N:A81Q,A74Q:A78N:A81Q,1.38,,drop_cond_dup,"Condition replicate (pH=7, T=52, y=1.38) collapsed into var_key 2TMAA|A74Q:A78N:A81Q"
+1158,2TS1A_I52L:L105V,2TS1A,I52L:L105V,I52L:L105V,-0.08,,drop_cond_dup,"Condition replicate (pH=7, T=68, y=-0.08) collapsed into var_key 2TS1A|I52L:L105V"
+1162,2TS1A_I52L:L105V,2TS1A,I52L:L105V,I52L:L105V,0.5575000000000001,0.23875000000000005,dedup_median,Collapsed 2 consistent pH/T replicates (spread=0.64) -> median y=0.24
+1194,451CA_F34Y:E43Y,451CA,F34Y:E43Y,F34Y:E43Y,1.26,,drop_cond_dup,"Condition replicate (pH=3, T=62, y=1.26) collapsed into var_key 451CA|F34Y:E43Y"
+1195,451CA_F34Y:E43Y,451CA,F34Y:E43Y,F34Y:E43Y,2.4,,drop_cond_dup,"Condition replicate (pH=5, T=50, y=2.40) collapsed into var_key 451CA|F34Y:E43Y"
+1206,451CA_F34Y:E43Y,451CA,F34Y:E43Y,F34Y:E43Y,0.718269,,drop_cond_dup,"Condition replicate (pH=3, T=25, y=0.72) collapsed into var_key 451CA|F34Y:E43Y"
+1207,451CA_F34Y:E43Y,451CA,F34Y:E43Y,F34Y:E43Y,2.73916225,1.83,dedup_median,Collapsed 4 consistent pH/T replicates (spread=2.02) -> median y=1.83
+1196,451CA_F7A:V13M:F34Y:E43Y,451CA,F7A:V13M:F34Y:E43Y,F7A:V13M:F34Y:E43Y,3.02,,drop_cond_dup,"Condition replicate (pH=3, T=42, y=3.02) collapsed into var_key 451CA|F7A:V13M:F34Y:E43Y"
+1208,451CA_F7A:V13M:F34Y:E43Y,451CA,F7A:V13M:F34Y:E43Y,F7A:V13M:F34Y:E43Y,2.388036,,drop_cond_dup,"Condition replicate (pH=3, T=25, y=2.39) collapsed into var_key 451CA|F7A:V13M:F34Y:E43Y"
+1209,451CA_F7A:V13M:F34Y:E43Y,451CA,F7A:V13M:F34Y:E43Y,F7A:V13M:F34Y:E43Y,3.760912,3.02,dedup_median,Collapsed 3 consistent pH/T replicates (spread=1.37) -> median y=3.02
+1197,451CA_F7A:V13M:F34Y:E43Y:V78I,451CA,F7A:V13M:F34Y:E43Y:V78I,F7A:V13M:F34Y:E43Y:V78I,4.55,,drop_cond_dup,"Condition replicate (pH=3, T=62, y=4.55) collapsed into var_key 451CA|F7A:V13M:F34Y:E43Y:V78I"
+1198,451CA_F7A:V13M:F34Y:E43Y:V78I,451CA,F7A:V13M:F34Y:E43Y:V78I,F7A:V13M:F34Y:E43Y:V78I,5.86,,drop_cond_dup,"Condition replicate (pH=5, T=47, y=5.86) collapsed into var_key 451CA|F7A:V13M:F34Y:E43Y:V78I"
+1210,451CA_F7A:V13M:F34Y:E43Y:V78I,451CA,F7A:V13M:F34Y:E43Y:V78I,F7A:V13M:F34Y:E43Y:V78I,3.340728,,drop_cond_dup,"Condition replicate (pH=3, T=25, y=3.34) collapsed into var_key 451CA|F7A:V13M:F34Y:E43Y:V78I"
+1211,451CA_F7A:V13M:F34Y:E43Y:V78I,451CA,F7A:V13M:F34Y:E43Y:V78I,F7A:V13M:F34Y:E43Y:V78I,4.7808485,4.66542425,dedup_median,Collapsed 4 consistent pH/T replicates (spread=2.52) -> median y=4.67
+1200,451CA_F34Y:E43Y:V78I,451CA,F34Y:E43Y:V78I,F34Y:E43Y:V78I,2.21,,drop_cond_dup,"Condition replicate (pH=3, T=42, y=2.21) collapsed into var_key 451CA|F34Y:E43Y:V78I"
+1212,451CA_F34Y:E43Y:V78I,451CA,F34Y:E43Y:V78I,F34Y:E43Y:V78I,1.629465,,drop_cond_dup,"Condition replicate (pH=3, T=25, y=1.63) collapsed into var_key 451CA|F34Y:E43Y:V78I"
+1213,451CA_F34Y:E43Y:V78I,451CA,F34Y:E43Y:V78I,F34Y:E43Y:V78I,2.9486800000000004,2.21,dedup_median,Collapsed 3 consistent pH/T replicates (spread=1.32) -> median y=2.21
+1203,451CA_F7A:V13M,451CA,F7A:V13M,F7A:V13M,1.88,,drop_cond_dup,"Condition replicate (pH=3, T=62, y=1.88) collapsed into var_key 451CA|F7A:V13M"
+1204,451CA_F7A:V13M,451CA,F7A:V13M,F7A:V13M,1.4,,drop_cond_dup,"Condition replicate (pH=5, T=50, y=1.40) collapsed into var_key 451CA|F7A:V13M"
+1214,451CA_F7A:V13M,451CA,F7A:V13M,F7A:V13M,1.447509,,drop_cond_dup,"Condition replicate (pH=3, T=25, y=1.45) collapsed into var_key 451CA|F7A:V13M"
+1215,451CA_F7A:V13M,451CA,F7A:V13M,F7A:V13M,2.1906775,1.6637545,dedup_median,Collapsed 4 consistent pH/T replicates (spread=0.79) -> median y=1.66
+1205,451CA_F7A:V13M:V78I,451CA,F7A:V13M:V78I,F7A:V13M:V78I,2.61,,drop_cond_dup,"Condition replicate (pH=3, T=42, y=2.61) collapsed into var_key 451CA|F7A:V13M:V78I"
+1216,451CA_F7A:V13M:V78I,451CA,F7A:V13M:V78I,F7A:V13M:V78I,1.899413,,drop_cond_dup,"Condition replicate (pH=3, T=25, y=1.90) collapsed into var_key 451CA|F7A:V13M:V78I"
+1217,451CA_F7A:V13M:V78I,451CA,F7A:V13M:V78I,F7A:V13M:V78I,2.2902665,2.2902665,dedup_median,Collapsed 3 consistent pH/T replicates (spread=0.71) -> median y=2.29
+1218,4BLMA_S98C:S235C,4BLMA,S98C:S235C,S98C:S235C,0.7000000000000001,,drop_cond_dup,"Condition replicate (pH=6, T=68, y=0.70) collapsed into var_key 4BLMA|S98C:S235C"
+1219,4BLMA_S98C:S235C,4BLMA,S98C:S235C,S98C:S235C,-0.9,-0.9,dedup_phys,"Collapsed 2 pH/T replicates (opp-sign spread=1.60) -> kept closest to pH 7/25 C (pH=7, T=22, y=-0.90)"
+1253,5PTIA_C30A:C51A,5PTIA,C30A:C51A,C30A:C51A,-0.5,-4.62,dedup_median,Collapsed 2 consistent pH/T replicates (spread=8.24) -> median y=-4.62
+1254,5PTIA_C30A:C51A,5PTIA,C30A:C51A,C30A:C51A,-8.74,,drop_cond_dup,"Condition replicate (pH=7, T=105, y=-8.74) collapsed into var_key 5PTIA|C30A:C51A"
+1258,5PTIA_C30T:C51A,5PTIA,C30T:C51A,C30T:C51A,-2.0,-4.904999999999999,dedup_median,Collapsed 2 consistent pH/T replicates (spread=5.81) -> median y=-4.90
+1259,5PTIA_C30T:C51A,5PTIA,C30T:C51A,C30T:C51A,-7.81,,drop_cond_dup,"Condition replicate (pH=7, T=105, y=-7.81) collapsed into var_key 5PTIA|C30T:C51A"

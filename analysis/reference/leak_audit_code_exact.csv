@@ -1,0 +1,58 @@
+inventory,dataset,n,exact,constituent,frac,note
+ddmut,s571,571,118,0,0.2066549912434325,S9028 + SM1662 (SM1218 + SM444)
+geoddg_s8754,s571,571,235,0,0.4115586690017513,
+ddgemb_s2450,s571,571,48,0,0.0840630472854641,verified via S2450.tsv + S2450.fasta alignment
+ddmut,s783,783,477,0,0.6091954022988506,S9028 + SM1662 (SM1218 + SM444)
+geoddg_s8754,s783,783,691,0,0.8825031928480205,
+ddgemb_s2450,s783,783,0,0,0.0,verified via S2450.tsv + S2450.fasta alignment
+ddmut,s2648,2648,2599,0,0.9814954682779456,S9028 + SM1662 (SM1218 + SM444)
+geoddg_s8754,s2648,2648,2648,0,1.0,
+ddgemb_s2450,s2648,2648,2429,0,0.9172960725075529,verified via S2450.tsv + S2450.fasta alignment
+ddmut,s8754,8754,6081,0,0.6946538725154215,S9028 + SM1662 (SM1218 + SM444)
+geoddg_s8754,s8754,8754,8754,0,1.0,
+ddgemb_s2450,s8754,8754,3821,0,0.4364861777473155,verified via S2450.tsv + S2450.fasta alignment
+ddmut,s669,669,67,0,0.1001494768310911,S9028 + SM1662 (SM1218 + SM444)
+geoddg_s8754,s669,669,8,0,0.0119581464872944,
+ddgemb_s2450,s669,669,0,0,0.0,verified via S2450.tsv + S2450.fasta alignment
+ddmut,s461,461,67,0,0.1453362255965292,S9028 + SM1662 (SM1218 + SM444)
+geoddg_s8754,s461,461,0,0,0.0,
+ddgemb_s2450,s461,461,0,0,0.0,verified via S2450.tsv + S2450.fasta alignment
+ddmut,ssym,684,604,0,0.8830409356725146,S9028 + SM1662 (SM1218 + SM444)
+geoddg_s8754,ssym,684,342,0,0.5,
+ddgemb_s2450,ssym,684,408,0,0.5964912280701754,verified via S2450.tsv + S2450.fasta alignment
+ddmut,q3421,3421,2857,0,0.8351359251680796,S9028 + SM1662 (SM1218 + SM444)
+geoddg_s8754,q3421,3421,3350,0,0.9792458345513008,
+ddgemb_s2450,q3421,3421,2169,0,0.6340251388482899,verified via S2450.tsv + S2450.fasta alignment
+ddmut,k3822,3822,2760,0,0.7221350078492935,S9028 + SM1662 (SM1218 + SM444)
+geoddg_s8754,k3822,3822,3405,0,0.890894819466248,
+ddgemb_s2450,k3822,3822,1465,0,0.3833071690214547,verified via S2450.tsv + S2450.fasta alignment
+ddmut,k2369,2369,1759,0,0.7425073870831574,S9028 + SM1662 (SM1218 + SM444)
+geoddg_s8754,k2369,2369,2160,0,0.9117771211481638,
+ddgemb_s2450,k2369,2369,782,0,0.3300970873786408,verified via S2450.tsv + S2450.fasta alignment
+ddmut,ptmul,914,727,103,0.7954048140043763,S9028 + SM1662 (SM1218 + SM444)
+geoddg_s8754,ptmul,914,0,670,0.0,
+ddgemb_s2450,ptmul,914,0,436,0.0,verified via S2450.tsv + S2450.fasta alignment
+ddmut,ptmuld,536,509,1,0.9496268656716418,S9028 + SM1662 (SM1218 + SM444)
+geoddg_s8754,ptmuld,536,0,416,0.0,
+ddgemb_s2450,ptmuld,536,0,288,0.0,verified via S2450.tsv + S2450.fasta alignment
+ddmut,tsu_capped_val,35473,0,0,0.0,S9028 + SM1662 (SM1218 + SM444)
+geoddg_s8754,tsu_capped_val,35473,0,0,0.0,
+ddgemb_s2450,tsu_capped_val,35473,0,0,0.0,verified via S2450.tsv + S2450.fasta alignment
+ddmut,tsu_capped_test,52071,0,0,0.0,S9028 + SM1662 (SM1218 + SM444)
+geoddg_s8754,tsu_capped_test,52071,0,0,0.0,
+ddgemb_s2450,tsu_capped_test,52071,0,0,0.0,verified via S2450.tsv + S2450.fasta alignment
+ddmut,DLG4 bind.,8251,0,0,0.0,S9028 + SM1662 (SM1218 + SM444)
+geoddg_s8754,DLG4 bind.,8251,0,0,0.0,
+ddgemb_s2450,DLG4 bind.,8251,0,0,0.0,verified via S2450.tsv + S2450.fasta alignment
+ddmut,GRB2 bind.,33441,0,0,0.0,S9028 + SM1662 (SM1218 + SM444)
+geoddg_s8754,GRB2 bind.,33441,0,0,0.0,
+ddgemb_s2450,GRB2 bind.,33441,0,0,0.0,verified via S2450.tsv + S2450.fasta alignment
+ddmut,MYO,5905,0,0,0.0,S9028 + SM1662 (SM1218 + SM444)
+geoddg_s8754,MYO,5905,3,0,0.0005080440304826,
+ddgemb_s2450,MYO,5905,0,0,0.0,verified via S2450.tsv + S2450.fasta alignment
+ddmut,domainome,534385,371,0,0.0006942560139225,S9028 + SM1662 (SM1218 + SM444)
+geoddg_s8754,domainome,534385,604,0,0.001130271246386,
+ddgemb_s2450,domainome,534385,189,0,0.0003536775919982,verified via S2450.tsv + S2450.fasta alignment
+ddmut,domainome_low_id,471652,364,0,0.0007717554468124,S9028 + SM1662 (SM1218 + SM444)
+geoddg_s8754,domainome_low_id,471652,590,0,0.001250922290163,
+ddgemb_s2450,domainome_low_id,471652,189,0,0.0004007191743064,verified via S2450.tsv + S2450.fasta alignment
