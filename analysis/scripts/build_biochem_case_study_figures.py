@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
-"""Biochemical residue, pair, and epistasis preference case study (Extended Data Figs. 1–5).
+"""Biochemical pairwise epistasis and spatial locality case study (Extended Data Figs. 1–2 + 2 Supplementary Figures).
 
-Builds Extended Data Figures 1–5 (saved as PNG + PDF with companion plain-text
+Builds two Extended Data figures (saved as PNG + PDF with companion plain-text
 annotations and summary source CSV in ``analysis/results/00_extended_data_figs/``)
-from GPU-screened predictions in ``<MSR_ROOT>/external_results/case_study_2d1u/``,
-existing MegaScale test-set runs, and MegaScale train/test PDB contact measurements:
+and two companion Supplementary figures (saved as PNG + PDF with annotations in
+``analysis/results/00_supplementary_figs/``) from GPU-screened predictions in
+``<MSR_ROOT>/external_results/case_study_2d1u/``, existing MegaScale test-set runs,
+and MegaScale train/test PDB contact measurements:
 
-  1. ``extended_data_fig1`` (2x2; 2D1U & MegaScale test singles):
-       a. 20x20 grouped WT->MT single-mutation matrix: MegaScale test Experimental
-       b. 20x20 grouped WT->MT single-mutation matrix: MegaScale test ESM-MSR (latent)
-       c. 20x20 grouped WT->MT delta matrix: ESM-MSR (Tobit-linked) - Experimental
-       d. 20x20 grouped WT->MT single-mutation matrix: 2D1U ESM-MSR (latent, 3-seed mean)
-  2. ``extended_data_fig2`` (2x2; 2D1U <= 8 A per-domain floor-corrected residuals):
-       a. 2D1U ESM-MSR WT-WT double-Ala/Ala->Gly epistasis residual
-       b. 2D1U ESM3-small-open WT-WT double-Ala/Ala->Gly epistasis residual
-       c. 2D1U ESM-MSR all-mutant MT-pair per-domain epistasis residual
-       d. 2D1U ESM3-small-open all-mutant MT-pair per-domain epistasis residual
-  3. ``extended_data_fig3`` (2x2; held-out MegaScale test epistasis rings):
+  Extended Data (``--out_dir``, default ``00_extended_data_figs/``):
+  1. ``extended_data_fig1`` (2x2; held-out MegaScale test epistasis rings):
        a. 33 test domains ESM-MSR WT-WT double-Ala/Ala->Gly epistasis residual (<= 8 A, 199/210 pairs)
        b. 33 test domains ESM3-small-open WT-WT double-Ala/Ala->Gly epistasis residual (<= 8 A)
        c. MegaScale test ESM-MSR measured MT-pair per-domain epistasis residual (12,455 doubles, 210/210 pairs)
        d. MegaScale test Experimental measured MT-pair saturation-corrected epistasis (210/210 pairs)
-  4. ``extended_data_fig4`` (1x2; 2D1U uniform distance sample):
+  2. ``extended_data_fig2`` (1x2; 2D1U uniform distance sample):
        a. 2D1U uniform all-mutant sample (20/pair across 2,485 pairs = 49,700) ESM-MSR
        b. 2D1U uniform all-mutant sample (49,700 doubles) ESM3-small-open
-  5. ``extended_data_fig5`` (2x2; measured MegaScale train vs. test):
+
+  Supplementary Information (``--si_out_dir``, default ``00_supplementary_figs/``):
+  3. ``_biochem_case_study_2d1u_epi_rings`` (2x2; 2D1U <= 8 A per-domain floor-corrected residuals):
+       a. 2D1U ESM-MSR WT-WT double-Ala/Ala->Gly epistasis residual
+       b. 2D1U ESM3-small-open WT-WT double-Ala/Ala->Gly epistasis residual
+       c. 2D1U ESM-MSR all-mutant MT-pair per-domain epistasis residual
+       d. 2D1U ESM3-small-open all-mutant MT-pair per-domain epistasis residual
+  4. ``_biochem_case_study_hr_megascale_dist_epi`` (2x2; measured MegaScale train vs. test):
        a. Unique position-pair closest heavy-atom distance distribution (Train vs. Test)
        b. Saturation-corrected (and raw) epistasis distribution (Train vs. Test)
        c. MegaScale Train saturation-corrected epistasis vs. closest heavy-atom distance
@@ -75,6 +75,7 @@ from msr_analysis.paths import (  # noqa: E402
     DATA_DIR,
     EXTENDED_DATA_FIGS_DIR,
     MSR_ROOT,
+    SUPPLEMENTARY_FIGS_DIR,
     TSUBOYAMA_PDB_DIR,
     atomic_to_csv,
     atomic_write_text,
@@ -879,18 +880,26 @@ def draw_megascale_train_test_distributions(df_tt: pd.DataFrame) -> tuple[plt.Fi
     return fig, stats_out
 
 
-def build_all(screen_dir: Path, msr_root: Path, out_dir: Path) -> None:
+def build_all(
+    screen_dir: Path,
+    msr_root: Path,
+    out_dir: Path,
+    si_out_dir: Path = SUPPLEMENTARY_FIGS_DIR,
+) -> None:
     style.setup()
     ann_dir = out_dir / "annotations"
     src_dir = out_dir / "source_data"
+    si_ann_dir = si_out_dir / "annotations"
     ann_dir.mkdir(parents=True, exist_ok=True)
     src_dir.mkdir(parents=True, exist_ok=True)
+    si_out_dir.mkdir(parents=True, exist_ok=True)
+    si_ann_dir.mkdir(parents=True, exist_ok=True)
 
     df_2d1u_msr = _load_seeded_screen(screen_dir, "2d1u")
     df_2d1u_zs = _read_screen_table(screen_dir, "2d1u_esm3_zs")
     df_t33_msr = _load_seeded_screen(screen_dir, "test33_ala")
     df_t33_zs = _read_screen_table(screen_dir, "test33_ala_esm3_zs")
-    df_mega_msr, df_mega_zs = _load_megascale_test_frames(msr_root)
+    df_mega_msr, _df_mega_zs = _load_megascale_test_frames(msr_root)
 
     fr_mega = msr_data.load_frame("tsuboyama_capped_test")
     dg_wt_by_code = fr_mega.spine.groupby("code")["dG_wt"].first().to_dict()
@@ -899,113 +908,12 @@ def build_all(screen_dir: Path, msr_root: Path, out_dir: Path) -> None:
     summary_rows: list[dict] = []
 
     # ------------------------------------------------------------------
-    # Figure 1: Single-mutation WT->MT biochemical preferences (2x2)
-    # ------------------------------------------------------------------
-    # Exclude floor-/range-censored variants (cens != 0) per canonical analysis convention
-    s_2d1u_msr = df_2d1u_msr[~df_2d1u_msr["is_double"]].copy()
-    s_mega_msr = df_mega_msr[(~df_mega_msr["mut_type"].str.contains(":")) & (df_mega_msr["cens"] == 0)].copy()
-    s_mega_msr["pred_tobit"] = tobit.linked(
-        s_mega_msr["combined_pred"].to_numpy(dtype=float),
-        s_mega_msr["dG_wt"].to_numpy(dtype=float),
-    )
-    unc_single_keys = set(zip(s_mega_msr["code"], s_mega_msr["mut_type"]))
-    s_mega_zs = df_mega_zs[~df_mega_zs["mut_type"].str.contains(":")].copy()
-    if "cens" in s_mega_zs.columns:
-        s_mega_zs = s_mega_zs[s_mega_zs["cens"] == 0].copy()
-    else:
-        s_mega_zs = s_mega_zs[
-            [(c, m) in unc_single_keys for c, m in zip(s_mega_zs["code"], s_mega_zs["mut_type"])]
-        ].copy()
-    s_2d1u_exp = s_mega_msr[(s_mega_msr["code"] == "2D1U") & s_mega_msr["ddG_ML"].notna()].copy()
-
-    m_2d1u = aggregate_transition_matrix(s_2d1u_msr, "combined_pred")
-    m_mega_lat = aggregate_transition_matrix(s_mega_msr, "combined_pred")
-    m_mega_tob = aggregate_transition_matrix(s_mega_msr, "pred_tobit")
-    m_exp = aggregate_transition_matrix(s_mega_msr, "ddG_ML")
-    m_delta = m_mega_tob - m_exp
-    m_zs = aggregate_transition_matrix(s_mega_zs, "wt_lora_pred")
-    m_2d1u_exp_pred = aggregate_transition_matrix(s_2d1u_exp, "combined_pred")
-    m_2d1u_exp_gt = aggregate_transition_matrix(s_2d1u_exp, "ddG_ML")
-
-    mask_valid = np.isfinite(m_exp.values) & np.isfinite(m_mega_lat.values)
-    mask_2d1u = mask_valid & np.isfinite(m_2d1u.values)
-    mask_2d1u_exp = np.isfinite(m_2d1u_exp_gt.values) & np.isfinite(m_2d1u_exp_pred.values)
-    r_msr_exp, _ = pearsonr(m_exp.values[mask_valid], m_mega_lat.values[mask_valid])
-    rho_msr_exp, _ = spearmanr(m_exp.values[mask_valid], m_mega_lat.values[mask_valid])
-    r_tob_exp, _ = pearsonr(m_exp.values[mask_valid], m_mega_tob.values[mask_valid])
-    rho_tob_exp, _ = spearmanr(m_exp.values[mask_valid], m_mega_tob.values[mask_valid])
-    delta_sd = float(np.nanstd(m_delta.values[mask_valid]))
-    delta_mean = float(np.nanmean(m_delta.values[mask_valid]))
-    r_zs_exp, _ = pearsonr(m_exp.values[mask_valid], m_zs.values[mask_valid])
-    rho_zs_exp, _ = spearmanr(m_exp.values[mask_valid], m_zs.values[mask_valid])
-    rho_2d1u_mega, _ = spearmanr(m_2d1u.values[mask_2d1u], m_mega_lat.values[mask_2d1u])
-    r_2d1u_exp, _ = pearsonr(m_2d1u_exp_gt.values[mask_2d1u_exp], m_2d1u_exp_pred.values[mask_2d1u_exp])
-    rho_2d1u_exp, _ = spearmanr(m_2d1u_exp_gt.values[mask_2d1u_exp], m_2d1u_exp_pred.values[mask_2d1u_exp])
-
-    shared_norm_s = mcolors.Normalize(vmin=-3.0, vmax=1.0)
-    shared_cmap_s = _make_zero_anchored_rdbu(-3.0, 1.0)
-    shared_ticks_s = [-3.0, -2.5, -2.0, -1.5, -1.0, -0.5, 0.0, 0.5, 1.0]
-    delta_norm_s = mcolors.Normalize(vmin=-0.6, vmax=0.6)
-    delta_cmap_s = plt.get_cmap("RdBu")
-    delta_ticks_s = [-0.6, -0.4, -0.2, 0.0, 0.2, 0.4, 0.6]
-
-    fig1, axes1 = plt.subplots(2, 2, figsize=(14.4, 13.0), facecolor="white")
-    draw_transition_matrix(
-        axes1[0, 0], s_mega_msr, "ddG_ML", norm=shared_norm_s, cmap=shared_cmap_s,
-        cbar_ticks=shared_ticks_s, extend="both", cbar_label=r"Mean $\Delta\Delta G$ (kcal/mol)",
-        panel_label="a", panel_title="MegaScale test · Experimental",
-    )
-    draw_transition_matrix(
-        axes1[0, 1], s_mega_msr, "combined_pred", norm=shared_norm_s, cmap=shared_cmap_s,
-        cbar_ticks=shared_ticks_s, extend="both", cbar_label=r"Mean $\Delta\Delta G$ (kcal/mol)",
-        panel_label="b", panel_title="MegaScale test · ESM-MSR (latent)",
-    )
-    draw_transition_matrix(
-        axes1[1, 0], None, None, mat_override=m_delta, norm=delta_norm_s, cmap=delta_cmap_s,
-        cbar_ticks=delta_ticks_s, extend="both", cbar_label=r"$\Delta$ Mean $\Delta\Delta G$ (kcal/mol)",
-        panel_label="c", panel_title="MegaScale test · Δ (Tobit − Experimental)",
-    )
-    draw_transition_matrix(
-        axes1[1, 1], s_2d1u_msr, "combined_pred", norm=shared_norm_s, cmap=shared_cmap_s,
-        cbar_ticks=shared_ticks_s, extend="both", cbar_label=r"Mean $\Delta\Delta G$ (kcal/mol)",
-        panel_label="d", panel_title="2D1U · ESM-MSR (latent)",
-    )
-    fig1.subplots_adjust(left=0.07, right=0.95, top=0.89, bottom=0.04, wspace=0.33, hspace=0.34)
-    _save_fig(fig1, out_dir, "extended_data_fig1")
-
-    ann1 = f"""Extended Data Figure 1 — Single-Mutation Biochemical Preferences on the MegaScale Test Set and 2D1U
-========================================================================================================
-
-Case study of wild-type-to-mutant (WT->MT) single-substitution stability preferences across the 20 canonical
-amino acids grouped into five biochemical classes (Hydrophobic: A, V, L, I, M, F, W, P, G; Polar: S, T, Y, N, Q;
-Positive: R, H, K; Negative: D, E; Special: C). Panels a, b, and d share a linear kcal/mol scale [-3.0, +1.0]
-with white anchored strictly at 0.0 kcal/mol; panel c uses a symmetric linear residual scale [-0.6, +0.6] kcal/mol.
-Crossed-out cells ('x' on white) mark unobserved substitutions or synonymous diagonal entries (WT = MT).
-
-  - a. 20x20 grouped WT->MT mean experimental ddG_ML matrix across all 37 MegaScale test libraries
-       (n = {len(s_mega_msr):,} uncensored single mutants; censored variants excluded).
-  - b. 20x20 grouped WT->MT mean latent ddG matrix on the same 37 MegaScale test libraries predicted by
-       3-seed ESM-MSR (cell-level correlation vs. experimental matrix a: Pearson r = {r_msr_exp:.3f},
-       Spearman rho = {rho_msr_exp:.3f}; cf. ESM3-small-open true zero-shot r = {r_zs_exp:.3f}, rho = {rho_zs_exp:.3f}).
-  - c. Cell-level difference matrix (Tobit-linked ESM-MSR minus Experimental ddG_ML, using
-       tobit_link(sigma_y=0.28, mu_f=-0.14, sigma_f=0.50); Tobit-linked vs. experimental cell r = {r_tob_exp:.3f},
-       rho = {rho_tob_exp:.3f}): cell-level mean = {delta_mean:+.3f} kcal/mol, SD = {delta_sd:.3f} kcal/mol.
-       After accounting for the unfolding floor via the Tobit link, systematic bias collapses across all substitutions
-       (including Proline); the only remaining |Delta| > 0.4 cells lie along the WT Cys row, where the 37-domain test
-       set contains only a single WT Cys residue (2WNM pos 53, n = 1/cell).
-  - d. 20x20 grouped WT->MT mean latent ddG matrix for held-out test domain 2D1U (E. coli FecA signaling
-       domain, 72 aa; n = {len(s_2d1u_msr):,} single mutants) predicted by 3-seed ESM-MSR (cell-level Spearman vs.
-       MegaScale ESM-MSR matrix: rho = {rho_2d1u_mega:.3f}; against measured 2D1U uncensored experimental singles n = {len(s_2d1u_exp):,}:
-       cell r = {r_2d1u_exp:.3f}, rho = {rho_2d1u_exp:.3f}).
-"""
-    atomic_write_text(ann_dir / "extended_data_fig1.txt", ann1)
-
-    # ------------------------------------------------------------------
     # Prepare beyond-global / saturation-corrected double tables
     # ------------------------------------------------------------------
-    # Canonical uncensored doubles (cens == 0) whose constituent singles are also uncensored (n = 12,455;
-    # exact 1:1 match to Main Figure 2 / epi_metrics.py). Condition ESM-MSR beyond-global residuals strictly
-    # on latent wt_lora_pred (L_A + L_B, never experimental dG_wt) per Rule #13.
+    # Canonical uncensored singles & doubles (cens == 0) whose constituent singles are also uncensored
+    # (n = 12,455; exact 1:1 match to Main Figure 2 / epi_metrics.py). Condition ESM-MSR beyond-global
+    # residuals strictly on latent wt_lora_pred (L_A + L_B, never experimental dG_wt) per Rule #13.
+    s_mega_msr = df_mega_msr[(~df_mega_msr["mut_type"].str.contains(":")) & (df_mega_msr["cens"] == 0)].copy()
     s_mega_map = {
         (r.code, r.mut_type): float(r.ddG_ML)
         for r in s_mega_msr[s_mega_msr["ddG_ML"].notna()].itertuples()
@@ -1097,7 +1005,7 @@ Crossed-out cells ('x' on white) mark unobserved substitutions or synonymous dia
         panel_label="d", panel_title="2D1U · ESM3-small-open (MT pairs)",
     )
     fig2a.subplots_adjust(left=0.07, right=0.94, top=0.92, bottom=0.07, wspace=0.40, hspace=0.30)
-    _save_fig(fig2a, out_dir, "extended_data_fig2")
+    _save_fig(fig2a, si_out_dir, "_biochem_case_study_2d1u_epi_rings")
 
     m_wt_2d1u = agg_2a[["aa_pair", "beyond"]].rename(columns={"beyond": "msr"}).merge(
         agg_2b[["aa_pair", "beyond"]].rename(columns={"beyond": "zs"}), on="aa_pair"
@@ -1108,8 +1016,8 @@ Crossed-out cells ('x' on white) mark unobserved substitutions or synonymous dia
     )
     rho_mt_2d1u_msr_zs, _ = spearmanr(m_mt_2d1u_mz["msr"], m_mt_2d1u_mz["zs"])
 
-    ann2a = f"""Extended Data Figure 2 — 2D1U Biochemical Pairwise Epistasis (δΔΔG) Preference Rings
-=====================================================================================
+    ann2a = f"""Supplementary Figure — 2D1U Biochemical Pairwise Epistasis (δΔΔG) Preference Rings
+===================================================================================
 
 Circular chord graphs of unordered amino-acid pair epistasis residuals on held-out domain 2D1U
 (|i - j| > 1, closest heavy-atom distance <= 8 A; n = {len(d_2d1u_msr):,} doubles across 660 residue pairs).
@@ -1126,10 +1034,10 @@ Edge widths scale linearly with log(pair_count) between each panel's minimum and
   - d. 2D1U (ESM3-small-open) exhaustive contacting mutant-pair epistasis residuals
        ({len(d_2d1u_zs):,} doubles, 210/210 MT AA pairs; MT-pair Spearman vs ESM-MSR: rho = {rho_mt_2d1u_msr_zs:.3f}).
 """
-    atomic_write_text(ann_dir / "extended_data_fig2.txt", ann2a)
+    atomic_write_text(si_ann_dir / "_biochem_case_study_2d1u_epi_rings.txt", ann2a)
 
     # ------------------------------------------------------------------
-    # Figure 2B: MegaScale Test Set Epistasis Rings (2x2)
+    # Extended Data Fig. 1: MegaScale Test Set Epistasis Rings (2x2)
     # ------------------------------------------------------------------
     fig2b, axes2b = plt.subplots(2, 2, figsize=(12.8, 11.4), facecolor="white")
     agg_3a = draw_preference_ring(
@@ -1161,7 +1069,7 @@ Edge widths scale linearly with log(pair_count) between each panel's minimum and
         panel_label="d", panel_title="MegaScale test · Experimental (MT pairs)",
     )
     fig2b.subplots_adjust(left=0.07, right=0.94, top=0.92, bottom=0.07, wspace=0.40, hspace=0.30)
-    _save_fig(fig2b, out_dir, "extended_data_fig3")
+    _save_fig(fig2b, out_dir, "extended_data_fig1")
 
     m_wt_t33 = agg_3a[["aa_pair", "beyond"]].rename(columns={"beyond": "msr"}).merge(
         agg_3b[["aa_pair", "beyond"]].rename(columns={"beyond": "zs"}), on="aa_pair"
@@ -1178,7 +1086,7 @@ Edge widths scale linearly with log(pair_count) between each panel's minimum and
     m_mt_2d1u_exp = agg_2c[["aa_pair", "beyond"]].merge(agg_3d[["aa_pair", "dddG_satcorr"]], on="aa_pair")
     rho_mt_2d1u_msr_exp, _ = spearmanr(m_mt_2d1u_exp["beyond"], m_mt_2d1u_exp["dddG_satcorr"])
 
-    ann2b = f"""Extended Data Figure 3 — MegaScale Test Set Biochemical Pairwise Epistasis (δΔΔG) Preference Rings
+    ann2b = f"""Extended Data Figure 1 — MegaScale Test Set Biochemical Pairwise Epistasis (δΔΔG) Preference Rings
 ===================================================================================================
 
 Held-out test-set comparison of unordered amino-acid pair epistasis residuals with near-complete 20-AA
@@ -1199,10 +1107,10 @@ on latent additive ddG (L_A + L_B); experimental panel d uses per-domain saturat
        rho = {rho_mt_mega_lat:.3f}).
   - d. MegaScale test set Experimental saturation-corrected epistasis (MT pairs, 210/210 pairs).
 """
-    atomic_write_text(ann_dir / "extended_data_fig3.txt", ann2b)
+    atomic_write_text(ann_dir / "extended_data_fig1.txt", ann2b)
 
     # ------------------------------------------------------------------
-    # Figure 4: 2D1U Distance Decay Hexbin + Marginal Histogram (1x2)
+    # Extended Data Fig. 2: 2D1U Distance Decay Hexbin + Marginal Histogram (1x2)
     # ------------------------------------------------------------------
     samp_msr = d_2d1u_msr_all[d_2d1u_msr_all["is_dist_sample"].astype(bool)].copy()
     samp_zs = d_2d1u_zs_all[d_2d1u_zs_all["is_dist_sample"].astype(bool)].copy()
@@ -1226,9 +1134,9 @@ on latent additive ddG (L_A + L_B); experimental panel d uses per-domain saturat
         y_label=r"Latent $\delta\Delta\Delta G$ (log-odds)",
         y_lim=_pad_ylim(samp_zs["combined_dddg_pred"]),
     )
-    _save_fig(fig4, out_dir, "extended_data_fig4")
+    _save_fig(fig4, out_dir, "extended_data_fig2")
 
-    ann4 = f"""Extended Data Figure 4 — Distance-Dependent Latent Epistasis Decay in 2D1U
+    ann4 = f"""Extended Data Figure 2 — Distance-Dependent Latent Epistasis Decay in 2D1U
 =========================================================================
 
 Hexbin log-density scatter of predicted latent epistasis (δΔΔG = combined_pred - [wtA + wtB]) against
@@ -1243,17 +1151,17 @@ dotted line marks 8 Å.
        rho(|δΔΔG|, d) = {st_4b['rho_abs_dist']:+.3f}, mean |δΔΔG| = {st_4b['mean_abs_le6']:.3f} (<=6 Å) vs
        {st_4b['mean_abs_gt15']:.3f} (>15 Å) log-odds.
 """
-    atomic_write_text(ann_dir / "extended_data_fig4.txt", ann4)
+    atomic_write_text(ann_dir / "extended_data_fig2.txt", ann4)
 
     # ------------------------------------------------------------------
-    # Figure 5: MegaScale Train vs. Test Pair Distance & Sat.-Corr. Epistasis (2x2)
+    # Supplementary Figure: MegaScale Train vs. Test Pair Distance & Sat.-Corr. Epistasis (2x2)
     # ------------------------------------------------------------------
     df_tt = _load_or_build_megascale_train_test_doubles(screen_dir, _REPO_ROOT)
     fig5, st_5 = draw_megascale_train_test_distributions(df_tt)
-    _save_fig(fig5, out_dir, "extended_data_fig5")
+    _save_fig(fig5, si_out_dir, "_biochem_case_study_hr_megascale_dist_epi")
 
-    ann5 = f"""Extended Data Figure 5 — MegaScale Train vs. Test Pair Distance and Saturation-Corrected Epistasis
-====================================================================================================
+    ann5 = f"""Supplementary Figure — MegaScale Train vs. Test Pair Distance and Saturation-Corrected Epistasis
+==================================================================================================
 
 Empirical joint comparison of measured MegaScale double mutants in the homology-restricted training
 split (n = {int(st_5['n_train']):,} doubles across {int(st_5['n_pairs_train'])} unique position pairs) and
@@ -1277,17 +1185,11 @@ saturation-corrected epistasis residuals (dddG_ML - E_d[dddG_ML | dG_wt + ddG_A 
        (rho(|r|, d) = {st_5['rho_abs_test']:+.3f}, mean |r| = {st_5['mean_abs_le4_test']:.3f} <= 4 Å;
        shaded region marks absence of measured test pairs beyond {st_5['dist_max_test']:.1f} Å).
 """
-    atomic_write_text(ann_dir / "extended_data_fig5.txt", ann5)
+    atomic_write_text(si_ann_dir / "_biochem_case_study_hr_megascale_dist_epi.txt", ann5)
 
     # ------------------------------------------------------------------
-    # Summary CSV (top transitions, pairs, correlations, decay & train/test stats)
+    # Summary CSV (top pairs, correlations, decay & train/test stats)
     # ------------------------------------------------------------------
-    s_grp = s_2d1u_msr.groupby(["wt1", "mut1"])["combined_pred"].mean().reset_index()
-    s_grp = s_grp[s_grp["wt1"] != s_grp["mut1"]]
-    for _, r in s_grp.sort_values("combined_pred", ascending=False).head(15).iterrows():
-        summary_rows.append({"section": "2d1u_top_stabilizing_single", "pair": f"{r['wt1']}->{r['mut1']}", "value": float(r["combined_pred"]), "count": np.nan})
-    for _, r in s_grp.sort_values("combined_pred", ascending=True).head(15).iterrows():
-        summary_rows.append({"section": "2d1u_top_destabilizing_single", "pair": f"{r['wt1']}->{r['mut1']}", "value": float(r["combined_pred"]), "count": np.nan})
     for _, r in agg_2a.sort_values("beyond", ascending=False).head(15).iterrows():
         summary_rows.append({"section": "2d1u_ala_top_pos_epi_beyond", "pair": "-".join(r["aa_pair"]), "value": float(r["beyond"]), "count": int(r["pair_count"])})
     for _, r in agg_2a.sort_values("beyond", ascending=True).head(15).iterrows():
@@ -1306,17 +1208,6 @@ saturation-corrected epistasis residuals (dddG_ML - E_d[dddG_ML | dG_wt + ddG_A 
         summary_rows.append({"section": "mega_mt_top_pos_epi_exp_satcorr", "pair": "-".join(r["aa_pair"]), "value": float(r["dddG_satcorr"]), "count": int(r["pair_count"])})
 
     for name, val in [
-        ("cell_r_megascale_esm_msr_latent_vs_exp", r_msr_exp),
-        ("cell_rho_megascale_esm_msr_latent_vs_exp", rho_msr_exp),
-        ("cell_r_megascale_esm_msr_tobit_vs_exp", r_tob_exp),
-        ("cell_rho_megascale_esm_msr_tobit_vs_exp", rho_tob_exp),
-        ("cell_delta_tobit_minus_exp_mean", delta_mean),
-        ("cell_delta_tobit_minus_exp_sd", delta_sd),
-        ("cell_r_megascale_esm3_zs_vs_exp", r_zs_exp),
-        ("cell_rho_megascale_esm3_zs_vs_exp", rho_zs_exp),
-        ("cell_rho_2d1u_vs_megascale_esm_msr", rho_2d1u_mega),
-        ("cell_r_2d1u_esm_msr_vs_2d1u_exp", r_2d1u_exp),
-        ("cell_rho_2d1u_esm_msr_vs_2d1u_exp", rho_2d1u_exp),
         ("edge_rho_wt_ala_2d1u_msr_vs_esm3_zs", rho_wt_2d1u_msr_zs),
         ("edge_rho_mt_2d1u_msr_vs_esm3_zs", rho_mt_2d1u_msr_zs),
         ("edge_rho_wt_ala_test33_msr_vs_esm3_zs", rho_wt_t33_msr_zs),
@@ -1334,11 +1225,11 @@ saturation-corrected epistasis residuals (dddG_ML - E_d[dddG_ML | dG_wt + ddG_A 
         summary_rows.append({"section": "correlation_or_metric", "pair": name, "value": float(val), "count": np.nan})
 
     atomic_to_csv(pd.DataFrame(summary_rows), src_dir / "extended_data_biochem_case_study_summary.csv", index=False)
-    print(f"Wrote 5 Extended Data figures + annotations + summary CSV to {out_dir}")
+    print(f"Wrote 2 Extended Data figures to {out_dir} and 2 Supplementary figures to {si_out_dir}")
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Build Extended Data Figs. 1–5 (biochemical case study).")
+    p = argparse.ArgumentParser(description="Build Extended Data Figs. 1–2 and 2 companion SI figures (biochemical case study).")
     p.add_argument(
         "--screen_dir",
         type=Path,
@@ -1346,9 +1237,10 @@ def parse_args() -> argparse.Namespace:
     )
     p.add_argument("--msr_root", type=Path, default=MSR_ROOT)
     p.add_argument("--out_dir", type=Path, default=EXTENDED_DATA_FIGS_DIR)
+    p.add_argument("--si_out_dir", type=Path, default=SUPPLEMENTARY_FIGS_DIR)
     return p.parse_args()
 
 
 if __name__ == "__main__":
     args = parse_args()
-    build_all(args.screen_dir, args.msr_root, args.out_dir)
+    build_all(args.screen_dir, args.msr_root, args.out_dir, args.si_out_dir)
