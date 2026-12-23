@@ -368,7 +368,7 @@ def main() -> None:
     pv_vals_str = ", ".join(f"{pv_map[L]:.2f}" for L in pv_lens[:-1]) + f", and {pv_map[pv_lens[-1]]:.2f}"
     cap_a = (
         r'Length-scaling peak $B=1$ memory (GPU VRAM, or host RAM RSS for 6-core CPU \texttt{float32} ESM-MSR), '
-        r'quadratic-extrapolated $L_{\max}$ at 16--40 GB (GPU VRAM, or host RAM for 6-CPU ESM-MSR; final three points incl.\ RTX 5090 95\%-cap probes), '
+        r'quadratic-extrapolated $L_{\max}$ at 16--40 GB (GPU VRAM, or host RAM for 6-CPU ESM-MSR; final three points incl.\ RTX 5090 32 GB next-step/half-step probes: $L=2{,}048$ for ESM-MSR GPU and 95\%-cap probes for baselines), '
         r'and exhaustive single- ($19L$) and double-mutant ($361\,L(L{-}1)/2$) screening times on an RTX A4500 (20 GB) (Main Fig.~5c--e). '
         f'ESM-MSR (Dual-view) per-variant cost is {pv_vals_str} ms/variant '
         f'at $L={pv_lens[0]}$--${fmt_int_tex(pv_lens[-1])}$ '

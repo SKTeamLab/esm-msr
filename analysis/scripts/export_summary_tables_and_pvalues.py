@@ -1862,13 +1862,13 @@ Statistical Test & Resampling Procedure:
   with Multinomial(3, 1/3) seed weights for ESM-MSR seeds 1–3.
 
 Hypotheses & P-Value Formulas:
-  - PRIMARY (matching Figure 3c x-axis ticks): Two-sided uncorrected bootstrap test of
-    H0: E[Delta_rho] = 0 vs H1: E[Delta_rho] != 0 (`p_two_sided_uncorrected`), since stability transfer can either
-    improve biophysical assays or trade off against functional assays.
-  - Directional one-sided `p_one_sided_uncorrected` (H1: Delta_rho > 0) and paired Wilcoxon signed-rank two-sided p
-    (in `notes`) are also reported.
-  - Step-down Holm-Bonferroni adjustment (`p_two_sided_holm`, `p_one_sided_holm`) is applied across the
-    m = 5 functional categories per fixed sigma value vs ESM3-small-open (and across the m = 5 categories for sigma=1.0 vs sigma=0.5).
+  - PRIMARY (matching Figure 3c x-axis ticks): Two-sided step-down Holm-Bonferroni adjusted bootstrap test of
+    H0: E[Delta_rho] = 0 vs H1: E[Delta_rho] != 0 (`p_two_sided_holm`), adjusted across the m = 5 functional
+    categories per fixed sigma value vs ESM3-small-open (and across the m = 5 categories for sigma=1.0 vs sigma=0.5),
+    since stability transfer can either improve biophysical assays or trade off against functional assays.
+  - Uncorrected two-sided (`p_two_sided_uncorrected`), directional one-sided (`p_one_sided_uncorrected`,
+    `p_one_sided_holm`, H1: Delta_rho > 0), Bonferroni-adjusted (`p_two_sided_bonf`, `p_one_sided_bonf`),
+    and paired Wilcoxon signed-rank two-sided p (in `notes`) are also reported.
 
 Key Assumptions & Limitations:
   - Held-out (UniProt_ID, Selection Type) units within a functional category are treated as independent experimental units.

@@ -1,4 +1,0 @@
-Figure 2, Panel f — Intermediate step: Site-pair centering (not benchmarked)
-============================================================================
-
-Intermediate residualization card between floor correction (e) and partner isolation (g): floor-corrected residuals (r, r') are grouped into mutated site-pair matrices (i, j), each site pair's scalar mean m_ij is subtracted to yield zero-mean site-pair-centered matrices (r_c = r - m_ij, and analogously for r'), removing constant site-pair offsets accounting for 9.4% of total epistasis variance (right) without separate model benchmarking.

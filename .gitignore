@@ -93,9 +93,10 @@ ChimeraX-ESM_MSR/dist/
 .env
 *_API_KEY*
 
-# Regenerable figure PNGs/PDFs, SI drafts, exploratory, and externalized results
+# Regenerable figure PNGs/PDFs, annotations, SI drafts, exploratory, and externalized results
 /analysis/results/00_main_text_figs/*.png
 /analysis/results/00_main_text_figs/*.pdf
+/analysis/results/00_main_text_figs/annotations/
 /analysis/results/00_extended_data_figs/
 /analysis/results/00_supplementary_figs/
 /analysis/results/01_megascale/

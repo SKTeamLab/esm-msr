@@ -1,7 +1,7 @@
 """Render Main Figure 5 Panels a & b assets using the live ChimeraX-ESM-MSR plugin GUI:
   1. fig5a_2d1u_wt_screen.png — zoomed 3D AlphaFold structure of E. coli FecA signaling
      domain (2D1U, 72 aa; homology-restricted MegaScale test set) post-WT-only screening
-     with PRGn backbone coloring by per-position best additive ddG, top 6 non-Cys/Pro
+     with PRGn backbone coloring by per-position best additive ddG, top 5 non-Cys/Pro
      stabilizing single mutants (>= +0.75 kcal/mol), and nearby contacting WT residues (3.5 A).
   2. fig5b_gui_panel.png — crisp 3x HiDPI (>=500 dpi at Nature Methods print width), unclipped
      capture of the Visualization GUI tab showing the exact active configuration (backbone
@@ -110,7 +110,7 @@ try:
     # Configure Tab 2 Visualization settings via GUI widgets
     tool.exclude_mut_cys_checkbox.setChecked(True)
     tool.exclude_mut_pro_checkbox.setChecked(True)
-    tool.pos_threshold_spinbox.setValue(0.75)  # Top 6 stabilizing non-C/P positions: S20F, E46W, S25I, D10W, P62Y, H19L
+    tool.pos_threshold_spinbox.setValue(0.75)  # Top 5 stabilizing non-C/P positions (full ESM-MSR seed 1): S20F, E46W, D10W, S25I, P62Y
     tool.neg_threshold_spinbox.setValue(-10.0)
     tool.auto_range_checkbox.setChecked(False)
     tool.range_min_spinbox.setValue(-1.2)
@@ -158,7 +158,7 @@ try:
             coords_out = {}
             if mut_models:
                 mm = mut_models[0]
-                target_res = {20: "S20F", 46: "E46W", 25: "S25I", 10: "D10W", 62: "P62Y", 19: "H19L"}
+                target_res = {20: "S20F", 46: "E46W", 10: "D10W", 25: "S25I", 62: "P62Y"}
                 for r in mm.residues:
                     if r.number in target_res:
                         sc = [a.scene_coord for a in r.atoms if a.name not in ("N", "CA", "C", "O", "OXT") and not a.name.startswith("H")]

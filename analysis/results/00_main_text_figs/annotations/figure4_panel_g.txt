@@ -1,4 +1,0 @@
-Figure 4, Panel g — ProteinGym Activity preservation during stability-guided screening (held-out enzymes)
-=========================================================================================================
-
-Functional-damage curves restricted to the 16 held-out ProteinGym enzyme Activity single-mutant assays (16 unique UniProt_IDs; single-mutant readouts including ProteinMPNN One-shot and ESM3-small-open Masked singles), evaluated across screening budgets K from 1 to 100 variants per assay. Vertical axis shows the fraction of the top-K stability-ranked picks that hurt activity (defined as measured activity more than 0.5 assay standard deviations below the measured wild type; lower is better). Shaded grey band indicates the 95% bootstrap confidence interval (B = 10,000) for ESM-MSR WT-view only; dashed red line indicates random selection.

@@ -133,6 +133,6 @@
 - **Do not edit curated data or reference artifacts**:
   - Never modify `data/` split/benchmark files (`splits_oct06_capped.*`, `mega_splits.pkl`, `hyperopt_splits.*`, `data/preprocessed/*_mapped.csv`) or `analysis/reference/` tables/CSVs unless explicitly instructed.
 - **Tracked analysis results**:
-  - Generated figure PNGs/PDFs (`00_main_text_figs/*.{png,pdf}`, `00_extended_data_figs/`, `00_supplementary_figs/`, `01_megascale/`, `00_for_reviewers/`, `02_*`–`99_misc/`) are gitignored; only lightweight machine-readable `00_main_text_figs/{pvalues,annotations}/` (~0.95 MB) are tracked under `analysis/results/`.
+  - Generated figure PNGs/PDFs, companion figure annotations, and intermediate outputs (`00_main_text_figs/*.{png,pdf}`, `00_main_text_figs/annotations/`, `00_extended_data_figs/`, `00_supplementary_figs/`, `01_megascale/`, `00_for_reviewers/`, `02_*`–`99_misc/`) are gitignored; only lightweight machine-readable `00_main_text_figs/pvalues/` (~0.9 MB; paired `.csv` p-value tables and `*_pvalues_annotation.txt` test metadata) is tracked under `analysis/results/`.
 - **CPU test mocking (`tests/_stubs.py`)**:
   - Keep unit tests fast and backbone-free on CPU using the `compose_hparams` / `with_masks` stub pattern in `tests/_stubs.py` rather than instantiating full ESM3 weights in `tests/`.

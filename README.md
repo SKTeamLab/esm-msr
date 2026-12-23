@@ -130,7 +130,7 @@ Verify 3D visualization and 2D landscape exports immediately using the bundled e
 
 ![ChimeraX-ESM-MSR 3D visualization and 2D mutational landscape of FecA domain 2D1U paired with the Visualization GUI tab](_assets/readme_chimerax_demo.png)
 
-**ChimeraX-ESM-MSR v0.5.0 demo (Main Fig. 5a–b & Extended Data Fig. 6):** Post-screening 3D visualization (top left) and exported 2D single-mutant stability landscape with top wild-type sequence strip (bottom left) of the *E. coli* FecA N-terminal signaling domain (`2D1U`, 72 aa; MegaScale test set, single-mutant ρ = 0.867) rendered with the colorblind-safe `PRGn` palette, showing the top 6 predicted stabilizing non-Cys/Pro hits (all 6/6 experimentally confirmed stabilizing in MegaScale) and contacting wild-type atoms within 3.5 Å (orange spheres, translucent grey sticks) alongside the live Visualization tab (right).
+**ChimeraX-ESM-MSR v0.5.0 demo (Main Fig. 5a–b & Extended Data Fig. 6):** Post-screening 3D visualization (top left) and exported 2D single-mutant stability landscape with top wild-type sequence strip (bottom left) of the *E. coli* FecA N-terminal signaling domain (`2D1U`, 72 aa; MegaScale test set, single-mutant ρ = 0.868) rendered with the colorblind-safe `PRGn` palette, showing the top 5 predicted stabilizing non-Cys/Pro hits (all 5/5 experimentally confirmed stabilizing in MegaScale) and contacting wild-type atoms within 3.5 Å (orange spheres, translucent grey sticks) alongside the live Visualization tab (right).
 
 For the complete UI reference and all six native ChimeraX commands (`esm_msr open`, `load`, `visualize`, `pairs`, `heatmap`, `reset`), see [`ChimeraX-ESM_MSR/README.md`](ChimeraX-ESM_MSR/README.md).
 

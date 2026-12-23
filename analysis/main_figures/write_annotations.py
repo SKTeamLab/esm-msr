@@ -411,7 +411,7 @@ ANNOTATIONS: dict[str, str] = {
         "Axes, Uncertainty & Transfer-Only Significance (p_IUT):\n"
         "- Horizontal axis (External thermostability): Pooled and mean-deduplicated Spearman's rho across all 12 experimental ΔΔG (kcal/mol) datasets "
         "reported in the SI (9 single-mutant sets: Ssym, S461, S669, K2369, K3822, S783, S2648, Q3421, S8754; 3 multi-mutant sets: PTMUL, PTMUL-D, M1261; "
-        "26,322 raw rows collapsed by canonical (PDB_chain, sorted-mutation) key to n = 10,123 unique variants [8,726 singles + 1,397 multi-mutants] across "
+        "26,322 raw rows collapsed by canonical (PDB_chain, sorted-mutation) key to n = 10,123 unique variants [8,652 singles + 1,471 multi-mutants] across "
         "444 protein clusters, averaging experimental ΔΔG labels and per-seed predictions across duplicate entries; ΔT_m set S571 in deg C is excluded). "
         "Rosetta is scaled by 1/2.94 (REU -> kcal/mol). Faint colored capless crosshairs on all canonical markers (filled multi-mutant markers, "
         "except ProSST's canonical hollow WT-view marker) show 95% joint [cluster x seed] bootstrap CIs "

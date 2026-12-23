@@ -1,4 +1,0 @@
-Figure 4, Panel e — Held-out Domainome single-mutant hit recovery probability
-=============================================================================
-
-Probability of finding at least one abundance-improving hit (measured abundance greater than wild type) among the top-K single-mutant picks on held-out Domainome proteins (436 proteins; same models and budgets K = 1..100 as Panel d). Shaded grey band indicates the 95% bootstrap confidence interval (B = 10,000) for ESM-MSR WT-view only; dotted black and dashed red lines indicate oracle and random selection.

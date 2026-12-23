@@ -777,12 +777,11 @@ def _draw_panel_a_3d(ax_a, img_3d: np.ndarray, *, callout_fs: float = 13.6) -> N
     mut_lbl_bg = dict(boxstyle='round,pad=0.18', facecolor='white', edgecolor='#1b7837', alpha=0.94, lw=0.75)
     mut_callouts = [
         # (label, (tip_x_frac, tip_y_frac), (txt_x_frac, txt_y_frac), ha, rad)
-        ('S20F (+1.23)', (0.408, 0.195), (0.015, 0.115), 'left', 0.0),
-        ('H19L (+0.76)', (0.370, 0.258), (0.015, 0.255), 'left', 0.0),
-        ('E46W (+1.22)', (0.438, 0.495), (0.015, 0.710), 'left', 0.12),
-        ('S25I (+0.95)', (0.788, 0.285), (0.988, 0.165), 'right', 0.0),
+        ('S20F (+1.26)', (0.408, 0.195), (0.015, 0.145), 'left', 0.0),
+        ('E46W (+1.19)', (0.438, 0.495), (0.015, 0.710), 'left', 0.12),
+        ('S25I (+1.00)', (0.788, 0.285), (0.988, 0.165), 'right', 0.0),
         ('P62Y (+0.79)', (0.728, 0.352), (0.988, 0.445), 'right', 0.0),
-        ('D10W (+0.94)', (0.618, 0.440), (0.988, 0.755), 'right', -0.18),
+        ('D10W (+1.01)', (0.618, 0.440), (0.988, 0.755), 'right', -0.18),
     ]
     for txt, (tx, ty), (lx, ly), ha_s, rad in mut_callouts:
         ap_kw = dict(arrowstyle='->', color='#1b7837', lw=1.1, shrinkA=1, shrinkB=3)
@@ -826,7 +825,7 @@ def plot_figure5(
     """Generate Main Figure 5 in a 3-row Nature Methods full-page layout (180 x <=247 mm):
       a: ChimeraX-ESM-MSR post-screening 3D visualization of E. coli FecA signaling domain
          (2D1U, 72 aa; AlphaFold structure from the Homology-Restricted MegaScale test set;
-         WT-only screen, PRGn backbone coloring by per-position best additive ddG, top 6
+         WT-only screen, PRGn backbone coloring by per-position best additive ddG, top 5
          stabilizing non-Cys/Pro single mutants >= +0.75 kcal/mol + 3.5 A nearby contacting
          WT residues)
       b: ChimeraX-ESM-MSR Visualization GUI tab (3x HiDPI capture), spanning Rows 1 and 2 on
@@ -1083,17 +1082,17 @@ def write_figure5_annotations(main_text_dir: Path, df: pd.DataFrame, fits: list[
         '\n'
         'Description:\n'
         '  UCSF ChimeraX 1.11.1 rendering of the AlphaFold structure of E. coli FecA N-terminal signaling domain\n'
-        '  (2D1U, 72 aa; Homology-Restricted MegaScale test set, single-mutant Spearman\'s rho = 0.867 across 1,212\n'
+        '  (2D1U, 72 aa; Homology-Restricted MegaScale test set, single-mutant Spearman\'s rho = 0.868 across 1,212\n'
         '  uncensored singles; 3-seed mean 0.869) produced via the ChimeraX-ESM-MSR plugin GUI (v0.5.0) after\n'
         '  running a WT-view single-mutant site-saturation screen (1,368 variants; 1,227 non-Cys/Pro;\n'
-        '  LoRA_models/esm-msr-small/lora_seed1.safetensors, --skip_reverse, float32 on CPU). Enabling "Color\n'
+        '  LoRA_models/esm-msr/lora_seed1.safetensors, --skip_reverse, float32 on CPU). Enabling "Color\n'
         '  Backbone by Highest Additive ddG" maps each residue\'s best non-Cys/Pro single-mutant prediction onto\n'
         '  the colorblind-safe Purple-White-Green (PRGn) palette (range [-1.20, +1.20] kcal/mol),\n'
         '  revealing mutation-sensitive purple regions and stabilizable green sites. At the +0.75 kcal/mol stabilizing\n'
-        '  threshold (and -10.00 kcal/mol destabilizing threshold, hiding destabilizing sticks), the top 6 stabilizing\n'
-        '  non-Cys/Pro positions are displayed as green score-colored sidechains (heteroatoms by element): S20F (+1.23,\n'
-        '  exp +2.00), E46W (+1.22, exp +0.70), S25I (+0.95, exp +1.42), D10W (+0.94, exp +0.86), P62Y (+0.79, exp\n'
-        '  +1.59), and H19L (+0.76, exp +0.91 kcal/mol)—all 6/6 experimentally confirmed stabilizing in MegaScale.\n'
+        '  threshold (and -10.00 kcal/mol destabilizing threshold, hiding destabilizing sticks), the top 5 stabilizing\n'
+        '  non-Cys/Pro positions are displayed as green score-colored sidechains (heteroatoms by element): S20F (+1.26,\n'
+        '  exp +2.00), E46W (+1.19, exp +0.70), D10W (+1.01, exp +0.86), S25I (+1.00, exp +1.42), and P62Y (+0.79, exp\n'
+        '  +1.59 kcal/mol)—all 5/5 experimentally confirmed stabilizing in MegaScale.\n'
         '  Enabling "Nearby atoms within: 3.50 A (Exclude backbone)" highlights contacting wild-type sidechains as\n'
         '  translucent grey sticks (50% transparency) with orange contacting-atom spheres.\n',
     )
@@ -1105,13 +1104,24 @@ def write_figure5_annotations(main_text_dir: Path, df: pd.DataFrame, fits: list[
         'Description:\n'
         '  Live 3x HiDPI capture of the ChimeraX-ESM-MSR plugin (v0.5.0) Visualization tab configured for the\n'
         '  Panel a FecA domain (2D1U, 72 aa) WT-view single-mutant screen, showing the loaded CSV summary\n'
-        '  (1,227 non-Cys/Pro singles across 72 positions; range [-4.80, +1.23] kcal/mol), Target Configuration\n'
+        '  (1,227 non-Cys/Pro singles across 72 positions; range [-4.83, +1.26] kcal/mol), Target Configuration\n'
         '  synced with screening, Display Mode and Priority selectors, colorblind-safe PRGn Color Scale and\n'
-        '  2D heatmap/pair-card export controls, interactive Ranked Results table (top hits S20F, E46W, S20Y),\n'
+        '  2D heatmap/pair-card export controls, interactive Ranked Results table (top hits S20F, S20Y, E46W),\n'
         '  Global Filters (excluding mutant Cys/Pro), auto-detected WT LoRA score mode, Global Thresholds\n'
         '  (+0.75 / -10.00 kcal/mol), backbone coloring and 3.50 A nearby-contact toggles, Rendering and Styling\n'
         '  controls, and live status readout.\n',
     )
+
+    fit_by_key = {f['fam']['key']: f for f in fits}
+    def _fmt_tiers_k(fkey: str) -> str:
+        fobj = fit_by_key.get(fkey)
+        if not fobj:
+            return '—'
+        tl = fobj['tier_L']
+        return ' / '.join(_fmt_L(tl[t]) for t in (16, 24, 32, 40))
+
+    gpu_lmax_str = _fmt_tiers_k('esm_msr_wt')
+    cpu_lmax_str = _fmt_tiers_k('esm_msr_wt_cpu')
 
     atomic_write_text(
         ann_dir / 'figure5_panel_c.txt',
@@ -1119,14 +1129,15 @@ def write_figure5_annotations(main_text_dir: Path, df: pd.DataFrame, fits: list[
         '\n'
         'Description:\n'
         '  GPU VRAM measured on a fixed-slot NVIDIA RTX A4500 (20 GB) across shared ProteinGym / truncated structures\n'
-        '  (L = 32..16,384) plus single next-step / half-step B = 1 probes at 95% card allowance on RTX 5090 (32 GB).\n'
+        '  (L = 32..16,384) plus single half-step / next-step B = 1 probes on an NVIDIA GeForce RTX 5090 (32 GB;\n'
+        '  L = 2,048 at 20.90 GB allocated for ESM-MSR GPU; 95% card allowance for GPU baselines).\n'
         '  CPU RAM (dotted grey curve with hollow squares) reports peak process RSS (`ram_rss_peak_gb`) for\n'
         '  ESM-MSR (WT-view, 6-core CPU, float32) from L = 32 (7.73 GB) through L = 2,048 (27.76 GB; OOM at L = 4,096\n'
         '  on 60 GB RAM). Dashed continuations show non-negative quadratic fits V(L) = a + b*L + c*L^2 to the final\n'
         '  three empirical points up to 40 GB. Horizontal reference lines mark common memory tiers (16, 24, 32, 40 GB);\n'
         '  shaded region (L > 2,048) indicates tiled extensions. Estimated maximum protein lengths L_max at 16/24/32/40\n'
-        '  GB are archived in source_data/figure5_panel_c_vram_ram_sourcedata.csv (e.g., ESM-MSR GPU: 1.56k / 2.07k /\n'
-        '  2.48k / 2.83k; ESM-MSR CPU RAM: 1.35k / 1.86k / 2.25k / 2.59k).\n',
+        f'  GB are archived in source_data/figure5_panel_c_vram_ram_sourcedata.csv (e.g., ESM-MSR GPU: {gpu_lmax_str};\n'
+        f'  ESM-MSR CPU RAM: {cpu_lmax_str}).\n',
     )
 
     atomic_write_text(
@@ -1166,7 +1177,7 @@ def write_figure5_annotations(main_text_dir: Path, df: pd.DataFrame, fits: list[
         '\n'
         'Panels:\n'
         '  a: Post-screening 3D visualization of the E. coli FecA signaling domain (AlphaFold structure 2D1U, 72 aa;\n'
-        '     Homology-Restricted MegaScale test set) with PRGn backbone coloring, top 6 stabilizing non-Cys/Pro hits\n'
+        '     Homology-Restricted MegaScale test set) with PRGn backbone coloring, top 5 stabilizing non-Cys/Pro hits\n'
         '     (>= +0.75 kcal/mol), and 3.5 A nearby contacting wild-type residues.\n'
         '  b: ChimeraX-ESM-MSR (v0.5.0) Visualization GUI tab showing the exact live settings, Ranked Results table,\n'
         '     global Cys/Pro filters, thresholds, backbone coloring, nearby-contact toggles, and rendering controls.\n'
@@ -1429,7 +1440,7 @@ def plot_msr_scaling_si(
         '\n'
         'Panels:\n'
         '  a: Minimum peak allocated GPU VRAM / CPU RAM (B = 1) vs. protein length L (32..65,536) on a 20 GB RTX A4500.\n'
-        '     ESM-MSR (structure + sequence ESM3-small-open) exhibits O(L^2) geometric-attention VRAM growth past L = 2,048,\n'
+        '     ESM-MSR (structure + sequence ESM3-small-open) exhibits O(L^2) geometric-attention VRAM growth (OOM at L = 2,048 on 20 GB; 20.90 GB allocated at L = 2,048 on RTX 5090 32 GB),\n'
         '     whereas sequence-only ESMC-600M-MSR and ESMC-6B-MSR use FlashAttention-2 (n_layers_geom = 0) and scale O(L)\n'
         '     through L = 65,536 with zero OOMs (1.10 -> 3.42 GB and 11.94 -> 17.12 GB). Dashed curves show final-3-point\n'
         '     quadratic fits to 40 GB without point markers.\n'

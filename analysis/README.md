@@ -83,7 +83,7 @@ analysis/
 │                                 #   `benchmark_tables/T*.csv`, `pg_activity/*.csv`, `dG_wt.json`, ...)
 ├── cache/                        # Git-ignored Frame & bootstrap caches (`frame_*.pkl`, `boot_ext_mutation.pkl`,
 │                                 #   `core_rho_bootstrap.csv`, `pgym_ablation_matrices_v1.pkl`; atomic temp + os.replace)
-├── results/                      # Canonical output hierarchy (`00_main_text_figs/{pvalues,annotations}` tracked; generated PNGs/PDFs & `01_*`–`99_misc/` git-ignored)
+├── results/                      # Canonical output hierarchy (`00_main_text_figs/pvalues/` tracked; generated PNGs/PDFs, `annotations/`, & `01_*`–`99_misc/` git-ignored)
 └── tests/                        # Unit tests for bootstrap, roster, frames, holdout, links, epistasis & screening
 ```
 

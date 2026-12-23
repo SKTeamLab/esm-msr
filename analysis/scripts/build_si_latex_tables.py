@@ -1298,7 +1298,7 @@ def build_table_s0b_model_parameter_counts() -> Path:
     cap_t3 = (
         r"Comparator provenance, backbone and adaptation architecture, checkpoint status (trained/retrained by us vs.\ released checkpoint or closed web server), "
         r"training/calibration data inventory, and checkpoint-verified trainable and total parameter counts across all six model groups "
-        r"(split into singles-only vs.\ multi-mutant heads or stages where applicable; excludes non-parameter buffers; \texttt{n.d.} = undisclosed closed weights). "
+        r"(split into singles-only vs.\ multi-mutant heads or stages where applicable; excludes non-parameter buffers except ESM3\textquotesingle{}s 1,052,672 frozen VQ-VAE codebook buffers included in the 1,432,904,644 ESM3-small-open base [1,401,735,748 core $+$ 30,116,224 VQ-VAE params $+$ 1,052,672 codebook buffers; Supplementary Note~1]; \texttt{n.d.} = undisclosed closed weights). "
         r"MegaScale-retrained models train three independent seeds evaluated individually. "
         r"$^\dagger$ESM-MSR and ESMC-MSR deploy the WT head on singles and Dual-view ($0.5\,\mathrm{WT}+0.5\,\mathrm{MT}$ over the shared frozen backbone) on multi-mutants; "
         r"combined Dual-view trainable / total params: ESM-MSR 18,663,556 (1.29\%) / 1,451,568,200; ESM-MSR-small 4,147,460 (0.29\%) / 1,437,052,104; "
@@ -1531,7 +1531,7 @@ def build_table_s7_leakage_audit_summary() -> Path:
         r"Detected overlap classes and fractions of audited benchmark rows for main-text supervised and physics comparators "
         r"(see Table~\ref{tab:si_leakage_code_definitions} for code definitions and Table~\ref{tab:si_model_parameter_counts} for training inventories). "
         r"Zero-shot models (ESM3, ESMC, ProteinMPNN, ProSST) have no supervised $\Delta\Delta G$ overlap (--- across all rows; omitted). "
-        r"HR Retrains (ESM-MSR, ESMC-MSR, Mutate Everything, ThermoMPNN/-D, SPURS/-multi on 172 HR MegaScale domains) have zero M/m/P/H overlap on HR Val/Test and all 15 external thermostability sets. "
+        r"HR Retrains (ESM-MSR, ESMC-MSR, Mutate Everything, ThermoMPNN/-D, SPURS/-multi on 172 HR MegaScale domains) have zero M/m/P/H overlap on HR Val/Test and all 13 quarantined primary/curated external thermostability sets, and only 1 strong-homolog row (\texttt{1SAN\_A}, \texttt{H$<$.001}) on post-quarantine M1261/M1261C (below the 0.5\% clean-bolding threshold). "
         r"Canonical Retrains (239 \texttt{mega\_splits} domains; shared by published ThermoMPNN/-D and SPURS/-multi) and UniStab (239 \texttt{all.csv} domains, 373,325 rows incl.\ indels) retain internal MegaScale homology (\texttt{P.06 H.22 h.09}) and partial external overlap. "
         r"Rosetta flags (\texttt{V}) reflect global calibration on Kellogg-2011/Rocklin-2017 (retains clean bolding). "
         r"ESM3$\Delta G$ MGnify/Rocklin fractions are mutually exclusive highest-precedence classes (zero double-counting). "
@@ -3786,7 +3786,7 @@ def build_table_s1_ablation_definitions() -> Path:
         (None, 'No calibration heads', 'Architecture', r'Disables both affine calibration heads (\texttt{disable\_calibration}; raw delta-logit outputs).', r'18,663,552 (1.33\%)'),
         (None, 'WT LoRA rank 1', 'Capacity / Rank', r'Reduces WT adapter to $r{=}1,\alpha{=}2$ (1.04M) while holding MT adapter at $r{=}16,\alpha{=}16$ (16.59M).', r'17,626,692 (1.26\%)'),
         (None, 'WT LoRA rank 16', 'Capacity / Rank', r'Increases WT adapter to $r{=}16,\alpha{=}16$ (16.59M), matching MT adapter rank.', r'33,179,652 (2.37\%)'),
-        (None, 'MT LoRA rank 2 (ESM-MSR-small)', 'Capacity / Rank', r'Reduces MT adapter to $r{=}2,\alpha{=}4$ (2.07M), matching WT rank (shipped compact checkpoint).', r'4,147,460 (0.30\%)'),
+        (None, 'MT LoRA rank 2 (ESM-MSR-small)', 'Capacity / Rank', r'Reduces MT adapter to $r{=}2,\alpha{=}4$ (2.07M), matching WT rank (compact MT $r{=}2$ variant).', r'4,147,460 (0.30\%)'),
         (None, 'WT+MT LoRA rank 1', 'Capacity / Rank', r'Reduces both WT and MT adapters to $r{=}1,\alpha{=}2$ (1.04M each).', r'2,073,732 (0.15\%)'),
         (None, 'WT+MT LoRA rank 32', 'Capacity / Rank', r'Increases both WT and MT adapters to $r{=}32,\alpha{=}32$ (33.18M each).', r'66,359,300 (4.73\%)'),
         (None, 'Shared WT/MT LoRA', 'Architecture', r'Single fused $r{=}16,\alpha{=}16$ LoRA + 1 calibration head shared by WT and MT passes (retains unmasked dual-view and TF).', r'16,589,826 (1.18\%)'),
