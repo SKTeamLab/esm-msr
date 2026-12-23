@@ -68,6 +68,7 @@ def test_atomic_writers_replace_symlinks_without_modifying_targets(tmp_path):
 
 def test_canonical_results_routing_and_fig_prefix_stripping():
     expected_tops = (
+        '00_extended_data_figs',
         '00_for_reviewers',
         '00_main_text_figs',
         '00_supplementary_figs',
@@ -100,6 +101,7 @@ def test_canonical_results_routing_and_fig_prefix_stripping():
     assert paths.results_dir('pair_heatmaps', split='mega', create=False) == paths.RESULTS / '01_megascale' / 'mega_splits' / 'epistasis' / 'pair_heatmaps'
     assert paths.results_dir('property_gain', split='capped', create=False) == paths.RESULTS / '01_megascale' / 'screening' / 'property_gain'
     assert paths.results_dir('property_gain', split='mega', create=False) == paths.RESULTS / '01_megascale' / 'mega_splits' / 'screening' / 'property_gain'
+    assert paths.results_dir('extended_data_figs', create=False) == paths.EXTENDED_DATA_FIGS_DIR
     assert paths.results_dir('reviewer_reference', create=False) == paths.RESULTS / '00_for_reviewers' / 'reference'
     assert paths.result_base_for_top('01_megascale') == paths.RESULTS
     assert paths.result_base_for_top('02_thermostability') == paths.EXTRA_RESULTS_DIR

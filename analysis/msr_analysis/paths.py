@@ -32,6 +32,7 @@ TABLE_FIGURE_MAP_CSV = RESULTS / 'table_figure_map.csv'
 
 # Canonical top-level and key nested directories under analysis/results/ (and EXTRA_RESULTS_DIR)
 REPO_RESULT_TOPS = (
+    '00_extended_data_figs',
     '00_for_reviewers',
     '00_main_text_figs',
     '00_supplementary_figs',
@@ -81,6 +82,7 @@ def result_base_for_top(top: str) -> Path:
     return RESULTS
 
 
+EXTENDED_DATA_FIGS_DIR = RESULTS / '00_extended_data_figs'
 FOR_REVIEWERS_DIR = RESULTS / '00_for_reviewers'
 REVIEWER_REFERENCE_DIR = FOR_REVIEWERS_DIR / 'reference'
 VALIDATION_VS_BENCHMARKS_CSV = REVIEWER_REFERENCE_DIR / 'validation_vs_benchmarks.csv'
@@ -416,6 +418,8 @@ _MEGA_SPLIT_ROUTES = MappingProxyType({
 
 # Fixed canonical routes under analysis/results/ (independent of split)
 _FIXED_RESULT_ROUTES = MappingProxyType({
+    'extended_data_figs': '00_extended_data_figs',
+    '00_extended_data_figs': '00_extended_data_figs',
     'for_reviewers': '00_for_reviewers',
     '00_for_reviewers': '00_for_reviewers',
     'reviewer_reference': '00_for_reviewers/reference',
