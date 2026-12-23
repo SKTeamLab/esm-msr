@@ -331,3 +331,47 @@ def test_p05_inferred_and_pg_summary_auto_refresh_on_stale_b(tmp_path, monkeypat
     # Fresh B=10000 cache is reused without recomputing
     p05._read_pg_summary_df(B=10000)
     assert calls_pg == [10000]
+
+
+def test_p04_prepare_heldout_models_uses_deployed_readout(monkeypatch):
+    """p04._prepare_heldout_models must return deployed ESM-MSR (WT on singles, Dual on multi) at sigma=1.0 & 0.5."""
+    from msr_analysis.data import Frame
+    from pipelines import p04_mgnify_rocklin as p04
+
+    spine = pd.DataFrame({
+        'id': ['w1_A1C', 'w1_A1C:D2E', 'w2_G3A', 'w2_G3A:K4L'],
+        'code_wt': ['w1', 'w1', 'w2', 'w2'],
+        'n_mut': [1, 2, 1, 2],
+        'y': [-0.5, -1.2, 0.3, -0.8],
+        'dG_wt': [2.5, 2.5, 3.0, 3.0],
+        'use': [True, True, True, True],
+    })
+    fr1 = Frame('mg_s1', spine, {
+        'wt': np.array([[1.0, 2.0, 3.0, 4.0], [1.1, 2.1, 3.1, 4.1]]),
+        'comb': np.array([[10.0, 20.0, 30.0, 40.0], [10.1, 20.1, 30.1, 40.1]]),
+        'wt~': np.array([[100.0, 200.0, 300.0, 400.0], [100.1, 200.1, 300.1, 400.1]]),
+        'comb~': np.array([[1000.0, 2000.0, 3000.0, 4000.0], [1000.1, 2000.1, 3000.1, 4000.1]]),
+    })
+    fr05 = Frame('mg_s05', spine, {
+        'wt': fr1.preds['wt'] * 0.5,
+        'comb': fr1.preds['comb'] * 0.5,
+        'wt~': fr1.preds['wt~'] * 0.5,
+        'comb~': fr1.preds['comb~'] * 0.5,
+    })
+
+    monkeypatch.setattr(p04, 'load_mgnify', lambda run, sigma=1.0, heldout=True: fr05 if sigma == 0.5 else fr1)
+    monkeypatch.setattr(p04, '_read_chunks', lambda *a, **kw: None)
+    monkeypatch.setattr(p04, '_read_harness', lambda *a, **kw: None)
+    monkeypatch.setattr(p04, '_read_esm3_wt', lambda *a, **kw: None)
+    monkeypatch.setattr(p04, '_read_me_mgnify_stage', lambda *a, **kw: (None, 0))
+
+    _d, preds = p04._prepare_heldout_models(dict(run='all', src='mgnify'))
+    ro1, raw1, pool1 = preds['ESM-MSR']
+    assert 'WT-view (singles)' in ro1 and 'Dual-view (multi)' in ro1
+    np.testing.assert_allclose(raw1[0], [1.0, 20.0, 3.0, 40.0])
+    np.testing.assert_allclose(pool1[0], [100.0, 2000.0, 300.0, 4000.0])
+
+    ro05, raw05, pool05 = preds['ESM-MSR σ=0.5']
+    assert 'WT-view (singles)' in ro05 and 'Dual-view (multi)' in ro05
+    np.testing.assert_allclose(raw05[0], [0.5, 10.0, 1.5, 20.0])
+    np.testing.assert_allclose(pool05[0], [50.0, 1000.0, 150.0, 2000.0])

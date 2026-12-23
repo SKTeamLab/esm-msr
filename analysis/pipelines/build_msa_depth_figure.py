@@ -265,17 +265,27 @@ def compute_mgnify_rocklin_strata(
         uid_s = sp['uid'].astype(str)
 
         preds_map: dict[str, np.ndarray] = {}
-        preds_map['ESM-MSR'] = np.vstack([d['combined_pred'].to_numpy(float)[idx] for d in dfs])
+        is_sing = (sp['n_mut'].to_numpy(int) == 1)
+        # Deployed ESM-MSR: WT-view on singles + Dual-view on multi-mutants (matching Fig. 3b & SI Tables S5a3-S5a5)
+        preds_map['ESM-MSR'] = np.vstack([
+            np.where(is_sing, d['wt_lora_pred'].to_numpy(float)[idx], d['combined_pred'].to_numpy(float)[idx])
+            for d in dfs
+        ])
 
-        # Mutate Everything Stage 2 (3 seeds)
+        # Deployed Mutate Everything: Stage 1 (singles) + Stage 2 (multi), matching p04._prepare_heldout_models
         me_a = []
         for sd in (1, 2, 3):
             if src_tag == 'rocklin':
-                a = p04._read_me_rocklin(sd, uid_arr)
+                a2 = p04._read_me_rocklin_stage('st2', sd, uid_arr)
+                a1 = p04._read_me_rocklin_stage('st1', sd, uid_arr)
             else:
-                a, _ = p04._read_me_mgnify(sd, uid_arr)
-            if a is not None:
-                me_a.append(a)
+                a2, _ = p04._read_me_mgnify_stage('st2', sd, uid_arr)
+                a1, _ = p04._read_me_mgnify_stage('st1', sd, uid_arr)
+            if a2 is not None:
+                if a1 is not None and np.isfinite(a1[is_sing]).all():
+                    me_a.append(np.where(is_sing, a1, a2))
+                else:
+                    me_a.append(a2)
         if me_a:
             preds_map['Mutate Everything'] = np.vstack(me_a)
 
@@ -809,10 +819,44 @@ def build_supp_msa_depth(B: int = 1000, from_cache: bool = False, skip_mgnify: b
     out_mgnify = out_supp / '_msa_depth_mgnify_rocklin'
     if skip_mgnify:
         return out_dist, out_thermo, out_mgnify
+    out_mgnify = build_supp_msa_depth_mgnify(
+        B=B, from_cache=from_cache, df_strata=df_strata, df_deltas=df_deltas, df_mg_corr=df_mg_corr,
+    )
+    return out_dist, out_thermo, out_mgnify
 
-    # =========================================================================
-    # FIGURE 3: Rocklin de novo & MGnify MSA-depth strata (orig Row 3: a–b)
-    # =========================================================================
+
+def build_supp_msa_depth_mgnify(
+    B: int = 1000,
+    from_cache: bool = False,
+    df_strata: pd.DataFrame | None = None,
+    df_deltas: pd.DataFrame | None = None,
+    df_mg_corr: pd.DataFrame | None = None,
+) -> Path:
+    """Build Figure 3 (`_msa_depth_mgnify_rocklin`) standalone without `som.members()`."""
+    out_supp = results_dir('supplementary_figs')
+    src_dir = out_supp / 'source_data'
+    src_dir.mkdir(parents=True, exist_ok=True)
+    ann_dir = out_supp / 'annotations'
+    ann_dir.mkdir(parents=True, exist_ok=True)
+
+    p_bins_csv = src_dir / '_msa_depth_mgnify_rocklin_bins.csv'
+    p_deltas_csv = src_dir / '_msa_depth_mgnify_rocklin_deltas.csv'
+    p_corr_csv = src_dir / '_msa_depth_mgnify_correlations.csv'
+
+    if df_strata is None or df_deltas is None or df_mg_corr is None:
+        if from_cache and p_bins_csv.exists() and p_deltas_csv.exists() and p_corr_csv.exists():
+            print('[msa_depth] Loading cached Rocklin + MGnify MSA-depth strata CSVs...')
+            df_strata = pd.read_csv(p_bins_csv)
+            df_deltas = pd.read_csv(p_deltas_csv)
+            df_mg_corr = pd.read_csv(p_corr_csv)
+        else:
+            print(f'[msa_depth] Computing Rocklin + MGnify strata (B={B})...')
+            mg_exact, _ = load_mgnify_rocklin_depths()
+            df_strata, df_deltas, df_mg_corr = compute_mgnify_rocklin_strata(mg_exact, B=B)
+            atomic_to_csv(df_strata, p_bins_csv, index=False, float_format='%.5f')
+            atomic_to_csv(df_deltas, p_deltas_csv, index=False, float_format='%.5f')
+            atomic_to_csv(df_mg_corr, p_corr_csv, index=False, float_format='%.5f')
+
     fig3 = plt.figure(figsize=(15.0, 5.2), facecolor='white')
     gs_bot = fig3.add_gridspec(1, 2, width_ratios=[1.48, 1.0], wspace=0.20)
     ax_d = fig3.add_subplot(gs_bot[0, 0])
@@ -869,7 +913,6 @@ def build_supp_msa_depth(B: int = 1000, from_cache: bool = False, skip_mgnify: b
         title='Model (MGnify ρ[depth, acc.])', title_fontsize=8.3,
     )
 
-    # Panel b: Paired advantage Δρ (ESM-MSR minus Mutate Everything, ThermoMPNN, SPURS)
     style.band_axis(ax_e, len(strata_order))
     ax_e.axhline(0.0, color='#666666', lw=0.9, ls=':', zorder=2)
     ax_e.axvline(0.5, color='#888888', lw=1.1, ls='--', zorder=2)
@@ -939,8 +982,7 @@ def build_supp_msa_depth(B: int = 1000, from_cache: bool = False, skip_mgnify: b
     )
     atomic_write_text(ann_dir / '_msa_depth_mgnify_rocklin.txt', note_mgnify)
     print(f'[msa_depth] Saved {out_mgnify}.{{png,pdf}}')
-
-    return out_dist, out_thermo, out_mgnify
+    return out_mgnify
 
 
 def main() -> int:
@@ -949,9 +991,12 @@ def main() -> int:
     ap.add_argument('--from-cache', action='store_true', help='Reuse existing source_data/_msa_depth_*.csv for instant re-rendering')
     ap.add_argument('--skip-mgnify', action='store_true', help='Skip regenerating _msa_depth_mgnify_rocklin (keep existing S45)')
     ap.add_argument('--only-thermo', action='store_true', help='Only regenerate _msa_depth_thermostability (no som.members() needed)')
+    ap.add_argument('--only-mgnify', action='store_true', help='Only regenerate _msa_depth_mgnify_rocklin (no som.members() needed)')
     args = ap.parse_args()
     if args.only_thermo:
         build_supp_msa_depth_thermostability(B=args.B, from_cache=args.from_cache)
+    elif args.only_mgnify:
+        build_supp_msa_depth_mgnify(B=args.B, from_cache=args.from_cache)
     else:
         build_supp_msa_depth(B=args.B, from_cache=args.from_cache, skip_mgnify=args.skip_mgnify)
     return 0

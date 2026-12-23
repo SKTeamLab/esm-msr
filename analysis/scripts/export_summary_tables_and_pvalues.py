@@ -1632,8 +1632,10 @@ Metrics & Resampling Units (per-domain / per-WT averages and paired per-domain/p
   2. Domainome avg. (436 held-out domains): Mean per-domain Spearman's rho.
      Resampling unit: paired domain-cluster x replicate bootstrap (B = {B_FAST:,}).
   3. MGnify per-WT avg. (5,505 held-out WTs with >= 10 variants) and Rocklin Designs per-WT avg.
-     (618 held-out WTs with >= 10 variants): Mean per-WT Spearman's rho (invariant to monotonic observation links;
-     no Tobit link required).
+     (618 held-out WTs with >= 10 variants): Mean per-WT Spearman's rho using deployed single/multi-mutant readouts
+     (ESM-MSR WT-view on singles + Dual-view on multi-mutants at σ=0.5 and σ=1.0; Mutate Everything Stage 1 on singles
+     + Stage 2 on multi-mutants; ProSST canonical WT-view additive; matching MegaScale test and SI Tables S5a3-S5a5).
+     Invariant to monotonic observation links (no Tobit link required).
      Resampling unit: paired scaffold x replicate bootstrap (`scaffold_x_seed`, B = {B_FAST:,}).
      ESM3ΔG is excluded from the clean family on MGnify and Rocklin (fine-tuned on MGnify stability data).
 

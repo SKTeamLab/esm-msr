@@ -741,18 +741,21 @@ def _prepare_heldout_models(cfg: dict) -> tuple[pd.DataFrame, dict]:
     d = sp[m].reset_index(drop=True)
     ids = d['id'].to_numpy()
     dg_wt = d['dG_wt'].to_numpy(float)
+    is_sing = (d['n_mut'].to_numpy(int) == 1)
+    # Canonical deployed ESM-MSR readout: WT-view on singles (n_mut == 1), Dual-view combined on multi-mutants (n_mut >= 2),
+    # harmonized across Figure 3b, figure3b_heldout_benchmarks_pvalues.csv, MegaScale test, ProteinGym, and SI Tables S5a3-S5a5.
     preds = {
         'ESM-MSR': (
-            'combined (latent)',
-            [fr.preds['comb'][i, m] for i in range(fr.preds['comb'].shape[0])],
-            [fr.preds['comb~'][i, m] for i in range(fr.preds['comb~'].shape[0])],
+            'WT-view (singles) + Dual-view (multi)',
+            [np.where(is_sing, fr.preds['wt'][i, m], fr.preds['comb'][i, m]) for i in range(fr.preds['comb'].shape[0])],
+            [np.where(is_sing, fr.preds['wt~'][i, m], fr.preds['comb~'][i, m]) for i in range(fr.preds['comb~'].shape[0])],
         ),
     }
     fr05 = load_mgnify(run=cfg['run'], sigma=0.5, heldout=True)
     preds['ESM-MSR σ=0.5'] = (
-        'combined (latent)',
-        [fr05.preds['comb'][i, m] for i in range(fr05.preds['comb'].shape[0])],
-        [fr05.preds['comb~'][i, m] for i in range(fr05.preds['comb~'].shape[0])],
+        'WT-view (singles) + Dual-view (multi)',
+        [np.where(is_sing, fr05.preds['wt'][i, m], fr05.preds['comb'][i, m]) for i in range(fr05.preds['comb'].shape[0])],
+        [np.where(is_sing, fr05.preds['wt~'][i, m], fr05.preds['comb~'][i, m]) for i in range(fr05.preds['comb~'].shape[0])],
     )
     for mn, (tpl, col, seeds, readout) in BASELINES_CFG.items():
         P = []
@@ -774,7 +777,6 @@ def _prepare_heldout_models(cfg: dict) -> tuple[pd.DataFrame, dict]:
             preds[mn] = (readout, P, P_pool)
     # ProSST uses its canonical WT-view additive readout on all non-epistasis benchmarks
     # (100% coverage across all held-out MGnify and Rocklin scaffolds; Dual-view is used only in isolated epistasis analyses).
-    is_sing = (d['n_mut'].to_numpy() == 1)
     if cfg['src'] == 'rocklin_denovo':
         me2 = [_read_me_rocklin_stage('st2', k, ids) for k in (1, 2, 3)]
         me1 = [_read_me_rocklin_stage('st1', k, ids) for k in (1, 2, 3)]
@@ -863,7 +865,7 @@ def _compute_per_scaffold_rows(name: str, d: pd.DataFrame, preds: dict, B: int) 
             lo2, hi2 = np.nanpercentile(reps_m, [2.5, 97.5])
             per_seed_m = np.nanmean(V_msr, axis=0)
             rows_s.append(dict(
-                dataset=name, model=f'ESM-MSR, same scaffolds as {mn}', readout='combined (latent)',
+                dataset=name, model=f'ESM-MSR, same scaffolds as {mn}', readout='WT-view (singles) + Dual-view (multi)',
                 rho=float(np.nanmean(per_seed_m)), sd_seeds=seed_sd(per_seed_m), n_seeds=int(V_msr.shape[1]),
                 lo=float(lo2), hi=float(hi2),
                 n_scaffolds=int(ok.sum()), n_set=n_big, coverage=float(ok.mean()),
@@ -954,7 +956,7 @@ def run_all_models_and_mutcount(B: int, workers: int = 8) -> None:
                 pt2, lo2, hi2 = _pooled_scaffold_boot(preds['ESM-MSR'][2], y, code, n_uniq, scaf_counts_all, seed_w_pool, mask=ok, workers=workers, family='ESM-MSR')
                 ps2 = np.array([_nan_spearman(p[ok], y[ok]) for p in preds['ESM-MSR'][2]], dtype=float)
                 rows_p.append(dict(
-                    dataset=name, model=f'ESM-MSR, same rows as {mn}', readout='combined (Tobit-linked)',
+                    dataset=name, model=f'ESM-MSR, same rows as {mn}', readout='WT-view (singles) + Dual-view (multi), Tobit-linked',
                     rho=pt2, sd_seeds=seed_sd(ps2), n_seeds=int(len(preds['ESM-MSR'][2])),
                     lo=lo2, hi=hi2, n_variants=int(ok.sum()), n_set=len(y),
                     coverage=float(ok.mean()), overlap=False,
@@ -1012,7 +1014,7 @@ def run_all_models_and_mutcount(B: int, workers: int = 8) -> None:
     ks_by_ds = {ds: [(k, lab) for k, lab in mut_strata if ((scored['dataset'] == ds) & (scored['n_mut'] == k)).any()] for ds in sets_cfg}
     fig_mc, axes_mc = plt.subplots(1, 2, figsize=(12.0, 4.9), sharey=True, gridspec_kw=dict(width_ratios=[len(ks_by_ds[d]) + 0.25 for d in sets_cfg]))
     mc_legend = {
-        'ESM-MSR': 'ESM-MSR Dual-view',
+        'ESM-MSR': 'ESM-MSR (deployed)',
         'ESM3-small-open': 'ESM3-small-open',
         'SPURS': 'SPURS-multi',
         'ThermoMPNN': 'ThermoMPNN-D',

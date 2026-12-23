@@ -17,9 +17,14 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import os
 import pickle
 import sys
 from pathlib import Path
+
+os.environ.setdefault('OMP_NUM_THREADS', '1')
+os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
+os.environ.setdefault('MKL_NUM_THREADS', '1')
 
 import matplotlib
 matplotlib.use('Agg')
@@ -410,7 +415,7 @@ def main() -> None:
         "de novo designs (109,581 variants across 623 WTs), and all held-out Domainome variants (451,569 variants across 436 domains). Whiskers show "
         "95% paired [domain/WT x seed] bootstrap intervals (B = " + f"{B:,}" + ").\n\n"
         "b. Pooled Spearman's rho WITH the fixed cDNA-display proteolysis Tobit observation link h(ΔG_WT + ΔΔG_hat) - ΔG_WT "
-        "(mu_f = -0.14, sigma_f = 0.50, sigma_y = 0.28 kcal/mol) applied to all calibrated kcal/mol ΔΔG predictors (ESM-MSR σ = 0.5 and σ = 1.0, "
+        "(mu_f = -0.14, sigma_f = 0.50, sigma_y = 0.28 kcal/mol) applied to all calibrated kcal/mol ΔΔG predictors (deployed ESM-MSR [WT-view on singles + Dual-view on multi] at σ = 0.5 and σ = 1.0, "
         "Mutate Everything [Stage 1 singles + Stage 2 multi], ThermoMPNN / ThermoMPNN-D, SPURS / SPURS-multi, GeoDDG-3D, Rosetta Cartesian ΔΔG "
         "scaled by 1/2.94, and ESM3ΔG) across the three proteolysis benchmarks (MegaScale test, MGnify, Rocklin Designs). Uncalibrated zero-shot "
         "log-odds models (ProSST WT-view across all suites, ProteinMPNN, ESM3-small-open) remain unlinked "
@@ -425,9 +430,13 @@ def main() -> None:
         "Red open rings mark documented training overlap for ESM3ΔG against its 960,216-sequence MGnify training index (Zenodo 19411306): "
         "MegaScale test ('H 41%': 41% strong homologs), MGnify pooled ('M 54%, P 98%': 53.75% exact mutant sequences, 98.26% exact WT scaffolds), "
         "MGnify N >= 3 ('M 45%, P 98%': 44.56% exact mutants, 98.46% exact WTs), and Rocklin Designs ('H 1%': 0% exact mutants/WTs, 1.24% strong "
-        "homologs, co-assayed in the same cDNA-display batch). Across all three views on MGnify and Rocklin, ESM-MSR remains the top-performing "
-        "clean model (MGnify raw 0.617 vs. SPURS 0.589; MGnify Tobit 0.644 vs. SPURS 0.610; MGnify N >= 3 0.550 vs. SPURS 0.526; "
-        "Rocklin raw 0.293 vs. SPURS 0.252; Rocklin Tobit 0.454 vs. SPURS 0.440; Rocklin N >= 3 0.270 vs. SPURS 0.243).\n"
+        "homologs, co-assayed in the same cDNA-display batch). Across all three views on MGnify and Rocklin, deployed ESM-MSR remains the top-performing "
+        f"clean model (MGnify raw {raw_table[('MGnify', 'ESM-MSR')]:.3f} vs. SPURS {raw_table[('MGnify', 'SPURS')]:.3f}; "
+        f"MGnify Tobit {tobit_table[('MGnify', 'ESM-MSR')]:.3f} vs. SPURS {tobit_table[('MGnify', 'SPURS')]:.3f}; "
+        f"MGnify N >= 3 {perdom_table[('MGnify', 'ESM-MSR')]:.3f} vs. SPURS {perdom_table[('MGnify', 'SPURS')]:.3f}; "
+        f"Rocklin raw {raw_table[('Rocklin', 'ESM-MSR')]:.3f} vs. SPURS {raw_table[('Rocklin', 'SPURS')]:.3f}; "
+        f"Rocklin Tobit {tobit_table[('Rocklin', 'ESM-MSR')]:.3f} vs. SPURS {tobit_table[('Rocklin', 'SPURS')]:.3f}; "
+        f"Rocklin N >= 3 {perdom_table[('Rocklin', 'ESM-MSR')]:.3f} vs. SPURS {perdom_table[('Rocklin', 'SPURS')]:.3f}).\n"
     )
     atomic_write_text(ann_dir / '_fig3b_pooled_vs_per_domain.txt', ann_text)
     print(f'Saved unified 3-row SI figure -> {out_si / "_fig3b_pooled_vs_per_domain.png"}')
