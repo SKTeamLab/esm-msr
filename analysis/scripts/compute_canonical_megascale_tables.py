@@ -382,15 +382,15 @@ def compute_s2c_overall_doubles(fr_m: D.Frame, esm3_mega: dict, esmc_mega: dict,
 
     rows: list[dict] = []
 
-    # 1. Overall, Stabilizing (>0.5), Destabilizing (<-0.5) using deployed mixture
+    # 1. Overall, Stabilizing (>0), Destabilizing (<=0) using deployed mixture
     msr_dep_un = TL.deployed_arr(fr_m, 'msrp0:wt', 'msrp0:comb')
     msr_dep_lk = TL.apply_link(msr_dep_un, dg)
     comps_all = _mega_deployed_comparators(fr_m, dg, esm3_mega, esmc_mega, include_dual_wt_variants=True, singles_only=False)
 
     for sub_lbl, m_sub, sd_seed in [
         ('per_domain_mean_spearman_overall', use, 101),
-        ('per_domain_mean_spearman_stabilizing', use & (y > 0.5), 103),
-        ('per_domain_mean_spearman_destabilizing', use & (y < -0.5), 104),
+        ('per_domain_mean_spearman_stabilizing', use & (y > 0.0), 103),
+        ('per_domain_mean_spearman_destabilizing', use & (y <= 0.0), 104),
     ]:
         rows.extend(_eval_per_group_panel_sd(
             fr_m, msr_dep_lk, msr_dep_un, comps_all, m_sub, 'group',
