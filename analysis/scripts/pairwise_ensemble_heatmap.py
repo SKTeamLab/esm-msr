@@ -1322,11 +1322,11 @@ def main(argv: list[str] | None = None) -> int:
     src_rows = []
     panel_meta = [
         ('a', f"Homology-Restricted MegaScale test ({res_mega['n_units']} domains)", res_mega, set()),
-        ('b', f"Held-out Domainome ({res_dom['n_units']} domains)", res_dom, set()),
-        ('c', f"Held-out ProteinGym ({res_pgym.get('n_assays', 176)} unseen assays)", res_pgym, {'ESM3ΔG'}),
+        ('b', f"Held-out Domainome ({res_dom['n_units']} domains)", res_dom, {'GeoDDG-3D', 'ESM3ΔG'}),
+        ('c', f"Held-out ProteinGym ({res_pgym.get('n_assays', 176)} unseen assays)", res_pgym, {'GeoDDG-3D', 'ESM3ΔG'}),
         ('d', f"External Thermostability pooled & deduped ({n_thermo_sets} sets, n={res_thermo['n_variants']:,})", res_thermo, {'GeoDDG-3D', 'ESM3ΔG'}),
-        ('e', f"Held-out MGnify ({res_mgnify['n_units']:,} scaffolds)", res_mgnify, {'ESM3ΔG'}),
-        ('f', f"Held-out Rocklin de novo designs ({res_rocklin['n_units']:,} scaffolds)", res_rocklin, {'ESM3ΔG'}),
+        ('e', f"Held-out MGnify ({res_mgnify['n_units']:,} scaffolds)", res_mgnify, {'GeoDDG-3D', 'ESM3ΔG'}),
+        ('f', f"Held-out Rocklin de novo designs ({res_rocklin['n_units']:,} scaffolds)", res_rocklin, {'GeoDDG-3D', 'ESM3ΔG'}),
     ]
     for p_ltr, b_lbl, res, ov in panel_meta:
         ms = res['models']
@@ -1377,13 +1377,14 @@ def main(argv: list[str] | None = None) -> int:
             title=f"Held-out Domainome ({res_dom['n_units']} domains)",
             cbar_label="Mean per-domain Spearman's ρ",
             vmin=0.41, vmax=0.595,
+            overlap_models={'GeoDDG-3D', 'ESM3ΔG'},
         )
         s_c = draw_panel(
             axes[1, 0], res_pgym, panel_label='c',
             title=f"Held-out ProteinGym ({res_pgym.get('n_assays', 176)} unseen assays)",
             cbar_label="5-category macro Spearman's ρ",
             vmin=0.35, vmax=0.56,
-            overlap_models={'ESM3ΔG'},
+            overlap_models={'GeoDDG-3D', 'ESM3ΔG'},
         )
         s_d = draw_panel(
             axes[1, 1], res_thermo, panel_label='d',
@@ -1397,14 +1398,14 @@ def main(argv: list[str] | None = None) -> int:
             title=f"Held-out MGnify ({res_mgnify['n_units']:,} scaffolds)",
             cbar_label="Mean per-scaffold Spearman's ρ",
             vmin=0.39, vmax=0.74,
-            overlap_models={'ESM3ΔG'},
+            overlap_models={'GeoDDG-3D', 'ESM3ΔG'},
         )
         s_f = draw_panel(
             axes[2, 1], res_rocklin, panel_label='f',
             title=f"Held-out Rocklin de novo ({res_rocklin['n_units']:,} scaffolds)",
             cbar_label="Mean per-scaffold Spearman's ρ",
             vmin=0.08, vmax=0.37,
-            overlap_models={'ESM3ΔG'},
+            overlap_models={'GeoDDG-3D', 'ESM3ΔG'},
         )
         fig.subplots_adjust(left=0.085, right=0.965, top=0.962, bottom=0.068, wspace=0.34, hspace=0.36)
         return fig, (s_a, s_b, s_c, s_d, s_e, s_f)
@@ -1471,16 +1472,16 @@ def main(argv: list[str] | None = None) -> int:
         if p_ltr == 'a':
             extra = f"{res['n_units']} domains, n = {res['n_variants']:,} uncensored variants; joint [domain x seed] bootstrap (B = {B:,}); ESM3ΔG omitted for MegaScale training overlap"
         elif p_ltr == 'b':
-            extra = f"{res['n_units']} held-out domains (four-part filter), n = {res['n_variants']:,} uncensored singles; joint [domain x seed] bootstrap (B = {B:,}); Rosetta not evaluated"
+            extra = f"{res['n_units']} held-out domains (four-part filter), n = {res['n_variants']:,} uncensored singles; joint [domain x seed] bootstrap (B = {B:,}); Rosetta not evaluated; GeoDDG-3D* (P 6%, H 31%) and ESM3ΔG* (P 0.6%, H 14%) flagged for overlap"
         elif p_ltr == 'c':
-            extra = f"{res['n_assays']} unseen assays ({res['n_units']} unique (UniProt_ID, Selection Type) units, 5-category macro avg); joint category-stratified [unit x seed] bootstrap (B = {B:,}); Rosetta singles summed additively on multi-mutants; ESM3ΔG* has H 2% training overlap"
+            extra = f"{res['n_assays']} unseen assays ({res['n_units']} unique (UniProt_ID, Selection Type) units, 5-category macro avg); joint category-stratified [unit x seed] bootstrap (B = {B:,}); Rosetta singles summed additively on multi-mutants; GeoDDG-3D* (GeoFitness pretrained on 74 DMS assays) and ESM3ΔG* (H 2%) flagged for training overlap"
         elif p_ltr == 'd':
             set_desc = f"{n_thermo_sets} sets ({', '.join(s.upper() for s in EXT12_DDG)})"
             extra = f"{set_desc} pooled ({res['n_raw']:,} rows) and deduplicated by unique (structure, mutation) id to n = {res['n_variants']:,} unique mutations across {res['n_units']} protein clusters (averaging replicate y and predictions; deployed singles/multi views); joint [cluster x seed] bootstrap (B = {B:,}); GeoDDG-3D* (50-100% mutation overlap) and ESM3ΔG* (0.7-11% overlap) flagged with asterisks"
         elif p_ltr == 'e':
-            extra = f"{res['n_units']:,} held-out MGnify scaffolds with >= 10 uncensored variants (n = {res['n_variants']:,} variants; four-part homology filter; ESM-MSR & ESM-MSR sigma = 0.5 Tobit-linked); joint [scaffold x seed] bootstrap (B = {B:,}); Mutate Everything and Rosetta not evaluated on MGnify; ESM3ΔG* flagged for direct training-source overlap"
+            extra = f"{res['n_units']:,} held-out MGnify scaffolds with >= 10 uncensored variants (n = {res['n_variants']:,} variants; four-part homology filter; ESM-MSR & ESM-MSR sigma = 0.5 Tobit-linked); joint [scaffold x seed] bootstrap (B = {B:,}); Mutate Everything and Rosetta not evaluated on MGnify; GeoDDG-3D* (H 25% on >=10 WTs; H 14% all held-out) and ESM3ΔG* (direct training-source overlap) flagged"
         elif p_ltr == 'f':
-            extra = f"{res['n_units']:,} held-out Rocklin de novo scaffolds with >= 10 uncensored variants (n = {res['n_variants']:,} variants; four-part homology filter; ESM-MSR & ESM-MSR sigma = 0.5 Tobit-linked); joint [scaffold x seed] bootstrap (B = {B:,}); ESM3ΔG* flagged for direct training-source overlap"
+            extra = f"{res['n_units']:,} held-out Rocklin de novo scaffolds with >= 10 uncensored variants (n = {res['n_variants']:,} variants; four-part homology filter; ESM-MSR & ESM-MSR sigma = 0.5 Tobit-linked); joint [scaffold x seed] bootstrap (B = {B:,}); GeoDDG-3D* (H 6%) and ESM3ΔG* (H 1%, co-assayed batch) flagged"
         n_clean = sum(1 for m in ms if m not in ov)
         m_cp = n_clean * (n_clean - 1) // 2
         ann_lines.append(f'Panel {p_ltr} — {b_lbl} ({extra}; Bonferroni clean-pair family m = {m_cp}):')

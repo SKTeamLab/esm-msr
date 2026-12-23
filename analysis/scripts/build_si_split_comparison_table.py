@@ -510,37 +510,58 @@ def _extract_all_data() -> dict:
             hr_mats[mname] = _load_msr_wt(resolve_family_dir(root_d, hr_fam))
             mg_mats[mname] = _load_msr_wt(resolve_family_dir(root_d, mg_fam))
 
-        for disp_m, hr_tpl, mg_tpl, col in (
-            ('ThermoMPNN', 'thermompnn_s{}', 'thermompnn_mega_s{}', 'pred_combined'),
-            ('SPURS', 'spurs_unfrozen_s{}', 'spurs_mega_ta_s{}', 'SPURS_multi'),
+        is_sing_mr = (n_mut == 1)
+        for disp_m, hr_tpl, mg_tpl, col_spec in (
+            ('ThermoMPNN', 'thermompnn_s{}', 'thermompnn_mega_s{}', ('pred_single_additive', 'pred_combined')),
+            ('SPURS', 'spurs_unfrozen_s{}', 'spurs_mega_ta_s{}', ('SPURS_single', 'SPURS_multi')),
         ):
             ha, ma = [], []
             for sd in SEEDS:
-                sh = p04._read_chunks(hr_tpl, sd, src_dir, col)
-                sm = p04._read_chunks(mg_tpl, sd, src_dir, col)
-                if sh is not None and len(sh) > 0:
-                    ha.append(p04._scaffold_rho_per_seed(code_idx, n_wts, sh.reindex(ids).to_numpy(float), y))
-                if sm is not None and len(sm) > 0:
-                    ma.append(p04._scaffold_rho_per_seed(code_idx, n_wts, sm.reindex(ids).to_numpy(float), y))
+                ah = p04._read_chunks_deployed(hr_tpl, sd, src_dir, col_spec, ids, is_sing_mr)
+                am = p04._read_chunks_deployed(mg_tpl, sd, src_dir, col_spec, ids, is_sing_mr)
+                if ah is not None and np.isfinite(ah).any():
+                    ha.append(p04._scaffold_rho_per_seed(code_idx, n_wts, ah, y))
+                if am is not None and np.isfinite(am).any():
+                    ma.append(p04._scaffold_rho_per_seed(code_idx, n_wts, am, y))
             hr_mats[disp_m] = np.column_stack(ha) if len(ha) == 3 else None
             mg_mats[disp_m] = np.column_stack(ma) if len(ma) == 3 else None
 
         ha_me, ma_me = [], []
         for sd in SEEDS:
-            for lst, pref in ((ha_me, f'me_st2_s{sd}'), (ma_me, f'me_mega_st2_s{sd}')):
-                me_dir = FINAL_MGNIFY / 'baselines' / pref
+            for lst, pref_st1, pref_st2 in (
+                (ha_me, f'me_st1_s{sd}', f'me_st2_s{sd}'),
+                (ma_me, f'me_mega_st1_s{sd}', f'me_mega_st2_s{sd}'),
+            ):
+                d1 = FINAL_MGNIFY / 'baselines' / pref_st1
+                d2 = FINAL_MGNIFY / 'baselines' / pref_st2
                 if run_key == 'rdenovo':
-                    fp = me_dir / 'results_rocklin_denovo.csv'
-                    if fp.exists():
-                        dm = pd.read_csv(fp, usecols=['pdb_id', 'mut_info', 'scores'])
-                        sm = pd.Series(dm['scores'].to_numpy(float), index=(dm['pdb_id'].astype(str) + '_' + dm['mut_info'].astype(str)).to_numpy())
-                        lst.append(p04._scaffold_rho_per_seed(code_idx, n_wts, sm[~sm.index.duplicated()].reindex(ids).to_numpy(float), y))
+                    f2 = d2 / 'results_rocklin_denovo.csv'
+                    f1 = d1 / 'results_rocklin_denovo.csv'
+                    if f2.exists():
+                        dm2 = pd.read_csv(f2, usecols=['pdb_id', 'mut_info', 'scores'])
+                        sm2 = pd.Series(dm2['scores'].to_numpy(float), index=(dm2['pdb_id'].astype(str) + '_' + dm2['mut_info'].astype(str)).to_numpy())
+                        a2 = sm2[~sm2.index.duplicated()].reindex(ids).to_numpy(float)
+                        if f1.exists():
+                            dm1 = pd.read_csv(f1, usecols=['pdb_id', 'mut_info', 'scores'])
+                            sm1 = pd.Series(dm1['scores'].to_numpy(float), index=(dm1['pdb_id'].astype(str) + '_' + dm1['mut_info'].astype(str)).to_numpy())
+                            a1 = sm1[~sm1.index.duplicated()].reindex(ids).to_numpy(float)
+                            if np.isfinite(a1[is_sing_mr]).all():
+                                a2 = np.where(is_sing_mr, a1, a2)
+                        lst.append(p04._scaffold_rho_per_seed(code_idx, n_wts, a2, y))
                 else:
-                    fs = sorted(me_dir.glob('results_mgnify_*.csv'))
-                    if len(fs) >= 80:
-                        dm = pd.concat([pd.read_csv(f, usecols=['pdb_id', 'mut_info', 'scores']) for f in fs], ignore_index=True)
-                        sm = pd.Series(dm['scores'].to_numpy(float), index=(dm['pdb_id'].astype(str) + '_' + dm['mut_info'].astype(str)).to_numpy())
-                        lst.append(p04._scaffold_rho_per_seed(code_idx, n_wts, sm[~sm.index.duplicated()].reindex(ids).to_numpy(float), y))
+                    fs2 = sorted(d2.glob('results_mgnify_*.csv'))
+                    fs1 = sorted(d1.glob('results_mgnify_*.csv'))
+                    if len(fs2) >= 80:
+                        dm2 = pd.concat([pd.read_csv(f, usecols=['pdb_id', 'mut_info', 'scores']) for f in fs2], ignore_index=True)
+                        sm2 = pd.Series(dm2['scores'].to_numpy(float), index=(dm2['pdb_id'].astype(str) + '_' + dm2['mut_info'].astype(str)).to_numpy())
+                        a2 = sm2[~sm2.index.duplicated()].reindex(ids).to_numpy(float)
+                        if len(fs1) >= 80:
+                            dm1 = pd.concat([pd.read_csv(f, usecols=['pdb_id', 'mut_info', 'scores']) for f in fs1], ignore_index=True)
+                            sm1 = pd.Series(dm1['scores'].to_numpy(float), index=(dm1['pdb_id'].astype(str) + '_' + dm1['mut_info'].astype(str)).to_numpy())
+                            a1 = sm1[~sm1.index.duplicated()].reindex(ids).to_numpy(float)
+                            if np.isfinite(a1[is_sing_mr]).all():
+                                a2 = np.where(is_sing_mr, a1, a2)
+                        lst.append(p04._scaffold_rho_per_seed(code_idx, n_wts, a2, y))
         hr_mats['Mutate Everything'] = np.column_stack(ha_me) if len(ha_me) == 3 else None
         mg_mats['Mutate Everything'] = np.column_stack(ma_me) if len(ma_me) == 3 else None
 

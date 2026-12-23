@@ -359,12 +359,20 @@ def test_p04_prepare_heldout_models_uses_deployed_readout(monkeypatch):
         'comb~': fr1.preds['comb~'] * 0.5,
     })
 
+    def _fake_deployed(tpl, seed, src, col, ids, is_sing):
+        if tpl == 'spurs_unfrozen_s{}':
+            assert col == ('SPURS_single', 'SPURS_multi')
+            return np.where(is_sing, np.array([7.0, 8.0, 9.0, 10.0]), np.array([70.0, 80.0, 90.0, 100.0]))
+        return None
+
     monkeypatch.setattr(p04, 'load_mgnify', lambda run, sigma=1.0, heldout=True: fr05 if sigma == 0.5 else fr1)
     monkeypatch.setattr(p04, '_read_chunks', lambda *a, **kw: None)
+    monkeypatch.setattr(p04, '_read_chunks_deployed', _fake_deployed)
     monkeypatch.setattr(p04, '_read_harness', lambda *a, **kw: None)
     monkeypatch.setattr(p04, '_read_esm3_wt', lambda *a, **kw: None)
     monkeypatch.setattr(p04, '_read_me_mgnify_stage', lambda *a, **kw: (None, 0))
 
+    assert {'ESM3dG', 'GeoDDG-3D'}.issubset(p04.OVERLAP_MODELS)
     _d, preds = p04._prepare_heldout_models(dict(run='all', src='mgnify'))
     ro1, raw1, pool1 = preds['ESM-MSR']
     assert 'WT-view (singles)' in ro1 and 'Dual-view (multi)' in ro1
@@ -375,3 +383,7 @@ def test_p04_prepare_heldout_models_uses_deployed_readout(monkeypatch):
     assert 'WT-view (singles)' in ro05 and 'Dual-view (multi)' in ro05
     np.testing.assert_allclose(raw05[0], [0.5, 10.0, 1.5, 20.0])
     np.testing.assert_allclose(pool05[0], [50.0, 1000.0, 150.0, 2000.0])
+
+    ro_sp, raw_sp, _ = preds['SPURS']
+    assert 'SPURS (singles)' in ro_sp and 'SPURS-multi' in ro_sp
+    np.testing.assert_allclose(raw_sp[0], [7.0, 80.0, 9.0, 100.0])

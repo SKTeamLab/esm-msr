@@ -2848,7 +2848,7 @@ def build_table_s5_heldout_ood(
             caption_title=rf'All-Model Comparison on MGnify Stability: All Held-Out Variants ({n_mg_s:,} WTs; $n={n_mg_v:,}$)',
             caption_body=C.build_standard_caption(
                 rf"Pooled evaluation across 100\% of 4-part homology-held-out MGnify variants ($n={n_mg_v:,}$ across {n_mg_s:,} wild-type scaffolds: 484,534 singles, 127,872 multis), contrasting Raw (unlinked) vs.\ uniformly Tobit-linked ($h(\Delta G_{{\mathrm{{WT}}}}+\widehat{{\Delta\Delta G}})-\Delta G_{{\mathrm{{WT}}}}$) predictions for calibrated kcal/mol models (--- for unitless log-odds models).",
-                readout_note=rf"Deployed ESM-MSR and ESMC-MSR use WT-view on singles and Dual-view on multis{mg_fb_note}; ProSST uses canonical WT-view additive throughout. " + mg_null.strip(),
+                readout_note=rf"Deployed transfer models use singles-trained versions on singles and multi-mutant versions on multis (ESM-MSR WT/Dual, ESMC-MSR WT/Dual{mg_fb_note}, Mutate Everything Stage 1/2, ThermoMPNN/-D, SPURS/-multi); ProSST uses canonical WT-view additive throughout. " + mg_null.strip(),
                 bootstrap_note=rf"One-sided $p$-values test $H_1\colon \rho_{{\text{{ESM-MSR}}}} > \rho_{{\text{{model}}}}$ within each block via paired WT-scaffold $\times$ seed bootstrap ($B={_b_tex(B_mg)}$; uncorrected).",
             ),
             label='tab:si_ood_mgnify_all',
@@ -2876,7 +2876,7 @@ def build_table_s5_heldout_ood(
         caption_title=r'All-Model Comparison on MGnify Stability: Per-WT Subset (5,505 WTs with $\ge 10$ Variants; $n=268{,}161$)',
         caption_body=C.build_standard_caption(
             r"Strictly per-WT mean Spearman's $\rho$, Pearson's $r$, and raw RMSE across the 5,505 4-part homology-held-out MGnify wild-type scaffolds with $\ge 10$ uncensored variants ($n=268{,}161$; 140,307 singles, 127,854 doubles; matching Main Fig.~3b).",
-            readout_note=rf"Deployed ESM-MSR and ESMC-MSR use WT-view on singles and Dual-view on multis{mg10_fb_note}; ProSST uses canonical WT-view additive throughout. See Table~\ref{{tab:si_ood_mgnify_all}} for cross-scaffold Raw vs.\ Tobit-Linked pooled comparisons across all 140,694 held-out scaffolds.",
+            readout_note=rf"Deployed transfer models use singles-trained versions on singles and multi-mutant versions on multis (ESM-MSR WT/Dual, ESMC-MSR WT/Dual{mg10_fb_note}, Mutate Everything Stage 1/2, ThermoMPNN/-D, SPURS/-multi); ProSST uses canonical WT-view additive throughout. See Table~\ref{{tab:si_ood_mgnify_all}} for cross-scaffold Raw vs.\ Tobit-Linked pooled comparisons across all 140,694 held-out scaffolds.",
             bootstrap_note=rf"Column 95\% CI ($\Delta\rho$) reports two-sided paired 95\% bootstrap confidence intervals on $\Delta\rho = \rho_{{\text{{ESM-MSR}}}} - \rho_{{\text{{model}}}}$ via paired WT-scaffold $\times$ seed bootstrap ($B={_b_tex(B_REPORTED)}$; positive values favor ESM-MSR, intervals excluding zero indicate two-sided nominal separation at $\alpha=0.05$, and --- marks the ESM-MSR reference).",
         ),
         label='tab:si_ood_mgnify_ge10',
@@ -2934,7 +2934,7 @@ def build_table_s5_heldout_ood(
             caption_title=rf'All-Model Comparison on Rocklin \textit{{De Novo}} Designs: All Held-Out Pooled ({n_rk_s:,} WTs) and Per-WT $\ge 10$ (618 WTs)',
             caption_body=C.build_standard_caption(
                 rf"Combined evaluation on 4-part homology-held-out Rocklin \textit{{de novo}} designs: Raw (unlinked) and uniformly Tobit-linked pooled metrics across all {n_rk_s:,} scaffolds ($n={n_rk_v:,}$; 5,926 singles, 103,655 multis), alongside Per-WT mean $\rho$ on the 618 scaffolds with $\ge 10$ variants ($n=109{{,}}552$; 99.97\% of variants; matching Main Fig.~3b).",
-                readout_note=r"Deployed ESM-MSR and ESMC-MSR use WT-view on singles and Dual-view on multis (94.6\% of Rocklin variants are multi-mutants); Rosetta Cartesian $\Delta\Delta G$ is scaled by $1/2.94$. " + rk_null.strip(),
+                readout_note=r"Deployed transfer models use singles-trained versions on singles and multi-mutant versions on multis (ESM-MSR WT/Dual, ESMC-MSR WT/Dual, Mutate Everything Stage 1/2, ThermoMPNN/-D, SPURS/-multi; 94.6\% of Rocklin variants are multi-mutants); Rosetta Cartesian $\Delta\Delta G$ is scaled by $1/2.94$. " + rk_null.strip(),
                 bootstrap_note=rf"One-sided $p$-values test $H_1\colon \rho_{{\text{{ESM-MSR}}}} > \rho_{{\text{{model}}}}$ within each block via paired scaffold $\times$ seed bootstrap ($B={_b_tex(B_rk)}$; uncorrected).",
             ),
             label='tab:si_ood_rocklin_all',

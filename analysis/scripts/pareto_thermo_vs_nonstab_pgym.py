@@ -2769,7 +2769,7 @@ def draw_fig3d_thermo_vs_nonstab_pairwise(
             'SPURS': ('SPURS', (0.550, 0.385), 'right', 'bottom', 'semibold', _fig3d_lbl_color('SPURS')),
             'ThermoMPNN': ('ThermoMPNN', (0.584, 0.344), 'left', 'top', 'semibold', _fig3d_lbl_color('ThermoMPNN')),
             'ProteinMPNN': ('ProteinMPNN', (0.464, 0.346), 'left', 'top', 'semibold', _fig3d_lbl_color('ProteinMPNN')),
-            'Rosetta': ('Rosetta Cartesian ΔΔG\n(non-stability: singles only)', (0.584, 0.296), 'left', 'top', 'semibold', _fig3d_lbl_color('Rosetta')),
+            'Rosetta': ('Rosetta Cartesian ΔΔG\n(non-stability: additive singles)', (0.584, 0.296), 'left', 'top', 'semibold', _fig3d_lbl_color('Rosetta')),
         }
         # Dynamic non-overlapping snug placements for ESMC-600M & ESMC-6B and any available MSR σ points
         esmc_label_defaults = {

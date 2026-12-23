@@ -1532,8 +1532,11 @@ def export_figure3bc() -> None:
         n_units=n_pg_units,
         n_variants=None,
         family_prefix='Figure3b_ProteinGym',
-        overlap_models={'ESM3ΔG'},
-        overlap_note_map={'ESM3ΔG': 'Documented training overlap (H 2%); excluded from clean family.'},
+        overlap_models={'ESM3ΔG', 'GeoDDG-3D'},
+        overlap_note_map={
+            'ESM3ΔG': 'Documented training overlap (H 2% overall; P 0.3%, H 0.8% on 176 held-out; SI Table S5); excluded from clean family.',
+            'GeoDDG-3D': 'Documented training overlap (P via GeoFitness encoder pretrained on 74 DMS assays overlapping ProteinGym; SI Table S5); excluded from clean family.',
+        },
         extra_note_map=cov_notes_pg,
         msr_label_10='ESM-MSR (σ=1)',
     )
@@ -1558,8 +1561,11 @@ def export_figure3bc() -> None:
         n_units=n_dom_units,
         n_variants=n_dom_vars,
         family_prefix='Figure3b_Domainome',
-        overlap_models=set(),
-        overlap_note_map={},
+        overlap_models={'ESM3ΔG', 'GeoDDG-3D'},
+        overlap_note_map={
+            'ESM3ΔG': 'Documented training overlap (P 0.6%, H 14% on 436 held-out Domainome domains; SI Table S5); excluded from clean family.',
+            'GeoDDG-3D': 'Documented training overlap (P 6%, H 31% on 436 held-out Domainome domains; SI Table S5); excluded from clean family.',
+        },
     )
 
     # (iii) MGnify & Rocklin Designs: per-WT mean Spearman's rho paired scaffold x seed bootstrap (matching Figure 3b directly)
@@ -1570,7 +1576,17 @@ def export_figure3bc() -> None:
         n_uniq = len(uniq)
         y_mg = d_df['y'].to_numpy(float)
         ds_slug = ds_name.replace(' ', '_')
-        ov_note_mg = {'ESM3ΔG': 'ESM3ΔG fine-tuned on MGnify stability data (train src); excluded from clean family.'}
+        ov_note_mg = (
+            {
+                'ESM3ΔG': 'ESM3ΔG fine-tuned on MGnify stability data (M 3%, P 100% on 5,505 >=10-variant WTs; M 54%, P 46% across all 140,694 held-out WTs; SI Table S5); excluded from clean family.',
+                'GeoDDG-3D': 'Documented training overlap (H 25% strong homologs on 5,505 >=10-variant WTs; H 14% across all 140,694 held-out WTs; SI Table S5); excluded from clean family.',
+            }
+            if ds_name == 'MGnify' else
+            {
+                'ESM3ΔG': 'ESM3ΔG fine-tuned on MGnify stability data (H 1% strong homologs, co-assayed batch; SI Table S5); excluded from clean family.',
+                'GeoDDG-3D': 'Documented training overlap (H 6% strong homologs on held-out Rocklin Designs; SI Table S5); excluded from clean family.',
+            }
+        )
 
         cnt = np.bincount(code, minlength=n_uniq)
         big = cnt >= p04.MIN_VARIANTS
@@ -1603,7 +1619,7 @@ def export_figure3bc() -> None:
                 n_units=n_big,
                 n_variants=int(np.isin(code, np.flatnonzero(big)).sum()),
                 family_prefix=f'Figure3b_{ds_slug}_per_wt',
-                overlap_models={'ESM3ΔG'},
+                overlap_models={'ESM3ΔG', 'GeoDDG-3D'},
                 overlap_note_map=ov_note_mg,
                 extra_note_map=note_wt,
             )
@@ -1628,16 +1644,19 @@ Metrics & Resampling Units (per-domain / per-WT averages and paired per-domain/p
      and then equally averaged across the 5 categories.
      Resampling unit: paired category-stratified (UniProt_ID, category) x training-seed bootstrap (B = {B_FAST:,}).
      Zero length-based exclusions; every compared model has full 176/176 held-out ProteinGym coverage.
-     ESM3ΔG is excluded from the clean family (H 2% training overlap).
+     ESM3ΔG (H 2% overall; P 0.3%, H 0.8% on 176 held-out) and GeoDDG-3D (GeoFitness encoder pretrained on 74 DMS assays overlapping ProteinGym; SI Table S5) are excluded from the clean family.
   2. Domainome avg. (436 held-out domains): Mean per-domain Spearman's rho.
      Resampling unit: paired domain-cluster x replicate bootstrap (B = {B_FAST:,}).
+     GeoDDG-3D (P 6%, H 31%) and ESM3ΔG (P 0.6%, H 14%) are excluded from the clean family (SI Table S5).
   3. MGnify per-WT avg. (5,505 held-out WTs with >= 10 variants) and Rocklin Designs per-WT avg.
      (618 held-out WTs with >= 10 variants): Mean per-WT Spearman's rho using deployed single/multi-mutant readouts
-     (ESM-MSR WT-view on singles + Dual-view on multi-mutants at σ=0.5 and σ=1.0; Mutate Everything Stage 1 on singles
+     (ESM-MSR WT-view on singles + Dual-view on multi-mutants at σ=0.5 and σ=1.0; SPURS single on singles + SPURS-multi
+     on multi-mutants; ThermoMPNN on singles + ThermoMPNN-D on multi-mutants; Mutate Everything Stage 1 on singles
      + Stage 2 on multi-mutants; ProSST canonical WT-view additive; matching MegaScale test and SI Tables S5a3-S5a5).
      Invariant to monotonic observation links (no Tobit link required).
      Resampling unit: paired scaffold x replicate bootstrap (`scaffold_x_seed`, B = {B_FAST:,}).
-     ESM3ΔG is excluded from the clean family on MGnify and Rocklin (fine-tuned on MGnify stability data).
+     ESM3ΔG (MGnify M 3%, P 100% on >=10 WTs [M 54%, P 46% all held-out]; Rocklin H 1%) and GeoDDG-3D
+     (MGnify H 25% on >=10 WTs [H 14% all held-out]; Rocklin H 6%) are excluded from the clean family (SI Table S5).
 
 Test Types & Hypotheses:
   - pairwise / pairwise_sigma05: Individual paired tests of ESM-MSR (σ=1.0) and ESM-MSR (σ=0.5) against every

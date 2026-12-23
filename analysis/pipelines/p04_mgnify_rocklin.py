@@ -87,13 +87,13 @@ TSU_COLOR = '#777777'
 
 BASE_DIR = RUNS / 'baselines'
 BASELINES_CFG = {
-    'SPURS': ('spurs_unfrozen_s{}', 'SPURS_multi', (1, 2, 3), 'SPURS-multi'),
-    'ThermoMPNN': ('thermompnn_s{}', 'pred_combined', (1, 2, 3), 'ThermoMPNN-D'),
+    'SPURS': ('spurs_unfrozen_s{}', ('SPURS_single', 'SPURS_multi'), (1, 2, 3), 'SPURS (singles) + SPURS-multi (multi)'),
+    'ThermoMPNN': ('thermompnn_s{}', ('pred_single_additive', 'pred_combined'), (1, 2, 3), 'ThermoMPNN (singles) + ThermoMPNN-D (multi)'),
     'ProteinMPNN': ('proteinmpnn', 'mpnn_score', (None,), 'direct'),
     'ProSST': ('prosst', 'prosst', (None,), 'direct'),
 }
 HARNESS_CFG = {'GeoDDG-3D': 'geoddg', 'ESM3dG': 'esm3dg', 'ESMtherm': 'esmtherm', 'IFUM': 'ifum'}
-OVERLAP_MODELS = {'ESM3dG'}
+OVERLAP_MODELS = {'ESM3dG', 'GeoDDG-3D'}
 N_HARNESS_TABLES = 40
 
 _WORK_FR: dict = {}
@@ -626,6 +626,27 @@ def _read_chunks(tpl: str, seed, src: str, col: str) -> pd.Series | None:
     return d.set_index('id')[col]
 
 
+def _read_chunks_deployed(
+    tpl: str,
+    seed,
+    src: str,
+    col: str | tuple[str, str],
+    ids: np.ndarray,
+    is_sing: np.ndarray,
+) -> np.ndarray | None:
+    """Read chunked MGnify/Rocklin predictions in one pass, combining single/multi columns when ``col`` is a 2-tuple."""
+    if not isinstance(col, tuple):
+        s = _read_chunks(tpl, seed, src, col)
+        return None if s is None else s.reindex(ids).to_numpy(float)
+    s_col, m_col = col
+    fs = glob.glob(str(BASE_DIR / (tpl.format(seed) if seed else tpl) / 'mgnify' / src / 'chunk_*.csv.gz'))
+    if not fs:
+        return None
+    d = pd.concat([pd.read_csv(f, usecols=['id', s_col, m_col], low_memory=False) for f in fs]).drop_duplicates('id')
+    d = d.set_index('id').reindex(ids)
+    return np.where(is_sing, d[s_col].to_numpy(float), d[m_col].to_numpy(float))
+
+
 def _read_prosst_multi_chunks(src: str, col: str = 'comb_pred') -> pd.Series | None:
     fs = glob.glob(str(PUBLIC / 'prosst_multi' / 'dual_unmasked' / 'mgnify' / src / 'chunk_*.csv.gz'))
     if not fs:
@@ -770,8 +791,8 @@ def _prepare_heldout_models(cfg: dict) -> tuple[pd.DataFrame, dict]:
                 preds[mn] = (readout, P, P)
             continue
         for s in seeds:
-            c = _read_chunks(tpl, s, cfg['src'], col)
-            P.append(None if c is None else c.reindex(ids).to_numpy(float))
+            arr = _read_chunks_deployed(tpl, s, cfg['src'], col, ids, is_sing)
+            P.append(arr)
         if not any(p is None for p in P):
             P_pool = [linked(p, dg_wt, **TOBIT) for p in P] if mn in KCAL_TOBIT_MODELS else P
             preds[mn] = (readout, P, P_pool)
@@ -1016,8 +1037,8 @@ def run_all_models_and_mutcount(B: int, workers: int = 8) -> None:
     mc_legend = {
         'ESM-MSR': 'ESM-MSR (deployed)',
         'ESM3-small-open': 'ESM3-small-open',
-        'SPURS': 'SPURS-multi',
-        'ThermoMPNN': 'ThermoMPNN-D',
+        'SPURS': 'SPURS / -multi',
+        'ThermoMPNN': 'ThermoMPNN / -D',
         'ProteinMPNN': 'ProteinMPNN',
         'ProSST': 'ProSST (WT-view)',
     }

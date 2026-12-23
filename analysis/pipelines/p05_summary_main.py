@@ -213,8 +213,17 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
             table[(f'x{i}', m)], cis[(f'x{i}', m)] = v[0], (v[1], v[2])
             if v[5]:
                 rings.add((f'x{i}', m))
-    if ('PG avg', 'ESM3ΔG') in table:
-        rings.add(('PG avg', 'ESM3ΔG'))
+    # Harmonize Panel b training-overlap rings with SI Table S5 (>=0.5% M/m/P/H rule):
+    # GeoDDG-3D overlaps MGnify, Rocklin, ProteinGym (GeoFitness), and Domainome (clean h.07 on HR MegaScale test);
+    # ESM3ΔG overlaps all five Panel b benchmarks.
+    for g_ov, m_ov in (
+        ('x0', 'GeoDDG-3D'), ('x0', 'ESM3ΔG'),
+        ('x1', 'GeoDDG-3D'), ('x1', 'ESM3ΔG'),
+        ('PG avg', 'GeoDDG-3D'), ('PG avg', 'ESM3ΔG'),
+        ('Domainome', 'GeoDDG-3D'), ('Domainome', 'ESM3ΔG'),
+    ):
+        if (g_ov, m_ov) in table:
+            rings.add((g_ov, m_ov))
     hollow = {('Domainome', m) for m in HOLLOW_DOMAINOME} | {('PG avg', 'ProSST')} | {(g, 'ProSST') for g in extra_groups}
     if not pooled:
         ms_pts, ms_cis, n_ms_dom, _n_ms_var = _megascale_test_panel_b(B=max(B, 10_000))
@@ -254,9 +263,11 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
             "mean over WTs of per-WT Spearman's ρ (≥ 10 measured variants), seeds 1-3 averaged, whiskers resample WTs & seeds"
         )
         note += (
-            '\nMGnify and Rocklin Designs Inferred DDGs: ' + how + '. Multi-mutant versions are read (ESM-MSR combined head, SPURS-multi, '
-            'ThermoMPNN-D, Mutate Everything Stage 2, ProteinMPNN [N decoding orders for N mutations across 3 stochastic decoding-order replicate seeds]); ProSST uses canonical WT-view (hollow); ESM3-small-open uses independent masking; '
-            'ESM3ΔG was fine-tuned on MGnify stability data (red rings: training overlap).'
+            '\nMGnify and Rocklin Designs Inferred DDGs: ' + how + '. Deployed single/multi-mutant versions are read '
+            '(ESM-MSR WT-view on singles + Dual-view on multi; SPURS single + SPURS-multi; ThermoMPNN + ThermoMPNN-D; '
+            'Mutate Everything Stage 1 + Stage 2; ProteinMPNN [N decoding orders for N mutations across 3 stochastic decoding-order replicate seeds]); '
+            'ProSST uses canonical WT-view (hollow); ESM3-small-open uses independent masking; '
+            'red open rings mark documented training overlap (GeoDDG-3D, ESM3ΔG; SI Table S5).'
             + (' Models scored on part of a set only: ' + '; '.join(part) + '.' if part else '')
         )
     return dict(
@@ -266,8 +277,8 @@ def _pg_prepare(B: int, pooled: bool = True, sigma_cache: tuple[pd.DataFrame, pd
     )
 
 
-def _overlap_short_labels() -> dict[tuple[str, str], str]:
-    """Return ``(dataset, model_display) -> '<tier> <pct>'`` for the most severe overlap tier in leak_audit_matrix.csv."""
+def _overlap_short_labels(*, pooled_mgnify: bool = False) -> dict[tuple[str, str], str]:
+    """Return ``(dataset, model_display) -> '<tier> <pct>'`` for overlap tiers in leak_audit_matrix.csv."""
     df = pd.read_csv(REFERENCE / 'leak_audit_matrix.csv')
     model_map = {'GeoDDG-3D': 'GeoDDG-3D', 'ESM3dG': 'ESM3ΔG'}
     sup_to_col = {
@@ -278,6 +289,25 @@ def _overlap_short_labels() -> dict[tuple[str, str], str]:
         'ᴴ': ('H', 'H'),
         'ʰ': ('h', 'h'),
     }
+
+    def _fmt_pct(val: float) -> str:
+        return f'{val:.0f}%' if val >= 0.95 else f'{val:.1f}%'
+
+    def _row_pcts(raw_m: str, ds_name: str) -> dict[str, float] | None:
+        sub = df[(df['model'] == raw_m) & (df['dataset'] == ds_name)]
+        if sub.empty:
+            return None
+        r = sub.iloc[0]
+        n_val = float(r['n'])
+        if not np.isfinite(n_val) or n_val <= 0:
+            return None
+        return {
+            'M': 100.0 * float(r['exact']) / n_val,
+            'm': 100.0 * float(r['constituent']) / n_val,
+            'P': 100.0 * float(r['P']) / n_val,
+            'H': 100.0 * float(r['H']) / n_val,
+        }
+
     out: dict[tuple[str, str], str] = {}
     for raw_m, disp_m in model_map.items():
         for r in df[df['model'] == raw_m].itertuples():
@@ -287,20 +317,140 @@ def _overlap_short_labels() -> dict[tuple[str, str], str]:
                 continue
             code, col = sup_to_col[sup]
             pct = 100.0 * float(getattr(r, col)) / n_val
-            pct_str = f'{pct:.0f}%' if pct >= 0.95 else f'{pct:.1f}%'
-            lbl = f'{code} {pct_str}'
+            lbl = f'{code} {_fmt_pct(pct)}'
             if code in ('M', 'm') and hasattr(r, 'P'):
                 pct_p = 100.0 * float(getattr(r, 'P')) / n_val
                 if pct_p >= 10.0:
                     lbl = f'{lbl}, P {pct_p:.0f}%'
             out[(str(r.dataset), disp_m)] = lbl
-    # Map panel b group names for ESM3ΔG (MegaScale = tsu_capped_test, x0 = MGnify, x1 = Rocklin)
-    # MGnify: 2.50% exact mutant seqs (M 3%), 99.67% exact WT seqs (P 100%) in mgnify_training_index.csv train split
-    # Rocklin Designs: 0.00% M, 0.00% P, 1.24% strong homologs (H 1%) in mgnify_training_index.csv train split (co-assayed batch)
+
+    # Panel b mappings harmonized with SI Table S5 (>= 0.5% M/m/P/H rule) and leak_audit_matrix.csv:
+    # - MegaScale test (tsu_capped_test): GeoDDG-3D is clean (h.07); ESM3ΔG is H 41%.
     out[('MegaScale', 'ESM3ΔG')] = out.get(('tsu_capped_test', 'ESM3ΔG'), 'H 41%')
-    out[('x0', 'ESM3ΔG')] = 'M 3%,\nP 100%'
-    out[('x1', 'ESM3ΔG')] = 'H 1%'
+
+    # - MGnify (x0): per-WT >=10 subset (mgnify_hr_heldout_ge10) vs all held-out pooled (mgnify_hr_heldout)
+    mg_ds = 'mgnify_hr_heldout' if pooled_mgnify else 'mgnify_hr_heldout_ge10'
+    mg_geo = _row_pcts('GeoDDG-3D', mg_ds)
+    out[('x0', 'GeoDDG-3D')] = f'H {_fmt_pct(mg_geo["H"])}' if mg_geo else ('H 14%' if pooled_mgnify else 'H 25%')
+    if pooled_mgnify:
+        mg_e3 = _row_pcts('ESM3dG', 'mgnify_hr_heldout')
+        out[('x0', 'ESM3ΔG')] = (
+            f'M {_fmt_pct(mg_e3["M"])},\nP {_fmt_pct(mg_e3["P"])}' if mg_e3 else 'M 54%,\nP 46%'
+        )
+    else:
+        # 2.50% exact mutant seqs (M 3%), 99.67% exact WT seqs (P 100%) on the 5,505 >=10-variant WTs
+        out[('x0', 'ESM3ΔG')] = 'M 3%,\nP 100%'
+
+    # - Rocklin Designs (x1; rocklin_hr_heldout): GeoDDG-3D H 6%, ESM3ΔG H 1%
+    rk_geo = _row_pcts('GeoDDG-3D', 'rocklin_hr_heldout')
+    rk_e3 = _row_pcts('ESM3dG', 'rocklin_hr_heldout')
+    out[('x1', 'GeoDDG-3D')] = f'H {_fmt_pct(rk_geo["H"])}' if rk_geo else 'H 6%'
+    out[('x1', 'ESM3ΔG')] = f'H {_fmt_pct(rk_e3["H"])}' if rk_e3 else 'H 1%'
+
+    # - ProteinGym (PG avg): GeoDDG-3D GeoFitness encoder pretrained on 74 DMS assays (Table S5); ESM3ΔG H 2%
+    out[('PG avg', 'GeoDDG-3D')] = 'P (GeoFit.)'
+
+    # - Domainome (domainome_low_id / 436 held-out domains): GeoDDG-3D P 6%, H 31%; ESM3ΔG P 0.6%, H 14%
+    for raw_m, disp_m, fb in (
+        ('GeoDDG-3D', 'GeoDDG-3D', 'P 6%,\nH 31%'),
+        ('ESM3dG', 'ESM3ΔG', 'P 0.6%,\nH 14%'),
+    ):
+        dom_p = _row_pcts(raw_m, 'domainome_low_id')
+        if dom_p and dom_p['P'] >= 0.5 and dom_p['H'] >= 10.0:
+            out[('Domainome', disp_m)] = f'P {_fmt_pct(dom_p["P"])},\nH {_fmt_pct(dom_p["H"])}'
+        elif dom_p and dom_p['P'] >= 0.5:
+            out[('Domainome', disp_m)] = f'P {_fmt_pct(dom_p["P"])}'
+        else:
+            out[('Domainome', disp_m)] = fb
     return out
+
+
+def _annotate_panel_b_ring_label(
+    ax,
+    g: str,
+    m: str,
+    x_pt: float,
+    y_pt: float,
+    lo_ci: float,
+    hi_ci: float,
+    lbl: str,
+    *,
+    fontsize: float = 6.6,
+) -> None:
+    """Place a Panel b training-overlap label cleanly with leader sticks where needed to avoid all collisions."""
+    lo_v = lo_ci if np.isfinite(lo_ci) else y_pt
+    hi_v = hi_ci if np.isfinite(hi_ci) else y_pt
+    arrow_kw = dict(arrowstyle='-', color=style.RING, lw=0.95, alpha=0.82, shrinkA=2.0, shrinkB=7.2)
+    box_kw = dict(fc='white', ec='none', alpha=0.80, pad=0.32)
+
+    if (g, m) == ('x0', 'ESM3ΔG'):
+        # Open upper-center of MGnify column, cleanly below the 3-column upper legend
+        ax.annotate(
+            lbl, (x_pt, y_pt), xytext=(x_pt - 0.24, hi_v + 0.082), textcoords='data',
+            ha='center', va='bottom', fontsize=fontsize, fontweight='semibold', color=style.RING,
+            linespacing=0.95, arrowprops=arrow_kw, bbox=box_kw, zorder=8,
+        )
+    elif (g, m) == ('x0', 'GeoDDG-3D'):
+        # Wide-open space directly below GeoDDG-3D on MGnify
+        ax.text(
+            x_pt, lo_v - 0.036, lbl, ha='center', va='top',
+            fontsize=fontsize, fontweight='semibold', color=style.RING, zorder=8,
+            linespacing=0.95, bbox=box_kw,
+        )
+    elif (g, m) == ('x1', 'ESM3ΔG'):
+        # Above ESM3ΔG on Rocklin, cleanly below p_IUT box and legend
+        ax.text(
+            x_pt - 0.02, hi_v + 0.028, lbl, ha='center', va='bottom',
+            fontsize=fontsize, fontweight='semibold', color=style.RING, zorder=8,
+            linespacing=0.95, bbox=box_kw,
+        )
+    elif (g, m) == ('x1', 'GeoDDG-3D'):
+        # Below-left of GeoDDG-3D in open space of Rocklin column (clears Rosetta at x+0.084, y~0.16)
+        ax.annotate(
+            lbl, (x_pt, y_pt), xytext=(x_pt - 0.16, 0.122), textcoords='data',
+            ha='center', va='top', fontsize=fontsize, fontweight='semibold', color=style.RING,
+            linespacing=0.95, arrowprops=arrow_kw, bbox=box_kw, zorder=8,
+        )
+    elif (g, m) == ('PG avg', 'GeoDDG-3D'):
+        # Open space above ProteinGym GeoDDG-3D, centered cleanly inside the ProteinGym column
+        ax.annotate(
+            lbl, (x_pt, y_pt), xytext=(x_pt - 0.12, 0.575), textcoords='data',
+            ha='center', va='bottom', fontsize=fontsize, fontweight='semibold', color=style.RING,
+            linespacing=0.95, arrowprops=arrow_kw, bbox=box_kw, zorder=8,
+        )
+    elif (g, m) == ('PG avg', 'ESM3ΔG'):
+        # Directly below ProteinGym ESM3ΔG, nudged slightly left to clear column border
+        ax.text(
+            x_pt - 0.04, lo_v - 0.034, lbl, ha='center', va='top',
+            fontsize=fontsize, fontweight='semibold', color=style.RING, zorder=8,
+            linespacing=0.95, bbox=box_kw,
+        )
+    elif (g, m) == ('Domainome', 'GeoDDG-3D'):
+        # Wide-open space below Domainome GeoDDG-3D, nudged left to clear right edge
+        ax.annotate(
+            lbl, (x_pt, y_pt), xytext=(x_pt - 0.13, lo_v - 0.045), textcoords='data',
+            ha='center', va='top', fontsize=fontsize, fontweight='semibold', color=style.RING,
+            linespacing=0.95, arrowprops=arrow_kw, bbox=box_kw, zorder=8,
+        )
+    elif (g, m) == ('Domainome', 'ESM3ΔG'):
+        # Open space above Domainome ESM3ΔG, cleanly above all Domainome markers and inside right edge
+        ax.annotate(
+            lbl, (x_pt, y_pt), xytext=(x_pt - 0.17, max(hi_v + 0.058, 0.610)), textcoords='data',
+            ha='center', va='bottom', fontsize=fontsize, fontweight='semibold', color=style.RING,
+            linespacing=0.95, arrowprops=arrow_kw, bbox=box_kw, zorder=8,
+        )
+    elif g == 'MegaScale':
+        ax.text(
+            x_pt, hi_v + 0.026, lbl, ha='center', va='bottom',
+            fontsize=fontsize, fontweight='semibold', color=style.RING, zorder=8,
+            linespacing=0.95, bbox=box_kw,
+        )
+    else:
+        ax.text(
+            x_pt, lo_v - 0.030, lbl, ha='center', va='top',
+            fontsize=fontsize, fontweight='semibold', color=style.RING, zorder=8,
+            linespacing=0.95, bbox=box_kw,
+        )
 
 
 def _draw_pg_left(
@@ -324,7 +474,7 @@ def _draw_pg_left(
     if pg['pooled'] and len(groups) > len(pg['cols']):
         ax.axvline(len(pg['extra']) - 0.5, color='#999999', lw=0.95, ls='--', zorder=2)
     offs_all = np.linspace(-0.42, 0.42, len(MODEL_ORDER))
-    ov_labels = _overlap_short_labels()
+    ov_labels = _overlap_short_labels(pooled_mgnify=bool(pg.get('pooled', False)))
     for (g, m) in sorted(pg.get('rings', ()), key=lambda k: MODEL_ORDER.index(k[1])):
         x_pt = groups.index(g) + offs_all[MODEL_ORDER.index(m)]
         y_pt = pg['table'][(g, m)]
@@ -332,36 +482,13 @@ def _draw_pg_left(
         lbl = ov_labels.get((g, m))
         if lbl:
             lo_ci, hi_ci = pg['cis'].get((g, m), (y_pt, y_pt))
-            if g == 'x0':
-                # Place MGnify overlap label cleanly in the open upper-center of the MGnify column
-                # with a crisp red leader stick to the ring so it never touches the Panel b legend.
-                x_txt = x_pt - 0.30
-                y_txt = (hi_ci if np.isfinite(hi_ci) else y_pt) + 0.135
-                ax.annotate(
-                    lbl, (x_pt, y_pt), xytext=(x_txt, y_txt), textcoords='data',
-                    ha='center', va='bottom', fontsize=6.6, fontweight='semibold', color=style.RING,
-                    linespacing=0.95,
-                    arrowprops=dict(arrowstyle='-', color=style.RING, lw=0.95, alpha=0.82, shrinkA=2.0, shrinkB=7.5),
-                    bbox=dict(fc='white', ec='none', alpha=0.78, pad=0.35),
-                    zorder=8,
-                )
-            else:
-                if g == 'MegaScale':
-                    y_txt, va_txt = (hi_ci if np.isfinite(hi_ci) else y_pt) + 0.026, 'bottom'
-                else:
-                    y_txt, va_txt = (lo_ci if np.isfinite(lo_ci) else y_pt) - 0.030, 'top'
-                ax.text(
-                    x_pt, y_txt, lbl, ha='center', va=va_txt,
-                    fontsize=6.6, fontweight='semibold', color=style.RING, zorder=8,
-                    linespacing=0.95,
-                    bbox=dict(fc='white', ec='none', alpha=0.72, pad=0.35),
-                )
+            _annotate_panel_b_ring_label(ax, g, m, x_pt, y_pt, lo_ci, hi_ci, lbl, fontsize=6.6)
     hs = [
         Line2D([0], [0], label=pg['label_overrides'].get(m, MODELS[m]['label']), **style.marker_kwargs(m, size=6.8))
         for m in MODEL_ORDER
     ]
     if pg.get('rings'):
-        hs.append(Line2D([0], [0], marker='o', ms=8.5, mfc='none', mec=style.RING, mew=1.1, ls='none', label='training overlap (ESM3ΔG)'))
+        hs.append(Line2D([0], [0], marker='o', ms=8.5, mfc='none', mec=style.RING, mew=1.1, ls='none', label='training overlap (GeoDDG-3D, ESM3ΔG)'))
     grey_v = '#555555'
     hs += [
         Line2D([0], [0], marker='s', ms=6.8, mfc=grey_v, mec=grey_v, ls='none', label='filled: singles + multi models'),
@@ -424,7 +551,7 @@ def _draw_pg_subset(
         for m in present_models
     ]
     if sub_rings:
-        hs.append(Line2D([0], [0], marker='o', ms=8.5, mfc='none', mec=style.RING, mew=1.1, ls='none', label='training overlap (ESM3ΔG)'))
+        hs.append(Line2D([0], [0], marker='o', ms=8.5, mfc='none', mec=style.RING, mew=1.1, ls='none', label='training overlap (GeoDDG-3D, ESM3ΔG)'))
     if sub_hollow:
         hs += style.version_handles()
     ax.legend(
@@ -1028,8 +1155,8 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
                 )
 
     _draw_pg_left(
-        axb, pg_main, ylim=(0.04, 1.16),
-        leg_loc='upper right', leg_anchor=(0.994, 0.992), ncol_leg=2, leg_fs=10.5,
+        axb, pg_main, ylim=(0.04, 1.32),
+        leg_loc='upper center', leg_anchor=(0.50, 0.996), ncol_leg=3, leg_fs=11.0,
     )
     axb.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
     # Compact p_IUT (< 0.05) callouts on Panel b benchmarks where ESM-MSR beats all clean comparators simultaneously
@@ -1048,7 +1175,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
             b_nm = b_key_map.get(gk)
             p_v = float(iut3b.get(b_nm, np.nan)) if b_nm else np.nan
             if np.isfinite(p_v) and p_v < 0.05:
-                y_pos_b = 0.49 if gk == 'x1' else 0.068
+                y_pos_b = 0.55 if gk == 'x1' else 0.068
                 axb.text(
                     i_g, y_pos_b, rf'$p_{{\mathrm{{IUT}}}}{_fmt_piut_3(p_v)}$',
                     ha='center', va='bottom', fontsize=12.4, fontweight='semibold', color='#111111',

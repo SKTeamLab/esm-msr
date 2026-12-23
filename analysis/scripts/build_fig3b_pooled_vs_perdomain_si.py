@@ -249,6 +249,7 @@ def main() -> None:
             perdom_table[(ds_key, m_key)] = float(pt_v)
             perdom_cis[(ds_key, m_key)] = tuple(float(x) for x in ci(reps_v))
         rings_set.add((ds_key, 'ESM3ΔG'))
+        rings_set.add((ds_key, 'GeoDDG-3D'))
 
     # 4. Domainome (436 held-out domains, 451,569 variants; min N = 306)
     print(f'[4/4] Domainome (B={B})...', flush=True)
@@ -277,6 +278,8 @@ def main() -> None:
     for m in p05.HOLLOW_DOMAINOME:
         hollow_pooled.add(('Domainome', m))
         hollow_perdom.add(('Domainome', m))
+    rings_set.add(('Domainome', 'GeoDDG-3D'))
+    rings_set.add(('Domainome', 'ESM3ΔG'))
 
     # Render clean 3-row stacked a/b/c SI figure (no embedded title, subtitles, or footnotes)
     groups = ['MegaScale', 'MGnify', 'Rocklin', 'Domainome']
@@ -305,8 +308,24 @@ def main() -> None:
         'ESM3-small-open': 'ESM3-small-open',
     }
     style_ov = {k: {'label': v} for k, v in label_ov.items()}
-    ov_pool = {('MegaScale', 'ESM3ΔG'): 'H 41%', ('MGnify', 'ESM3ΔG'): 'M 54%,\nP 98%', ('Rocklin', 'ESM3ΔG'): 'H 1%'}
-    ov_dom = {('MegaScale', 'ESM3ΔG'): 'H 41%', ('MGnify', 'ESM3ΔG'): 'M 45%,\nP 98%', ('Rocklin', 'ESM3ΔG'): 'H 1%'}
+    ov_pool = {
+        ('MegaScale', 'ESM3ΔG'): 'H 41%',
+        ('MGnify', 'GeoDDG-3D'): 'H 14%',
+        ('MGnify', 'ESM3ΔG'): 'M 54%,\nP 98%',
+        ('Rocklin', 'GeoDDG-3D'): 'H 6%',
+        ('Rocklin', 'ESM3ΔG'): 'H 1%',
+        ('Domainome', 'GeoDDG-3D'): 'P 6%,\nH 31%',
+        ('Domainome', 'ESM3ΔG'): 'P 0.6%,\nH 14%',
+    }
+    ov_dom = {
+        ('MegaScale', 'ESM3ΔG'): 'H 41%',
+        ('MGnify', 'GeoDDG-3D'): 'H 14%',
+        ('MGnify', 'ESM3ΔG'): 'M 45%,\nP 98%',
+        ('Rocklin', 'GeoDDG-3D'): 'H 6%',
+        ('Rocklin', 'ESM3ΔG'): 'H 1%',
+        ('Domainome', 'GeoDDG-3D'): 'P 6%,\nH 31%',
+        ('Domainome', 'ESM3ΔG'): 'P 0.6%,\nH 14%',
+    }
 
     fig = plt.figure(figsize=(11.6, 13.6), facecolor='white')
     axa = fig.add_axes([0.090, 0.675, 0.890, 0.232])
@@ -349,11 +368,12 @@ def main() -> None:
             lbl = ov_map.get((g, m))
             if lbl:
                 lo_c, hi_c = cis_d.get((g, m), (y_pt, y_pt))
-                above = g in above_set
+                above = (m == 'ESM3ΔG') and (g in above_set or g == 'Domainome')
                 y_txt = (hi_c if np.isfinite(hi_c) else y_pt) + 0.032 if above else (lo_c if np.isfinite(lo_c) else y_pt) - 0.036
+                x_txt = x_pt - (0.08 if (g == 'Domainome' and m == 'ESM3ΔG') else 0.0)
                 ax.text(
-                    x_pt, y_txt, lbl, ha='center', va='bottom' if above else 'top',
-                    fontsize=9.3, fontweight='semibold', color=style.RING, zorder=8, linespacing=0.95,
+                    x_txt, y_txt, lbl, ha='center', va='bottom' if above else 'top',
+                    fontsize=9.1, fontweight='semibold', color=style.RING, zorder=8, linespacing=0.95,
                     bbox=dict(fc='white', ec='none', alpha=0.80, pad=0.3),
                 )
         ax.set_yticks([0.2, 0.4, 0.6, 0.8])
@@ -361,7 +381,7 @@ def main() -> None:
         ax.yaxis.label.set_fontsize(11.4)
 
     hs = [Line2D([0], [0], label=label_ov.get(m, MODELS[m]['label']), **style.marker_kwargs(m, size=7.0)) for m in MODEL_ORDER]
-    hs.append(Line2D([0], [0], marker='o', ms=8.8, mfc='none', mec=style.RING, mew=1.2, ls='none', label='training overlap (ESM3ΔG)'))
+    hs.append(Line2D([0], [0], marker='o', ms=8.8, mfc='none', mec=style.RING, mew=1.2, ls='none', label='training overlap (GeoDDG-3D, ESM3ΔG)'))
     grey_v = '#555555'
     hs += [
         Line2D([0], [0], marker='s', ms=7.0, mfc=grey_v, mec=grey_v, ls='none', label='filled: singles + multi models'),
@@ -427,10 +447,10 @@ def main() -> None:
         "(81,949 held-out WTs, 500,375 variants [81.7% of all held-out MGnify variants], vs. 5,505 WTs with N >= 10 in Main Figure 3b), "
         "Rocklin Designs (622 WTs, 109,579 variants [99.998%]), and Domainome (436 domains, min N = 306). Because per-WT Spearman's rho is "
         "invariant to monotonic observation links, no Tobit link is required. ProSST uses its canonical WT-view additive readout across all four suites (100% coverage).\n\n"
-        "Red open rings mark documented training overlap for ESM3ΔG against its 960,216-sequence MGnify training index (Zenodo 19411306): "
-        "MegaScale test ('H 41%': 41% strong homologs), MGnify pooled ('M 54%, P 98%': 53.75% exact mutant sequences, 98.26% exact WT scaffolds), "
-        "MGnify N >= 3 ('M 45%, P 98%': 44.56% exact mutants, 98.46% exact WTs), and Rocklin Designs ('H 1%': 0% exact mutants/WTs, 1.24% strong "
-        "homologs, co-assayed in the same cDNA-display batch). Across all three views on MGnify and Rocklin, deployed ESM-MSR remains the top-performing "
+        "Red open rings mark documented training overlap matching SI Table S5 (>= 0.5% M/m/P/H rule) for ESM3ΔG "
+        "(MegaScale test 'H 41%'; MGnify pooled 'M 54%, P 98%'; MGnify N >= 3 'M 45%, P 98%'; Rocklin Designs 'H 1%'; Domainome 'P 0.6%, H 14%') "
+        "and GeoDDG-3D (clean 'h 7%' on MegaScale test; MGnify 'H 14%' across all 140,694 held-out WTs; Rocklin Designs 'H 6%'; Domainome 'P 6%, H 31%'). "
+        "Across all three views on MGnify and Rocklin, deployed ESM-MSR remains the top-performing "
         f"clean model (MGnify raw {raw_table[('MGnify', 'ESM-MSR')]:.3f} vs. SPURS {raw_table[('MGnify', 'SPURS')]:.3f}; "
         f"MGnify Tobit {tobit_table[('MGnify', 'ESM-MSR')]:.3f} vs. SPURS {tobit_table[('MGnify', 'SPURS')]:.3f}; "
         f"MGnify N >= 3 {perdom_table[('MGnify', 'ESM-MSR')]:.3f} vs. SPURS {perdom_table[('MGnify', 'SPURS')]:.3f}; "

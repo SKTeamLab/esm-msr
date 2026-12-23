@@ -289,13 +289,13 @@ def compute_mgnify_rocklin_strata(
         if me_a:
             preds_map['Mutate Everything'] = np.vstack(me_a)
 
-        # SPURS, ThermoMPNN, ProteinMPNN, ProSST
+        # SPURS, ThermoMPNN, ProteinMPNN, ProSST (deployed single/multi readouts matching p04._prepare_heldout_models)
         for name, (tpl, col, seeds, _) in p04.BASELINES_CFG.items():
             arrs = []
             for sd in seeds:
-                s_map = p04._read_chunks(tpl, sd, bl_src, col)
-                if s_map is not None and len(s_map) > 0:
-                    arrs.append(uid_s.map(s_map).to_numpy(float))
+                arr = p04._read_chunks_deployed(tpl, sd, bl_src, col, uid_arr, is_sing)
+                if arr is not None and np.isfinite(arr).any():
+                    arrs.append(arr)
             if arrs:
                 preds_map[name] = np.vstack(arrs)
 
