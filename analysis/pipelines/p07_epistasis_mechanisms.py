@@ -795,11 +795,18 @@ def _build_pair_models(fr: Frame) -> tuple[pd.DataFrame, np.ndarray, dict, dict,
     meas = {'raw': sp['dddG_ML'].to_numpy(float)}
     x_meas = c + sp['ddG_additive_ML'].to_numpy(float)
     raw_fit = np.where(fit, meas['raw'], np.nan)
-    meas['saturation_corrected'] = (
-        np.where(np.isfinite(meas['raw']), 0.0, np.nan)
-        if (not np.isfinite(meas['raw'][fit]).any() or np.nanstd(meas['raw'][fit]) < 0.02)
-        else meas['raw'] - smooth_on(x_meas, raw_fit)
-    )
+    from msr_analysis.epistasis import per_domain_smooth_nbins
+    if not np.isfinite(meas['raw'][fit]).any() or np.nanstd(meas['raw'][fit]) < 0.02:
+        meas['saturation_corrected'] = np.where(np.isfinite(meas['raw']), 0.0, np.nan)
+    else:
+        sat_corr = np.full(len(meas['raw']), np.nan, dtype=float)
+        cw_all = sp['code_wt'].astype(str).to_numpy()
+        for dom in np.unique(cw_all[fit]):
+            sel = fit & (cw_all == dom) & np.isfinite(x_meas) & np.isfinite(meas['raw'])
+            n_d = int(sel.sum())
+            if n_d >= 3:
+                sat_corr[sel] = meas['raw'][sel] - smooth_on(x_meas[sel], meas['raw'][sel], nbins=per_domain_smooth_nbins(n_d))
+        meas['saturation_corrected'] = sat_corr
     model = {}
     for label, build_, addk, sk in HEATMAP_MODELS:
         need = [build_[1]] + ([build_[2]] if build_[0] == 'diff' else []) + [addk, sk]
@@ -1418,7 +1425,7 @@ def build_supp_epistasis_mcc_figure(split: str = 'capped', B: int = 10_000) -> P
     from scipy.stats import pearsonr
     from esm_msr import epi_metrics as E
     from msr_analysis.boot import ci as boot_ci
-    from msr_analysis.epistasis import make_epi_table
+    from msr_analysis.epistasis import beyond_per_domain, make_epi_table
     from msr_analysis.stats import make_domain_seed_draws
     from ._tsu_common import BEST_LABEL, best_other, epi_columns, fig_width
 
@@ -1530,10 +1537,10 @@ def build_supp_epistasis_mcc_figure(split: str = 'capped', B: int = 10_000) -> P
                     yp, _ = E.predicted_dddg(tab, 'comb')
                     ok = np.isfinite(ym) & np.isfinite(yp) & np.isfinite(tab.x) & (tab.x > 0.0)
                 elif panel_key == 'sat_corrected':
-                    ym, yp = E.beyond_global(tab, 'comb')
+                    ym, yp = beyond_per_domain(tab, 'comb')
                     ok = np.isfinite(ym) & np.isfinite(yp)
                 else:
-                    ym, yp = E.beyond_global(tab, 'comb')
+                    ym, yp = beyond_per_domain(tab, 'comb')
                     ok = np.isfinite(ym) & np.isfinite(yp) & np.isfinite(tab.x) & (tab.x > 0.0)
                 n_ok_last = int(ok.sum())
                 y_b = ym[ok] > 0.0
@@ -1848,8 +1855,9 @@ main-text epistasis models in canonical order — Zero-shot (ProSST, ProteinMPNN
 Everything, ThermoMPNN, SPURS; 3-seed means), and Supervised, not trained on MegaScale (GeoDDG-3D,
 Rosetta [scaled by 1/2.94]). Error bars denote 95% joint domain-cluster x seed bootstrap CIs
 (B = {B:,}). ProSST epistasis uses Dual-view doubles minus sum of Dual-view singles (cancelling
-unmasked single-site self-bias). Saturation-corrected residuals in panels c and d use the exact same
-canonical all-doubles smoothers (never refitting the predicted-side smoother on ΔG_add > 0).
+unmasked single-site self-bias). Saturation-corrected residuals in panels c and d use the canonical adaptive per-domain quantile-bin smoothers
+(<=15 bins, >=25 doubles/bin; `msr_analysis.epistasis.beyond_per_domain`, matching Main Fig. 2e) fitted on all
+doubles inside each domain (never refitting the predicted-side smoother on ΔG_add > 0).
 
   - a. Raw epistasis sign classification across all {n_var_by_panel['raw']:,} doubles (measured δΔΔG > 0
        vs. predicted δΔΔG > 0). ESM-MSR achieves MCC = {pt_store[('raw', 'ESM-MSR')]:.2f} (Berger IUT
@@ -1859,21 +1867,21 @@ canonical all-doubles smoothers (never refitting the predicted-side smoother on 
        MCC = {pt_store[('raw_gt0', 'ESM-MSR')]:.2f} (Berger IUT across all 8 clean comparators:
        p_IUT = {p_iut_gt0:.3g}).
   - c. Saturation-corrected epistasis sign classification across all {n_var_by_panel['raw']:,} doubles
-       (measured residual r = δΔΔG − E[δΔΔG | ΔG_add] > 0 vs. predicted residual
-       r' = δΔΔG' − E[δΔΔG' | ΔΔG'_A + ΔΔG'_B] > 0, without experimental ΔG_wt). ESM-MSR achieves
+       (per-domain measured residual r = δΔΔG − E_d[δΔΔG | ΔG_add] > 0 vs. per-domain predicted residual
+       r' = δΔΔG' − E_d[δΔΔG' | ΔΔG'_A + ΔΔG'_B] > 0, without experimental ΔG_wt). ESM-MSR achieves
        MCC = {pt_store[('sat_corrected', 'ESM-MSR')]:.2f} (Berger IUT across all 8 clean comparators:
        p_IUT = {p_iut_sat:.4g}).
   - d. Saturation-corrected epistasis sign classification restricted to {n_var_by_panel['sat_corrected_gt0']:,}
-       above-floor doubles (ΔG_add > 0; same all-doubles smoothers as panel c). ESM-MSR achieves
-       MCC = {pt_store[('sat_corrected_gt0', 'ESM-MSR')]:.2f} (Berger IUT across all 8 clean comparators:
-       p_IUT = {p_iut_sat_gt0:.4g}).
+       above-floor doubles (ΔG_add > 0; reusing the exact per-domain all-doubles smoothers from panel c).
+       ESM-MSR achieves MCC = {pt_store[('sat_corrected_gt0', 'ESM-MSR')]:.2f} (Berger IUT across all 8 clean
+       comparators: p_IUT = {p_iut_sat_gt0:.4g}).
 """,
     )
     atomic_write_text(
         pval_dir / '_epi_mcc_pvalues_annotation.txt',
         f"""Statistical Annotation: _epi_mcc_pvalues.csv
 ============================================
-Figure / Panel: Supplementary Figure (_epi_mcc), Panel a (raw epistasis sign classification, all {n_var_by_panel['raw']:,} doubles, threshold = 0 on both measured δΔΔG and predicted δΔΔG), Panel b (raw epistasis sign classification restricted to {n_var_by_panel['raw_gt0']:,} above-floor doubles with ΔG_add > 0), Panel c (saturation-corrected epistasis sign classification, all {n_var_by_panel['raw']:,} doubles, threshold = 0 on both measured residual r = δΔΔG - E[δΔΔG | ΔG_add] and predicted residual r' = δΔΔG' - E[δΔΔG' | ΔΔG'_A + ΔΔG'_B], without experimental ΔG_wt), and Panel d (saturation-corrected epistasis sign classification restricted to {n_var_by_panel['sat_corrected_gt0']:,} above-floor doubles with ΔG_add > 0, reusing the canonical all-doubles smoothers from Panel c).
+Figure / Panel: Supplementary Figure (_epi_mcc), Panel a (raw epistasis sign classification, all {n_var_by_panel['raw']:,} doubles, threshold = 0 on both measured δΔΔG and predicted δΔΔG), Panel b (raw epistasis sign classification restricted to {n_var_by_panel['raw_gt0']:,} above-floor doubles with ΔG_add > 0), Panel c (saturation-corrected epistasis sign classification, all {n_var_by_panel['raw']:,} doubles, threshold = 0 on both per-domain adaptive <=15-bin measured residual r = δΔΔG - E_d[δΔΔG | ΔG_add] and predicted residual r' = δΔΔG' - E_d[δΔΔG' | ΔΔG'_A + ΔΔG'_B], without experimental ΔG_wt), and Panel d (saturation-corrected epistasis sign classification restricted to {n_var_by_panel['sat_corrected_gt0']:,} above-floor doubles with ΔG_add > 0, reusing the exact per-domain all-doubles smoothers from Panel c).
 
 Metric Tested:
   Pooled Matthews Correlation Coefficient (MCC) across usable Homology-Restricted MegaScale test doubles with both constituent singles measured ({n_var_by_panel['raw']:,} total, {n_var_by_panel['raw_gt0']:,} with ΔG_add > 0; {n_libs} test domains; 3-seed average for retrained transfer models). ProSST epistasis uses Dual-view direct minus sum of Dual-view singles (cancelling unmasked single-site self-bias).

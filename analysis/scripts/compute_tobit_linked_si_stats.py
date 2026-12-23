@@ -803,7 +803,7 @@ def compute_s3_epistasis(skip_s3a_boot: bool = False) -> list[dict]:
             dps.append(dp)
             dt = tbl.dddG
             gt0 = tbl.x > 0
-            ym_s, yp_s = E.beyond_global(tbl, 'comb')
+            ym_s, yp_s = EPI_LIB.beyond_per_domain(tbl, 'comb')
             if sat_true_ref is None:
                 sat_true_ref = ym_s
             sat_ps.append(yp_s)

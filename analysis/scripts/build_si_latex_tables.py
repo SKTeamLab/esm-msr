@@ -2139,7 +2139,7 @@ def build_table_s3_epistasis_hr_and_canonical(
         p_rm1, p_rm2, p_mc1, p_mc2, m_3b_hr, msr_rm_hr, msr_mc_hr, B_rm_hr, B_mc_hr, 'tsu_capped_test', False, 12455, 7405,
         r'Epistasis $\delta\Delta\Delta G$ Calibration (RMSE, Pearson $r$) and Sign Classification (MCC) on Homology-Restricted MegaScale Doubles',
         C.build_standard_caption(
-            r"Epistasis calibration RMSE (kcal/mol, lower is better) and Pearson's $r$ on all 12,455 HR MegaScale test doubles and 7,405 unsaturated doubles ($\Delta G_{\mathrm{add}}>0$), alongside Matthews Correlation Coefficient (MCC) for classifying raw ($\delta\Delta\Delta G>0$) and floor-corrected ($r>0$) epistasis sign.",
+            r"Epistasis calibration RMSE (kcal/mol, lower is better) and Pearson's $r$ on all 12,455 HR MegaScale test doubles and 7,405 unsaturated doubles ($\Delta G_{\mathrm{add}}>0$), alongside Matthews Correlation Coefficient (MCC) for classifying raw ($\delta\Delta\Delta G>0$) and per-domain floor-corrected ($r>0$; adaptive per-domain quantile-bin smoothers, $\le 15$ bins, $\ge 25$ doubles/bin, matching Table~\ref{tab:si_epistasis_hierarchy}) epistasis sign.",
             readout_note=r"In contrast to the unlinked rank hierarchy (Table~\ref{tab:si_epistasis_hierarchy}), observed-scale RMSE and sign MCC apply the Tobit observation link for Tobit-trained models (ESM-MSR, ESMC-MSR), while ESM-MSR (unlinked) reports raw latent predictions.",
             bootstrap_note=rf"One-sided $p$-values test ESM-MSR superiority (lower RMSE / higher MCC) via paired domain-cluster $\times$ seed bootstrap ($B={_b_tex(B_REPORTED)}$; uncorrected).",
         ),
@@ -2155,7 +2155,7 @@ def build_table_s3_epistasis_hr_and_canonical(
         p_rm_c_all, p_rm_c_gt0, p_mc_c1, p_mc_c2, m_3b_c, msr_rm_c, msr_mc_c, B_rm_c, B_mc_c, 'tsuboyama_mega_test', True, n_rm_c_all, n_gt0_c,
         r'Epistasis $\delta\Delta\Delta G$ Calibration (RMSE, Pearson $r$) and Sign Classification (MCC) on Canonical MegaScale Doubles',
         C.build_standard_caption(
-            rf"Epistasis calibration RMSE (kcal/mol, lower is better) and Pearson's $r$ on all {n_rm_c_all:,} Canonical MegaScale (\texttt{{mega\_splits}}) test doubles and {n_gt0_c:,} unsaturated doubles ($\Delta G_{{\mathrm{{add}}}}>0$), alongside sign-classification MCC on raw and floor-corrected epistasis.",
+            rf"Epistasis calibration RMSE (kcal/mol, lower is better) and Pearson's $r$ on all {n_rm_c_all:,} Canonical MegaScale (\texttt{{mega\_splits}}) test doubles and {n_gt0_c:,} unsaturated doubles ($\Delta G_{{\mathrm{{add}}}}>0$), alongside sign-classification MCC on raw ($\delta\Delta\Delta G>0$) and per-domain floor-corrected ($r>0$; adaptive per-domain quantile-bin smoothers, $\le 15$ bins, $\ge 25$ doubles/bin, matching Table~\ref{{tab:si_megasplits_epistasis_hierarchy}}) epistasis.",
             readout_note=r"Observed-scale RMSE and sign MCC apply the Tobit observation link for Tobit-trained models (ESM-MSR, ESMC-MSR), while ESM-MSR (unlinked) reports raw latent predictions. Canonical-split transfer models (incl.\ published ThermoMPNN-D [3-member ensemble] and SPURS-multi [$n=1$] paired beneath our retrains) remain eligible for clean bolding.",
             metrics_note=CANONICAL_METRICS_NOTE,
             bootstrap_note=rf"One-sided $p$-values test ESM-MSR superiority via paired domain-cluster $\times$ seed bootstrap ($B={_b_tex(B_rm_c)}$; uncorrected).",

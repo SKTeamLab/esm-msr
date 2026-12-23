@@ -457,22 +457,15 @@ def _epistasis_level_r_rmse_n(tab: E.Table, head: str = 'epi') -> dict[str, tupl
         ok = mask & np.isfinite(pred_dddg) & np.isfinite(meas_dddg)
         # Level 1: naive
         out['naive_rho' + sfx] = (safe_pearson(pred_dddg[ok], meas_dddg[ok]), safe_rmse(pred_dddg[ok], meas_dddg[ok]), int(ok.sum()))
-        # Level 2: beyond (saturation-subtracted: measured on dG_add, predicted on L_A+L_B without dG_wt)
-        r_meas = np.full(len(meas_dddg), np.nan)
-        r_pred = np.full(len(pred_dddg), np.nan)
-        ok_m = mask & np.isfinite(x_meas) & np.isfinite(meas_dddg)
-        ok_p = mask & np.isfinite(x_pred) & np.isfinite(pred_dddg)
-        if ok_m.any():
-            r_meas[ok_m] = meas_dddg[ok_m] - E.smooth_on(x_meas[ok_m], meas_dddg[ok_m])
-        if ok_p.any():
-            if np.nanstd(pred_dddg[ok_p]) < E.FLAT:
-                r_pred[ok_p] = 0.0
-                dp_cell = np.where(np.isfinite(pred_dddg), 0.0, np.nan)
-            else:
-                r_pred[ok_p] = pred_dddg[ok_p] - E.smooth_on(x_pred[ok_p], pred_dddg[ok_p])
-                dp_cell = pred_dddg
-        else:
-            dp_cell = pred_dddg
+        # Level 2: beyond (adaptive per-domain floor-corrected residuals: <=15 bins, >=25 doubles/bin)
+        rm_all, rp_all = EPI_LIB.beyond_per_domain(tab, head)
+        r_meas = np.where(mask, rm_all, np.nan)
+        r_pred = np.where(mask, rp_all, np.nan)
+        dp_cell = (
+            np.where(np.isfinite(pred_dddg), 0.0, np.nan)
+            if (not np.isfinite(pred_dddg[mask]).any() or np.nanstd(pred_dddg[mask]) < E.FLAT)
+            else pred_dddg
+        )
         ok_b = mask & np.isfinite(r_meas) & np.isfinite(r_pred)
         out['beyond_rho' + sfx] = (safe_pearson(r_pred[ok_b], r_meas[ok_b]), safe_rmse(r_pred[ok_b], r_meas[ok_b]), int(ok_b.sum()))
 

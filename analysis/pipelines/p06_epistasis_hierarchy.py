@@ -2153,9 +2153,9 @@ def _build_epistasis_main_composite(out_main, fr_test, T3_df, p_spearman_ser, T_
         ('ME stage 2', 'MutateEverything Stage 2', 'ME stage 2'),
         ('ThermoMPNN-D', 'ThermoMPNN-D', 'ThermoMPNN-D'),
     ]
-    rm_base = E.beyond_global(tables_map[('p0', 1)], 'epi')[0]
+    rm_base = EPI_LIB.beyond_per_domain(tables_map[('p0', 1)], 'epi')[0]
     for idx_c, (ax_c, (t_key, title_c, csv_nm)) in enumerate(zip(axes_c, scatter_specs)):
-        rp_seeds = [E.beyond_global(tables_map[(t_key, s)], 'epi')[1] for s in (1, 2, 3) if (t_key, s) in tables_map]
+        rp_seeds = [EPI_LIB.beyond_per_domain(tables_map[(t_key, s)], 'epi')[1] for s in (1, 2, 3) if (t_key, s) in tables_map]
         rp_mean = np.mean(rp_seeds, axis=0)
         ok = np.isfinite(rm_base) & np.isfinite(rp_mean)
         style.density_scatter(ax_c, rp_mean[ok], rm_base[ok], s=3, cmap='viridis', line=True, max_points=15000, label_stats=False)

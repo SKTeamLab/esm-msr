@@ -67,6 +67,7 @@ for _p in (str(_REPO_ROOT / "src"), str(_ANALYSIS_DIR), str(_REPO_ROOT)):
         sys.path.insert(0, _p)
 
 from msr_analysis import data as msr_data  # noqa: E402
+from msr_analysis import epistasis as EPI  # noqa: E402
 from msr_analysis import style  # noqa: E402
 from msr_analysis import tobit  # noqa: E402
 from esm_msr import epi_metrics as E  # noqa: E402
@@ -613,11 +614,46 @@ def _load_residue_heavy_coords(pdb_path: Path) -> list[np.ndarray]:
     return coords
 
 
+def _per_domain_smooth_residuals(
+    x: np.ndarray,
+    y: np.ndarray,
+    domains: np.ndarray | None = None,
+) -> np.ndarray:
+    """Compute adaptive per-domain floor-corrected residuals (<=15 quantile bins, >=25 doubles/bin)."""
+    x_arr = np.asarray(x, dtype=float)
+    y_arr = np.asarray(y, dtype=float)
+    out = np.full(len(y_arr), np.nan, dtype=float)
+    if domains is None:
+        ok = np.isfinite(x_arr) & np.isfinite(y_arr)
+        n_ok = int(ok.sum())
+        if n_ok >= 3:
+            nb = EPI.per_domain_smooth_nbins(n_ok)
+            out[ok] = y_arr[ok] - E.smooth_on(x_arr[ok], y_arr[ok], nbins=nb)
+        return out
+    dom_arr = np.asarray(domains, dtype=str)
+    for dom in np.unique(dom_arr):
+        sel = (dom_arr == dom) & np.isfinite(x_arr) & np.isfinite(y_arr)
+        n_d = int(sel.sum())
+        if n_d >= 3:
+            nb = EPI.per_domain_smooth_nbins(n_d)
+            out[sel] = y_arr[sel] - E.smooth_on(x_arr[sel], y_arr[sel], nbins=nb)
+    return out
+
+
 def _load_or_build_megascale_train_test_doubles(screen_dir: Path, repo_root: Path) -> pd.DataFrame:
-    """Load or build cached MegaScale train vs. test double mutants with 3D pair distances & sat.-corr. dddG."""
+    """Load or build cached MegaScale train vs. test double mutants with 3D pair distances & per-domain sat.-corr. dddG."""
     cache_path = screen_dir / "megascale_train_test_doubles_dist.csv.gz"
     if cache_path.is_file():
-        return pd.read_csv(cache_path)
+        cached = pd.read_csv(cache_path)
+        for sp_name in ("train", "test"):
+            m_sp = cached["split"] == sp_name
+            if m_sp.any():
+                cached.loc[m_sp, "dddG_satcorr"] = _per_domain_smooth_residuals(
+                    cached.loc[m_sp, "x_add"].to_numpy(float),
+                    cached.loc[m_sp, "dddG"].to_numpy(float),
+                    cached.loc[m_sp, "WT_name"].astype(str).to_numpy(),
+                )
+        return cached
 
     raw_csv = Path(
         os.environ.get("MSR_TSUBOYAMA_CSV", DATA_DIR / "tsuboyama" / "Tsuboyama2023_Dataset2_Dataset3_20230416.csv")
@@ -661,8 +697,10 @@ def _load_or_build_megascale_train_test_doubles(screen_dir: Path, repo_root: Pat
         dbl = dbl.dropna(subset=["ddG_A", "ddG_B", "dG_wt"]).copy()
         dbl["dddG"] = dbl["ddG_num"] - dbl["ddG_A"] - dbl["ddG_B"]
         dbl["x_add"] = dbl["dG_wt"] + dbl["ddG_A"] + dbl["ddG_B"]
-        dbl["dddG_satcorr"] = dbl["dddG"].to_numpy(float) - E.smooth_on(
-            dbl["x_add"].to_numpy(float), dbl["dddG"].to_numpy(float)
+        dbl["dddG_satcorr"] = _per_domain_smooth_residuals(
+            dbl["x_add"].to_numpy(float),
+            dbl["dddG"].to_numpy(float),
+            dbl["WT_name"].astype(str).to_numpy(),
         )
         p1 = dbl["mut_type"].str.split(":").str[0].str[1:-1].astype(int)
         p2 = dbl["mut_type"].str.split(":").str[1].str[1:-1].astype(int)
@@ -984,36 +1022,43 @@ Crossed-out cells ('x' on white) mark unobserved substitutions or synonymous dia
     yA = yA[valid_d]
     yB = yB[valid_d]
     x_exp = d_mega_exp["dG_wt"].to_numpy(dtype=float) + yA + yB
-    d_mega_exp["dddG_satcorr"] = d_mega_exp["dddG_ML"].to_numpy(dtype=float) - E.smooth_on(
-        x_exp, d_mega_exp["dddG_ML"].to_numpy(dtype=float)
+    d_mega_exp["dddG_satcorr"] = _per_domain_smooth_residuals(
+        x_exp,
+        d_mega_exp["dddG_ML"].to_numpy(dtype=float),
+        d_mega_exp["code"].astype(str).to_numpy(),
     )
-    d_mega_exp["msr_beyond"] = d_mega_exp["combined_dddg_pred"].to_numpy(dtype=float) - E.smooth_on(
+    d_mega_exp["msr_beyond"] = _per_domain_smooth_residuals(
         d_mega_exp["wt_lora_pred"].to_numpy(dtype=float),
         d_mega_exp["combined_dddg_pred"].to_numpy(dtype=float),
+        d_mega_exp["code"].astype(str).to_numpy(),
     )
 
     d_2d1u_msr = df_2d1u_msr[df_2d1u_msr["is_double"] & (df_2d1u_msr["dist"] <= 8.0)].copy()
-    d_2d1u_msr["beyond"] = d_2d1u_msr["combined_dddg_pred"].to_numpy(dtype=float) - E.smooth_on(
+    d_2d1u_msr["beyond"] = _per_domain_smooth_residuals(
         d_2d1u_msr["wt_lora_pred"].to_numpy(dtype=float),
         d_2d1u_msr["combined_dddg_pred"].to_numpy(dtype=float),
+        domains=None,
     )
     d_2d1u_zs = df_2d1u_zs[df_2d1u_zs["is_double"] & (df_2d1u_zs["dist"] <= 8.0)].copy()
-    d_2d1u_zs["beyond"] = d_2d1u_zs["combined_dddg_pred"].to_numpy(dtype=float) - E.smooth_on(
+    d_2d1u_zs["beyond"] = _per_domain_smooth_residuals(
         d_2d1u_zs["wt_lora_pred"].to_numpy(dtype=float),
         d_2d1u_zs["combined_dddg_pred"].to_numpy(dtype=float),
+        domains=None,
     )
     d_2d1u_ala = d_2d1u_msr[d_2d1u_msr["is_ala_cycle"]].copy()
     d_2d1u_zs_ala = d_2d1u_zs[d_2d1u_zs["is_ala_cycle"]].copy()
 
     d_t33_msr_c = df_t33_msr[df_t33_msr["is_double"] & (df_t33_msr["dist"] <= 8.0)].copy()
-    d_t33_msr_c["beyond"] = d_t33_msr_c["combined_dddg_pred"].to_numpy(dtype=float) - E.smooth_on(
+    d_t33_msr_c["beyond"] = _per_domain_smooth_residuals(
         d_t33_msr_c["wt_lora_pred"].to_numpy(dtype=float),
         d_t33_msr_c["combined_dddg_pred"].to_numpy(dtype=float),
+        d_t33_msr_c["code"].astype(str).to_numpy(),
     )
     d_t33_zs_c = df_t33_zs[df_t33_zs["is_double"] & (df_t33_zs["dist"] <= 8.0)].copy()
-    d_t33_zs_c["beyond"] = d_t33_zs_c["combined_dddg_pred"].to_numpy(dtype=float) - E.smooth_on(
+    d_t33_zs_c["beyond"] = _per_domain_smooth_residuals(
         d_t33_zs_c["wt_lora_pred"].to_numpy(dtype=float),
         d_t33_zs_c["combined_dddg_pred"].to_numpy(dtype=float),
+        d_t33_zs_c["code"].astype(str).to_numpy(),
     )
 
     d_2d1u_msr_all = df_2d1u_msr[df_2d1u_msr["is_double"]].copy()
@@ -1068,8 +1113,8 @@ Crossed-out cells ('x' on white) mark unobserved substitutions or synonymous dia
 
 Circular chord graphs of unordered amino-acid pair epistasis residuals on held-out domain 2D1U
 (|i - j| > 1, closest heavy-atom distance <= 8 A; n = {len(d_2d1u_msr):,} doubles across 660 residue pairs).
-Both models report beyond-global latent epistasis residuals (delta delta delta G - E[delta delta delta G | wt_add],
-removing global diminishing returns) in native units (kcal/mol for ESM-MSR, log-odds for ESM3-small-open).
+Both models report per-domain floor-corrected latent epistasis residuals (delta delta delta G - E_d[delta delta delta G | wt_add],
+via the canonical adaptive <=15-quantile-bin smoother, removing global diminishing returns) in native units (kcal/mol for ESM-MSR, log-odds for ESM3-small-open).
 Edge widths scale linearly with log(pair_count) between each panel's minimum and maximum counts.
 
   - a. 2D1U (ESM-MSR 3-seed mean) native WT-WT interaction cycle via double-Ala/Ala->Gly truncation
@@ -1140,9 +1185,10 @@ Held-out test-set comparison of unordered amino-acid pair epistasis residuals wi
 pair coverage. Top row (a-b): exhaustive in silico WT-WT double-Ala/Ala->Gly scan across all 33 held-out
 MegaScale test domains (dist <= 8 A, n = {len(d_t33_msr_c):,} pairs covering {len(agg_3a)}/210 unique WT AA pairs).
 Bottom row (c-d): measured uncensored MegaScale test doubles (n = {len(d_mega_exp):,} uncensored doubles with uncensored
-constituent singles across 13 domains, 210/210 MT AA pairs; exact match to Main Figure 2). Model panels use beyond-global
-latent epistasis residuals conditioned strictly on latent additive ddG (L_A + L_B); experimental panel d uses
-saturation-corrected beyond-global residuals (dddG_ML - E[dddG_ML | dG_wt + ddG_A + ddG_B]).
+constituent singles across 13 domains, 210/210 MT AA pairs; exact match to Main Figure 2). Model panels use per-domain
+adaptive floor-corrected latent epistasis residuals (<=15 quantile bins, >=25 doubles/bin per domain) conditioned strictly
+on latent additive ddG (L_A + L_B); experimental panel d uses per-domain saturation-corrected residuals
+(dddG_ML - E_d[dddG_ML | dG_wt + ddG_A + ddG_B]).
 
   - a. 33 test domains (ESM-MSR 3-seed mean) WT-WT double-Ala/Ala->Gly residuals ({len(agg_3a)}/210 WT pairs;
        WT Cys derives from a single test residue, 2WNM C53, n = 13 contacting pairs).
@@ -1212,8 +1258,9 @@ dotted line marks 8 Å.
 Empirical joint comparison of measured MegaScale double mutants in the homology-restricted training
 split (n = {int(st_5['n_train']):,} doubles across {int(st_5['n_pairs_train'])} unique position pairs) and
 test split (n = {int(st_5['n_test']):,} doubles across {int(st_5['n_pairs_test'])} unique position pairs),
-computing closest inter-residue heavy-atom distance from AlphaFold structures and saturation-corrected
-beyond-global epistasis (dddG_ML - E[dddG_ML | dG_wt + ddG_A + ddG_B]).
+computing closest inter-residue heavy-atom distance from AlphaFold structures and adaptive per-domain
+saturation-corrected epistasis residuals (dddG_ML - E_d[dddG_ML | dG_wt + ddG_A + ddG_B], <=15 quantile bins,
+>=25 doubles/bin per domain, matching Main Figure 2e).
 
   - a. Percentage histogram of unique position-pair closest heavy-atom distances (0.5 Å bins).
        Train spans {df_tt.loc[df_tt['split']=='train', 'dist'].min():.2f}-{st_5['dist_max_train']:.2f} Å

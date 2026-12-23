@@ -164,18 +164,41 @@ def _boot_25bin_curve(
     o = np.argsort(bx)
     bx, by = bx[o], by[o]
 
-    # Exact individual seed E.smooth_on curves & exact per-seed R^2 / rho / bin_rho
+    # Exact per-domain adaptive smoothers (<=15 bins, >=25 doubles/bin) on seed-averaged x, y
+    dom_knots: list[tuple[np.ndarray, np.ndarray]] = []
+    for gi in range(n_g):
+        sel_g = g_code == gi
+        n_gi = int(sel_g.sum())
+        if n_gi >= 3:
+            nb_g = EPI_LIB.per_domain_smooth_nbins(n_gi)
+            dom_knots.append(_smooth_knots(xm[sel_g], ym[sel_g], nbins=nb_g))
+
+    # Exact individual seed E.smooth_on curves & exact per-seed R^2 (both global 25-bin and per-domain adaptive <=15-bin)
     seed_knots: list[tuple[np.ndarray, np.ndarray]] = []
-    seed_rhos, seed_bin_rhos, seed_r2s = [], [], []
+    seed_rhos, seed_bin_rhos, seed_r2s, seed_r2_pds = [], [], [], []
+    C_g_arr = np.bincount(g_code, minlength=n_g).astype(np.float64)
+    SY_sg_arr = np.zeros((ns, n_g), dtype=np.float64)
+    SY2_sg_arr = np.zeros((ns, n_g), dtype=np.float64)
+    SR2_pd_sg_arr = np.zeros((ns, n_g), dtype=np.float64)
     for s in range(ns):
         cx_s, cv_s = _smooth_knots(X_s[s], Y_s[s], nbins=nbins)
         seed_knots.append((cx_s, cv_s))
         sm_s = E.smooth_on(X_s[s], Y_s[s], nbins=nbins)
+        r_pd_s = np.empty(n_pts, dtype=float)
+        for gi in range(n_g):
+            sel_g = g_code == gi
+            nb_g = EPI_LIB.per_domain_smooth_nbins(int(sel_g.sum()))
+            r_pd_s[sel_g] = Y_s[s, sel_g] - E.smooth_on(X_s[s, sel_g], Y_s[s, sel_g], nbins=nb_g)
+            SY_sg_arr[s, gi] = float(Y_s[s, sel_g].sum())
+            SY2_sg_arr[s, gi] = float((Y_s[s, sel_g] ** 2).sum())
+            SR2_pd_sg_arr[s, gi] = float((r_pd_s[sel_g] ** 2).sum())
         v_tot = float(np.var(Y_s[s]))
         r2_s = max(0.0, 1.0 - float(np.var(Y_s[s] - sm_s)) / v_tot) if v_tot > 1e-12 else 0.0
+        r2_pd_s = max(0.0, 1.0 - float(np.var(r_pd_s)) / v_tot) if v_tot > 1e-12 else 0.0
         rho_s = float(spearmanr(X_s[s], Y_s[s])[0]) if np.ptp(Y_s[s]) > 1e-12 else 0.0
         br_s = float(spearmanr(cx_s, cv_s)[0]) if len(cx_s) >= 3 and np.ptp(cv_s) > 1e-12 else 0.0
         seed_r2s.append(r2_s)
+        seed_r2_pds.append(r2_pd_s)
         seed_rhos.append(rho_s)
         seed_bin_rhos.append(br_s)
 
@@ -216,6 +239,18 @@ def _boot_25bin_curve(
     r2_boot = np.einsum('bs,bs->b', sw, r2_bs)
     r2_lo, r2_hi = ci(r2_boot)
 
+    # Exact joint domain x seed bootstrap CI for adaptive per-domain smoother R^2
+    n_pd_b = (W_g @ C_g_arr)[:, None]
+    sy_pd_bs = np.einsum('bg,sg->bs', W_g, SY_sg_arr)
+    sy2_pd_bs = np.einsum('bg,sg->bs', W_g, SY2_sg_arr)
+    sr2_pd_bs = np.einsum('bg,sg->bs', W_g, SR2_pd_sg_arr)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        vt_pd = sy2_pd_bs / n_pd_b - (sy_pd_bs / n_pd_b) ** 2
+        vr_pd = sr2_pd_bs / n_pd_b
+        r2_pd_bs = np.clip(1.0 - vr_pd / np.where(vt_pd > 1e-12, vt_pd, np.nan), 0.0, 1.0)
+    r2_pd_boot = np.einsum('bs,bs->b', sw, r2_pd_bs)
+    r2_pd_lo, r2_pd_hi = ci(r2_pd_boot)
+
     slp_all, slp_all_lo, slp_all_hi = _ols_slope_boot(X_s, Y_s, g_code, W_g, sw, sub_mask=None)
     slp_gt1, slp_gt1_lo, slp_gt1_hi = _ols_slope_boot(X_s, Y_s, g_code, W_g, sw, sub_mask=(am > 1.0))
     ols_intercepts = [
@@ -234,11 +269,15 @@ def _boot_25bin_curve(
         by_lo=by_lo,
         by_hi=by_hi,
         seed_knots=seed_knots,
+        dom_knots=dom_knots,
         rho=float(np.mean(seed_rhos)),
         bin_rho=float(np.mean(seed_bin_rhos)),
         r2=float(np.mean(seed_r2s)),
         r2_lo=float(r2_lo),
         r2_hi=float(r2_hi),
+        r2_per_dom=float(np.mean(seed_r2_pds)),
+        r2_per_dom_lo=float(r2_pd_lo),
+        r2_per_dom_hi=float(r2_pd_hi),
         slope_all=slp_all,
         slope_all_lo=slp_all_lo,
         slope_all_hi=slp_all_hi,
@@ -375,19 +414,32 @@ def build_epistasis_smoother_curves(B: int = 1000, *, mode: str = 'ddg') -> Path
         if pkey == 'Measured' or (add_dg_wt and is_kcal):
             ax.axvline(0.0, color='#b91c1c', lw=1.10, ls=':', alpha=0.82, zorder=2.2)
 
-        # Individual seed curves (if multiple seeds/replicates)
-        if res['n_seeds'] > 1:
-            for cx_s, cv_s in res['seed_knots']:
-                ax.plot(cx_s, cv_s, color=col, lw=0.90, alpha=0.32, zorder=3.5)
-
-        # 95% joint domain x seed CI ribbon + bold 25-quantile-bin piecewise-linear smoother
-        ax.fill_between(bx, by_lo, by_hi, color=col, alpha=0.18, zorder=4.2)
-        ax.plot(bx, by, color='white', lw=3.6, alpha=0.82, zorder=4.8)
-        smoother_lbl = 'ESM-MSR 25-bin smoother (ref.)' if pkey == 'ESM-MSR' else '25-bin smoother (95% CI)'
-        ax.plot(
-            bx, by, color=col, lw=2.2, marker='o', ms=3.3, mfc=col, mec='white', mew=0.5, zorder=5,
-            label=smoother_lbl,
-        )
+        if add_dg_wt:
+            # Legacy mode: show individual seed global 25-bin curves
+            if res['n_seeds'] > 1:
+                for cx_s, cv_s in res['seed_knots']:
+                    ax.plot(cx_s, cv_s, color=col, lw=0.90, alpha=0.32, zorder=3.5)
+            ax.fill_between(bx, by_lo, by_hi, color=col, alpha=0.18, zorder=4.2)
+            ax.plot(bx, by, color='white', lw=3.6, alpha=0.82, zorder=4.8)
+            smoother_lbl = 'ESM-MSR 25-bin smoother (ref.)' if pkey == 'ESM-MSR' else '25-bin smoother (95% CI)'
+            ax.plot(
+                bx, by, color=col, lw=2.2, marker='o', ms=3.3, mfc=col, mec='white', mew=0.5, zorder=5,
+                label=smoother_lbl,
+            )
+        else:
+            # Canonical mode: plot all 13 adaptive per-domain smoothers (<=15 bins) + pooled mean trend
+            for di, (cx_d, cv_d) in enumerate(res['dom_knots']):
+                ax.plot(
+                    cx_d, cv_d, color=col, lw=1.05, alpha=0.40, zorder=3.6,
+                    label='13 per-dom. smoothers (≤15 bins)' if di == 0 else None,
+                )
+            ax.fill_between(bx, by_lo, by_hi, color=col, alpha=0.15, zorder=4.2)
+            ax.plot(bx, by, color='white', lw=3.4, alpha=0.82, zorder=4.8)
+            smoother_lbl = 'ESM-MSR pooled trend (ref.)' if pkey == 'ESM-MSR' else 'Pooled mean trend (95% CI)'
+            ax.plot(
+                bx, by, color=col, lw=2.1, marker='o', ms=3.0, mfc=col, mec='white', mew=0.5, zorder=5,
+                label=smoother_lbl,
+            )
 
         # All-doubles OLS linear fit spanning the 25-bin domain
         x_ols = np.array([bx[0], bx[-1]], dtype=float)
@@ -400,9 +452,10 @@ def build_epistasis_smoother_curves(B: int = 1000, *, mode: str = 'ddg') -> Path
         # Overlay grey dashed ESM-MSR smoother reference on kcal/mol panels sharing ESM-MSR's exact x-coordinate
         show_msr_ref = is_kcal and (pkey != 'ESM-MSR') and (add_dg_wt or pkey != 'Measured')
         if show_msr_ref:
+            ref_lbl = 'ESM-MSR smoother (ref.)' if add_dg_wt else 'ESM-MSR pooled trend (ref.)'
             ax.plot(
                 ref_bx, ref_by, color='#64748b', lw=1.40, ls='--', alpha=0.84, zorder=3.0,
-                label='ESM-MSR smoother (ref.)',
+                label=ref_lbl,
             )
 
         ax.set_xlim(*xlim)
@@ -448,10 +501,11 @@ def build_epistasis_smoother_curves(B: int = 1000, *, mode: str = 'ddg') -> Path
             )
 
         # Compact in-panel statistics badge
+        r2_disp_lbl = f"smoother $R^2$ = {res['r2']:.2f}" if add_dg_wt else f"per-dom. $R^2$ = {res['r2_per_dom']:.2f}"
         ax.text(
             0.96, 0.96,
             f"OLS slp = {res['slope_all']:+.2f} ($\\Delta G_{{\\mathrm{{add}}}} > 1$: {res['slope_gt1']:+.2f})\n"
-            f"$\\rho$ = {res['rho']:+.2f} · smoother $R^2$ = {res['r2']:.2f}",
+            f"$\\rho$ = {res['rho']:+.2f} · {r2_disp_lbl}",
             transform=ax.transAxes, ha='right', va='top', fontsize=8.0,
             bbox=dict(boxstyle='round,pad=0.22', fc='white', ec='#cccccc', alpha=0.92),
             zorder=7,
@@ -468,6 +522,9 @@ def build_epistasis_smoother_curves(B: int = 1000, *, mode: str = 'ddg') -> Path
             B=B,
             rho_x_dddg=res['rho'],
             bin_rho_25=res['bin_rho'],
+            r2_per_dom=res['r2_per_dom'],
+            r2_per_dom_lo=res['r2_per_dom_lo'],
+            r2_per_dom_hi=res['r2_per_dom_hi'],
             r2_25=res['r2'],
             r2_lo=res['r2_lo'],
             r2_hi=res['r2_hi'],
@@ -515,7 +572,7 @@ def build_epistasis_smoother_curves(B: int = 1000, *, mode: str = 'ddg') -> Path
     atomic_to_csv(pd.DataFrame(sum_rows), src_dir / f'{stem}_summary.csv', index=False, float_format='%.5f')
 
     summary_lines = [
-        f"  {r['panel']}. {r['display_title']:22s} ({r['unit']:10s}): OLS slp={r['slope_all']:+.3f} (dG_add>1: {r['slope_gt1']:+.3f}), rho={r['rho_x_dddg']:+.3f}, bin_rho={r['bin_rho_25']:+.3f}, smoother R2={r['r2_25']:.3f} [{r['r2_lo']:.3f},{r['r2_hi']:.3f}]"
+        f"  {r['panel']}. {r['display_title']:22s} ({r['unit']:10s}): OLS slp={r['slope_all']:+.3f} (dG_add>1: {r['slope_gt1']:+.3f}), rho={r['rho_x_dddg']:+.3f}, per-dom. R2={r['r2_per_dom']:.3f} [{r['r2_per_dom_lo']:.3f},{r['r2_per_dom_hi']:.3f}] (global 25-bin R2={r['r2_25']:.3f})"
         for r in sum_rows
     ]
     if add_dg_wt:
@@ -532,16 +589,16 @@ def build_epistasis_smoother_curves(B: int = 1000, *, mode: str = 'ddg') -> Path
             "and overlay the reference ESM-MSR 25-bin smoother (grey dashed line on a and f–i). The 4 non-kcal/mol models "
             "(b: ProSST log-likelihood; c–d: ProteinMPNN and ESM3-small-open log-odds; j: Rosetta scaled REU) are badged "
             "'native axis' and retain their native output scales; adding experimental ΔG_wt (kcal/mol) mixes physical and "
-            "non-kcal/mol scales on those four models, motivating the canonical Figure 2e–g smoother. 'smoother R²' denotes "
-            "the fraction of variance in δΔΔG explained by the 25-bin smoother.\n\n"
+            "non-kcal/mol scales on those four models, motivating the canonical adaptive per-domain Figure 2e–g smoother. "
+            "'smoother R²' denotes the fraction of variance in δΔΔG explained by the legacy global 25-bin smoother.\n\n"
             "Exact summary metrics:\n" + "\n".join(summary_lines) + "\n"
         )
     else:
         ann_txt = (
-            "Supplementary Figure — Model-Specific 25-Quantile-Bin Piecewise-Linear Epistasis Smoothers Used in Figure 2e–g\n"
-            "=============================================================================================================\n\n"
-            f"Exact global 25-quantile-bin piecewise-linear conditional expectation curves (`esm_msr.epi_metrics.smooth_on`) fitted over all n = 12,455 Homology-Restricted MegaScale test doubles across 13 domains (B = {B:,} joint domain x seed bootstrap; shaded bands: 95% CIs; thin colored curves: individual training/decoding replicates for 3-seed models; rose dotted line: all-doubles OLS linear fit; background scatter: random 4,500-point in-bounds subsample; horizontal solid line: y = 0).\n\n"
-            "All 6 calibrated kcal/mol panels (a: Measured ground truth; e–i: ESM-MSR, Mutate Everything, ThermoMPNN, SPURS, GeoDDG-3D) share an identical vertical scale (-1.25 to 3.25 kcal/mol) and identical 8.50 kcal/mol horizontal span so visual slopes are directly 1:1 comparable: Panel a plots E[δΔΔG | ΔG_add] over [-3.90, 4.60] kcal/mol (red vertical dotted line marks the ΔG_add = 0 protease unfolding floor), while Panels e–i share identical [-7.20, 1.30] kcal/mol axes and overlay the reference ESM-MSR 25-bin smoother (grey dashed line on f–i). The 4 non-kcal/mol models (b: ProSST log-likelihood; c–d: ProteinMPNN and ESM3-small-open log-odds; j: Rosetta scaled REU) are badged 'native axis' and retain their native output units, omitting experimental test-set ΔG_wt to avoid unit-scale mismatch and test-label leakage. 'smoother R²' denotes the fraction of variance in δΔΔG explained by the 25-bin smoother.\n\n"
+            "Supplementary Figure — Adaptive Per-Domain Epistasis-vs-Additivity Smoothers Used in Figure 2e–g\n"
+            "=================================================================================================\n\n"
+            f"Adaptive per-domain piecewise-linear conditional expectation smoothers (`msr_analysis.epistasis.beyond_per_domain`: <=15 quantile bins, >=25 doubles/bin fitted separately inside each of the 13 Homology-Restricted MegaScale test domains; n = 12,455 doubles; thin colored curves show all 13 individual per-domain smoothers) overlaid with the pooled mean trend (bold colored curve with circular markers and 95% joint domain x seed bootstrap CI ribbon, B = {B:,}), all-doubles OLS linear fit (rose dotted line), random 4,500-point in-bounds background scatter, and y = 0 horizontal reference.\n\n"
+            "All 6 calibrated kcal/mol panels (a: Measured ground truth; e–i: ESM-MSR, Mutate Everything, ThermoMPNN, SPURS, GeoDDG-3D) share an identical vertical scale (-1.25 to 3.25 kcal/mol) and identical 8.50 kcal/mol horizontal span so visual slopes are directly 1:1 comparable: Panel a plots E_d[δΔΔG | ΔG_add] over [-3.90, 4.60] kcal/mol (red vertical dotted line marks the ΔG_add = 0 protease unfolding floor), while Panels e–i share identical [-7.20, 1.30] kcal/mol axes and overlay the reference ESM-MSR pooled trend (grey dashed line on f–i). Because wild-type stability ΔG_wt varies from +1.01 to +4.51 kcal/mol across the 13 test domains (and is constant within each domain), per-domain adaptive smoothing captures domain-specific floor offsets and curvature without injecting experimental ΔG_wt into model predictions, explaining 67.8% of measured δΔΔG variance (matching the 32.2% non-floor variance in Main Fig. 2e; cf. 53.5% for a single global 25-bin smoother). The 4 non-kcal/mol models (b: ProSST log-likelihood; c–d: ProteinMPNN and ESM3-small-open log-odds; j: Rosetta scaled REU) are badged 'native axis' and retain their native output units. 'per-dom. R²' denotes the exact fraction of total δΔΔG variance explained by the 13 adaptive per-domain smoothers.\n\n"
             "Exact summary metrics:\n" + "\n".join(summary_lines) + "\n"
         )
     atomic_write_text(ann_dir / f'{stem}.txt', ann_txt)
