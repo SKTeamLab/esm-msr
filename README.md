@@ -81,7 +81,12 @@ conda install -c conda-forge openmm pdbfixer -y
 ```bat
 python -m venv msr_venv
 .\msr_venv\Scripts\activate.bat
-pip install torch
+
+REM For NVIDIA GPU acceleration (CUDA 12.8; omit --index-url for CPU-only):
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
+REM Or for CPU-only inference:
+REM pip install torch
+
 pip install -e .
 ```
 

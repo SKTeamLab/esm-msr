@@ -485,7 +485,7 @@ esm_msr reset
 
 ### Complete Reproducible `.cxc` Figure-Generation Script Example
 
-Save the following as `make_esm_msr_figures.cxc` and run it interactively (`open make_esm_msr_figures.cxc`) or headlessly (`chimerax --offscreen --exit make_esm_msr_figures.cxc`):
+Save the following as `make_esm_msr_figures.cxc` and run it interactively (`open make_esm_msr_figures.cxc`) or headlessly (`chimerax --offscreen --exit make_esm_msr_figures.cxc` on Linux/macOS; on Windows, omit `--offscreen` when using `save` for 3D images since Windows ChimeraX does not bundle OSMesa):
 
 ```chimerax
 # 1. Load structure and set clean publication window size

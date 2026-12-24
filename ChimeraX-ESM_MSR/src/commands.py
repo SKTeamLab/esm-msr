@@ -1050,6 +1050,10 @@ def _render_epistasis_headless(
 
 def cmd_esm_msr_open(session):
     """Open or raise the ESM-MSR Predictor & Visualizer GUI tool panel."""
+    if not getattr(getattr(session, "ui", None), "is_gui", False):
+        session.logger.error("esm_msr open requires the ChimeraX GUI (unavailable in --nogui/--offscreen mode).")
+        return None
+
     tool = _get_open_tool(session)
     if tool is not None:
         try:

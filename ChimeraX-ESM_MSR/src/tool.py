@@ -1999,6 +1999,18 @@ class ESM_MSR_Tool(ToolInstance):
                 return txt
         return self.base_repo_path or ""
 
+    @staticmethod
+    def _has_nvidia_smi() -> bool:
+        if shutil.which("nvidia-smi"):
+            return True
+        if platform.system() == "Windows":
+            candidates = [
+                os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "NVIDIA Corporation", "NVSMI", "nvidia-smi.exe"),
+                os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "nvidia-smi.exe"),
+            ]
+            return any(os.path.isfile(p) for p in candidates)
+        return False
+
     def _detect_default_device(self) -> str:
         saved = str(self.settings.value("compute_device", "") or "").strip()
         if saved:
@@ -2006,7 +2018,7 @@ class ESM_MSR_Tool(ToolInstance):
         sys_name = platform.system()
         if sys_name == "Darwin":
             return "mps" if platform.machine().lower() in ("arm64", "aarch64") else "cpu"
-        if shutil.which("nvidia-smi"):
+        if self._has_nvidia_smi():
             return "cuda"
         return "cpu"
 
@@ -2050,7 +2062,7 @@ class ESM_MSR_Tool(ToolInstance):
             )
         elif dev.startswith("cuda") and platform.system() == "Darwin":
             msg = "Note: NVIDIA CUDA is unavailable on macOS; select 'mps' (Apple Silicon) or 'cpu'."
-        elif dev.startswith("cuda") and not shutil.which("nvidia-smi"):
+        elif dev.startswith("cuda") and not self._has_nvidia_smi():
             msg = "Note: No NVIDIA GPU driver detected on this machine; switch Device to 'cpu' if CUDA is unavailable."
         self.compute_warning_label.setText(msg)
         self.compute_warning_label.setVisible(bool(msg))
@@ -3397,7 +3409,11 @@ class ESM_MSR_Tool(ToolInstance):
                 # CRITICAL P0 GUARD: never send kill -9 0 (which would SIGKILL ChimeraX's own process group!)
                 if pid and pid > 0:
                     if platform.system() == "Windows":
-                        subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True)
+                        subprocess.run(
+                            ["taskkill", "/F", "/T", "/PID", str(pid)],
+                            capture_output=True,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                        )
                     else:
                         subprocess.run(["pkill", "-9", "-P", str(pid)], capture_output=True)
                         subprocess.run(["kill", "-9", str(pid)], capture_output=True)
@@ -4158,7 +4174,8 @@ class ESM_MSR_Tool(ToolInstance):
             if parsed.n_doubles > 0:
                 parts.append(f"{parsed.n_doubles:,} doubles")
         elif parsed.n_doubles > 0:
-            parts.append(f"{parsed.n_doubles:,} doubles ({parsed.n_positions} pos, doubles-only)")
+            n_dbl_pos = len({(r["chain"], p) for r in parsed.double_records for p in (r["pos1"], r["pos2"])})
+            parts.append(f"{parsed.n_doubles:,} doubles ({n_dbl_pos} pos, doubles-only)")
         if parsed.is_two_stage_csv:
             parts.append("2-stage")
         if parsed.score_min is not None and parsed.score_max is not None:
