@@ -25,7 +25,7 @@
 | `training_scripts/` | External baseline retraining wrappers (ThermoMPNN-D, MutateEverything, SPURS) and Slurm/CUDA 12.8 specs | `baselines/slurm_{thermompnn,mutate_everything,spurs}_train.sh` |
 | `scripts/` | Cache building/conversion, CPU training smoke check, offline validation dump scoring | `build_cache.py`, `smoke_cpu.py`, `epi_from_dump.py` |
 | `analysis/` | CPU-only evaluation, joint domain×seed bootstrapping, 12 figure/table pipelines (`p01`–`p12` + `build_msa_depth_figure.py`), `msr_analysis` (19 modules), `reference/` tables, tracked outputs | `python -m analysis.run`, `analysis/run_all.sh`, `analysis/msr_analysis/`, `analysis/main_figures/` |
-| `ChimeraX-ESM_MSR/` | UCSF ChimeraX plugin (`v0.5.0`, `chimerax.ESM_MSR`): GUI, 2-stage `fast_doubles.py`, 2D/3D viz, native CLI | `src/tool.py`, `src/commands.py`, `src/fast_doubles.py`, `tests/test_chimerax_esm_msr.py` |
+| `ChimeraX-ESM_MSR/` | UCSF ChimeraX plugin (`v0.5.1`, `chimerax.ESM_MSR`): GUI, 2-stage `fast_doubles.py`, 2D/3D viz, native CLI | `src/tool.py`, `src/commands.py`, `src/fast_doubles.py`, `tests/test_chimerax_esm_msr.py` |
 | `data/` | Curated MegaScale splits (`splits_oct06_capped.pkl`, `mega_splits.pkl`, `hyperopt_splits.pkl`), canonical `preprocessed/*_mapped.csv`, `example/1ufm_example.csv` (~19 MB) | Read-only curated inputs |
 | `docs/` | Benchmark tables (`BENCHMARKS_OCT2026.md`), leakage/homology/curation audits, metric definitions (`validation_metrics.md`) | Reference documentation (machine-readable CSVs & `leak_audit.sqlite` live in `analysis/reference/`) |
 | `tests/` | Unit tests for training, blocks, losses, censoring, inference, canonical `_mapped.csv` schema (`test_preprocessed_schema.py`), baselines, and analysis | `pytest`, `tests/_stubs.py` |
@@ -108,7 +108,7 @@
 - **`analysis/` pipeline & `msr_analysis/`**:
   - CPU-only post-inference evaluation from precomputed prediction CSVs under `MSR_ROOT` (default repo root). `analysis/msr_analysis/` provides the immutable model `ROSTER` (`models.py`), canonical 4-part sequence+structure holdout filter (`heldout.py` -> 176/217 ProteinGym assays, 436/522 Domainome domains), $O(n)$ count-weighted `SpearmanEngine` (`boot.py`), `epistasis.py`, `tobit.py`, `screening.py`, `proteingym.py`, `tables.py`, and `style.py`.
 - **ChimeraX plugin (`ChimeraX-ESM_MSR/`)**:
-  - Bundle `ChimeraX-ESM-MSR` v0.5.0 (`devel install /path/to/ChimeraX-ESM_MSR`). Provides two-tab GUI (`tool.py`), 2-stage Top-$N$ double discovery (`fast_doubles.py`), 3D rendering & native CLI commands `esm_msr {open,load,visualize,pairs,heatmap,reset}` (`commands.py`), and headless Agg 2D heatmap/pair-card export (`heatmap.py`).
+  - Bundle `ChimeraX-ESM-MSR` v0.5.1 (`devel install /path/to/ChimeraX-ESM_MSR`). Zero external PyPI dependencies inside ChimeraX (`ChimeraX-Core >= 1.3` only; `parsing.py` uses stdlib `csv` + bundled `numpy`). Provides two-tab GUI (`tool.py`), 2-stage Top-$N$ double discovery (`fast_doubles.py`, runs in the separate inference env), 3D rendering & native CLI commands `esm_msr {open,load,visualize,pairs,heatmap,reset}` (`commands.py`), and headless Agg 2D heatmap/pair-card export (`heatmap.py`).
 
 ---
 
@@ -121,7 +121,7 @@
   - On 32 GB GPUs, 4 ProteinGym length extremes (`BRCA2_HUMAN_Erwood_2022_HEK293T` 2,832 aa, `POLG_CXB3N_Mattenberger_2021` 2,185 aa, `SCN5A_HUMAN_Glazer_2019` 2,016 aa, `BRCA1_HUMAN_Findlay_2018` 1,863 aa) may require `PYTORCH_CUDA_ALLOC_CONF=` (empty) to use PyTorch's default allocator (`BRCA2` spills into ~54 GB host RAM).
   - Never rely on `nvidia-smi --query-compute-apps` alone to check GPU idleness; check total VRAM/utilization and `ps -ef`, and keep combined local GPU VRAM below 90%.
 - **ChimeraX plugin constraints (`ChimeraX-ESM_MSR/`)**:
-  - Must remain compatible with **both pandas 2.x and 3.x** (ChimeraX 1.11.1 ships pandas 3.0.1): avoid chained assignment, use explicit `pd.to_numeric(..., errors="coerce")`, and handle `StringDtype`/object columns cleanly (`parsing.py`, `fast_doubles.py`).
+  - Keep the ChimeraX runtime (`__init__.py`, `parsing.py`, `heatmap.py`, `commands.py`, `tool.py`) strictly free of `pandas` or other non-bundled PyPI dependencies (use stdlib `csv` + ChimeraX's built-in `numpy`/`matplotlib`/`Qt`, so `devel install` never triggers NumPy/Pandas ABI conflicts in ChimeraX). Only the standalone subprocess runner `fast_doubles.py` (which executes in the user's ESM-MSR inference env) uses `pandas`, and should remain compatible with both pandas 2.x and 3.x.
   - Uses ChimeraX's `Qt` shim over **PyQt6** (`from Qt.QtWidgets import ...`, `from Qt.QtCore import Qt, QProcess, QSettings`) — use PyQt6-compatible enum scoping and keep `heatmap.py` strictly on matplotlib's headless `FigureCanvasAgg` backend.
 - **Repository layout & gitignore notes**:
   - Consolidated benchmark CSVs & `leak_audit.sqlite` live in `analysis/reference/` (`docs/benchmarks/` was removed); internal cluster orchestration scripts (`analysis/scoring/{distributed_eval,distributed_train,collect_predictions}.py`, `scripts/revision_ablations_*.py`, `scripts/cluster/esm3_masked_gamut.sh`, `analysis/audits/baseline_bridge/`, and their tests) are untracked/ignored via the unified root `.gitignore`, and legacy inference wrappers (`msr_inference.py`, `thermompnnd_testing.py`, `esm_msr_ctx_testing.py`) were removed.

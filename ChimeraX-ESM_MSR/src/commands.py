@@ -978,8 +978,8 @@ def _render_epistasis_headless(
     clear_esm_msr_color_key(session)
     clear_esm_msr_clones(session)
 
-    df = parsed.epistasis_df
-    if df is None or df.empty:
+    rows = parsed.epistasis_rows
+    if not rows:
         return {"ok": False, "error": "No valid epistasis double-mutant rows in CSV."}
 
     wt_id = wt_model.id_string
@@ -992,11 +992,14 @@ def _render_epistasis_headless(
     run(session, f"hide #{wt_id} atoms")
 
     pal = get_color_palette(palette_key)
-    filt = df[(df["dddg_pred"] >= pos_threshold) | (df["dddg_pred"] <= neg_threshold)].copy()
-    if filt.empty:
+    filt = [
+        r for r in rows
+        if float(r["dddg_pred"]) >= pos_threshold or float(r["dddg_pred"]) <= neg_threshold
+    ]
+    if not filt:
         return {"ok": False, "error": "No epistasis pairs passed the specified thresholds."}
 
-    epi_vals = filt["dddg_pred"].to_numpy(dtype=float)
+    epi_vals = np.array([float(r["dddg_pred"]) for r in filt], dtype=float)
     auto = (min_score is None or max_score is None)
     vmin, vmax = compute_score_range(epi_vals, pal, auto_range=auto, manual_min=min_score, manual_max=max_score)
     max_abs = max(abs(vmin), abs(vmax), 0.01)
@@ -1009,9 +1012,9 @@ def _render_epistasis_headless(
     wt_lookup = build_residue_lookup(wt_model)
     drawn = 0
     seen_pairs = set()
-    for row in filt.sort_values(by="dddg_pred", key=lambda s: s.abs(), ascending=False).itertuples(index=False):
-        c = str(row.chain_id).strip()
-        p1, p2 = row.pos1_key, row.pos2_key
+    for row in sorted(filt, key=lambda r: abs(float(r["dddg_pred"])), reverse=True):
+        c = str(row["chain_id"]).strip()
+        p1, p2 = row["pos1_key"], row["pos2_key"]
         pk = tuple(sorted([(c, p1), (c, p2)]))
         if pk in seen_pairs:
             continue
@@ -1023,7 +1026,7 @@ def _render_epistasis_headless(
         a2 = next((a for a in r2.atoms if a.name == "CA"), None)
         if a1 is None or a2 is None:
             continue
-        sc = float(row.dddg_pred)
+        sc = float(row["dddg_pred"])
         norm = max(0.0, min(1.0, (sc - vmin) / max(vmax - vmin, 1e-6)))
         mag = min(1.0, abs(sc) / max_abs)
         pb = pbg.new_pseudobond(a1, a2)

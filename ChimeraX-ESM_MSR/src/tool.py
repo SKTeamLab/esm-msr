@@ -377,7 +377,7 @@ class ESM_MSR_Tool(ToolInstance):
 
         self.residue_scores_data = {}
         self.all_singles_scores = {}
-        self.epistasis_df = None
+        self.epistasis_rows = []
         self.last_parsed_csv = None
         self.current_ranked_pairs = []
         self.loaded_csv_path = ""
@@ -4271,7 +4271,7 @@ class ESM_MSR_Tool(ToolInstance):
     def _parse_csv(self, filepath):
         self.residue_scores_data = {}
         self.all_singles_scores = {}
-        self.epistasis_df = None
+        self.epistasis_rows = []
 
         ex_wt = set()
         ex_mt = set()
@@ -4305,7 +4305,7 @@ class ESM_MSR_Tool(ToolInstance):
 
         self.residue_scores_data = parsed.residue_scores_data
         self.all_singles_scores = parsed.all_singles_scores
-        self.epistasis_df = parsed.epistasis_df
+        self.epistasis_rows = parsed.epistasis_rows
         self._apply_csv_capabilities_to_ui(parsed)
         return parsed
 
@@ -4840,8 +4840,8 @@ class ESM_MSR_Tool(ToolInstance):
                 return
 
             self._clear_epistasis_pbonds()
-            df = self.epistasis_df
-            if df is None or df.empty:
+            rows = self.epistasis_rows
+            if not rows:
                 self._report_error(
                     "No Epistasis Data",
                     "No valid double-mutant epistasis rows are loaded for this chain.",
@@ -4851,13 +4851,14 @@ class ESM_MSR_Tool(ToolInstance):
 
             is_wt_epi = (self.display_mode_combo.currentText() == "WT epistasis")
             if is_wt_epi:
-                valid_mask = (
-                    ((df["wt1"] != "A") & (df["mut1"] == "A")) | ((df["wt1"] == "A") & (df["mut1"] == "G"))
-                ) & (
-                    ((df["wt2"] != "A") & (df["mut2"] == "A")) | ((df["wt2"] == "A") & (df["mut2"] == "G"))
-                )
-                df = df[valid_mask].copy()
-                if df.empty:
+                rows = [
+                    r for r in rows
+                    if (
+                        ((r["wt1"] != "A" and r["mut1"] == "A") or (r["wt1"] == "A" and r["mut1"] == "G"))
+                        and ((r["wt2"] != "A" and r["mut2"] == "A") or (r["wt2"] == "A" and r["mut2"] == "G"))
+                    )
+                ]
+                if not rows:
                     self._set_status(
                         "WT Epistasis requires Ala/Gly double mutations (X->A or A->G); none found.",
                         level="warning",
@@ -4869,9 +4870,12 @@ class ESM_MSR_Tool(ToolInstance):
 
             pos_thresh = self.pos_threshold_spinbox.value()
             neg_thresh = self.neg_threshold_spinbox.value()
-            filtered_df = df[(df[sort_col] >= pos_thresh) | (df[sort_col] <= neg_thresh)].copy()
+            filtered_rows = [
+                r for r in rows
+                if float(r[sort_col]) >= pos_thresh or float(r[sort_col]) <= neg_thresh
+            ]
 
-            if filtered_df.empty:
+            if not filtered_rows:
                 self._set_status(
                     f"No residue pairs found outside thresholds using {metric_target}.",
                     level="warning",
@@ -4880,16 +4884,14 @@ class ESM_MSR_Tool(ToolInstance):
 
             priority = self.display_priority_combo.currentText()
             if priority == "High score":
-                sorted_df = filtered_df.sort_values(by=sort_col, ascending=False)
+                sorted_rows = sorted(filtered_rows, key=lambda r: float(r[sort_col]), reverse=True)
             elif priority == "Low score":
-                sorted_df = filtered_df.sort_values(by=sort_col, ascending=True)
+                sorted_rows = sorted(filtered_rows, key=lambda r: float(r[sort_col]))
             else:
-                sorted_df = filtered_df.assign(abs_score_sort=filtered_df[sort_col].abs()).sort_values(
-                    by="abs_score_sort", ascending=False
-                )
+                sorted_rows = sorted(filtered_rows, key=lambda r: abs(float(r[sort_col])), reverse=True)
 
             pal = self._get_active_palette()
-            epi_vals = sorted_df["dddg_pred"].to_numpy(dtype=float)
+            epi_vals = np.array([float(r["dddg_pred"]) for r in sorted_rows], dtype=float)
             epi_vmin, epi_vmax = self._get_score_range_for_values(epi_vals, pal)
             max_abs_epi = max(abs(epi_vmin), abs(epi_vmax), 0.01)
 
@@ -4910,14 +4912,14 @@ class ESM_MSR_Tool(ToolInstance):
                 seen_pairs = set()
                 mutation_plan = {}
 
-                for row in sorted_df.itertuples(index=False):
-                    c1 = str(row.chain_id).strip()
-                    p1_key = row.pos1_key
-                    m1 = str(row.mut1).upper()
-                    c2 = str(row.chain_id).strip()
-                    p2_key = row.pos2_key
-                    m2 = str(row.mut2).upper()
-                    epi_score = float(row.dddg_pred)
+                for row in sorted_rows:
+                    c1 = str(row["chain_id"]).strip()
+                    p1_key = row["pos1_key"]
+                    m1 = str(row["mut1"]).upper()
+                    c2 = str(row["chain_id"]).strip()
+                    p2_key = row["pos2_key"]
+                    m2 = str(row["mut2"]).upper()
+                    epi_score = float(row["dddg_pred"])
 
                     pair_key = tuple(sorted([(c1, p1_key), (c2, p2_key)]))
                     if pair_key in seen_pairs:
@@ -5004,14 +5006,14 @@ class ESM_MSR_Tool(ToolInstance):
                 connection_counts = defaultdict(int)
                 seen_pairs = set()
 
-                for row in sorted_df.itertuples(index=False):
-                    c1 = str(row.chain_id).strip()
-                    p1_key = row.pos1_key
-                    m1 = str(row.mut1).upper()
-                    c2 = str(row.chain_id).strip()
-                    p2_key = row.pos2_key
-                    m2 = str(row.mut2).upper()
-                    epi_score = float(row.dddg_pred)
+                for row in sorted_rows:
+                    c1 = str(row["chain_id"]).strip()
+                    p1_key = row["pos1_key"]
+                    m1 = str(row["mut1"]).upper()
+                    c2 = str(row["chain_id"]).strip()
+                    p2_key = row["pos2_key"]
+                    m2 = str(row["mut2"]).upper()
+                    epi_score = float(row["dddg_pred"])
 
                     pair_key = tuple(sorted([(c1, p1_key), (c2, p2_key)]))
                     if pair_key in seen_pairs:

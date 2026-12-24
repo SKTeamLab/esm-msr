@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
 [![Python 3.11–3.12](https://img.shields.io/badge/Python-3.11%E2%80%933.12-blue.svg)](pyproject.toml)
 
-**ESM-MSR** (**ESM-M**utant **S**tability **R**anker) predicts protein mutational stability (ΔΔG) and double-mutant epistasis (δΔΔG) via asymmetric dual-view LoRA fine-tuning of **ESM3-small-open** (`esm3_sm_open_v0`, 1.4B parameters) on the homology-restricted Tsuboyama MegaScale cDNA-display proteolysis dataset (`data/splits_oct06_capped.pkl`). It ships with an interactive **UCSF ChimeraX** 3D/2D GUI plugin (**v0.5.0**) for live screening and visualization alongside a scriptable Python CLI. Throughout, positive ΔΔG denotes stabilization (ΔΔG = ΔG<sub>mut</sub> − ΔG<sub>wt</sub> > 0) and positive δΔΔG denotes synergistic epistasis (δΔΔG<sub>AB</sub> = ΔΔG<sub>AB</sub> − ΔΔG<sub>A</sub> − ΔΔG<sub>B</sub> > 0).
+**ESM-MSR** (**ESM-M**utant **S**tability **R**anker) predicts protein mutational stability (ΔΔG) and double-mutant epistasis (δΔΔG) via asymmetric dual-view LoRA fine-tuning of **ESM3-small-open** (`esm3_sm_open_v0`, 1.4B parameters) on the homology-restricted Tsuboyama MegaScale cDNA-display proteolysis dataset (`data/splits_oct06_capped.pkl`). It ships with an interactive **UCSF ChimeraX** 3D/2D GUI plugin (**v0.5.1**) for live screening and visualization alongside a scriptable Python CLI. Throughout, positive ΔΔG denotes stabilization (ΔΔG = ΔG<sub>mut</sub> − ΔG<sub>wt</sub> > 0) and positive δΔΔG denotes synergistic epistasis (δΔΔG<sub>AB</sub> = ΔΔG<sub>AB</sub> − ΔΔG<sub>A</sub> − ΔΔG<sub>B</sub> > 0).
 
 ![ESM-MSR dual-view architecture, per-mutation calibration, and Tobit plus ListMLE supervision pipeline](_assets/readme_architecture_overview.png)
 
@@ -92,7 +92,7 @@ pip install -e .
 
 ## ChimeraX GUI Setup & Visualization
 
-For day-to-day protein engineering and structure inspection, use the **ChimeraX-ESM-MSR** plugin (**v0.5.0**, UCSF ChimeraX `>= 1.3`, verified on ChimeraX `1.11.1`). It handles subprocess inference, one-click model/LoRA downloads, automatic Python environment detection, two-stage whole-protein Top-<i>N</i> double-mutant discovery, interactive 3D rendering, and publication-grade 2D heatmap/pair-card exports directly inside ChimeraX.
+For day-to-day protein engineering and structure inspection, use the **ChimeraX-ESM-MSR** plugin (**v0.5.1**, UCSF ChimeraX `>= 1.3`, verified on ChimeraX `1.11.1`). It handles subprocess inference, one-click model/LoRA downloads, automatic Python environment detection, two-stage whole-protein Top-<i>N</i> double-mutant discovery, interactive 3D rendering, and publication-grade 2D heatmap/pair-card exports directly inside ChimeraX.
 
 ### 1. Install UCSF ChimeraX & the Plugin
 
@@ -258,7 +258,7 @@ Released under the [MIT License](LICENSE.md).
 | [`inference_scripts/`](inference_scripts/) | Full benchmark, ProteinGym & MGnify drivers, checkpoint converter, resource profiler, external baseline scorers | [`inference_scripts/esm_msr_testing.py`](inference_scripts/esm_msr_testing.py), [`inference_scripts/baselines/README.md`](inference_scripts/baselines/README.md) |
 | [`scripts/`](scripts/) | Prebuilt training tensor cache builder, CPU training smoke check, offline validation dump rescorer | [`scripts/build_cache.py`](scripts/build_cache.py), [`scripts/smoke_cpu.py`](scripts/smoke_cpu.py) |
 | [`analysis/`](analysis/) | CPU-only evaluation, joint cluster × seed bootstrapping, 12 figure/table pipelines (`p01`–`p12`), `msr_analysis/` library, `reference/` tables, main & extended data figures | [`analysis/README.md`](analysis/README.md), [`analysis/run.py`](analysis/run.py) |
-| [`ChimeraX-ESM_MSR/`](ChimeraX-ESM_MSR/) | UCSF ChimeraX plugin (**v0.5.0**): two-tab GUI, 2-stage `fast_doubles.py`, 3D/2D viz, 6 native CLI commands | [`ChimeraX-ESM_MSR/README.md`](ChimeraX-ESM_MSR/README.md) |
+| [`ChimeraX-ESM_MSR/`](ChimeraX-ESM_MSR/) | UCSF ChimeraX plugin (**v0.5.1**): two-tab GUI, 2-stage `fast_doubles.py`, 3D/2D viz, 6 native CLI commands | [`ChimeraX-ESM_MSR/README.md`](ChimeraX-ESM_MSR/README.md) |
 | [`docs/`](docs/) | Training & reproducibility guide, benchmark tables, leakage & homology audits, curation audit, resource profiling, metric math | [`docs/README.md`](docs/README.md), [`docs/TRAINING_AND_REPRODUCIBILITY.md`](docs/TRAINING_AND_REPRODUCIBILITY.md) |
 | [`tests/`](tests/) | CPU unit tests across `tests/` and `analysis/tests/` | `CUDA_VISIBLE_DEVICES="" python -m pytest` |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) & [`CITATION.cff`](CITATION.cff) | Contributor guide, PR checklist, and citation metadata (CFF 1.2.0) | [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CITATION.cff`](CITATION.cff) |

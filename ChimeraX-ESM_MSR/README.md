@@ -1,6 +1,6 @@
 # ChimeraX-ESM-MSR
 
-Interactive UCSF ChimeraX plugin (**v0.5.0**, bundle `ChimeraX-ESM-MSR`, package `chimerax.ESM_MSR`) for running live **ESM-MSR** protein stability and epistasis inference, two-stage fast double-mutant discovery, and publication-grade 3D/2D mutational visualization directly inside ChimeraX (GUI and headless CLI).
+Interactive UCSF ChimeraX plugin (**v0.5.1**, bundle `ChimeraX-ESM-MSR`, package `chimerax.ESM_MSR`) for running live **ESM-MSR** protein stability and epistasis inference, two-stage fast double-mutant discovery, and publication-grade 3D/2D mutational visualization directly inside ChimeraX (GUI and headless CLI).
 
 ---
 
@@ -43,8 +43,8 @@ Interactive UCSF ChimeraX plugin (**v0.5.0**, bundle `ChimeraX-ESM-MSR`, package
 
 ### ChimeraX Environment
 - **UCSF ChimeraX**: `>= 1.3` (declared in `bundle_info.xml`).
-- **Verified Platform**: UCSF ChimeraX **1.11.1** (bundled Python **3.11**, **PyQt6 6.9**, **matplotlib 3.10**, and **pandas 2.x & 3.x**, including pandas `3.0.1`).
-- **Bundle Dependencies**: `ChimeraX-Core >= 1.3`, `pandas >= 2.0` (automatically installed by ChimeraX during `devel install` / `toolshed install`). `matplotlib` is bundled with ChimeraX and used via its headless object-oriented Agg canvas for 2D heatmap and pair card exports.
+- **Verified Platform**: UCSF ChimeraX **1.11.1** (bundled Python **3.11**, **PyQt6 6.9**, **NumPy**, and **matplotlib 3.10**).
+- **Bundle Dependencies**: `ChimeraX-Core >= 1.3` only (**zero external PyPI dependencies**). CSV parsing uses Python's standard library `csv` + ChimeraX's built-in `numpy`, and 2D heatmap/pair-card exports use ChimeraX's bundled `matplotlib` via its headless object-oriented Agg canvas, so installation works offline and avoids NumPy/Pandas ABI conflicts across ChimeraX releases.
 
 ### ESM-MSR Inference Environment (for live prediction)
 Visualization of pre-computed CSV files, 2D exports, and native CLI rendering commands work directly inside ChimeraX with no PyTorch installation required. To run live inference from the **Execution / IO** tab (or standalone `fast_doubles.py`), you also need a separate Python/conda/venv environment containing:
@@ -79,17 +79,17 @@ See the [main repository README](../README.md#requirements--installation) for st
 
 ### Option 2: Build a Distributable Wheel & Install
 
-Build the wheel (`dist/chimerax_esm_msr-0.5.0-py3-none-any.whl`) and install it via ChimeraX Toolshed:
+Build the wheel (`dist/chimerax_esm_msr-0.5.1-py3-none-any.whl`) and install it via ChimeraX Toolshed:
 
 ```
 devel build /path/to/esm-msr/ChimeraX-ESM_MSR
-toolshed install /path/to/esm-msr/ChimeraX-ESM_MSR/dist/chimerax_esm_msr-0.5.0-py3-none-any.whl
+toolshed install /path/to/esm-msr/ChimeraX-ESM_MSR/dist/chimerax_esm_msr-0.5.1-py3-none-any.whl
 ```
 
 Headless CLI equivalent:
 ```bash
 chimerax --nogui --cmd "devel build /path/to/esm-msr/ChimeraX-ESM_MSR; exit"
-chimerax --nogui --cmd "toolshed install /path/to/esm-msr/ChimeraX-ESM_MSR/dist/chimerax_esm_msr-0.5.0-py3-none-any.whl; exit"
+chimerax --nogui --cmd "toolshed install /path/to/esm-msr/ChimeraX-ESM_MSR/dist/chimerax_esm_msr-0.5.1-py3-none-any.whl; exit"
 ```
 
 ### Upgrading, Uninstalling, and Cleaning Build Artifacts
@@ -103,7 +103,7 @@ chimerax --nogui --cmd "toolshed install /path/to/esm-msr/ChimeraX-ESM_MSR/dist/
   ```
   devel clean /path/to/esm-msr/ChimeraX-ESM_MSR
   ```
-- **Offline / dependency note**: `devel install` installs `pandas >= 2.0` into ChimeraX's user site-packages automatically. If you are offline and `pandas >= 2.0` is already present in ChimeraX's Python, append `noDeps true` to `devel install`.
+- **Offline / zero-dependency note**: `ChimeraX-ESM-MSR` has no third-party PyPI dependencies inside ChimeraX (`devel install` works completely offline with no `pip` downloads).
 
 ### Launching the Tool
 
@@ -600,7 +600,7 @@ Expand **`▸ Show Log Console`** at the bottom of Tab 1 (with **`Clear`** and *
 
 ```
 ChimeraX-ESM_MSR/
-├── bundle_info.xml          # ChimeraX bundle manifest (ChimeraX-ESM-MSR v0.5.0, tool + 6 CLI commands)
+├── bundle_info.xml          # ChimeraX bundle manifest (ChimeraX-ESM-MSR v0.5.1, tool + 6 CLI commands)
 ├── README.md                # This documentation
 ├── src/
 │   ├── __init__.py          # BundleAPI entrypoint (get_class, start_tool, register_command)

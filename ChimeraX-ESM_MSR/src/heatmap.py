@@ -16,7 +16,7 @@ from matplotlib.figure import Figure
 from matplotlib.patches import FancyBboxPatch, Rectangle
 import numpy as np
 
-try:
+if __package__:
     from .parsing import (
         COLOR_PALETTES,
         DEFAULT_PALETTE_KEY,
@@ -27,7 +27,7 @@ try:
         get_color_palette,
         parse_esm_msr_csv,
     )
-except ImportError:
+else:
     from parsing import (  # type: ignore[no-redef]
         COLOR_PALETTES,
         DEFAULT_PALETTE_KEY,

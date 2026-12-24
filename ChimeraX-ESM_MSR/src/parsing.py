@@ -1,7 +1,8 @@
 # vim: set expandtab shiftwidth=4 softtabstop=4:
-"""Pure-Python/pandas parsing, palette, environment discovery, and ranking helpers for ChimeraX-ESM-MSR."""
+"""Pure-Python/NumPy parsing, palette, environment discovery, and ranking helpers for ChimeraX-ESM-MSR."""
 
 from collections import Counter, defaultdict
+import csv
 from dataclasses import dataclass, field
 import glob
 import json
@@ -14,7 +15,6 @@ import urllib.parse
 import urllib.request
 
 import numpy as np
-import pandas as pd
 
 # Anchored PDB mutation token: WT amino acid, optional negative sign + digits, optional insertion code, MT amino acid.
 MUT_TOKEN_RE = re.compile(r"^([A-Za-z])(-?\d+)([A-Za-z]?)([A-Za-z])$")
@@ -162,18 +162,20 @@ def parse_mut_string(m_str) -> List[dict]:
     return muts
 
 
-def deduplicate_columns_case_insensitive(df: pd.DataFrame) -> Tuple[pd.DataFrame, List[str]]:
-    """Safely normalize DataFrame column names to lowercase stripped strings.
+def deduplicate_header_case_insensitive(
+    raw_headers: Sequence[str],
+) -> Tuple[List[str], List[int], List[str]]:
+    """Safely normalize CSV header names to lowercase stripped strings.
 
     If case-duplicate columns exist (e.g. both 'CHAIN' and 'chain'), keeps the exact
-    lowercase match when present (otherwise the first occurrence) so df['chain'] is
-    always a 1D Series instead of a 2D DataFrame.
+    lowercase match when present (otherwise the first occurrence) so each normalized
+    column name maps uniquely to one column index.
     """
     chosen_indices: Dict[str, int] = {}
     chosen_is_exact: Dict[str, bool] = {}
     duplicate_names: List[str] = []
 
-    for idx, raw_col in enumerate(df.columns):
+    for idx, raw_col in enumerate(raw_headers):
         raw_str = str(raw_col)
         stripped = raw_str.strip()
         norm = stripped.lower()
@@ -190,12 +192,50 @@ def deduplicate_columns_case_insensitive(df: pd.DataFrame) -> Tuple[pd.DataFrame
                 chosen_is_exact[norm] = True
 
     ordered_pairs = sorted(chosen_indices.items(), key=lambda kv: kv[1])
-    keep_idx = [idx for _, idx in ordered_pairs]
     new_names = [name for name, _ in ordered_pairs]
+    keep_idx = [idx for _, idx in ordered_pairs]
+    return new_names, keep_idx, duplicate_names
 
-    out = df.iloc[:, keep_idx].copy()
-    out.columns = new_names
-    return out, duplicate_names
+
+def _to_float_array(values: Sequence[str]) -> np.ndarray:
+    """Convert raw CSV string cells into a float64 NumPy array (invalid/empty -> NaN)."""
+    out = np.empty(len(values), dtype=float)
+    for i, raw in enumerate(values):
+        s = raw.strip() if isinstance(raw, str) else ""
+        if not s:
+            out[i] = np.nan
+            continue
+        try:
+            out[i] = float(s)
+        except ValueError:
+            out[i] = np.nan
+    return out
+
+
+def _read_csv_columns(filepath: str) -> Tuple[Dict[str, List[str]], int, List[str]]:
+    """Read a CSV file into deduplicated lowercase column lists using stdlib csv."""
+    with open(filepath, "r", encoding="utf-8-sig", newline="") as fh:
+        reader = csv.reader(fh)
+        header: Optional[List[str]] = None
+        for row in reader:
+            if row and any(cell.strip() for cell in row):
+                header = row
+                break
+        if header is None:
+            return {}, 0, []
+
+        col_names, keep_idx, dup_cols = deduplicate_header_case_insensitive(header)
+        cols: Dict[str, List[str]] = {name: [] for name in col_names}
+        col_lists = [cols[name] for name in col_names]
+        n_rows = 0
+        for row in reader:
+            if not row or not any(cell.strip() for cell in row):
+                continue
+            row_len = len(row)
+            for idx, col_list in zip(keep_idx, col_lists):
+                col_list.append(row[idx] if idx < row_len else "")
+            n_rows += 1
+        return cols, n_rows, dup_cols
 
 
 def resolve_user_path(path_str: str, base_repo_path: str = "") -> str:
@@ -548,7 +588,7 @@ class ParsedCSVData:
     wt_residues: Dict[ResKey, str] = field(default_factory=dict)
     single_records: List[Dict[str, Any]] = field(default_factory=list)
     double_records: List[Dict[str, Any]] = field(default_factory=list)
-    epistasis_df: Optional[pd.DataFrame] = None
+    epistasis_rows: List[Dict[str, Any]] = field(default_factory=list)
 
 
 # Convenience alias
@@ -592,7 +632,7 @@ def parse_esm_msr_csv(
     exclude_mt_aa: Optional[Set[str]] = None,
     allow_mode_fallback: bool = True,
 ) -> ParsedCSVData:
-    """Parse an ESM-MSR prediction CSV safely across pandas 2.x and 3.x.
+    """Parse an ESM-MSR prediction CSV with zero third-party DataFrame dependencies.
 
     Handles:
       - Case-duplicate columns
@@ -602,7 +642,7 @@ def parse_esm_msr_csv(
       - Both epi_pred and combined_dddg_pred epistasis columns
       - Non-finite (NaN/Inf) filtering while preserving valid 0.0 scores
       - Target chain filtering with informative reporting
-      - Structured single_records and double_records for tables and Top-M categorical visualization
+      - Structured single_records, double_records, and epistasis_rows for tables and visualization
     """
     result = ParsedCSVData(filepath=filepath, selected_chain=(target_chain or "").strip())
 
@@ -611,50 +651,44 @@ def parse_esm_msr_csv(
         return result
 
     try:
-        raw_df = pd.read_csv(filepath, dtype={"chain": str, "CHAIN": str, "Chain": str})
+        cols, n_rows, dup_cols = _read_csv_columns(filepath)
     except Exception as e:
         result.error = f"Failed to read CSV '{os.path.basename(filepath)}': {e}"
         return result
 
-    if raw_df.empty:
+    if n_rows == 0:
         result.error = f"CSV '{os.path.basename(filepath)}' is empty."
         return result
 
-    df, dup_cols = deduplicate_columns_case_insensitive(raw_df)
     if dup_cols:
         result.warnings.append(
             f"Resolved case-duplicate CSV column(s): {', '.join(dup_cols)}."
         )
 
-    if "mut_type_pdb" not in df.columns:
+    if "mut_type_pdb" not in cols:
         result.error = (
             "Missing required column 'mut_type_pdb'. Ensure your CSV was generated with ESM-MSR inference.py."
         )
         return result
 
-    if "chain" not in df.columns:
+    if "chain" not in cols:
         result.error = "Missing required column 'chain' in CSV."
         return result
 
     # Inspect which score and epistasis columns exist with at least one finite numeric value.
-    numeric_cols: Dict[str, pd.Series] = {}
     numeric_arrays: Dict[str, np.ndarray] = {}
     for col in SCORE_COLUMNS:
-        if col in df.columns:
-            vals = pd.to_numeric(df[col], errors="coerce")
-            arr = vals.to_numpy(dtype=float, na_value=np.nan)
+        if col in cols:
+            arr = _to_float_array(cols[col])
             if bool(np.isfinite(arr).any()):
                 result.available_score_cols.add(col)
-                numeric_cols[col] = vals
                 numeric_arrays[col] = arr
 
     for col in EPISTASIS_COLUMNS:
-        if col in df.columns:
-            vals = pd.to_numeric(df[col], errors="coerce")
-            arr = vals.to_numpy(dtype=float, na_value=np.nan)
+        if col in cols:
+            arr = _to_float_array(cols[col])
             if bool(np.isfinite(arr).any()):
                 result.available_epi_cols.append(col)
-                numeric_cols[col] = vals
                 numeric_arrays[col] = arr
 
     # Optional enrichment columns (two-stage metadata + heavy-atom distance).
@@ -666,9 +700,8 @@ def parse_esm_msr_csv(
         "dist",
     )
     for col in optional_numeric_cols:
-        if col in df.columns:
-            vals = pd.to_numeric(df[col], errors="coerce")
-            arr = vals.to_numpy(dtype=float, na_value=np.nan)
+        if col in cols:
+            arr = _to_float_array(cols[col])
             if bool(np.isfinite(arr).any()):
                 numeric_arrays[col] = arr
 
@@ -682,10 +715,10 @@ def parse_esm_msr_csv(
         )
         return result
 
-    # Parse mutation strings & chain IDs cleanly (pandas 3.0 safe, no chained assignment).
-    parsed_list = [parse_mut_string(v) for v in df["mut_type_pdb"].tolist()]
+    # Parse mutation strings & chain IDs cleanly using stdlib strings.
+    parsed_list = [parse_mut_string(v) for v in cols["mut_type_pdb"]]
     mut_lens = np.array([len(m) for m in parsed_list], dtype=np.int64)
-    chain_list = [str(c).strip() if pd.notna(c) else "" for c in df["chain"].tolist()]
+    chain_list = [str(c).strip() for c in cols["chain"]]
 
     n_invalid_muts = int((mut_lens == 0).sum())
     if n_invalid_muts > 0:
@@ -975,7 +1008,7 @@ def parse_esm_msr_csv(
             result.n_doubles = len(double_records)
 
         if epi_rows:
-            result.epistasis_df = pd.DataFrame(epi_rows)
+            result.epistasis_rows = epi_rows
 
     n_higher_order = int((row_mask & (mut_lens >= 3)).sum())
     if n_higher_order > 0:
@@ -1008,7 +1041,7 @@ def parse_esm_msr_csv(
 
     # Validate epistasis mode requirements if user explicitly requested epistasis visualization.
     if "epistasis" in (mode or "").lower():
-        if epi_col is None or result.epistasis_df is None or result.epistasis_df.empty:
+        if epi_col is None or not result.epistasis_rows:
             reason = (
                 "an epistasis column ('epi_pred' or 'combined_dddg_pred') is not present in this CSV"
                 if epi_col is None

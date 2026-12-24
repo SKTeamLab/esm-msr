@@ -1,4 +1,4 @@
-"""Automated headless/offscreen verification suite for ChimeraX-ESM-MSR (v0.5.0).
+"""Automated headless/offscreen verification suite for ChimeraX-ESM-MSR (v0.5.1).
 
 Run everything (unit + headless PyQt6 + real ChimeraX --offscreen integration + isolated wheel CLI):
     env -u DISPLAY -u WAYLAND_DISPLAY QT_QPA_PLATFORM=offscreen \\
@@ -280,14 +280,14 @@ def test_parse_csv_all_synthetic_schemas(tmp_path):
     assert res_a.residue_scores_data[("A", (-2, ""))] == (1.30, "V")
     assert res_a.residue_scores_data[("A", (15, "A"))] == (1.60, "K")
     assert ("B", (10, "")) not in res_a.residue_scores_data
-    row_a2 = res_a.epistasis_df[res_a.epistasis_df["pos1_key"] == (-2, "")].iloc[0]
+    row_a2 = next(r for r in res_a.epistasis_rows if r["pos1_key"] == (-2, ""))
     assert np.isclose(row_a2["dddg_pred"], 0.80)
 
     res_dddg = parsing.parse_esm_msr_csv(
         str(fx["full"]), requested_epi_col="combined_dddg_pred", target_chain="A", mode="MT epistasis"
     )
     assert res_dddg.ok and res_dddg.effective_epi_col == "combined_dddg_pred"
-    row_a2_d = res_dddg.epistasis_df[res_dddg.epistasis_df["pos1_key"] == (-2, "")].iloc[0]
+    row_a2_d = next(r for r in res_dddg.epistasis_rows if r["pos1_key"] == (-2, ""))
     assert np.isclose(row_a2_d["dddg_pred"], 0.60)
 
     res_z = parsing.parse_esm_msr_csv(str(fx["full"]), target_chain="Z", mode="Singles")
@@ -305,12 +305,12 @@ def test_parse_csv_all_synthetic_schemas(tmp_path):
     # 3. Legacy CSV (combined_dddg_pred only)
     res_leg = parsing.parse_esm_msr_csv(str(fx["legacy_dddg"]), target_chain="A", mode="MT epistasis")
     assert res_leg.ok and res_leg.effective_epi_col == "combined_dddg_pred"
-    assert np.isclose(res_leg.epistasis_df.iloc[0]["dddg_pred"], 0.7)
+    assert np.isclose(res_leg.epistasis_rows[0]["dddg_pred"], 0.7)
 
     # 4. epi_pred only
     res_epi = parsing.parse_esm_msr_csv(str(fx["epi_only"]), target_chain="A", mode="MT epistasis")
     assert res_epi.ok and res_epi.effective_epi_col == "epi_pred"
-    assert np.isclose(res_epi.epistasis_df.iloc[0]["dddg_pred"], 0.95)
+    assert np.isclose(res_epi.epistasis_rows[0]["dddg_pred"], 0.95)
 
     # 5. Edge CSV
     res_edge = parsing.parse_esm_msr_csv(str(fx["edge"]), target_chain="A", mode="MT epistasis")
@@ -337,6 +337,56 @@ def test_parse_csv_all_synthetic_schemas(tmp_path):
     all_pairs = parsing.select_top_m_pairs(res_ts, top_m=3, sort_by="combined_pred", diverse_positions=False)
     assert [p.mut_str for p in all_pairs] == ["A-2V:E15AK", "A-2V:V15I", "V15I:G16A"]
     assert (-2, "") in all_pairs[0].shared_positions and (-2, "") in all_pairs[1].shared_positions
+
+
+def test_zero_pandas_import_and_heatmap_error_propagation(tmp_path):
+    """Ensure parsing & heatmap work with pandas absent and heatmap never masks ImportErrors."""
+    fx = generate_synthetic_fixtures(tmp_path)
+    full_csv = fx["full"]
+    hm_out = tmp_path / "nopd_hm.png"
+    parsing_py = _SRC_DIR / "parsing.py"
+    heatmap_py = _SRC_DIR / "heatmap.py"
+
+    # 1. Fresh subprocess with pandas blocked (sys.modules['pandas'] = None)
+    probe = (
+        "import importlib.util, sys, types; "
+        "sys.modules['pandas'] = None; "
+        "pkg = types.ModuleType('_nopd_pkg'); "
+        f"pkg.__path__ = [r'{_SRC_DIR}']; "
+        "sys.modules['_nopd_pkg'] = pkg; "
+        f"sp = importlib.util.spec_from_file_location('_nopd_pkg.parsing', r'{parsing_py}'); "
+        "mp = importlib.util.module_from_spec(sp); sys.modules['_nopd_pkg.parsing'] = mp; sp.loader.exec_module(mp); "
+        f"sh = importlib.util.spec_from_file_location('_nopd_pkg.heatmap', r'{heatmap_py}'); "
+        "mh = importlib.util.module_from_spec(sh); sys.modules['_nopd_pkg.heatmap'] = mh; sh.loader.exec_module(mh); "
+        f"res = mp.parse_esm_msr_csv(r'{full_csv}', target_chain='A', mode='MT epistasis'); "
+        "assert res.ok and res.n_singles == 9 and len(res.epistasis_rows) == 3, res.error; "
+        f"out = mh.export_mutational_heatmap(res, r'{hm_out}'); "
+        "print('ZERO_PANDAS_OK', out)"
+    )
+    proc = subprocess.run([sys.executable, "-s", "-c", probe], capture_output=True, text=True, timeout=60)
+    assert proc.returncode == 0, f"Zero-pandas probe failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    assert "ZERO_PANDAS_OK" in proc.stdout
+    assert hm_out.is_file()
+
+    # 2. If .parsing raises an ImportError inside a package, heatmap must surface it (not 'No module named parsing')
+    err_probe = (
+        "import importlib.util, sys, types\n"
+        "pkg = types.ModuleType('_broken_pkg')\n"
+        f"pkg.__path__ = [r'{_SRC_DIR}']\n"
+        "sys.modules['_broken_pkg'] = pkg\n"
+        "sys.modules['_broken_pkg.parsing'] = None\n"
+        f"sh = importlib.util.spec_from_file_location('_broken_pkg.heatmap', r'{heatmap_py}')\n"
+        "mh = importlib.util.module_from_spec(sh)\n"
+        "sys.modules['_broken_pkg.heatmap'] = mh\n"
+        "try:\n"
+        "    sh.loader.exec_module(mh)\n"
+        "except ImportError as exc:\n"
+        "    print('EXC:', exc)\n"
+        "    assert \"No module named 'parsing'\" not in str(exc), str(exc)\n"
+    )
+    proc2 = subprocess.run([sys.executable, "-s", "-c", err_probe], capture_output=True, text=True, timeout=30)
+    assert proc2.returncode == 0, f"Error propagation check failed:\nSTDOUT:\n{proc2.stdout}\nSTDERR:\n{proc2.stderr}"
+    assert "EXC:" in proc2.stdout
 
 
 def test_path_python_env_and_tqdm_helpers(tmp_path):
@@ -1282,7 +1332,7 @@ def test_chimerax_offscreen_end_to_end():
 
 
 def test_isolated_wheel_install_and_native_cli_commands(tmp_path):
-    """Build & install v0.5.0 wheel into an isolated HOME and run all native `esm_msr` CLI commands."""
+    """Build & install v0.5.1 wheel into an isolated HOME with zero PyPI deps and run native `esm_msr` CLI."""
     chimerax_bin = shutil.which("chimerax")
     assert chimerax_bin is not None, "chimerax executable not found on PATH"
 
@@ -1300,11 +1350,11 @@ def test_isolated_wheel_install_and_native_cli_commands(tmp_path):
     env.pop("WAYLAND_DISPLAY", None)
     env["QT_QPA_PLATFORM"] = "offscreen"
 
-    # 1. Build + install wheel cleanly into isolated HOME
+    # 1. Build + install wheel cleanly into isolated HOME (no noDeps flag and no pandas symlink!)
     p_inst = subprocess.run(
         [
             chimerax_bin, "--nogui", "--exit", "--cmd",
-            f'devel install "{bundle_copy}" user true noDeps true',
+            f'devel install "{bundle_copy}" user true',
         ],
         env=env,
         capture_output=True,
@@ -1312,20 +1362,13 @@ def test_isolated_wheel_install_and_native_cli_commands(tmp_path):
         timeout=120,
     )
     assert p_inst.returncode == 0, f"devel install failed:\n{p_inst.stdout}\n{p_inst.stderr}"
-    wheels = list((bundle_copy / "dist").glob("chimerax_esm_msr-0.5.0-*.whl"))
-    assert len(wheels) == 1, f"Expected v0.5.0 wheel, got {wheels}"
+    wheels = list((bundle_copy / "dist").glob("chimerax_esm_msr-0.5.1-*.whl"))
+    assert len(wheels) == 1, f"Expected v0.5.1 wheel, got {wheels}"
 
-    # Symlink ONLY pandas (+ dist-info) from host ChimeraX user site-packages into iso_home
-    # (never touches host ~/.local/share/ChimeraX and never loads host chimerax bundles!)
+    # Verify zero third-party pandas/numpy wheels were pulled into ChimeraX user site-packages
     for iso_sp in (iso_home / ".local" / "share" / "ChimeraX").glob("*/lib/python*/site-packages"):
-        cx_ver = iso_sp.parents[2].name
-        host_sp = Path.home() / ".local" / "share" / "ChimeraX" / cx_ver / "lib" / iso_sp.parent.name / "site-packages"
-        if host_sp.is_dir():
-            for pat in ("pandas", "pandas-*.dist-info"):
-                for src_item in host_sp.glob(pat):
-                    dst_item = iso_sp / src_item.name
-                    if not dst_item.exists():
-                        os.symlink(src_item, dst_item)
+        assert not list(iso_sp.glob("pandas*")), f"Unexpected pandas installed in {iso_sp}"
+        assert not list(iso_sp.glob("numpy*")), f"Unexpected numpy installed in {iso_sp}"
 
     # 2. Execute native ChimeraX CLI commands end-to-end in a fresh --offscreen session
     cli_hm = tmp_path / "native_cli_heatmap.png"

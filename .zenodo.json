@@ -1,6 +1,6 @@
 {
   "title": "ESM-MSR (ESM-Mutant Stability Ranker) Software",
-  "description": "Source code, training recipes, benchmarking pipelines, statistical analysis suite, and UCSF ChimeraX v0.5.0 plugin for ESM-MSR, a dual-view LoRA fine-tuning framework for protein mutational stability (ddG) and double-mutant epistasis (dddG) prediction built on ESM3-small-open and ESMC backbones.",
+  "description": "Source code, training recipes, benchmarking pipelines, statistical analysis suite, and UCSF ChimeraX v0.5.1 plugin for ESM-MSR, a dual-view LoRA fine-tuning framework for protein mutational stability (ddG) and double-mutant epistasis (dddG) prediction built on ESM3-small-open and ESMC backbones.",
   "upload_type": "software",
   "license": "mit",
   "creators": [
