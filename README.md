@@ -2,7 +2,7 @@
 
 [![Preprint](https://img.shields.io/badge/bioRxiv-10.64898%2F2026.06.04.730231v1-b31b1b.svg)](https://www.biorxiv.org/content/10.64898/2026.06.04.730231v1)
 [![HuggingFace Checkpoints](https://img.shields.io/badge/HuggingFace-sareeves96%2Fesm--msr-ffcc00.svg)](https://huggingface.co/sareeves96/esm-msr)
-[![Zenodo Data](https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.21539277-007ec6.svg)](https://doi.org/10.5281/zenodo.21539277)
+[![Zenodo Data](https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.25542415-007ec6.svg)](https://doi.org/10.5281/zenodo.25542415)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
 [![Python 3.11–3.12](https://img.shields.io/badge/Python-3.11%E2%80%933.12-blue.svg)](pyproject.toml)
 
@@ -70,8 +70,8 @@ pip install -e .
 
 ### Model Weights
 
-- **ChimeraX GUI:** All base models (`ESM3-small-open`, `ESMC-600M`, `ESMC-6B` — all ungated) and ESM-MSR LoRA checkpoints can be downloaded in one click directly inside the GUI (`Download` / `HF LoRAs...`) or auto-downloaded on first run.
-- **CLI / HuggingFace:** Triplicate LoRA weights for each base model (`ESM-MSR`, `ESMC-600M-MSR`, and `ESMC-6B-MSR` — 3 independent training seeds on the homology-restricted MegaScale dataset) are hosted at [`huggingface.co/sareeves96/esm-msr`](https://huggingface.co/sareeves96/esm-msr). Pass `hf://sareeves96/esm-msr/lora_seed1.safetensors` directly to `--checkpoint_path` (auto-downloaded on first run) or pre-fetch locally with `python -m esm_msr.downloads`.
+- **ChimeraX GUI:** All base models ([`ESM3-small-open`](https://huggingface.co/biohub/esm3-sm-open-v1), `ESMC-600M`, `ESMC-6B` — all ungated) and ESM-MSR LoRA checkpoints can be downloaded in one click directly inside the GUI (`Download` / `HF LoRAs...`) or auto-downloaded on first run.
+- **CLI / HuggingFace:** Triplicate LoRA weights for each release model (**`ESM-MSR`**, **`ESM-MSR-small`** [`esm-msr-small/`, compact WT/MT rank-2 adapter], **`ESMC-600M-MSR`**, and **`ESMC-6B-MSR`** — 3 independent training seeds on the homology-restricted MegaScale dataset) are hosted at [`huggingface.co/sareeves96/esm-msr`](https://huggingface.co/sareeves96/esm-msr). Pass `hf://sareeves96/esm-msr/lora_seed1.safetensors` directly to `--checkpoint_path` (auto-downloaded on first run) or pre-fetch locally with `python -m esm_msr.downloads`.
 
 ---
 
@@ -193,7 +193,7 @@ For interactive work, use the [ChimeraX GUI](#chimerax-gui-setup--visualization)
 
 ## Training, Benchmarks & Reproducing Figures
 
-ESM-MSR is trained with domain-step block training, noisy-floor Tobit NLL + length-normalized ListMLE losses, and posterior teacher forcing ([`configs/recipe.yaml`](configs/recipe.yaml)). All preprocessed external datasets and structures are archived at [Zenodo `10.5281/zenodo.21539277`](https://doi.org/10.5281/zenodo.21539277), and full step-by-step commands live in the dedicated guides below:
+ESM-MSR is trained with domain-step block training, noisy-floor Tobit NLL + length-normalized ListMLE losses, and posterior teacher forcing ([`configs/recipe.yaml`](configs/recipe.yaml)). All preprocessed external datasets, structures, and archival release weights (v1.0.0) are deposited at [Zenodo `10.5281/zenodo.25542415`](https://doi.org/10.5281/zenodo.25542415) (Concept DOI: [`10.5281/zenodo.21539277`](https://doi.org/10.5281/zenodo.21539277)), and full step-by-step commands live in the dedicated guides below:
 
 - **Training from scratch, benchmark & ProteinGym v1.3 evaluation:** [`docs/TRAINING_AND_REPRODUCIBILITY.md`](docs/TRAINING_AND_REPRODUCIBILITY.md) — building the `c6` training cache (`scripts/build_cache.py`), running `python -m esm_msr.training`, converting checkpoints (`inference_scripts/convert_lora_checkpoint.py`), CPU smoke testing (`scripts/smoke_cpu.py`), running `inference_scripts/esm_msr_testing.py` across MegaScale / External 12 / Domainome / MGnify / ProteinGym v1.3, and refreshing the README Pareto figure (`_assets/refresh_readme_pareto.py`).
 - **Dataset download & preprocessing:** [`preprocessing/README.md`](preprocessing/README.md) — MegaScale, external ΔΔG sets, Domainome, ProteinGym v1.3, MGnify/Rocklin, and MMseqs2 + Foldseek homology splitting.

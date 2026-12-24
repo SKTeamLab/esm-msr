@@ -9,7 +9,7 @@ CPU-only post-inference evaluation, statistical bootstrapping, figure/table gene
 All 45 legacy top-level numbered scripts (`00_*.py`–`99_*.py`) and 7 legacy sub-study directories (`ablation_vs_p0/`, `combined_vs_wt/`, `faure_epistasis/`, `leak_audit/`, `pg_activity/`, `proteingym/`, `tsuboyama/mega_splits/`) have been consolidated into:
 - **`msr_analysis/`**: 19-module shared library (paths, immutable model roster, holdout filtering, prediction frames, joint domain/seed bootstrap engine, epistasis hierarchy, Tobit link, calibration, screening, structures, plotting primitives, and table formatters).
 - **`pipelines/`**: 12 self-contained, ordered figure & table pipelines (`p01`–`p12`) with zero cross-script `importlib` or `sys.path` hacks, plus [`pipelines/build_msa_depth_figure.py`](pipelines/build_msa_depth_figure.py) for OpenFold MSA-depth supplementary panels.
-- **`main_figures/`**: Composite main-text figure builders (`figure1.py`, `figure2.py`, `figure4.py`, and companion caption generator `write_annotations.py`).
+- **`main_figures/`**: Composite main-text figure builders (`figure1.py`, `figure2.py`, `figure4.py`).
 - **`studies/`**: Standalone ProteinGym Pareto study ([`studies/pgym_pareto/`](studies/pgym_pareto/README.md), `study:pgym_pareto`).
 - **`audits/`**: Offline homology, split-provenance, and literature leakage builders (`homology_and_splits`).
 - **`scoring/`**: Baseline run scoring (`score_runs.py`) and fixed-slot hardware resource summaries (`resources.py`).
@@ -70,7 +70,7 @@ analysis/
 ├── run_all.sh                    # Thin shell wrapper setting PYTHONPATH and invoking `analysis.run "$@"`
 ├── msr_analysis/                 # Core shared Python library (19 modules; zero script cross-imports)
 ├── pipelines/                    # 12 ordered benchmark & figure pipelines (`p01` .. `p12`) + `build_msa_depth_figure.py`
-├── main_figures/                 # Main-text figure assemblers (`figure1.py`, `figure2.py`, `figure4.py`, `write_annotations.py`)
+├── main_figures/                 # Main-text figure assemblers (`figure1.py`, `figure2.py`, `figure4.py`)
 ├── studies/                      # Standalone ProteinGym Pareto study
 │   └── pgym_pareto/              #   105-model Biophys-2 vs Func-3 Pareto frontier over 176 unseen assays
 ├── audits/                       # Offline homology searches & split provenance
@@ -83,7 +83,7 @@ analysis/
 │                                 #   `benchmark_tables/T*.csv`, `pg_activity/*.csv`, `dG_wt.json`, ...)
 ├── cache/                        # Git-ignored Frame & bootstrap caches (`frame_*.pkl`, `boot_ext_mutation.pkl`,
 │                                 #   `core_rho_bootstrap.csv`, `pgym_ablation_matrices_v1.pkl`; atomic temp + os.replace)
-├── results/                      # Canonical output hierarchy (`00_main_text_figs/pvalues/` tracked; generated PNGs/PDFs, `annotations/`, & `01_*`–`99_misc/` git-ignored)
+├── results/                      # Canonical output hierarchy (`00_main_text_figs/pvalues/` tracked; generated PNGs/PDFs & `01_*`–`99_misc/` git-ignored)
 └── tests/                        # Unit tests for bootstrap, roster, frames, holdout, links, epistasis & screening
 ```
 
@@ -204,7 +204,7 @@ analysis/results/
 | Study / Builder | Directory / Module | Scope | Key Outputs |
 | :--- | :--- | :--- | :--- |
 | `study:pgym_pareto` | [`studies/pgym_pareto/`](studies/pgym_pareto/README.md) | 105-model Biophysical-vs.-Functional Pareto frontier across the 176 unseen ProteinGym assays (zero `PG_DROP` filtering). | `99_misc/pgym_pareto/{pgym_pareto_{main,pairwise,caveats}.*, pgym_176_*.csv}` |
-| Main-text figures | `main_figures/{figure1,figure2,figure4,write_annotations}.py` | Composite main-text Figures 1, 2, and 4 plus per-panel plain-text companion annotations. | `00_main_text_figs/{figure1.*, figure2.*, figure4.*, annotations/*.txt}` |
+| Main-text figures | `main_figures/{figure1,figure2,figure4}.py` | Composite main-text Figures 1, 2, and 4. | `00_main_text_figs/{figure1.*, figure2.*, figure4.*}` |
 
 ### 3. Offline Audits, Calibration & Scoring Utilities (`analysis/audits/`, `analysis/scoring/`, `analysis/tobit_constants/`)
 
