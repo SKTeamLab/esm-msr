@@ -621,7 +621,7 @@ Key Assumptions & Limitations:
             comparators=comps_nd,
             higher_is_better=True,
             n_units=len(common_d),
-            n_variants=int((m_sub & np.isfinite(y)).sum()),
+            n_variants=int((m_sub & np.isfinite(y) & fr.spine['domain'].isin(common_d)).sum()),
             fwer_family=f'Figure1c_NDCG96_{sub_name}_{len(comps_nd)}_comparators',
         )
     targets_1c = (MAIN_SRC / 'figure1_panel_c_ndcg96_summary_sourcedata.csv',) if MAIN_ONLY else (
@@ -1050,7 +1050,7 @@ def export_figure2() -> None:
         MAIN_PVAL / 'figure2e_epistasis_hierarchy_pvalues.csv',
         f"""Statistical Annotation: figure2e_epistasis_hierarchy_pvalues.csv
 ==================================================================
-Figure / Panel: Main-Text Figure 2, Panels d–g (Four-level domain-grouped epistasis residual hierarchy on Homology-Restricted MegaScale test doubles).
+Figure / Panel: Main-Text Figure 2, Panels d–h (Four-level domain-grouped epistasis residual hierarchy on Homology-Restricted MegaScale test doubles).
 
 Metrics Tested:
   All 4 per-domain epistasis levels (mean Spearman's rho across the 13 test domains) on unlinked latent predictions in both regimes (all doubles, n = 12,455; unsaturated doubles dG_add > 0, n = 7,405):

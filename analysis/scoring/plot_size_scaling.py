@@ -717,7 +717,7 @@ def _build_legend_handles(panel_mode: str = 'fig5') -> list[Line2D]:
         Line2D([0], [0], color=BY_NAME['ThermoMPNN'].color, marker='s', ms=5.4, mfc=BY_NAME['ThermoMPNN'].color, mec=BY_NAME['ThermoMPNN'].color, ls='-', lw=2.0, label='ThermoMPNN-D (hollow: single SSM)'),
         Line2D([0], [0], color=BY_NAME['ProteinMPNN'].color, marker='^', ms=5.4, mfc=BY_NAME['ProteinMPNN'].color, mec=BY_NAME['ProteinMPNN'].color, ls='-.', lw=2.0, label='ProteinMPNN (zero-shot)'),
         Line2D([0], [0], color=BY_NAME['MutateEverything'].color, marker='s', ms=5.4, mfc=BY_NAME['MutateEverything'].color, mec=BY_NAME['MutateEverything'].color, ls='-', lw=2.0, label=f'Mutate Everything (St2; {p_vram}–{p_1m}: St1/St2)'),
-        Line2D([0], [0], color=BY_NAME['ProSST'].color, marker='^', ms=5.4, mfc=BY_NAME['ProSST'].color, mec=BY_NAME['ProSST'].color, ls=':', lw=2.0, label='ProSST-2048 (zero-shot)'),
+        Line2D([0], [0], color=BY_NAME['ProSST'].color, marker='^', ms=5.4, mfc=BY_NAME['ProSST'].color, mec=BY_NAME['ProSST'].color, ls=':', lw=2.0, label=f'ProSST-2048 (zero-shot, {p_vram}–{p_1m})'),
         Line2D([0], [0], color=BY_NAME['GeoDDG-3D'].color, marker='o', ms=5.4, mfc=BY_NAME['GeoDDG-3D'].color, mec=BY_NAME['GeoDDG-3D'].color, ls='--', lw=2.1, label=f'GeoDDG-3D (FASPR, {p_1m}–{p_2m})'),
         Line2D([0], [0], color=BY_NAME['Rosetta'].color, marker='o', ms=5.4, mfc=BY_NAME['Rosetta'].color, mec=BY_NAME['Rosetta'].color, ls='--', lw=2.1, label=f'Rosetta (6-CPU est., {p_1m}–{p_2m})'),
         Line2D([0], [0], color='#555555', ls='--', lw=1.4, label=f'Panel {p_vram}: final-3-point quadratic fit to 40 GB'),

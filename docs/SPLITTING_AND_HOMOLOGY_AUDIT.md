@@ -62,7 +62,7 @@ The remaining **228 kept scaffolds** are partitioned by connected component usin
 - Total single-mutant count (`n_single`)
 - Total double-mutant count (`n_double`)
 
-Three scaffolds (`6NS8` in `val`; `1YEZ` and `2MKX` in `test`) consist solely of stabilizing mutant-background libraries (`<PDB>.pdb_<mut>`) after preprocessing filters. Variant counts in `library_strata` are computed over uncensored numeric `ddG_ML` rows (`censor_range=False`, 542,229 post-filter variants), deterministically reproducing `data/splits_oct06_capped.pkl`, `data/splits_oct06_capped.csv`, and `data/splits_oct06_capped_library_assignment.csv` across `PYTHONHASHSEED` settings (`MMseqs2 13-45111`, `Foldseek 463739e`).
+Three scaffolds (`6NS8` in `val`; `1YEZ` and `2MKX` in `test`) consist solely of destabilized mutant-background libraries (`<PDB>.pdb_<mut>`) after preprocessing filters. Variant counts in `library_strata` are computed over uncensored numeric `ddG_ML` rows (`censor_range=False`, 542,229 post-filter variants), deterministically reproducing `data/splits_oct06_capped.pkl`, `data/splits_oct06_capped.csv`, and `data/splits_oct06_capped_library_assignment.csv` across `PYTHONHASHSEED` settings (`MMseqs2 13-45111`, `Foldseek 463739e`).
 
 ### 1.5 Split Verification & Threshold Sensitivity (`analysis/reference/split_homology_audit.json`)
 

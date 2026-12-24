@@ -770,8 +770,8 @@ def build_ablation_pareto_fig3d(
         x5_e, y5_e = esmc_pts['s05']
         axa.scatter(x5_e, y5_e, s=56, marker='s', facecolor=GROUP_COLOR['architecture'], edgecolor='white', lw=0.7, alpha=0.70, zorder=4)
         axa.annotate(
-            'ESMC-600M-MSR\nσ = 0.5', (x5_e, y5_e), xytext=(-14, -22), textcoords='offset points',
-            fontsize=10.0, color='#555555', ha='right', va='top',
+            'ESMC-600M-MSR\nσ = 0.5', (x5_e, y5_e), xytext=(-6, -42), textcoords='offset points',
+            fontsize=10.0, color='#555555', ha='center', va='top',
             arrowprops=dict(arrowstyle='-', color='#bbbbbb', lw=0.55, shrinkA=1, shrinkB=3),
             zorder=5,
         )

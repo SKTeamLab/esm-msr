@@ -754,7 +754,7 @@ if __name__ == "__main__":
     parser.add_argument("--chain", type=str, default="A", help="Chain ID")
 
     # Structural Preprocessing Arguments
-    parser.add_argument("--model_missing_regions", action="store_true", help="Use Modeller to repair missing loops/atoms in the PDB.")
+    parser.add_argument("--model_missing_regions", action="store_true", help="Use PDBFixer to repair missing loops/atoms in the PDB.")
     parser.add_argument("--skip_fix_noncanonical", action="store_true", help="Skip replacing non-canonical residues with canonical equivalents.")
     parser.add_argument("--renumber_pdb", action="store_true", help="Sequentially renumber the PDB from 1. WARNING: Will break CSV mappings reliant on prior PDB index.")
 
@@ -909,7 +909,7 @@ if __name__ == "__main__":
             fix_noncanonical_residues(prep_pdb, prep_pdb, verbose=False)
             
         if args.model_missing_regions:
-            logging.info("Repairing missing regions with Modeller...")
+            logging.info("Repairing missing regions with PDBFixer...")
             success = repair_pdb(prep_pdb, prep_pdb, chain_id=target_chain)
             if not success:
                 raise AssertionError(f"repair_pdb failed for {prep_pdb} chain {target_chain}.")

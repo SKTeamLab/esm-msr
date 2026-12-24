@@ -133,7 +133,8 @@ def build_family_specs(split: str = 'capped') -> dict:
     fam_label_singles = {
         f: (
             'ProteinMPNN One-shot' if n == 'ProteinMPNN'
-            else (M.version_label(n, 0) if M.BY_NAME[n].two_versions else n)
+            else ('ESM3-small-open' if n == 'ESM3-small-open'
+                  else (M.version_label(n, 0) if M.BY_NAME[n].two_versions else n))
         )
         for f, n in fam_name.items()
     }
@@ -227,8 +228,9 @@ def per_protein_curves(
         for K in ks:
             tabs = [scr_core.per_protein_table(g, p[ok], y, K, tau) for p in fr.preds[k]]
             res = scr_core.boot_summary(tabs, B=B, seed=K)
+            n_rec = int((tabs[0]['hits'] > 0).sum()) if tabs else 0
             for m, (v, lo, hi) in res.items():
-                rows.append(dict(dataset=ds, family=fam, key=k, K=K, metric=m, value=v, lo=lo, hi=hi, n_proteins=len(tabs[0]), B=int(B)))
+                rows.append(dict(dataset=ds, family=fam, key=k, K=K, metric=m, value=v, lo=lo, hi=hi, n_proteins=len(tabs[0]), n_recoverable=n_rec, B=int(B)))
     return pd.DataFrame(rows)
 
 
@@ -2262,7 +2264,7 @@ def build_figure4(
         ax_pref.add_patch(plt.Rectangle((x_col - slot / 2.0, 0.06), slot, 0.88, fc='none', ec='#555555', lw=0.8, zorder=4))
     ax_pref.set_xticks(xs)
     _pref_labels = [
-        mc['label'].replace('Mutate Everything\n', 'Mutate\nEverything\n')
+        mc['label'].replace('Mutate Everything\n', 'Mutate\nEverything\n').replace('\nMasked singles', '')
         for mc in mcols
     ]
     ax_pref.set_xticklabels(_pref_labels, fontsize=12.2 if len(mcols) >= 11 else 12.8, linespacing=0.95)
@@ -2312,12 +2314,13 @@ def build_figure4(
             'P(at least one hit in top K)',
         )
         n_prot = int(d.n_proteins.iloc[0])
+        n_rec = int(d.n_recoverable.iloc[0]) if 'n_recoverable' in d.columns else (32 if ds == 'tsuboyama_capped_test' else n_prot)
         if ds == 'domainome':
             ax_titles.append((axes_bc[0, c], f'Domainome: hit rate (n={n_prot})'))
-            ax_titles.append((axes_bc[1, c], f'Domainome: hit recovery (n={n_prot})'))
+            ax_titles.append((axes_bc[1, c], f'Domainome: hit recovery (n={n_rec})'))
         else:
             ax_titles.append((axes_bc[0, c], f'MegaScale [no Cys]: hit rate (n={n_prot})'))
-            ax_titles.append((axes_bc[1, c], f'MegaScale [no Cys]: hit recovery (n={n_prot})'))
+            ax_titles.append((axes_bc[1, c], f'MegaScale [no Cys]: hit recovery (n={n_rec})'))
         axes_bc[1, c].set_xlabel('variants screened per protein (K)', fontsize=15.2)
 
     fams_pg = [f for f in fams if f not in clean_omit_by_ds['pgym_activity']]
@@ -2382,12 +2385,12 @@ def build_figure4(
         f'gain = sum of max(ΔΔG, 0) over every pick, whatever its predicted sign; boxes: interquartile range with thick dark median bar; '
         f'dots: domains; thin darker colored bars with vertical 95% CI whiskers (B = {B}) & annotations: mean over domains; dashed lines: oracle median.\n'
         f'b-g. Single mutants only, scored by clean single-mutant readouts (<0.5% M/m/P/H training overlap per benchmark: ESM-MSR WT-view, ESM-MSR σ = 0.5 WT-view, '
-        f'ProSST WT-view, ProteinMPNN One-shot [3 stochastic decoding-order replicate seeds], ESM3-small-open Masked singles, Mutate Everything Stage 1, '
+        f'ProSST WT-view, ProteinMPNN One-shot [3 stochastic decoding-order replicate seeds], ESM3-small-open, Mutate Everything Stage 1, '
         f'ThermoMPNN, SPURS, plus GeoDDG-3D on MegaScale and Rosetta on MegaScale and ProteinGym Activity); MegaScale excludes mutations to Cys '
-        f'(b: hit rate > 0.5 kcal/mol, c: P(at least one hit)); Domainome held-out (d: hit rate > WT, e: P(at least one hit)); '
+        f'(b: hit rate > 0.5 kcal/mol, n = 33 domains; c: P(at least one hit), n = 32 hit-containing domains); Domainome held-out (d: hit rate > WT, e: P(at least one hit)); '
         f'ProteinGym Activity (f: all 38 held-out assays; g: 16 held-out enzymes; a variant hurts when its activity is more than half an assay standard deviation below the measured wild type; lower is better). '
         f'Shaded band: 95% bootstrap interval (B = {B}) of ESM-MSR only. Overlapping comparators (ESM3ΔG on MegaScale, Domainome, and ProteinGym; GeoDDG-3D on Domainome and ProteinGym) '
-        f'are omitted from Main Fig. 4 and retained in Supplementary Tables S48-S50; Rosetta is not evaluated on Domainome due to compute constraints.\n'
+        f'are omitted from Main Fig. 4 and retained in the Supplementary screening tables; Rosetta is not evaluated on Domainome due to compute constraints.\n'
     )
     atomic_write_text(ann_dir / 'figure4.txt', note4)
 

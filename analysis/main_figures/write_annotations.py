@@ -201,10 +201,10 @@ ANNOTATIONS: dict[str, str] = {
         "Retrained transfer models average 3 training seeds (and ProteinMPNN averages 3 stochastic decoding-order "
         "replicate seeds); error bars show 95% paired domain x seed bootstrap confidence intervals (B = {B_1B:,}). "
         "Deployed single/double readouts are used on each subset: ProSST WT-view (canonical additive), ProteinMPNN One-shot "
-        "(& Two-shot; N decoding orders for N mutations), ESM3-small-open Masked singles (& Indep. masking), ESM-MSR "
+        "(& Two-shot; N decoding orders for N mutations), ESM3-small-open, ESM-MSR "
         "WT-view (& Dual-view), Mutate Everything Stage 1 (& Stage 2), ThermoMPNN (& ThermoMPNN-D), and SPURS "
-        "(& SPURS-multi). X-tick markers report paired one-sided domain x seed bootstrap p-values (B = {B_1B:,}) testing "
-        "H1: overall Spearman's rho(ESM-MSR) > rho(comparator) (* p < 0.05, ** p < 1e-2, *** p < 1e-3, **** p < 1e-4, "
+        "(& SPURS-multi). X-tick markers report Holm-Bonferroni-adjusted paired one-sided domain x seed bootstrap p-values (B = {B_1B:,}) testing "
+        "H1: overall Spearman's rho(ESM-MSR) > rho(comparator) (* p < 0.05, ** p < 1e-2, *** p < 1e-3, "
         "ns p >= 0.05; '-' denotes ESM-MSR; see figure1b_megascale_stab_destab_pvalues.csv).\n"
     ),
     'figure1_panel_c.txt': (
@@ -215,13 +215,13 @@ ANNOTATIONS: dict[str, str] = {
         "hatched bars) and double mutants (n = 10,586 across 8 domains with >= 1 stabilizing double; solid bars), "
         "with horizontal black bars denoting overall rectified NDCG@96 across all test variants (n = 48,740, "
         "33 domains). Models share the column order of Panels b and d and use deployed single/double readouts "
-        "(ProSST WT-view [canonical additive on both singles and doubles], ProteinMPNN One-shot & Two-shot, ESM3-small-open Masked singles & Indep. masking, "
+        "(ProSST WT-view [canonical additive on both singles and doubles], ProteinMPNN One-shot & Two-shot, ESM3-small-open, "
         "ESM-MSR WT-view & Dual-view, Mutate Everything Stage 1 & Stage 2, ThermoMPNN & ThermoMPNN-D, SPURS & "
         "SPURS-multi, GeoDDG-3D, Rosetta). Retrained transfer models average 3 training seeds (and ProteinMPNN averages "
         "3 stochastic decoding-order replicate seeds); error bars show 95% paired domain x seed bootstrap confidence "
-        "intervals (B = {B_1C:,}). X-tick markers report paired one-sided domain x seed bootstrap p-values (B = {B_1C:,}) "
+        "intervals (B = {B_1C:,}). X-tick markers report Holm-Bonferroni-adjusted paired one-sided domain x seed bootstrap p-values (B = {B_1C:,}) "
         "testing H1: overall rectified NDCG@96(ESM-MSR) > NDCG@96(comparator) (* p < 0.05, ** p < 1e-2, *** p < 1e-3, "
-        "**** p < 1e-4, ns p >= 0.05; '-' denotes ESM-MSR; see figure1c_ndcg96_singles_doubles_pvalues.csv).\n"
+        "ns p >= 0.05; '-' denotes ESM-MSR; see figure1c_ndcg96_singles_doubles_pvalues.csv).\n"
     ),
     'figure1_panel_d.txt': (
         "Figure 1, Panel d — Homology-Restricted MegaScale double mutants: additive vs epistatic scoring\n"
@@ -460,7 +460,7 @@ ANNOTATIONS: dict[str, str] = {
         "Figure 4, Panel c — Homology-Restricted MegaScale single-mutant hit recovery probability\n"
         "========================================================================================\n\n"
         "Probability of finding at least one stabilizing hit (measured ΔΔG > 0.5 kcal/mol) among the top-K single-mutant "
-        "picks on the Homology-Restricted MegaScale test set excluding mutations to cysteine (33 proteins; same models and "
+        "picks on the Homology-Restricted MegaScale test set excluding mutations to cysteine (32 hit-containing proteins out of 33; same models and "
         "budgets K = 1..100 as Panel b). Shaded grey band indicates the 95% bootstrap confidence interval (B = {B_4BCD:,}) for "
         "ESM-MSR WT-view only; dotted black and dashed red lines indicate oracle and random selection.\n"
     ),

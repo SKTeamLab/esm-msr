@@ -2542,7 +2542,7 @@ def build_table_s5_heldout_ood(
         caption_title='All-Model Comparison on Held-Out ProteinGym (176 DMS Assays)',
         caption_body=C.build_standard_caption(
             r"Category-weighted UniProt-grouped macro-average Spearman's $\rho$ and Pearson's $r$ across all 176 4-part homology-held-out ProteinGym DMS assays ($n=2{,}367{,}688$ measurements; RMSE omitted due to heterogeneous fitness scales).",
-            readout_note=r"Deployed ESM-MSR and ESMC-MSR use WT-view on 129 single-mutant assays and direct dual-view across all 47/47 held-out multi-mutant assays (per-seed counts of 47: ESM-MSR [47/47/47], $\sigma=0.5$ [47/47/47], ESMC-600M-MSR [47/47/47], $\sigma=0.5$ [47/47/47], ESMC-6B-MSR [47/47/47], $\sigma=0.5$ [47/47/47]; zero-shot ESMC-600M uses independent multi on 47/47; ProSST uses canonical WT-view additive throughout). Orange superscripts flag partial assay coverage (ESM3-small/medium/large 173/176 omit 3 $>1{,}800$-aa OrganismalFitness assays; IFUM 162/176; UniStab 84/176).",
+            readout_note=r"Deployed ESM-MSR and ESMC-MSR use WT-view on 129 single-mutant assays and direct dual-view across all 47/47 held-out multi-mutant assays (per-seed counts of 47: ESM-MSR [47/47/47], $\sigma=0.5$ [47/47/47], ESMC-600M-MSR [47/47/47], $\sigma=0.5$ [47/47/47], ESMC-6B-MSR [47/47/47], $\sigma=0.5$ [47/47/47]; zero-shot ESMC-600M uses independent multi on 47/47, ESMC-6B on 46/47; ProSST uses canonical WT-view additive throughout). Orange superscripts flag partial assay coverage (ESM3-small/medium/large 173/176 omit 3 $>1{,}800$-aa OrganismalFitness assays; IFUM 162/176; UniStab 84/176).",
             bootstrap_note=rf"Column 95\% CI ($\Delta\rho$) reports two-sided paired 95\% bootstrap confidence intervals on $\Delta\rho = \rho_{{\text{{ESM-MSR}}}} - \rho_{{\text{{model}}}}$ via paired category-stratified (\texttt{{UniProt\_ID}}, Selection Type) $\times$ seed bootstrap ($B={_b_tex(B_REPORTED)}$; positive values favor ESM-MSR, intervals excluding zero indicate two-sided nominal separation at $\alpha=0.05$, and --- marks the ESM-MSR reference).",
         ),
         label='tab:si_ood_proteingym',
@@ -2615,7 +2615,7 @@ def build_table_s5_heldout_ood(
             caption_title='All-Model Performance Across the 5 Held-Out ProteinGym Functional Categories',
             caption_body=C.build_standard_caption(
                 r"Per-category UniProt-grouped mean Spearman's $\rho$ across the 5 ProteinGym functional categories (176 held-out assays total; see Table~\ref{tab:si_ood_proteingym} for overall macro-average $\rho$ and Pearson's $r$, including all zero-shot ESM3/ESMC models).",
-                readout_note=r"Assays sharing a \texttt{UniProt\_ID} are averaged within each category prior to the category mean; all ESM-MSR and ESMC-MSR models use direct dual-view across all 47/47 held-out multi-mutant assays (zero-shot ESMC-600M 47/47; see Table~\ref{tab:si_ood_proteingym}). Orange superscripts mark partial category coverage (e.g.\ 67/70 Organismal Fitness for ESM3-small/medium/large due to 3 $>1{,}800$-aa proteins).",
+                readout_note=r"Assays sharing a \texttt{UniProt\_ID} are averaged within each category prior to the category mean; all ESM-MSR and ESMC-MSR models use direct dual-view across all 47/47 held-out multi-mutant assays (zero-shot ESMC-600M 47/47, ESMC-6B 46/47; see Table~\ref{tab:si_ood_proteingym}). Orange superscripts mark partial category coverage (e.g.\ 67/70 Organismal Fitness for ESM3-small/medium/large due to 3 $>1{,}800$-aa proteins).",
                 bootstrap_note=rf"One-sided $p$-values test $H_1\colon \rho_{{\text{{ESM-MSR}}}} > \rho_{{\text{{model}}}}$ via paired (\texttt{{UniProt\_ID}}, Selection Type) $\times$ seed bootstrap ($B={_b_tex(B_5c)}$; uncorrected).",
             ),
             label='tab:si_proteingym_all_models_categories',
@@ -2736,7 +2736,7 @@ def build_table_s5_heldout_ood(
             r"and two-sided Holm--Bonferroni-adjusted $p$-values ($m=5$ functional categories per fixed $\sigma$, matching Main Fig.~3c; paired (\texttt{UniProt\_ID}, Selection Type) $\times$ seed bootstrap, $B=1{,}000$) "
             r"comparing ESM-MSR at $\sigma \in \{0.25, 0.5, 0.75, 1.0\}$ against independent-masked zero-shot ESM3-small-open (pLDDT$=1$, no calibration). "
             r"Rightmost column reports Holm-adjusted $p_{\mathrm{Holm}}$ comparing $\sigma=1.0$ vs.\ $\sigma=0.5$. "
-            r"All $\sigma$ values cover 176/176 held-out assays (at $\sigma=0.25$ and $0.75$, 10 and 5 of 47 multi-mutant assays fall back to WT-view). "
+            r"All $\sigma$ values cover 176/176 held-out assays with full 3-seed Dual-view coverage across all 47/47 held-out multi-mutant assays. "
             r"Best $\rho$ per row is bolded; see Table~\ref{tab:si_proteingym_all_models_categories} for all comparators and the full zero-shot ESM3/ESMC family."
         ),
         label='tab:si_proteingym_sigma',

@@ -762,12 +762,17 @@ def _draw_slice(ax, sdf, pdf, curves, xcol, ycol, pf_col, cont_pf_col, xlabel, y
                 fmt='none', ecolor=col, elinewidth=1.0, alpha=0.28, capsize=0, zorder=6,
             )
         sz = 72 if (is_p2 or mk == '^') else 58
+        if (xcol, ycol) == ('dom', 'func3') and key == ESMC6B_MSR_S05_NAME:
+            sz = 92
+        elif (xcol, ycol) == ('dom', 'func3') and key == ESM3_M_NAME:
+            sz = 54
         if key == 'ProSST':
             ax.scatter(xv, yv, s=sz, marker=mk, facecolor='white', edgecolor=col, linewidth=1.65, alpha=0.96, zorder=9)
         else:
+            zo_pt = 10.2 if ((xcol, ycol) == ('dom', 'func3') and key == ESM3_M_NAME) else (9.5 if is_p2 else 8)
             ax.scatter(xv, yv, s=sz, marker=mk, facecolor=col,
                        edgecolor='#222222' if (is_p2 and key != 'ESM-MSR') else '#ffffff',
-                       linewidth=0.9 if is_p2 else 0.65, alpha=0.95 if is_p2 else 0.92, zorder=9.5 if is_p2 else 8)
+                       linewidth=0.9 if is_p2 else 0.65, alpha=0.95 if is_p2 else 0.92, zorder=zo_pt)
 
     # 3. 50/50 anchor markers for 2D frontier pairs
     if show_ensembles:
@@ -852,8 +857,8 @@ _SINGLES_LABELS: dict[tuple[str, str], dict[str, tuple[float, float, str, str]]]
         ESMC6B_ZS_NAME: (0.315, 0.415, 'left', 'top'),
         ESMC_ZS_NAME: (0.312, 0.464, 'left', 'top'),
         'ProSST': (0.354, 0.538, 'right', 'bottom'),
-        'ESM3-small-open': (0.456, 0.585, 'center', 'bottom'),
-        ESM3_M_NAME: (0.394, 0.576, 'right', 'bottom'),
+        'ESM3-small-open': (0.392, 0.578, 'right', 'bottom'),
+        ESM3_M_NAME: (0.456, 0.585, 'center', 'bottom'),
         ESMC6B_MSR_S05_NAME: (0.506, 0.539, 'left', 'top'),
         'ProteinMPNN': (0.468, 0.506, 'left', 'top'),
         ESMC_MSR_S05_NAME: (0.364, 0.504, 'center', 'top'),

@@ -267,7 +267,7 @@ def build_figure1(
     _lbl_d = {
         'ProSST': 'ProSST\n(WT- → Dual-view)',
         'ProteinMPNN': 'ProteinMPNN\n(One- → Two-shot)',
-        'ESM3-small-open': 'ESM3-small-open\n(Masked → Indep.)',
+        'ESM3-small-open': 'ESM3-small-open\n(Additive → Direct)',
         'ESM-MSR': 'ESM-MSR\n(WT- → Dual-view)',
         'MutateEverything': 'Mutate Everything\n(Stg. 1 → 2)',
         'ThermoMPNN': 'ThermoMPNN\n(Single → -D)',
@@ -680,7 +680,7 @@ def build_supp_mega_splits_figure1(*, B: int = 10_000, refresh: bool = True) -> 
     _lbl_c = {
         'ProSST': 'ProSST\n(WT- → Dual-view)',
         'ProteinMPNN': 'ProteinMPNN\n(One- → Two-shot)',
-        'ESM3-small-open': 'ESM3-small-open\n(Masked → Indep.)',
+        'ESM3-small-open': 'ESM3-small-open\n(Additive → Direct)',
         'ESM-MSR': 'ESM-MSR\n(WT- → Dual-view)',
         'MutateEverything': 'Mutate Everything\n(Stg. 1 → 2)',
         'ThermoMPNN': 'ThermoMPNN\n(Single → -D)',

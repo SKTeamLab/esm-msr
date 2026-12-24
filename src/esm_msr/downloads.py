@@ -43,7 +43,7 @@ BASE_MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
         "display_name": "ESMC-600M (600M, seq-only)",
         "short_name": "ESMC-600M",
         "repo_id": "EvolutionaryScale/esmc-600m-2024-12",
-        "alt_repo_ids": (),
+        "alt_repo_ids": ("biohub/esmc-600m-2024-12",),
         "required_relpaths": ("data/weights/esmc_600m_2024_12_v0.pth",),
         "approx_size": "~1.2 GB",
         "sequence_only": True,

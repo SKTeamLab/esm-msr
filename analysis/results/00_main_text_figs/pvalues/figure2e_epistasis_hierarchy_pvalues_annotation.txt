@@ -1,6 +1,6 @@
 Statistical Annotation: figure2e_epistasis_hierarchy_pvalues.csv
 ==================================================================
-Figure / Panel: Main-Text Figure 2, Panels d–g (Four-level domain-grouped epistasis residual hierarchy on Homology-Restricted MegaScale test doubles).
+Figure / Panel: Main-Text Figure 2, Panels d–h (Four-level domain-grouped epistasis residual hierarchy on Homology-Restricted MegaScale test doubles).
 
 Metrics Tested:
   All 4 per-domain epistasis levels (mean Spearman's rho across the 13 test domains) on unlinked latent predictions in both regimes (all doubles, n = 12,455; unsaturated doubles dG_add > 0, n = 7,405):
