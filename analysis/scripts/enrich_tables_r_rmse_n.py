@@ -882,8 +882,99 @@ def _pgym_all_models_pearson_and_n() -> tuple[dict[str, float], int]:
     return cat_avg, total_variants
 
 
-def enrich_figure3bc() -> None:
-    print('[4/6] Enriching Figure 3b & 3c (ProteinGym, Domainome, MGnify, Rocklin)...')
+def _megascale_3b_r_rmse_n() -> dict[str, tuple[float, float, int, int]]:
+    """Compute deployed single/double per-domain mean Pearson r, RMSE, n_variants, and n_units
+    on Homology-Restricted MegaScale test for all Figure 3b models (matching p05._megascale_test_panel_b)."""
+    import pickle
+    from msr_analysis.paths import CACHE
+
+    fr_clean, _ = load_tsu_test_frame(split='capped')
+    with open(CACHE / 'frame_tsuboyama_capped_test.pkl', 'rb') as f:
+        fr_raw = pickle.load(f)
+
+    use = fr_clean.spine['use'].to_numpy()
+    is_dbl = fr_clean.spine['n_mut'].to_numpy() >= 2
+
+    def _comp(fr_src: Frame, k_s: str, k_d: str) -> np.ndarray:
+        out = fr_src.preds[k_s].copy()
+        out[:, is_dbl] = fr_src.preds[k_d][:, is_dbl]
+        return out
+
+    preds = {
+        'ProSST': fr_clean.preds['prosst'],
+        'ProteinMPNN': fr_clean.preds['pmpnn'],
+        'ESM3-small-open': _comp(fr_clean, 'msrrel@0:wt', 'msrrel@0:comb'),
+        'ESM-MSR σ=0.5': _comp(fr_raw, 'msrp0@0.5:wt', 'msrp0@0.5:comb'),
+        'ESM-MSR': _comp(fr_clean, 'msrp0:wt', 'msrp0:comb'),
+        'MutateEverything': _comp(fr_clean, 'me1', 'me2'),
+        'ThermoMPNN': _comp(fr_clean, 'tmpnn', 'tmpnnd'),
+        'SPURS': _comp(fr_clean, 'spurs', 'spursm'),
+        'GeoDDG-3D': fr_clean.preds['geoddg'],
+        'Rosetta': fr_clean.preds['rosetta'],
+        'ESM3ΔG': fr_raw.preds['esm3dg'],
+    }
+    fr_ms = Frame('tsu_capped_test', fr_clean.spine, preds)
+    out: dict[str, tuple[float, float, int, int]] = {}
+    for m in preds:
+        df_r, df_rm, s_n = per_domain_r_rmse_n(fr_ms, m, use, min_n=3)
+        out[m] = (
+            float(df_r.mean(axis=1).mean()) if not df_r.empty else np.nan,
+            float(df_rm.mean(axis=1).mean()) if not df_rm.empty else np.nan,
+            int(s_n.sum()),
+            int(len(s_n)),
+        )
+    return out
+
+
+def _enrich_fig3b_sourcedata_df(
+    df_s3b: pd.DataFrame,
+    *,
+    ms_stats: dict[str, tuple[float, float, int, int]],
+    pg_r_map: dict[str, float],
+    pg_n_var: int,
+    dom_stats: dict[str, tuple[float, float, int, int]],
+    mg_stats: dict[tuple[str, str], tuple[float, float, int, int]],
+) -> pd.DataFrame:
+    """Attach benchmark-matched pearson_r, rmse, n_variants, and n_units to Figure 3b source data."""
+    df_out = df_s3b.copy()
+    r_col, rm_col, nv_col, nu_col = [], [], [], []
+    for row in df_out.itertuples():
+        gk, m = str(row.benchmark_key), str(row.model)
+        if gk == 'MegaScale':
+            rv, rmv, nv, nu = ms_stats.get(m, (np.nan, np.nan, np.nan, np.nan))
+            r_col.append(rv); rm_col.append(rmv); nv_col.append(nv); nu_col.append(nu)
+        elif gk == 'PG avg':
+            r_col.append(pg_r_map.get(m, np.nan))
+            rm_col.append(np.nan)
+            nv_col.append(pg_n_var)
+            nu_col.append(176)
+        elif gk == 'Domainome':
+            rv, rmv, nv, nu = dom_stats.get(m, (np.nan, np.nan, np.nan, np.nan))
+            r_col.append(rv); rm_col.append(rmv); nv_col.append(nv); nu_col.append(nu)
+        elif gk in ('x0', 'x1'):
+            ds_slug = 'MGnify' if gk == 'x0' else 'Rocklin_designs'
+            rv, rmv, nv, nu = mg_stats.get((f'{ds_slug}_heldout_per_wt', m), mg_stats.get((gk, m), (np.nan, np.nan, np.nan, np.nan)))
+            r_col.append(rv); rm_col.append(rmv); nv_col.append(nv); nu_col.append(nu)
+        else:
+            raise ValueError(f'Unknown Figure 3b benchmark_key: {gk!r}')
+    df_out['pearson_r'] = r_col
+    df_out['rmse'] = rm_col
+    df_out['n_variants'] = pd.array(
+        [int(round(v)) if (v is not None and pd.notna(v) and np.isfinite(float(v))) else pd.NA for v in nv_col],
+        dtype='Int64',
+    )
+    df_out['n_units'] = pd.array(
+        [int(round(v)) if (v is not None and pd.notna(v) and np.isfinite(float(v))) else pd.NA for v in nu_col],
+        dtype='Int64',
+    )
+    return df_out
+
+
+def enrich_figure3b() -> None:
+    print('[4a/6] Enriching Figure 3b (MegaScale, ProteinGym, Domainome, MGnify, Rocklin)...')
+    # (0) Homology-Restricted MegaScale test (33 held-out domains; 48,740 variants)
+    ms_stats = _megascale_3b_r_rmse_n()
+
     # (a) ProteinGym 176 held-out assays: Pearson r + n_variants (RMSE is NaN: non-kcal/mol DMS scales)
     pg_r_map, pg_n_var = _pgym_all_models_pearson_and_n()
 
@@ -931,31 +1022,13 @@ def enrich_figure3bc() -> None:
 
     # Enrich Figure 3b source data
     p_s3b = MAIN_SRC / 'figure3_panel_b_heldout_benchmarks_sourcedata.csv'
-    df_s3b = pd.read_csv(p_s3b)
-    r_col, rm_col, nv_col, nu_col = [], [], [], []
-    for row in df_s3b.itertuples():
-        gk, m = str(row.benchmark_key), str(row.model)
-        if gk == 'PG avg':
-            r_col.append(pg_r_map.get(m, np.nan))
-            rm_col.append(np.nan)
-            nv_col.append(pg_n_var)
-            nu_col.append(176)
-        elif gk == 'Domainome':
-            rv, rmv, nv, nu = dom_stats.get(m, (np.nan, np.nan, np.nan, np.nan))
-            r_col.append(rv); rm_col.append(rmv); nv_col.append(nv); nu_col.append(nu)
-        else:
-            ds_slug = 'MGnify' if gk == 'x0' else 'Rocklin_designs'
-            rv, rmv, nv, nu = mg_stats.get((f'{ds_slug}_heldout_per_wt', m), mg_stats.get((gk, m), (np.nan, np.nan, np.nan, np.nan)))
-            r_col.append(rv); rm_col.append(rmv); nv_col.append(nv); nu_col.append(nu)
-    df_s3b['pearson_r'] = r_col
-    df_s3b['rmse'] = rm_col
-    df_s3b['n_variants'] = pd.array(
-        [int(round(v)) if (v is not None and pd.notna(v) and np.isfinite(float(v))) else pd.NA for v in nv_col],
-        dtype='Int64',
-    )
-    df_s3b['n_units'] = pd.array(
-        [int(round(v)) if (v is not None and pd.notna(v) and np.isfinite(float(v))) else pd.NA for v in nu_col],
-        dtype='Int64',
+    df_s3b = _enrich_fig3b_sourcedata_df(
+        pd.read_csv(p_s3b),
+        ms_stats=ms_stats,
+        pg_r_map=pg_r_map,
+        pg_n_var=pg_n_var,
+        dom_stats=dom_stats,
+        mg_stats=mg_stats,
     )
     atomic_to_csv(df_s3b, p_s3b, index=False, float_format='%.6g')
 
@@ -965,6 +1038,10 @@ def enrich_figure3bc() -> None:
         comp = str(row.comparator)
         is_pair = str(row.test_type) in ('pairwise', 'pairwise_sigma05')
         msr_key = 'ESM-MSR σ=0.5' if '0.5' in str(row.msr_model) else 'ESM-MSR'
+        if bm == 'MegaScale_capped_test':
+            rm_m, rms_m, _, _ = ms_stats.get(msr_key, (np.nan,) * 4)
+            rm_c, rms_c, _, _ = ms_stats.get(comp, (np.nan,) * 4) if is_pair else (np.nan,) * 4
+            return rm_m, rm_c, rms_m, rms_c
         if bm == 'ProteinGym_heldout_176_assays':
             return pg_r_map.get(msr_key, np.nan), (pg_r_map.get(comp, np.nan) if is_pair else np.nan), np.nan, np.nan
         if bm == 'Domainome_heldout_436_domains':
@@ -987,6 +1064,11 @@ def enrich_figure3bc() -> None:
         '  companion point metrics without additional significance testing. ProteinGym RMSE is NaN because ProteinGym\n'
         '  DMS assay scores are on heterogeneous, non-kcal/mol scales (whereas Pearson r is scale-invariant).',
     )
+
+
+def enrich_figure3bc() -> None:
+    enrich_figure3b()
+    print('[4b/6] Enriching Figure 3c (ProteinGym sigma sweep)...')
 
     # --- Figure 3c: ProteinGym per-assay Pearson r across unmasked ESM3-small-open (sigma=0) and available positive sigmas ---
     p_s3c = MAIN_SRC / 'figure3_panel_c_proteingym_sigma_sourcedata.csv'
@@ -1316,11 +1398,15 @@ def enrich_epi_rmse_and_seqlen() -> None:
 def main() -> int:
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument('--only', choices=('all', 'epistasis'), default='all')
+    ap.add_argument('--only', choices=('all', 'epistasis', 'fig3b'), default='all')
     args = ap.parse_args()
     if args.only == 'epistasis':
         enrich_epistasis_hierarchy()
         print('Enriched epistasis hierarchy source-data and p-value tables with Pearson r, RMSE, and n!')
+        return 0
+    if args.only == 'fig3b':
+        enrich_figure3b()
+        print('Enriched Figure 3b source-data and p-value tables with Pearson r, RMSE, and n!')
         return 0
     enrich_megascale_tables()
     enrich_epistasis_hierarchy()

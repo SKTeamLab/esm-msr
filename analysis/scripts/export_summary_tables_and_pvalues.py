@@ -3268,7 +3268,8 @@ Axes & Metrics Tested:
 Model Roster (18 clean single models matching Main Fig. 3d & Supplementary Table S5e):
   - 9 canonical clean single models: ESM-MSR, ESM-MSR σ=0.5, ESM3-small-open, ProteinMPNN, ProSST (WT-view),
     Mutate Everything, ThermoMPNN / -D, SPURS / -multi, Rosetta.
-  - 6 sequence-only ESMC family models: ESMC-600M, ESMC-6B, ESMC-600M-MSR (σ=1.0 & σ=0.5), ESMC-6B-MSR (σ=1.0 & σ=0.5;
+  - 6 sequence-only ESMC family models: ESMC-600M, ESMC-6B (17/18 multi-mutant non-stability assays + WT-view
+    fallback on CAPSD_AAV2S_Sinai_2021; 139/139 total), ESMC-600M-MSR (σ=1.0 & σ=0.5), ESMC-6B-MSR (σ=1.0 & σ=0.5;
     full 18/18 multi-mutant non-stability ProteinGym assays across all 3 seeds).
   - 2 larger ESM3 zero-shot models (136/139 non-stability ProteinGym coverage): ESM3-medium, ESM3-large.
   - 1 internal readout companion: ESM-MSR (WT-view only) (marked internal_control_or_variant = True).
@@ -3336,6 +3337,10 @@ def export_supp_property_gain_k24_pvalues() -> None:
             )
             for m in model_names if m != 'ESM-MSR'
         ]
+        n_clean_comps = sum(
+            1 for c in comps
+            if not c.get('internal_variant', False) and not c.get('excluded_overlap', False)
+        )
         p_rows += build_comparison_rows(
             benchmark='MegaScale_capped_test_singles_k24',
             subset_or_metric=c_lbl,
@@ -3348,7 +3353,7 @@ def export_supp_property_gain_k24_pvalues() -> None:
             higher_is_better=True,
             n_units=n_dom,
             n_variants=n_muts,
-            fwer_family=f'SuppPropertyGainK24_quadrant_{c_idx}_{len(comps)}_comparators',
+            fwer_family=f'SuppPropertyGainK24_quadrant_{c_idx}_{n_clean_comps}_comparators',
         )
 
     save_table_and_annotation(
@@ -3427,6 +3432,10 @@ def export_figure4() -> None:
             )
             for m in model_names if m != 'ESM-MSR'
         ]
+        n_clean_comps = sum(
+            1 for c in comps
+            if not c.get('internal_variant', False) and not c.get('excluded_overlap', False)
+        )
         p_rows_4a += build_comparison_rows(
             benchmark='MegaScale_capped_test_singles_k96',
             subset_or_metric=c_lbl,
@@ -3439,7 +3448,7 @@ def export_figure4() -> None:
             higher_is_better=True,
             n_units=n_dom,
             n_variants=n_muts,
-            fwer_family=f'Figure4a_quadrant_{c_idx}_{len(comps)}_comparators',
+            fwer_family=f'Figure4a_quadrant_{c_idx}_{n_clean_comps}_comparators',
         )
 
     p_4a_sum = MAIN_SRC / 'figure4_panel_a_summary_sourcedata.csv'
@@ -3614,7 +3623,7 @@ Key Assumptions & Limitations:
                         excluded_overlap=(f in overlap_fams),
                         internal_variant=(f == 'msr05'),
                         notes=(
-                            'Documented training overlap (ESM3ΔG); excluded from clean family.' if f in overlap_fams
+                            f'Documented training overlap ({flab.get(f, f)}); excluded from clean family.' if f in overlap_fams
                             else ('Internal LoRA-scale variant of ESM-MSR.' if f == 'msr05' else '')
                         ),
                     )
@@ -3733,7 +3742,7 @@ Key Assumptions & Limitations:
                     excluded_overlap=(f in overlap_fams),
                     internal_variant=(f == 'msr05'),
                     notes=f'7-budget curve mean across K={k_avail}.' + (
-                        ' Documented training overlap (ESM3ΔG).' if f in overlap_fams
+                        f' Documented training overlap ({flab.get(f, f)}).' if f in overlap_fams
                         else (' Internal LoRA-scale variant of ESM-MSR.' if f == 'msr05' else '')
                     ),
                 )
@@ -3865,8 +3874,8 @@ Metrics Tested:
 
 Statistical Test & Resampling Procedure:
   Paired nonparametric domain/UniProt x training-seed bootstrap (B = {B_FAST:,}).
-  At each budget K (and jointly across all 7 budgets for curve-average summaries), domains (Panels b/c) or
-  collapsed UniProt_IDs (Panel d) are resampled identically across all models using shared multinomial weights,
+  At each budget K (and jointly across all 7 budgets for curve-average summaries), domains (Panels b--e) or
+  collapsed UniProt_IDs (Panels f--g) are resampled identically across all models using shared multinomial weights,
   jointly with Multinomial(3, 1/3) seed weights for 3-seed retrained models.
 
 Test Types & Hypotheses:
@@ -3875,11 +3884,11 @@ Test Types & Hypotheses:
   - iut_beats_all_clean / curve_mean_iut: Berger (1982) Intersection-Union Test of ESM-MSR beating ALL clean
     comparators simultaneously (p_IUT = max_j p_j; zero multiplicity penalty).
   - vs_random / curve_mean_vs_random: Paired tests of every model X against exact per-protein/per-UniProt
-    uniform random selection (H1: X > Random on Panels b/c; H1: harm_X < harm_Random on Panel d).
-  (On Panels d--e [Domainome], GeoDDG-3D and ESM3ΔG are flagged for training overlap and excluded from clean Holm families; on Panels f--g [ProteinGym Activity], ESM3ΔG is flagged for PGym training overlap and excluded from clean Holm families.)
+    uniform random selection (H1: X > Random on Panels b--e; H1: harm_X < harm_Random on Panels f--g).
+  (On Panels d--e [Domainome], GeoDDG-3D and ESM3ΔG are flagged for training overlap and excluded from clean Holm families; on Panels f--g [ProteinGym Activity], GeoDDG-3D is omitted due to GeoFitness DMS pretraining overlap and ESM3ΔG is flagged for PGym training overlap and excluded from clean Holm families.)
 
 Key Assumptions & Limitations:
-  - Domains (Panels b/c) and unique UniProt_IDs (Panel d) are treated as independent biological units.
+  - Domains (Panels b--e) and unique UniProt_IDs (Panels f--g) are treated as independent biological units.
   - At very small K (e.g., K = 1), per-protein hit/harm indicators are binary (0 or 1), so paired differences
     are discrete; nonparametric bootstrap handles this naturally without Gaussianity assumptions.
 """,

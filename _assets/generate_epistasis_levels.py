@@ -2612,14 +2612,14 @@ def make_epistasis_levels_unified_4plus1() -> str:
       <rect x="0" y="0" width="292" height="126" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3" rx="6"/>
       <text x="146" y="21" text-anchor="middle" class="box-title">Site-pair matrix (r)</text>
       <g transform="translate(124, 58)">
-        <text x="32" y="-7" text-anchor="middle" font-size="21.0" font-weight="600" fill="#475569">site j</text>
-        <text x="-12" y="39" text-anchor="end" font-size="21.0" font-weight="600" fill="#475569">site i</text>
         <rect x="8" y="-6" width="64" height="64" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.0"/>
         <rect x="4" y="-3" width="64" height="64" fill="#ffffff" stroke="#94a3b8" stroke-width="1.0"/>
         <rect x="0" y="0" width="64" height="64" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
         <g transform="translate(3, 3)">
 {f_raw_cells_svg}
         </g>
+        <text x="32" y="-13" text-anchor="middle" font-size="21.0" font-weight="600" fill="#475569">site j</text>
+        <text x="-32" y="-12" transform="rotate(-90)" text-anchor="middle" font-size="21.0" font-weight="600" fill="#475569">site i</text>
       </g>
     </g>
 

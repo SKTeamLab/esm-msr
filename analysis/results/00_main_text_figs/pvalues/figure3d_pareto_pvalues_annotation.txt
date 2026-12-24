@@ -14,7 +14,8 @@ Axes & Metrics Tested:
 Model Roster (18 clean single models matching Main Fig. 3d & Supplementary Table S5e):
   - 9 canonical clean single models: ESM-MSR, ESM-MSR σ=0.5, ESM3-small-open, ProteinMPNN, ProSST (WT-view),
     Mutate Everything, ThermoMPNN / -D, SPURS / -multi, Rosetta.
-  - 6 sequence-only ESMC family models: ESMC-600M, ESMC-6B, ESMC-600M-MSR (σ=1.0 & σ=0.5), ESMC-6B-MSR (σ=1.0 & σ=0.5;
+  - 6 sequence-only ESMC family models: ESMC-600M, ESMC-6B (17/18 multi-mutant non-stability assays + WT-view
+    fallback on CAPSD_AAV2S_Sinai_2021; 139/139 total), ESMC-600M-MSR (σ=1.0 & σ=0.5), ESMC-6B-MSR (σ=1.0 & σ=0.5;
     full 18/18 multi-mutant non-stability ProteinGym assays across all 3 seeds).
   - 2 larger ESM3 zero-shot models (136/139 non-stability ProteinGym coverage): ESM3-medium, ESM3-large.
   - 1 internal readout companion: ESM-MSR (WT-view only) (marked internal_control_or_variant = True).
