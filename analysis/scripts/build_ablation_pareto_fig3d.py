@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Supplementary Figure `_ablation_pareto_fig3d.{png,pdf}`:
+"""Build Extended Data Fig. 3 (`00_extended_data_figs/extended_data_fig3.{png,pdf}`):
 Overlay of all completed active 3-seed Homology-Restricted ESM-MSR ablations onto the Main Figure 3d
 External Thermostability vs. Non-Stability ProteinGym Pareto frontier.
 
@@ -51,6 +51,7 @@ from msr_analysis.boot import ci
 from msr_analysis.data import load_frame
 from msr_analysis.paths import (
     CACHE,
+    EXTENDED_DATA_FIGS_DIR,
     FINAL_PGYM_WT,
     MSR_ROOT,
     P0,
@@ -589,18 +590,28 @@ def compute_ablation_pareto_stats(B: int = 1000, workers: int = 12, refresh_raw:
     return pd.DataFrame(rows).sort_values('x_dep', ascending=False).reset_index(drop=True)
 
 
-def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bool = False) -> Path:
-    supp_dir = results_dir('supplementary_figs')
-    src_dir = supp_dir / 'source_data'
-    ann_dir = supp_dir / 'annotations'
+def build_ablation_pareto_fig3d(
+    B: int = 1000,
+    workers: int = 12,
+    from_cache: bool = False,
+    out_dir: Path | None = None,
+) -> Path:
+    out_dir = Path(out_dir) if out_dir is not None else EXTENDED_DATA_FIGS_DIR
+    src_dir = out_dir / 'source_data'
+    ann_dir = out_dir / 'annotations'
+    out_dir.mkdir(parents=True, exist_ok=True)
     src_dir.mkdir(parents=True, exist_ok=True)
     ann_dir.mkdir(parents=True, exist_ok=True)
-    summary_csv = src_dir / '_ablation_pareto_fig3d_summary.csv'
+    summary_csv = src_dir / 'extended_data_fig3_summary.csv'
+    legacy_csv = results_dir('supplementary_figs', create=False) / 'source_data' / '_ablation_pareto_fig3d_summary.csv'
 
-    if from_cache and summary_csv.exists():
-        print(f'[ablation_pareto] Loading cached summary CSV from {summary_csv}...')
-        df = pd.read_csv(summary_csv)
+    if from_cache and (summary_csv.exists() or legacy_csv.exists()):
+        src_p = summary_csv if summary_csv.exists() else legacy_csv
+        print(f'[ablation_pareto] Loading cached summary CSV from {src_p}...')
+        df = pd.read_csv(src_p)
         B = int(df['B'].iloc[0]) if 'B' in df.columns else B
+        if src_p != summary_csv:
+            atomic_to_csv(df, summary_csv, index=False, float_format='%.5f')
     else:
         df = compute_ablation_pareto_stats(B=B, workers=workers)
         atomic_to_csv(df, summary_csv, index=False, float_format='%.5f')
@@ -965,7 +976,7 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
     fig.text(0.012, pa.y1 + 0.052, 'a', ha='left', va='top', fontsize=16.0, fontweight='bold')
     fig.text(pb.x0 - 0.054, pb.y1 + 0.052, 'b', ha='left', va='top', fontsize=16.0, fontweight='bold')
 
-    out_stem = supp_dir / '_ablation_pareto_fig3d'
+    out_stem = out_dir / 'extended_data_fig3'
     style.save(fig, out_stem, enforce_main_text=True)
 
     # Companion plain-text annotation
@@ -1047,8 +1058,8 @@ def build_ablation_pareto_fig3d(B: int = 1000, workers: int = 12, from_cache: bo
         f'  - Weaker on External Thermostability (*x): {_fmt_list(x_list)}.\n'
         f'  - Weaker on Non-Stability ProteinGym (*y): {_fmt_list(y_list)}.\n'
     )
-    atomic_write_text(ann_dir / '_ablation_pareto_fig3d.txt', note)
-    print(f'[ablation_pareto] Saved {out_stem}.{{png,pdf}} and {ann_dir / "_ablation_pareto_fig3d.txt"}')
+    atomic_write_text(ann_dir / 'extended_data_fig3.txt', note)
+    print(f'[ablation_pareto] Saved {out_stem}.{{png,pdf}} and {ann_dir / "extended_data_fig3.txt"}')
     print('\n=== B={:,} Significance Summary ==='.format(B))
     print(df[['family', 'group', 'short', 'x_dep', 'dx_dep', 'px_dep', 'y_pg', 'dy_pg', 'py_pg', 'sig']].to_string(index=False))
     return out_stem
@@ -1058,9 +1069,10 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument('--B', type=int, default=1000, help='Bootstrap replicates (default 1000 pre-publication)')
     ap.add_argument('--workers', type=int, default=12)
+    ap.add_argument('--out_dir', type=Path, default=EXTENDED_DATA_FIGS_DIR, help='Output directory (default: 00_extended_data_figs)')
     ap.add_argument('--from-cache', action='store_true')
     args = ap.parse_args()
-    build_ablation_pareto_fig3d(B=args.B, workers=args.workers, from_cache=args.from_cache)
+    build_ablation_pareto_fig3d(B=args.B, workers=args.workers, from_cache=args.from_cache, out_dir=args.out_dir)
     return 0
 
 

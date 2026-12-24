@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build 3-Objective Pareto figures (External Thermo 12 x Held-out Domainome 436 x ProteinGym Func-3 121)
+"""Build Extended Data Figs. 4 & 5 (3-Objective Pareto: External Thermo 12 x Held-out Domainome 436 x ProteinGym Func-3 121)
 with ESMC-MSR models (ESMC-600M-MSR, ESMC-600M-MSR σ=0.5, ESMC-6B-MSR, ESMC-6B-MSR σ=0.5) participating
 directly in all pairwise linear ensembles (12 ensemble models -> C(12, 2) = 66 pairs; Val-SD standardized),
 PLUS a clean no-ensemble single-model counterpart (all 15 single models with 95% CIs).
@@ -8,9 +8,9 @@ Matches main Figure 3d color scheme (ESMC-600M*: gold #c48f00/#b57f00; ESMC-6B*:
 shows deployed WT/dual-view hybrid filled markers only for all ESMC models, unclips ESMC-6B (xlim[0]=0.268),
 and computes the dashed single-model 2D Pareto staircase dynamically over all 15 plotted single models.
 
-Outputs (clean Rule-7 images; draft B = 100 per Rule 8):
-  analysis/results/00_supplementary_figs/_pareto_3obj_thermo_dom_func3_esmc_ens.{png,pdf}
-  analysis/results/00_supplementary_figs/_pareto_3obj_thermo_dom_func3_singles.{png,pdf}
+Outputs (clean Rule-7 images; default --out_dir = 00_extended_data_figs):
+  analysis/results/00_extended_data_figs/extended_data_fig4.{png,pdf}  (15 single models, no ensembles)
+  analysis/results/00_extended_data_figs/extended_data_fig5.{png,pdf}  (66 pairwise ensembles + frontier/source singles)
 """
 from __future__ import annotations
 
@@ -43,10 +43,10 @@ for _p in (str(_REPO / 'src'), str(_ANALYSIS), str(_SCRIPTS)):
 from msr_analysis import models as M, style
 from msr_analysis.data import load_frame
 from msr_analysis.paths import (
+    EXTENDED_DATA_FIGS_DIR,
     MSR_ROOT,
     P0,
     RETRAINED,
-    SUPPLEMENTARY_FIGS_DIR,
     atomic_pickle_dump,
     atomic_to_csv,
     atomic_write_text,
@@ -1127,7 +1127,7 @@ def _ens_slice_vals(sdf, pdf, curves, xcol: str, ycol: str, pf_col: str, cpf_col
     return xs, ys
 
 
-def render_variant(bundle: dict, stem_name: str, *, show_ensembles: bool) -> None:
+def render_variant(bundle: dict, stem_name: str, *, show_ensembles: bool, out_dir: Path | None = None) -> None:
     sdf, pdf, curves, B = bundle['sdf'], bundle['pdf'], bundle['curves'], bundle['B']
     if show_ensembles:
         # Generous outer whitespace outside the truncated frontier so ALL ensemble labels sit outside pointing inward
@@ -1180,7 +1180,10 @@ def render_variant(bundle: dict, stem_name: str, *, show_ensembles: bool) -> Non
         ncol = 3
     fig.legend(handles=handles, loc='upper center', bbox_to_anchor=(0.52, 0.985), ncol=ncol, fontsize=8.0, frameon=True, framealpha=0.95, edgecolor='#dddddd')
 
-    out_dir = SUPPLEMENTARY_FIGS_DIR
+    out_dir = Path(out_dir) if out_dir is not None else EXTENDED_DATA_FIGS_DIR
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / 'annotations').mkdir(parents=True, exist_ok=True)
+    (out_dir / 'source_data').mkdir(parents=True, exist_ok=True)
     stem = out_dir / stem_name
     style.save(fig, stem)
     plt.close(fig)
@@ -1196,7 +1199,7 @@ def render_variant(bundle: dict, stem_name: str, *, show_ensembles: bool) -> Non
             'Each panel plots its 2D single-model Pareto frontier (computed over all 15 single models) together with every source model participating in its\n'
             '2D-Pareto ensemble curves, plus all 2D-frontier ensemble arcs/CIs and pairwise 50/50 ensembles not strictly\n'
             'dominated by the single-model 2D frontier (pairs strictly below the single-model frontier are excluded and axes truncated tightly).\n'
-            'Remaining non-frontier, non-source single models are omitted (see the companion single-model 3-objective Pareto figure for all 15).\n'
+            'Remaining non-frontier, non-source single models are omitted (see Extended Data Fig. 4 for all 15 single models).\n'
             f'Top 12 Pairwise 50/50 Ensembles (sorted by 3-objective mean; {n_p3d}/{len(pdf)} pairs touch 3D Pareto frontier):\n{top_p_lines}'
         )
     else:
@@ -1207,7 +1210,8 @@ def render_variant(bundle: dict, stem_name: str, *, show_ensembles: bool) -> Non
         if show_ensembles
         else 'Axes cover all 15 single models and their full 95% CI error bars with balanced whitespace for diagonal leader lines.'
     )
-    ann = f"""Supplementary Figure — 3-Objective Pareto ({'12-model / 66-pair ensembles + frontier & curve-source singles' if show_ensembles else '15 single models only, no ensembles'}; {tier_tag})
+    fig_kind = 'Extended Data Figure' if out_dir.resolve() == EXTENDED_DATA_FIGS_DIR.resolve() else 'Supplementary Figure'
+    ann = f"""{fig_kind} — 3-Objective Pareto ({'12-model / 66-pair ensembles + frontier & curve-source singles' if show_ensembles else '15 single models only, no ensembles'}; {tier_tag})
 ====================================================================================================================
 
 Three-objective Pareto slices (a: External thermostability vs. non-stability ProteinGym Func-3; b: External thermostability vs. Domainome; c: Domainome vs. Func-3) using MegaScale-validation SD standardization.
@@ -1234,6 +1238,7 @@ def main() -> int:
     ap.add_argument('--B', type=int, default=100, help='Bootstrap replicates (default: 100 draft per Rule 8)')
     ap.add_argument('--workers', type=int, default=8)
     ap.add_argument('--seed', type=int, default=42)
+    ap.add_argument('--out_dir', type=Path, default=EXTENDED_DATA_FIGS_DIR, help='Output directory (default: 00_extended_data_figs)')
     ap.add_argument('--refresh', action='store_true')
     ap.add_argument('--plot-only', action='store_true')
     args = ap.parse_args()
@@ -1246,8 +1251,8 @@ def main() -> int:
     print('\n=== Top 15 Pairwise 50/50 Ensembles (66 total) ===')
     print(bundle['pdf'][['model_a', 'model_b', 'thermo', 'dom', 'func3', 'mean3']].sort_values('mean3', ascending=False).head(15).to_string(index=False))
 
-    render_variant(bundle, '_pareto_3obj_thermo_dom_func3_esmc_ens', show_ensembles=True)
-    render_variant(bundle, '_pareto_3obj_thermo_dom_func3_singles', show_ensembles=False)
+    render_variant(bundle, 'extended_data_fig4', show_ensembles=False, out_dir=args.out_dir)
+    render_variant(bundle, 'extended_data_fig5', show_ensembles=True, out_dir=args.out_dir)
     return 0
 
 
