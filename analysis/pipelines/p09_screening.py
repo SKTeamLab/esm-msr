@@ -347,9 +347,15 @@ def _draw_cat_spans(ax: plt.Axes, xs: list[float], spans: dict, headers: bool = 
     if not xs:
         return
     ax.set_xlim(xs[0] - xpad[0], xs[-1] + xpad[1])
+    half_gap = gap / 2.0
+    n_spans = len(spans)
+    has_oracle = next(iter(spans), None) == 'oracle'
     for i, (cat, (x0, x1)) in enumerate(spans.items()):
-        if i % 2 or cat == 'oracle':
-            ax.axvspan(x0 - 0.5 - (0.35 if i else 0), x1 + 0.5 + 0.35, color='#000000', alpha=0.045, lw=0, zorder=0)
+        shade = (i % 2 == 0) if has_oracle else (i % 2 == 1)
+        if shade:
+            left = (xs[0] - xpad[0]) if i == 0 else (x0 - 0.5 - half_gap)
+            right = (xs[-1] + xpad[1]) if i == n_spans - 1 else (x1 + 0.5 + half_gap)
+            ax.axvspan(left, right, color='#000000', alpha=0.045, lw=0, zorder=0)
         if headers and cat in cats:
             tr_ax = ax.get_xaxis_transform()
             ax.plot([x0 - 0.45, x1 + 0.45], [1.012, 1.012], transform=tr_ax, clip_on=False, color='#444444', lw=1.1)

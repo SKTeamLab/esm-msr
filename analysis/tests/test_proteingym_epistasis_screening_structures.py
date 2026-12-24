@@ -313,3 +313,43 @@ def test_align_me2_preds_order_invariant_tokens():
         pd.Series(['K230F:Y229A']),
     )
     np.testing.assert_allclose(aligned_pdb, np.array([3.0]))
+
+
+def test_draw_cat_spans_exact_midpoints_and_parity():
+    """Verify _draw_cat_spans uses exact gap/2 midpoints, flush outer edges, and Fig. 1 parity."""
+    from analysis.pipelines import p09_screening as p09
+
+    # Case 1: with leading 'oracle' group (Fig. 4a layout: Grey / White / Grey / White)
+    cols_oracle = (
+        [{'cat': 'oracle'}]
+        + [{'cat': 'zeroshot'}] * 3
+        + [{'cat': 'transfer'}] * 5
+        + [{'cat': 'supervised'}] * 2
+    )
+    gap = 0.22
+    xpad = (0.54, 0.54)
+    xs, spans = style.layout_grouped_columns(cols_oracle, gap=gap)
+    fig, ax = plt.subplots(figsize=(6, 3))
+    p09._draw_cat_spans(ax, xs, spans, headers=False, xpad=xpad, gap=gap)
+    # Exactly 2 shaded bands: oracle (i=0) and transfer (i=2)
+    rects = sorted(
+        ((p.get_x(), p.get_x() + p.get_width()) for p in ax.patches),
+        key=lambda t: t[0],
+    )
+    assert len(rects) == 2
+    # Oracle flush to left frame and stops at exact midpoint between x=0.0 and x=1.22 (0.61)
+    assert rects[0] == pytest.approx((-0.54, 0.61))
+    # Transfer spans exact midpoints: (3.22 + 4.44)/2 = 3.83 and (8.44 + 9.66)/2 = 9.05
+    assert rects[1] == pytest.approx((3.83, 9.05))
+    assert rects[0][1] < rects[1][0]  # zero overlap
+    plt.close(fig)
+
+    # Case 2: without 'oracle' (White / Grey / White matching Main Fig. 1)
+    cols_no_oracle = [{'cat': 'zeroshot'}] * 3 + [{'cat': 'transfer'}] * 4 + [{'cat': 'supervised'}] * 2
+    xs2, spans2 = style.layout_grouped_columns(cols_no_oracle, gap=0.7)
+    fig2, ax2 = plt.subplots(figsize=(6, 3))
+    p09._draw_cat_spans(ax2, xs2, spans2, headers=False, xpad=(0.7, 0.75), gap=0.7)
+    rects2 = [(p.get_x(), p.get_x() + p.get_width()) for p in ax2.patches]
+    assert len(rects2) == 1
+    assert rects2[0] == pytest.approx((2.85, 7.55))
+    plt.close(fig2)
