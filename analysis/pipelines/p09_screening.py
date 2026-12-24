@@ -2269,7 +2269,16 @@ def build_figure4(
     )
     fig.add_artist(leg_a)
 
-    # --- Bottom section: Panels b-g (6-panel single-mutant all-models screening overview) ---
+    # --- Bottom section: Panels b-g (6-panel single-mutant clean-models screening overview) ---
+    # Uniform Table S4 clean-models-only rule (<0.5% M/m/P/H overlap) across Panels a-g:
+    #   MegaScale (b-c): omit ESM3ΔG (41% MGnify overlap; GeoDDG-3D h.07 & Rosetta V.12 are clean)
+    #   Domainome (d-e): omit GeoDDG-3D (37% overlap) & ESM3ΔG (15% overlap); Rosetta uncomputed
+    #   PGym Activity (f-g): omit GeoDDG-3D (58% overlap) & ESM3ΔG (1.1% PGym overlap)
+    clean_omit_by_ds = {
+        'tsuboyama_capped_test': {'esm3dg'},
+        'domainome': {'geoddg', 'esm3dg'},
+        'pgym_activity': {'geoddg', 'esm3dg'},
+    }
     fams = list(specs['fam_all'])
     flab = specs['fam_label_singles']
     D = tables_08['screening_per_protein_singles_all_models']
@@ -2282,15 +2291,18 @@ def build_figure4(
     )
     axes_bc = np.array([[fig.add_subplot(gs_bc[r, c]) for c in range(3)] for r in range(2)])
     ax_titles: list[tuple[plt.Axes, str]] = []
+    plotted_fams: set[str] = set()
 
     for c, ds in enumerate(('tsuboyama_capped_test', 'domainome')):
         d = D[D.dataset == ds]
+        fams_ds = [f for f in fams if f not in clean_omit_by_ds[ds]]
+        plotted_fams.update(f for f in fams_ds if f in d.family.values)
         _draw_curve_panel(
-            axes_bc[0, c], d, fams, flab, specs, False, 'hit_rate', 'rand_hit', 'oracle_hit',
+            axes_bc[0, c], d, fams_ds, flab, specs, False, 'hit_rate', 'rand_hit', 'oracle_hit',
             'hit rate (abundance > wild type)' if ds == 'domainome' else 'hit rate (> 0.5 kcal/mol)',
         )
         _draw_curve_panel(
-            axes_bc[1, c], d, fams, flab, specs, False, 'p_recover', 'rand_rec', 'oracle_rec',
+            axes_bc[1, c], d, fams_ds, flab, specs, False, 'p_recover', 'rand_rec', 'oracle_rec',
             'P(at least one hit in top K)',
         )
         n_prot = int(d.n_proteins.iloc[0])
@@ -2302,9 +2314,11 @@ def build_figure4(
             ax_titles.append((axes_bc[1, c], f'MegaScale [no Cys]: hit recovery (n={n_prot})'))
         axes_bc[1, c].set_xlabel('variants screened per protein (K)', fontsize=15.2)
 
+    fams_pg = [f for f in fams if f not in clean_omit_by_ds['pgym_activity']]
     for r_i, (A_cur, nm) in enumerate(((A_all, 'all held-out'), (A_enz, 'enzymes'))):
+        plotted_fams.update(f for f in fams_pg if f in A_cur.family.values)
         _draw_curve_panel(
-            axes_bc[r_i, 2], A_cur, fams, flab, specs, False, 'hit_rate', 'rand_hit', None,
+            axes_bc[r_i, 2], A_cur, fams_pg, flab, specs, False, 'hit_rate', 'rand_hit', None,
             'fraction of the K picks\nthat hurt (lower is better)',
         )
         ax_titles.append((axes_bc[r_i, 2], f'PGym Activity: {nm} (n={int(A_cur.n_assays.iloc[0])})'))
@@ -2338,18 +2352,18 @@ def build_figure4(
         fig.text(x_lbl, y_row0, top_ltr, ha='left', va='top', fontsize=19.4, fontweight='bold')
         fig.text(x_lbl, y_row1, bot_ltr, ha='left', va='top', fontsize=19.4, fontweight='bold')
 
-    # Shared model legend placed below panels b-g (matching Panel a's bottom-of-panel legend placement)
+    # Shared model legend placed below panels b-g (10 clean models + oracle + random = 12 entries -> balanced 4x3 grid)
     handles_bc = []
     for f in fams:
-        if f in D.family.values:
+        if f in plotted_fams:
             col, ls, lw, _ = specs['fam_color_all'][f]
             handles_bc.append(Line2D([0], [0], color=col, ls=ls, lw=lw + 0.4, label=flab[f]))
     handles_bc.append(Line2D([0], [0], color='#2c3e50', ls=':', lw=2.0, label='oracle'))
     handles_bc.append(Line2D([0], [0], color='#c0392b', ls=(0, (3, 2)), lw=1.8, label='random picks'))
     fig.legend(
         handles=handles_bc, loc='upper center', bbox_to_anchor=(0.528, 0.082),
-        ncol=5, fontsize=13.6, handlelength=2.2,
-        frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=1.25,
+        ncol=4, fontsize=13.6, handlelength=2.2,
+        frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=1.5,
     )
 
     style.save(fig, out_main / 'figure4')
@@ -2361,11 +2375,13 @@ def build_figure4(
         f'a. Top {k} per {prop_bundle["s_title"]} test domain ({prop_bundle["n_domains"]} domains with the feature, {prop_bundle["n_muts"]:,} single mutants); '
         f'gain = sum of max(ΔΔG, 0) over every pick, whatever its predicted sign; boxes: interquartile range with thick dark median bar; '
         f'dots: domains; thin darker colored bars with vertical 95% CI whiskers (B = {B}) & annotations: mean over domains; dashed lines: oracle median.\n'
-        f'b-g. Single mutants only, scored by single-mutant readouts (ESM-MSR WT-view, ESM-MSR σ = 0.5 WT-view, ProSST WT-view, ProteinMPNN One-shot [3 stochastic decoding-order replicate seeds], '
-        f'ESM3-small-open Masked singles, Mutate Everything Stage 1, ThermoMPNN, SPURS, GeoDDG-3D, Rosetta, ESM3ΔG); MegaScale excludes mutations to Cys '
+        f'b-g. Single mutants only, scored by clean single-mutant readouts (<0.5% M/m/P/H training overlap per benchmark: ESM-MSR WT-view, ESM-MSR σ = 0.5 WT-view, '
+        f'ProSST WT-view, ProteinMPNN One-shot [3 stochastic decoding-order replicate seeds], ESM3-small-open Masked singles, Mutate Everything Stage 1, '
+        f'ThermoMPNN, SPURS, plus GeoDDG-3D on MegaScale and Rosetta on MegaScale and ProteinGym Activity); MegaScale excludes mutations to Cys '
         f'(b: hit rate > 0.5 kcal/mol, c: P(at least one hit)); Domainome held-out (d: hit rate > WT, e: P(at least one hit)); '
         f'ProteinGym Activity (f: all 38 held-out assays; g: 16 held-out enzymes; a variant hurts when its activity is more than half an assay standard deviation below the measured wild type; lower is better). '
-        f'Shaded band: 95% bootstrap interval (B = {B}) of ESM-MSR only. ESM3ΔG is shown on Domainome and ProteinGym Activity (omitted on MegaScale due to 41% strong-homolog overlap with its MGnify training set).\n'
+        f'Shaded band: 95% bootstrap interval (B = {B}) of ESM-MSR only. Overlapping comparators (ESM3ΔG on MegaScale, Domainome, and ProteinGym; GeoDDG-3D on Domainome and ProteinGym) '
+        f'are omitted from Main Fig. 4 and retained in Supplementary Tables S48-S50; Rosetta is not evaluated on Domainome due to compute constraints.\n'
     )
     atomic_write_text(ann_dir / 'figure4.txt', note4)
 

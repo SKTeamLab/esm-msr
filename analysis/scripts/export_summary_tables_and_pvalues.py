@@ -3826,7 +3826,7 @@ Key Assumptions & Limitations:
     _run_screening_pvals(
         'Figure4c_Domainome_heldout_singles', fr_dom, keep_d, 0.0,
         [('hit', 'rand_hit', 'hit_rate_gt_WT', True), ('rec', 'rand_rec', 'P_at_least_one_hit', True)],
-        'domain_cluster_x_seed', fams_all,
+        'domain_cluster_x_seed', fams_all, overlap_fams={'geoddg', 'esm3dg'},
     )
 
     # Panel d: ProteinGym Activity held-out singles (38 assays -> 36 UniProts; 16 enzymes -> 15 UniProts), collapsed by UniProt_ID!
@@ -3876,7 +3876,7 @@ Test Types & Hypotheses:
     comparators simultaneously (p_IUT = max_j p_j; zero multiplicity penalty).
   - vs_random / curve_mean_vs_random: Paired tests of every model X against exact per-protein/per-UniProt
     uniform random selection (H1: X > Random on Panels b/c; H1: harm_X < harm_Random on Panel d).
-  (On Panel d, ESM3ΔG is flagged for PGym training overlap and excluded from clean Holm families.)
+  (On Panels d--e [Domainome], GeoDDG-3D and ESM3ΔG are flagged for training overlap and excluded from clean Holm families; on Panels f--g [ProteinGym Activity], ESM3ΔG is flagged for PGym training overlap and excluded from clean Holm families.)
 
 Key Assumptions & Limitations:
   - Domains (Panels b/c) and unique UniProt_IDs (Panel d) are treated as independent biological units.
