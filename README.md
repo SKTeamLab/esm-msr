@@ -55,6 +55,23 @@ pip install -e .
 # pip install -e ".[dev]"
 ```
 
+### macOS (Apple Silicon & Intel)
+
+```bash
+git clone https://github.com/SKTeamLab/esm-msr.git
+cd esm-msr
+conda create -n msr_venv python=3.11 -y
+conda activate msr_venv
+
+pip install torch
+pip install -e .
+
+# Optional: install OpenMM/PDBFixer from conda-forge if you use --model_missing_regions loop repair
+conda install -c conda-forge openmm pdbfixer -y
+```
+
+> **macOS notes:** Drag `ChimeraX.app` into `/Applications` before launching (running from `Downloads` triggers macOS App Translocation). On Intel Macs (`x86_64`), PyTorch caps at `2.2.2`, so `pyproject.toml` automatically pins `numpy<2.0` and skips the PyPI `pdbfixer` wheel; single-mutant and small-batch screening runs on CPU (`--device cpu --model_dtype float32`).
+
 ### Windows
 
 1. Install Python 3.11 or 3.12 from [python.org](https://www.python.org/downloads/windows/) (check **"Add python.exe to PATH"**).

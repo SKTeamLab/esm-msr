@@ -145,6 +145,61 @@ def test_fix_noncanonical_residues_preserves_negative_and_icode_without_collisio
     ]
 
 
+def test_fix_noncanonical_short_circuits_clean_pdb_without_pdbfixer(tmp_path, monkeypatch):
+    """Canonical-only PDBs (plus optional waters) must skip importing pdbfixer/openmm."""
+    import sys
+    from Bio.PDB import PDBParser
+    from esm_msr.preprocess import fix_noncanonical_residues
+
+    src_pdb = _write_minimal_pdb(
+        tmp_path / "canonical_only.pdb",
+        chain="A",
+        residues=[
+            ("ATOM", "ALA", -2, ""),
+            ("ATOM", "VAL", 15, ""),
+            ("ATOM", "GLU", 15, "A"),
+        ],
+    )
+    out_pdb = tmp_path / "canonical_only_out.pdb"
+
+    monkeypatch.setitem(sys.modules, "pdbfixer", None)
+    monkeypatch.setitem(sys.modules, "openmm", None)
+    monkeypatch.setitem(sys.modules, "openmm.app", None)
+
+    fix_noncanonical_residues(str(src_pdb), str(out_pdb), verbose=False)
+    struct = PDBParser(QUIET=True).get_structure("out", str(out_pdb))
+    res_info = [(r.get_resname(), r.id[1], r.id[2].strip()) for r in struct[0]["A"]]
+    assert res_info == [("ALA", -2, ""), ("VAL", 15, ""), ("GLU", 15, "A")]
+
+
+def test_fix_noncanonical_biopython_fallback_when_openmm_broken(tmp_path, monkeypatch):
+    """When pdbfixer/openmm fails to import (e.g. broken PyPI wheel on Intel macOS), MSE->MET still succeeds."""
+    import sys
+    from Bio.PDB import PDBParser
+    from esm_msr.preprocess import fix_noncanonical_residues
+
+    src_pdb = _write_minimal_pdb(tmp_path / "neg_icode_mse_fb.pdb", chain="A")
+    out_pdb = tmp_path / "neg_icode_mse_fb_out.pdb"
+
+    monkeypatch.setitem(sys.modules, "pdbfixer", None)
+    monkeypatch.setitem(sys.modules, "openmm", None)
+    monkeypatch.setitem(sys.modules, "openmm.app", None)
+
+    fix_noncanonical_residues(str(src_pdb), str(out_pdb), verbose=False)
+    struct = PDBParser(QUIET=True).get_structure("fb", str(out_pdb))
+    res_info = [(r.get_resname(), r.id[1], r.id[2].strip()) for r in struct[0]["A"]]
+    assert res_info == [
+        ("ALA", -2, ""),
+        ("MET", 1, ""),
+        ("VAL", 15, ""),
+        ("GLU", 15, "A"),
+        ("GLY", 16, ""),
+    ]
+    # Ensure converted MET is stored as standard ATOM (hetflag == ' ')
+    met_res = [r for r in struct[0]["A"] if r.id[1] == 1][0]
+    assert met_res.id[0] == " "
+
+
 def test_generate_screening_df_direct_mutations_sanitization_and_rejection(tmp_path):
     """--mutations tolerates trailing commas/spaces/lowercase and rejects synonymous or non-standard AA."""
     from esm_msr.preprocess import generate_screening_df

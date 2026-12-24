@@ -189,6 +189,94 @@ def remove_heteroatoms(pdb_file, output_file, verbose=False):
         
     return True
 
+_STD_AA_SET = frozenset({
+    "ALA", "ARG", "ASN", "ASP", "CYS", "GLN", "GLU", "GLY",
+    "HIS", "ILE", "LEU", "LYS", "MET", "PHE", "PRO", "SER",
+    "THR", "TRP", "TYR", "VAL",
+})
+
+# Common modified polymer amino acids -> canonical 3-letter parent (used for BioPython fallback when OpenMM/PDBFixer is unavailable).
+_FALLBACK_NONCANONICAL_MAP = {
+    "MSE": "MET", "SEP": "SER", "TPO": "THR", "PTR": "TYR",
+    "CSO": "CYS", "CSD": "CYS", "CME": "CYS", "OCS": "CYS", "CSS": "CYS", "CYX": "CYS", "SMC": "CYS",
+    "HYP": "PRO", "MLY": "LYS", "M3L": "LYS", "KCX": "LYS", "ALY": "LYS", "LLP": "LYS",
+    "PCA": "GLU", "GLH": "GLU", "ASH": "ASP", "NLE": "LEU",
+    "HIE": "HIS", "HID": "HIS", "HIP": "HIS", "NEP": "HIS",
+}
+
+_CANONICAL_BACKBONE_ATOMS = frozenset({"N", "CA", "C", "O", "OXT", "CB"})
+
+
+def _is_noncanonical_polymer_residue(residue) -> bool:
+    """Return True if a residue is a non-standard amino acid (excluding waters and non-peptide ligands)."""
+    resname = residue.get_resname().strip().upper()
+    if resname in _STD_AA_SET:
+        return False
+    if resname in _FALLBACK_NONCANONICAL_MAP:
+        return True
+    hetflag = residue.get_id()[0]
+    if hetflag == " ":
+        return True
+    atom_names = {atom.get_name().strip().upper() for atom in residue.get_atoms()}
+    return {"N", "CA", "C"}.issubset(atom_names)
+
+
+def _fix_noncanonical_biopython_fallback(input_pdb, output_pdb, verbose=False):
+    """Pure-BioPython fallback converting common modified residues (e.g. MSE -> MET) when PDBFixer/OpenMM cannot be loaded."""
+    parser = PDBParser(QUIET=True)
+    structure = parser.get_structure("fallback", input_pdb)
+    converted = []
+    unmapped = []
+
+    for model in structure:
+        for chain in model:
+            retarget = []
+            for residue in list(chain):
+                if not _is_noncanonical_polymer_residue(residue):
+                    continue
+                resname = residue.get_resname().strip().upper()
+                target = _FALLBACK_NONCANONICAL_MAP.get(resname)
+                res_id = residue.get_id()
+                if target is None:
+                    unmapped.append(f"{chain.id}:{res_id[1]}({resname})")
+                    continue
+                # For selenomethionine (MSE -> MET), rename SE -> SD (sulfur) to preserve all heavy atoms.
+                if resname == "MSE":
+                    if "SE" in residue and "SD" not in residue:
+                        se_atom = residue["SE"]
+                        residue.detach_child("SE")
+                        se_atom.id = "SD"
+                        se_atom.name = "SD"
+                        se_atom.fullname = " SD "
+                        se_atom.element = "S"
+                        residue.add(se_atom)
+                else:
+                    # Drop modification-only heteroatoms (e.g. phosphate on SEP/TPO/PTR) while keeping backbone + CB.
+                    for atom in list(residue):
+                        if atom.get_name().strip().upper() not in _CANONICAL_BACKBONE_ATOMS:
+                            residue.detach_child(atom.get_id())
+                residue.resname = target
+                retarget.append((residue, (" ", res_id[1], res_id[2])))
+                converted.append(f"{chain.id}:{res_id[1]} {resname}->{target}")
+
+            # Two-pass ID update prevents sibling-ID collisions when clearing hetflag to ' '.
+            for idx_tmp, (res, _) in enumerate(retarget, start=1):
+                res.id = (" ", 200000 + idx_tmp, " ")
+            for res, new_id in retarget:
+                res.id = new_id
+
+    if verbose:
+        if converted:
+            print(f"BioPython fallback converted {len(converted)} non-canonical residue(s): {', '.join(converted)}")
+        if unmapped:
+            print(f"BioPython fallback skipped unmapped non-canonical residue(s): {', '.join(unmapped)}")
+
+    io = PDBIO()
+    io.set_structure(structure)
+    io.save(output_pdb)
+    return output_pdb
+
+
 def fix_noncanonical_residues(input_pdb, output_pdb, verbose=False):
     """Replace non-canonical residues with canonical equivalents via PDBFixer while preserving chain IDs and PDB numbering."""
     parser = PDBParser(QUIET=True)
@@ -200,22 +288,36 @@ def fix_noncanonical_residues(input_pdb, output_pdb, verbose=False):
             num_residues = len(list(chain.get_residues()))
             original_chains.append((chain.id, num_residues))
     
+    std_aa = _STD_AA_SET
     noncanonical_residues = {}
-    std_aa = ["ALA", "ARG", "ASN", "ASP", "CYS", "GLN", "GLU", "GLY", 
-              "HIS", "ILE", "LEU", "LYS", "MET", "PHE", "PRO", "SER", 
-              "THR", "TRP", "TYR", "VAL"]
-    
     for chain in original_model:
         for residue in chain:
-            resname = residue.get_resname()
-            if resname not in std_aa:
+            if _is_noncanonical_polymer_residue(residue):
                 res_id = residue.get_id()[1]
                 res_key = f"{chain.id}:{res_id}"
-                noncanonical_residues[res_key] = resname
-    
-    # imported here: only this function needs them, and importing the module should not require pdbfixer / openmm
-    from pdbfixer import PDBFixer
-    from openmm.app import PDBFile
+                noncanonical_residues[res_key] = residue.get_resname()
+
+    # Fast path: when no non-canonical polymer residues exist, avoid importing PDBFixer / OpenMM entirely.
+    if not noncanonical_residues:
+        if os.path.abspath(input_pdb) != os.path.abspath(output_pdb):
+            shutil.copyfile(input_pdb, output_pdb)
+        if verbose:
+            print(f"No non-canonical residues found in {input_pdb}; skipped PDBFixer.")
+        return output_pdb
+
+    # imported here: only needed when non-canonical polymer residues are actually present
+    try:
+        from pdbfixer import PDBFixer
+        from openmm.app import PDBFile
+    except (ImportError, OSError) as exc:
+        logging.warning(
+            "PDBFixer/OpenMM could not be imported (%s). Falling back to BioPython non-canonical residue "
+            "replacement for %d residue(s). On macOS, install OpenMM via 'conda install -c conda-forge openmm pdbfixer' "
+            "if full PDBFixer functionality is needed.",
+            exc,
+            len(noncanonical_residues),
+        )
+        return _fix_noncanonical_biopython_fallback(input_pdb, output_pdb, verbose=verbose)
 
     fixer = PDBFixer(input_pdb)
     fixer.findNonstandardResidues()
