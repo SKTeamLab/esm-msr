@@ -939,7 +939,7 @@ def build_tables(B: int = 1000, refresh: bool = False) -> Path:
         (
             r'Paired comparison of Homology-Restricted (HR; 195 train+val domains) vs.\ Canonical MegaScale (\texttt{mega\_splits}; 270 train+val domains) '
             r'training splits on the exact intersection of units passing the four-part sequence + structure holdout filter against \emph{both} splits '
-            r'(identical architecture, loss, and hyperparameters; deployed WT-singles / Dual-view-multis readout, with WT fallback where Canonical ESMC-MSR PGym/MGnify dual-view is unavailable). '
+            r'(identical architecture, loss, and hyperparameters; deployed WT-singles / Dual-view-multis readout, with full 3-seed dual-view coverage across all mutually held-out ProteinGym multi-mutant assays and WT fallback only where Canonical ESMC-600M-MSR $\sigma=0.5$ MGnify dual-view is unavailable). '
             r'Thermo (12-set) reports pooled, mean-deduplicated Spearman\textquotesingle{}s $\rho$ across all 12 experimental $\Delta\Delta G$ thermostability benchmarks '
             r'(Ssym, S461, S669, K2369, K3822, S783, S2648, Q3421, S8754, PTMUL, PTMUL-D, and M1261; $n=7{,}987$ mutually held-out unique variants across 376 clusters; '
             r'S571 $\Delta T_m$ excluded from kcal/mol pooling, matching Main Fig.~3d).'

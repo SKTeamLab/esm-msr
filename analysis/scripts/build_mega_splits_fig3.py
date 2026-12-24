@@ -1789,13 +1789,25 @@ def build_mega_splits_fig3(B: int = 1000, from_cache: bool = False, reuse_bc: bo
             m_str = f"{info.get('n_pg_multi', 0)}/{n_ns_m} multi-mutant PGym"
         return f'{ns_k}/3 seeds, 12/12 EXT12, {n_pg_k}/{pd_data["n_ns_dms"]} PGym WT, {m_str}'
 
+    def _esmc_zs_str(k: str) -> str:
+        info = s_d.get(k, {})
+        n_m = info.get('n_pg_multi', 0)
+        n_t = info.get('n_ns_multi', 12)
+        if n_m > 0:
+            return f"12/12 EXT12 sets, {info.get('n_pg', 0)}/{pd_data['n_ns_dms']} PGym WT, and {n_m}/{n_t} multi-mutant PGym"
+        return f"WT-only (12/12 EXT12, {info.get('n_pg', 0)}/{pd_data['n_ns_dms']} PGym WT)"
+
+    any_esmc_fb = any(
+        any(x < s_d.get(k, {}).get('n_ns_multi', 12) for x in (s_d.get(k, {}).get('n_pg_multi_by_seed') or [s_d.get(k, {}).get('n_pg_multi', 0)]))
+        for k in ('ESMC-600M-MSR', 'ESMC-600M-MSR σ=0.5', 'ESMC-6B-MSR', 'ESMC-6B-MSR σ=0.5')
+    )
+    fb_clause = '; WT-view fallback wherever dual-view multi-mutant PGym predictions are absent' if any_esmc_fb else ''
     esmc_cov_note = (
-        f"zero-shot ESMC-600M covers 12/12 EXT12 sets, {s_d.get('ESMC-600M', {}).get('n_pg', 0)}/{pd_data['n_ns_dms']} PGym WT, "
-        f"and {s_d.get('ESMC-600M', {}).get('n_pg_multi', 0)}/{s_d.get('ESMC-600M', {}).get('n_ns_multi', 12)} multi-mutant PGym; "
-        f"zero-shot ESMC-6B is WT-only (12/12 EXT12, {s_d.get('ESMC-6B', {}).get('n_pg', 0)}/{pd_data['n_ns_dms']} PGym WT). "
+        f"zero-shot ESMC-600M covers {_esmc_zs_str('ESMC-600M')}; "
+        f"zero-shot ESMC-6B covers {_esmc_zs_str('ESMC-6B')}. "
         f"Canonical ESMC-600M-MSR (σ = 1.0: {_esmc_cov_str('ESMC-600M-MSR')}; σ = 0.5: {_esmc_cov_str('ESMC-600M-MSR σ=0.5')}) "
-        f"and Canonical ESMC-6B-MSR (σ = 1.0: {_esmc_cov_str('ESMC-6B-MSR')}; σ = 0.5: {_esmc_cov_str('ESMC-6B-MSR σ=0.5')}; "
-        f"WT-view fallback wherever dual-view multi-mutant PGym predictions are absent; EXT12 Dual-view 3/3 seeds complete)."
+        f"and Canonical ESMC-6B-MSR (σ = 1.0: {_esmc_cov_str('ESMC-6B-MSR')}; σ = 0.5: {_esmc_cov_str('ESMC-6B-MSR σ=0.5')}"
+        f"{fb_clause}; EXT12 Dual-view 3/3 seeds complete)."
     )
     ann_dir = supp_dir / 'annotations'
     ann_dir.mkdir(parents=True, exist_ok=True)
