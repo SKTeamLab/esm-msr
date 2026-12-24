@@ -222,14 +222,14 @@ try:
         flush=True,
     )
 
-    # ---- 3. Optional 2D single-mutant landscape export (Extended Data Fig. 6) ----
-    if os.environ.get("FIG5_EXPORT_ED6", "0").strip().lower() in ("1", "true", "yes"):
+    # ---- 3. Optional 2D single-mutant landscape export (Extended Data Fig. 7) ----
+    if os.environ.get("FIG5_EXPORT_ED7", os.environ.get("FIG5_EXPORT_ED6", "0")).strip().lower() in ("1", "true", "yes"):
         import shutil as _shutil
         heatmap_mod = sys.modules["_fig5_esm_msr_pkg.heatmap"]
         hm_title = "FecA Signaling Domain (2D1U, Chain A, 72 aa) \u2014 ESM-MSR Single-Mutant Landscape"
         supp_png = REPO / "analysis/results/00_supplementary_figs/_chimerax_2d1u_singles_landscape.png"
         supp_pdf = REPO / "analysis/results/00_supplementary_figs/_chimerax_2d1u_singles_landscape.pdf"
-        ed_png = REPO / "analysis/results/00_extended_data_figs/extended_data_fig6.png"
+        ed_png = REPO / "analysis/results/00_extended_data_figs/extended_data_fig7.png"
         heatmap_mod.export_mutational_heatmap(
             str(CSV), str(supp_png), title=hm_title,
             palette_key="purple_white_green", vmin=-1.2, vmax=1.2, chain="A", dpi=300,
@@ -240,7 +240,7 @@ try:
         )
         ed_png.parent.mkdir(parents=True, exist_ok=True)
         _shutil.copy2(supp_png, ed_png)
-        print("SAVED_ED6:", ed_png.exists(), ed_png.stat().st_size if ed_png.exists() else 0, flush=True)
+        print("SAVED_ED7:", ed_png.exists(), ed_png.stat().st_size if ed_png.exists() else 0, flush=True)
 except Exception:
     ERR_LOG.write_text(traceback.format_exc())
     traceback.print_exc()

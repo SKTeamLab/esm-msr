@@ -979,84 +979,23 @@ def build_ablation_pareto_fig3d(
     out_stem = out_dir / 'extended_data_fig3'
     style.save(fig, out_stem, enforce_main_text=True)
 
-    # Companion plain-text annotation
-    both_list = df[df['sig'] == 'both_weaker']
-    x_list = df[df['sig'].isin(('x_weaker', 'tradeoff_x_weaker_y_better'))]
-    y_list = df[df['sig'].isin(('y_weaker', 'tradeoff_x_better_y_weaker'))]
-    tradeoff_list = df[df['sig'].isin(('tradeoff_x_weaker_y_better', 'tradeoff_x_better_y_weaker'))]
-    n_out = int(sum(f in set(df['family']) for f in panel_a_labels))
-
-    def _fmt_p(p: float) -> str:
-        if not np.isfinite(p):
-            return 'n/a'
-        return '<0.001' if p < 0.001 else f'={p:.3f}'
-
-    def _fmt_list(sub_d: pd.DataFrame) -> str:
-        return '; '.join(
-            f"{r.short} (thermo {r.x_dep:.3f}, Δx={r.dx_dep:+.3f}, p{_fmt_p(r.px_dep)}; PGym {r.y_pg:.3f}, Δy={r.dy_pg:+.3f}, p{_fmt_p(r.py_pg)})"
-            for r in sub_d.itertuples()
-        ) or 'none'
-
-    traj_parts = [
-        f"ESM3-small-open ({pt_x['ESM3-small-open']:.4f}, {pt_y['ESM3-small-open']:.4f}) -> "
-        f"ESM-MSR σ = 0.5 ({pt_x['ESM-MSR σ=0.5']:.4f}, {pt_y['ESM-MSR σ=0.5']:.4f}) -> "
-        f"ESM-MSR ({x_ref:.4f}, {y_ref:.4f})"
-    ]
-    if 'zs' in esmc_pts and 's05' in esmc_pts and esmc_ft_pt is not None:
-        traj_parts.append(
-            f"ESMC-600M ({esmc_pts['zs'][0]:.4f}, {esmc_pts['zs'][1]:.4f}) -> "
-            f"ESMC-600M-MSR σ = 0.5 ({esmc_pts['s05'][0]:.4f}, {esmc_pts['s05'][1]:.4f}) -> "
-            f"ESMC-600M-MSR ({esmc_ft_pt[0]:.4f}, {esmc_ft_pt[1]:.4f})"
-        )
-    if 'zs' in esmc6b_pts and 's05' in esmc6b_pts and esmc6b_ft_pt is not None:
-        traj_parts.append(
-            f"ESMC-6B ({esmc6b_pts['zs'][0]:.4f}, {esmc6b_pts['zs'][1]:.4f}) -> "
-            f"ESMC-6B-MSR σ = 0.5 ({esmc6b_pts['s05'][0]:.4f}, {esmc6b_pts['s05'][1]:.4f}) -> "
-            f"ESMC-6B-MSR ({esmc6b_ft_pt[0]:.4f}, {esmc6b_ft_pt[1]:.4f})"
-        )
-    esmc_traj_note = (
-        'plus dotted LoRA-scaling trajectories connecting each independent-masked true zero-shot backbone '
-        'to its σ = 0.5 and σ = 1.0 fine-tuned models: ' + '; '.join(traj_parts) + '. '
-    )
-
-    if len(tradeoff_list):
-        td_txt = '; '.join(
-            f"{r.short} (thermo Δx={r.dx_dep:+.3f}, p{_fmt_p(r.px_dep)}; PGym Δy={r.dy_pg:+.3f}, p{_fmt_p(r.py_pg)})"
-            for r in tradeoff_list.itertuples()
-        )
-        dom_clause = (
-            f'{n_dom} of {n_abl} ablations significantly dominate ESM-MSR on both axes '
-            f'(single-axis trade-off without dominance: {td_txt}). '
-        )
-    else:
-        dom_clause = (
-            f'{n_dom} of {n_abl} ablations significantly dominate ESM-MSR on both axes '
-            '(and none significantly exceed ESM-MSR on either axis alone). '
-        )
-
+    # Companion strictly descriptive Nature Methods legend
     note = (
-        'Extended Data Figure — ESM-MSR ablations on the External Thermostability versus Non-Stability ProteinGym Pareto frontier\n'
-        '=========================================================================================================================\n\n'
-        f'All {n_abl} completed active 3-seed Homology-Restricted ESM-MSR ablations overlaid onto the Main Figure 3d axes:\n'
-        '  - X-axis: External thermostability pooled & deduplicated Spearman\'s ρ across all 12 experimental ΔΔG datasets '
+        'Extended Data Fig. 3 — ESM-MSR ablations on the external thermostability versus non-stability ProteinGym trade-off.\n\n'
+        f'Comparison of {n_abl} completed 3-seed Homology-Restricted ESM-MSR ablations overlaid on the Main Fig. 3d trade-off axes: '
+        "external thermostability pooled deduplicated Spearman's ρ across 12 experimental ΔΔG datasets "
         '(Ssym, S461, S669, K2369, K3822, S783, S2648, Q3421, S8754, PTMUL, PTMUL-D, M1261; n = 10,123 unique mutations across 444 protein clusters; '
-        'deployed WT-view on singles sets and Dual-view on multi-mutant sets).\n'
-        '  - Y-axis: Non-stability ProteinGym 4-category macro-average Spearman\'s ρ across 139 unseen assays '
-        '(125 unique (UniProt, category) units: Expression [18], Activity [38], Binding [13], Organismal fitness [70]; '
-        'WT-view evaluated across ablations and reference ESM-MSR, except frozen ESM3 + antisym. MLP which inherently requires its dual-pass combined_pred readout on both axes).\n'
-        f'  - Paired significance (*x, *y, *xy weaker; +y higher): two-sided paired [cluster/unit x seed] bootstrap (B = {B:,}, p < 0.05) against '
-        f'reference ESM-MSR ({x_ref:.4f}, {y_ref:.4f}).\n\n'
-        'a. Full Main Figure 3d trade-off context showing clean Main-Text baselines (muted) alongside all '
-        f'{n_abl} active ablations colored/shaped by ablation category (Architecture, Masking, Input, Loss/Tobit, Data) '
-        f'{esmc_traj_note}'
-        f'95% bootstrap CIs are shown on all {n_out} architectural ablations falling outside the zoom box.\n'
-        f'b. Zoomed ESM-MSR neighborhood (x ∈ [{zx0:.3f}, {zx1:.3f}], y ∈ [{zy0:.3f}, {zy1:.3f}]) with shaded upper-right dominance quadrant. '
-        f'{dom_clause}'
-        f'All {n_unlab} unlabelled faded points cluster tightly around ESM-MSR and are statistically indistinguishable from it on both axes.\n\n'
-        'Statistically weaker ablations (paired bootstrap p < 0.05):\n'
-        f'  - Weaker on BOTH axes (*xy): {_fmt_list(both_list)}.\n'
-        f'  - Weaker on External Thermostability (*x): {_fmt_list(x_list)}.\n'
-        f'  - Weaker on Non-Stability ProteinGym (*y): {_fmt_list(y_list)}.\n'
+        'deployed WT-view on single-mutant datasets and Dual-view on multi-mutant datasets) versus non-stability ProteinGym 4-category macro-average Spearman\'s ρ '
+        'across 139 held-out assays (125 unique UniProt-category units: Expression, n = 18; Activity, n = 38; Binding, n = 13; Organismal fitness, n = 70; '
+        'WT-view across models except frozen ESM3 + antisym. MLP, which uses its dual-pass readout on both axes). '
+        f'a, Full trade-off view showing clean baseline comparators (muted symbols), all {n_abl} ablations colored and shaped by category '
+        '(Architecture, Masking, Input, Loss/Tobit, Data), reference ESM-MSR (black square), dotted LoRA-scaling trajectories connecting each zero-shot backbone '
+        '(ESM3-small-open, ESMC-600M, ESMC-6B) to its σ = 0.5 and σ = 1.0 fine-tuned models, '
+        f'95% joint [cluster/unit × seed] bootstrap confidence intervals (B = {B:,}) for architectural ablations outside the dashed zoom box, and the region magnified in b. '
+        f'b, Magnified view around reference ESM-MSR (x ∈ [{zx0:.3f}, {zx1:.3f}], y ∈ [{zy0:.3f}, {zy1:.3f}]) with dashed reference lines through ESM-MSR '
+        'and green shading marking the upper-right quadrant exceeding ESM-MSR on both axes. '
+        f'Black marker borders and annotation tags (*x, *y, *xy lower; +y higher) denote two-sided paired [cluster/unit × seed] bootstrap P < 0.05 (B = {B:,}, unadjusted) versus ESM-MSR; '
+        'faded unlabelled points denote ablations not significantly different from ESM-MSR on either axis.\n'
     )
     atomic_write_text(ann_dir / 'extended_data_fig3.txt', note)
     print(f'[ablation_pareto] Saved {out_stem}.{{png,pdf}} and {ann_dir / "extended_data_fig3.txt"}')

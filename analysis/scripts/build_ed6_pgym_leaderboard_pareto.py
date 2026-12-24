@@ -563,37 +563,25 @@ def build_ed6(B: int = 1000, seed: int = 42, out_dir: Path | None = None, refres
     style.save(fig, stem)
     plt.close(fig)
 
-    # Write complete companion plain-text annotation
-    pf_a_str = ', '.join(t[0] for t in pf_sorted)
-    p_nomsa_clean = p_clean[~p_clean['uses_msa']]
+    # Write strictly descriptive Nature Methods legend
     n_clean_m = len(s_clean)
     n_clean_p = n_clean_m * (n_clean_m - 1) // 2
-    pf_b_lines = '\n'.join(
-        f"  - {r['model_a']} + {r['model_b']} [{'MSA' if r['uses_msa'] else 'no-MSA'}; {r['pair_modality']}]: "
-        f"Biophys2={r['Biophys2_macro']:.4f}, Func3={r['Func3_macro']:.4f}, PG_avg={r['PG_avg']:.4f}"
-        for _, r in pf_p.iterrows()
-    )
-    top_overall_lines = '\n'.join(
-        f"  - {r['model_a']} + {r['model_b']} [{r['pair_modality']}]: PG_avg={r['PG_avg']:.4f} "
-        f"(Biophys2={r['Biophys2_macro']:.4f}, Func3={r['Func3_macro']:.4f}; "
-        f"delta vs best single={r['delta_vs_best_single_all']:+.4f}, pz_bonf={r['pz_bonf_all']:.2e})"
-        for _, r in p_clean.head(5).iterrows()
-    )
     ann = (
-        f"Extended Data Fig. 6 — Public ProteinGym v1.3 Biophysical vs. Functional Pareto Frontiers: Single Models and 2-Way Ensembles (176 unseen assays)\n"
-        f"===============================================================================================================================================\n\n"
-        f"Panel a — Single-model Pareto frontier across {n_total_models} clean full-coverage models (95 published ProteinGym v1.3 zero-shot models,\n"
-        f"5 clean stability baselines, 2 ESM-MSR [σ = 0.5, 1.0], 1 independent-masked ESM3-small-open, and 6 ESMC models; plus ESM3-medium and\n"
-        f"ESM3-large at 173/176 coverage). Biophysical macro-average Spearman's rho (Stability [37] & Expression [18]) vs. Functional macro-average\n"
-        f"Spearman's rho (Activity [38], Binding [13], Organismal fitness [70]) under the official (UniProt_ID, Selection Type) -> category -> macro\n"
-        f"hierarchy (B = 10,000 for 105 baseline/public/ESM-MSR models; B = {B:,} for 6 ESMC models). Open markers = WT-view additive; filled markers =\n"
-        f"deployed WT/dual-view hybrid. Global 2D single-model Pareto frontier ({len(pf_sorted)} of {n_total_models}): {pf_a_str}.\n\n"
-        f"Panel b — Unsupervised 2-way within-assay z-score ensembles (0.5 * (z_i + z_j); {n_clean_p:,} clean pairs across {n_clean_m} clean models;\n"
-        f"training-leaked ESM3ΔG* excluded; B = {B_pairs:,} category-stratified unit bootstrap). Dashed line traces the 5-model single-model Pareto\n"
-        f"staircase; crimson solid line marks the {len(pf_p)}-vertex global 2-way Pareto frontier (6/9 vertices contain ESM-MSR or ESMC-6B-MSR);\n"
-        f"blue solid line marks the {len(pf_p_nomsa)}-vertex alignment-free (no-MSA) 2-way Pareto frontier.\n\n"
-        f"Global 2-way Pareto Frontier ({len(pf_p)} vertices):\n{pf_b_lines}\n\n"
-        f"Top 5 Overall 2-way Ensembles by 5-Category ProteinGym Macro Average:\n{top_overall_lines}\n"
+        "Extended Data Fig. 6 — Public ProteinGym v1.3 biophysical versus functional Pareto frontiers for single models and unsupervised two-way ensembles.\n\n"
+        "Evaluation across 176 held-out ProteinGym v1.3 assays (162 unique UniProt-selection-type units passing the four-part sequence and structure homology filter), "
+        "comparing Biophysical macro-average Spearman's ρ (Stability, n = 37; Expression, n = 18) against Functional macro-average Spearman's ρ "
+        "(Activity, n = 38; Binding, n = 13; Organismal fitness, n = 70) under the official ProteinGym hierarchy. "
+        "Models with training overlap (ESM3ΔG, ESMtherm) are excluded. "
+        f"a, Single-model trade-off across {n_total_models} clean full-coverage models (95 published ProteinGym v1.3 zero-shot models colored by modality, "
+        "five stability-transfer baselines, ESM3-small-open, ESM-MSR at σ = 0.5 and 1.0, and sequence-only ESMC-600M and ESMC-6B zero-shot and MSR models at σ = 0.5 and 1.0), "
+        "together with ESM3-medium and ESM3-large (173/176 assays). Open and filled markers for ProSST-2048 and MSR models distinguish WT-view additive scoring from "
+        "deployed WT/Dual-view scoring on multi-mutant assays; dotted lines trace σ fine-tuning trajectories from each zero-shot backbone; error bars show 95% category-stratified "
+        f"[unit × seed] bootstrap confidence intervals (B = 10,000 for ESM-MSR; B = {B:,} for ESMC-MSR); the solid staircase traces the global two-dimensional single-model Pareto frontier. "
+        "Axes are cropped at (0.40, 0.30), below which GeoDDG-3D and Rosetta lie. "
+        f"b, Unsupervised equal-weight two-way within-assay z-score ensembles (0.5 * (z_i + z_j); {n_clean_p:,} pairs across {n_clean_m} clean models). "
+        "Light background symbols show candidate two-way pairs (squares, alignment-free; triangles, MSA-dependent) overlaid on individual models from a; "
+        "the dashed staircase reproduces the single-model Pareto frontier, the crimson solid line traces the global two-way Pareto frontier "
+        "(triangles, MSA-dependent; squares, alignment-free), and the blue solid line traces the alignment-free two-way Pareto frontier.\n"
     )
     atomic_write_text(ann_dir / 'extended_data_fig6.txt', ann)
     print(f'[ED Fig. 6] Saved {stem}.{{png,pdf}}, annotation, and source data.', flush=True)

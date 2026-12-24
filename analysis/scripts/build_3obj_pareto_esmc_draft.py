@@ -792,66 +792,95 @@ def _draw_slice(ax, sdf, pdf, curves, xcol, ycol, pf_col, cont_pf_col, xlabel, y
     # 4. Smart greedy collision-avoiding annotation placement (seed per panel for clean deterministic output)
     _auto_label_points(ax, sdf_draw, pdf, curves, xcol, ycol, pf_col, cont_2d_keys, xlim, ylim, show_ensembles=show_ensembles)
 
-    ax.set_xlabel(xlabel, fontsize=10.6)
-    ax.set_ylabel(ylabel, fontsize=10.4)
-    ax.tick_params(axis='both', labelsize=9.5)
+    ax.set_xlabel(xlabel, fontsize=10.2, labelpad=5.5)
+    ax.set_ylabel(ylabel, fontsize=10.2, labelpad=4.5)
+    ax.tick_params(axis='both', labelsize=9.3)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
-    ax.text(-0.085, 1.045, panel_letter, transform=ax.transAxes, fontsize=14, fontweight='bold', va='bottom', ha='left')
+    ax.text(-0.175, 1.045, panel_letter, transform=ax.transAxes, fontsize=15.0, fontweight='bold', va='bottom', ha='left')
 
 
-# Explicit hand-tuned label specs (data coords (tx, ty), ha, va) so every marker has a crisp diagonal leader line & zero collisions
+# Compact 2-line display wraps for long model names in 1x3 square panels
+_SINGLE_WRAP_ED4: dict[str, str] = {
+    'ESM3-small-open': 'ESM3-\nsmall-open',
+    ESMC_MSR_NAME: 'ESMC-600M-\nMSR',
+    ESMC_MSR_S05_NAME: 'ESMC-600M-MSR\nσ = 0.5',
+    ESMC6B_MSR_S05_NAME: 'ESMC-6B-MSR\nσ = 0.5',
+    'MutateEverything': 'Mutate\nEverything',
+}
+
+_SINGLE_WRAP_ED5: dict[str, str] = {
+    'ESM-MSR σ=0.5': 'ESM-MSR\nσ = 0.5',
+    ESMC6B_MSR_S05_NAME: 'ESMC-6B-MSR\nσ = 0.5',
+    'MutateEverything': 'Mutate\nEverything',
+}
+
+_PAIR_WRAP_ED5: dict[str, str] = {
+    'ProSST+ESMC-6B-MSR σ=0.5': 'ProSST ↔\nESMC-6B-MSR σ=0.5',
+    'ProSST+ESM-MSR σ=0.5': 'ProSST ↔\nESM-MSR σ=0.5',
+    'ProSST+ESM-MSR': 'ProSST ↔\nESM-MSR',
+    'ProSST+ESMC-6B-MSR': 'ProSST ↔\nESMC-6B-MSR',
+    'ESM-MSR σ=0.5+ESMC-6B-MSR': 'ESM-MSR σ=0.5 ↔\nESMC-6B-MSR',
+    'ESM-MSR+MutateEverything': 'ESM-MSR ↔ ME',
+    'ESM-MSR+ESMC-6B-MSR': 'ESM-MSR ↔\nESMC-6B-MSR',
+    'MutateEverything+ESMC-6B-MSR': 'ME ↔\nESMC-6B-MSR',
+    'ProteinMPNN+ESMC-6B-MSR σ=0.5': 'ProteinMPNN ↔\nESMC-6B-MSR σ=0.5',
+    'ProteinMPNN+ESMC-6B-MSR': 'ProteinMPNN ↔\nESMC-6B-MSR',
+    'ESM3-small-open+ESMC-6B-MSR σ=0.5': 'ESM3-small-open ↔\nESMC-6B-MSR σ=0.5',
+}
+
+# Explicit hand-tuned label specs (data coords (tx, ty), ha, va) for 1x3 near-square panels
 _SINGLES_LABELS: dict[tuple[str, str], dict[str, tuple[float, float, str, str]]] = {
     ('thermo', 'func3'): {
-        ESMC6B_ZS_NAME: (0.312, 0.416, 'left', 'bottom'),
-        ESMC_ZS_NAME: (0.344, 0.335, 'left', 'top'),
-        'ProSST': (0.371, 0.471, 'right', 'bottom'),
-        'ESM3-small-open': (0.394, 0.392, 'right', 'top'),
-        ESMC_MSR_S05_NAME: (0.452, 0.362, 'left', 'top'),
-        ESM3_M_NAME: (0.436, 0.476, 'left', 'bottom'),
-        ESMC6B_MSR_S05_NAME: (0.495, 0.449, 'left', 'bottom'),
-        'ProteinMPNN': (0.429, 0.308, 'right', 'top'),
-        'ESM-MSR σ=0.5': (0.583, 0.442, 'left', 'bottom'),
-        ESMC_MSR_NAME: (0.548, 0.384, 'right', 'bottom'),
-        'SPURS': (0.549, 0.314, 'right', 'top'),
-        'ThermoMPNN': (0.594, 0.306, 'left', 'top'),
-        'MutateEverything': (0.644, 0.319, 'left', 'top'),
-        'ESM-MSR': (0.656, 0.420, 'left', 'bottom'),
-        ESMC6B_MSR_NAME: (0.676, 0.375, 'left', 'bottom'),
+        ESMC6B_ZS_NAME: (0.282, 0.432, 'left', 'bottom'),
+        ESMC_ZS_NAME: (0.285, 0.326, 'left', 'top'),
+        'ProSST': (0.376, 0.480, 'right', 'bottom'),
+        'ESM3-small-open': (0.390, 0.382, 'right', 'top'),
+        ESMC_MSR_S05_NAME: (0.408, 0.352, 'center', 'top'),
+        ESM3_M_NAME: (0.428, 0.478, 'left', 'bottom'),
+        ESMC6B_MSR_S05_NAME: (0.484, 0.452, 'left', 'bottom'),
+        'ProteinMPNN': (0.432, 0.303, 'right', 'top'),
+        'ESM-MSR σ=0.5': (0.608, 0.452, 'left', 'bottom'),
+        ESMC_MSR_NAME: (0.550, 0.388, 'right', 'bottom'),
+        'SPURS': (0.542, 0.312, 'right', 'top'),
+        'ThermoMPNN': (0.598, 0.298, 'left', 'top'),
+        'MutateEverything': (0.654, 0.316, 'left', 'top'),
+        'ESM-MSR': (0.656, 0.422, 'left', 'bottom'),
+        ESMC6B_MSR_NAME: (0.662, 0.378, 'left', 'bottom'),
     },
     ('thermo', 'dom'): {
-        ESMC6B_ZS_NAME: (0.320, 0.420, 'left', 'top'),
-        ESMC_ZS_NAME: (0.350, 0.468, 'left', 'top'),
-        'ProSST': (0.369, 0.544, 'right', 'bottom'),
-        'ESM3-small-open': (0.438, 0.579, 'left', 'bottom'),
-        ESM3_M_NAME: (0.408, 0.572, 'right', 'bottom'),
-        ESMC6B_MSR_S05_NAME: (0.494, 0.541, 'left', 'top'),
-        'ProteinMPNN': (0.469, 0.514, 'left', 'top'),
-        ESMC_MSR_S05_NAME: (0.410, 0.502, 'right', 'top'),
-        'ESM-MSR σ=0.5': (0.582, 0.582, 'left', 'bottom'),
-        ESMC_MSR_NAME: (0.549, 0.501, 'right', 'top'),
-        'SPURS': (0.588, 0.462, 'left', 'top'),
-        'ThermoMPNN': (0.596, 0.419, 'left', 'top'),
-        'MutateEverything': (0.646, 0.491, 'left', 'top'),
-        'ESM-MSR': (0.655, 0.521, 'left', 'top'),
-        ESMC6B_MSR_NAME: (0.676, 0.567, 'left', 'bottom'),
+        ESMC6B_ZS_NAME: (0.315, 0.415, 'left', 'top'),
+        ESMC_ZS_NAME: (0.312, 0.464, 'left', 'top'),
+        'ProSST': (0.354, 0.538, 'right', 'bottom'),
+        'ESM3-small-open': (0.456, 0.585, 'center', 'bottom'),
+        ESM3_M_NAME: (0.394, 0.576, 'right', 'bottom'),
+        ESMC6B_MSR_S05_NAME: (0.506, 0.539, 'left', 'top'),
+        'ProteinMPNN': (0.468, 0.506, 'left', 'top'),
+        ESMC_MSR_S05_NAME: (0.364, 0.504, 'center', 'top'),
+        'ESM-MSR σ=0.5': (0.576, 0.585, 'left', 'bottom'),
+        ESMC_MSR_NAME: (0.552, 0.495, 'right', 'top'),
+        'SPURS': (0.592, 0.460, 'left', 'top'),
+        'ThermoMPNN': (0.600, 0.416, 'left', 'top'),
+        'MutateEverything': (0.654, 0.488, 'left', 'top'),
+        'ESM-MSR': (0.662, 0.520, 'left', 'top'),
+        ESMC6B_MSR_NAME: (0.660, 0.568, 'left', 'bottom'),
     },
     ('dom', 'func3'): {
-        'ThermoMPNN': (0.449, 0.308, 'left', 'top'),
-        ESMC6B_ZS_NAME: (0.430, 0.386, 'right', 'bottom'),
-        'SPURS': (0.466, 0.322, 'right', 'top'),
-        ESMC_ZS_NAME: (0.495, 0.376, 'left', 'bottom'),
-        'MutateEverything': (0.518, 0.320, 'center', 'top'),
-        ESMC_MSR_NAME: (0.509, 0.391, 'right', 'bottom'),
-        'ProSST': (0.509, 0.476, 'right', 'bottom'),
-        ESMC_MSR_S05_NAME: (0.522, 0.412, 'right', 'bottom'),
-        'ESM-MSR': (0.556, 0.376, 'left', 'top'),
-        ESMC6B_MSR_S05_NAME: (0.552, 0.478, 'center', 'bottom'),
-        ESM3_M_NAME: (0.576, 0.456, 'left', 'bottom'),
-        'ESM-MSR σ=0.5': (0.584, 0.432, 'left', 'bottom'),
-        'ESM3-small-open': (0.579, 0.392, 'left', 'top'),
-        ESMC6B_MSR_NAME: (0.566, 0.338, 'left', 'top'),
-        'ProteinMPNN': (0.558, 0.309, 'left', 'top'),
+        'ThermoMPNN': (0.436, 0.300, 'center', 'top'),
+        ESMC6B_ZS_NAME: (0.406, 0.396, 'left', 'bottom'),
+        'SPURS': (0.482, 0.318, 'center', 'top'),
+        ESMC_ZS_NAME: (0.480, 0.378, 'right', 'bottom'),
+        'MutateEverything': (0.518, 0.315, 'center', 'top'),
+        ESMC_MSR_NAME: (0.508, 0.402, 'right', 'bottom'),
+        'ProSST': (0.506, 0.480, 'right', 'bottom'),
+        ESMC_MSR_S05_NAME: (0.520, 0.428, 'right', 'bottom'),
+        'ESM-MSR': (0.554, 0.372, 'left', 'top'),
+        ESMC6B_MSR_S05_NAME: (0.556, 0.478, 'center', 'bottom'),
+        ESM3_M_NAME: (0.580, 0.456, 'left', 'bottom'),
+        'ESM-MSR σ=0.5': (0.584, 0.425, 'left', 'bottom'),
+        'ESM3-small-open': (0.584, 0.392, 'left', 'top'),
+        ESMC6B_MSR_NAME: (0.576, 0.336, 'left', 'top'),
+        'ProteinMPNN': (0.564, 0.302, 'left', 'top'),
     },
 }
 
@@ -859,53 +888,54 @@ _SINGLES_LABELS: dict[tuple[str, str], dict[str, tuple[float, float, str, str]]]
 # ALL frontier/source single-model labels sit BELOW/LEFT pointing inward diagonally.
 _ENS_SINGLE_LABELS: dict[tuple[str, str], dict[str, tuple[float, float, str, str]]] = {
     ('thermo', 'func3'): {
-        'ProSST': (0.374, 0.422, 'right', 'top'),
-        ESMC6B_MSR_S05_NAME: (0.456, 0.398, 'right', 'top'),
-        'ESM-MSR σ=0.5': (0.540, 0.394, 'right', 'top'),
-        'ESM-MSR': (0.614, 0.374, 'right', 'top'),
-        'MutateEverything': (0.606, 0.331, 'right', 'top'),
-        ESMC6B_MSR_NAME: (0.678, 0.333, 'left', 'top'),
+        'ProSST': (0.312, 0.466, 'left', 'bottom'),
+        ESM3_M_NAME: (0.418, 0.390, 'right', 'top'),
+        ESMC6B_MSR_S05_NAME: (0.462, 0.358, 'center', 'top'),
+        'ESM-MSR σ=0.5': (0.556, 0.396, 'right', 'top'),
+        'ESM-MSR': (0.622, 0.368, 'right', 'top'),
+        'MutateEverything': (0.608, 0.330, 'right', 'top'),
+        ESMC6B_MSR_NAME: (0.672, 0.326, 'left', 'top'),
     },
     ('thermo', 'dom'): {
-        'ProteinMPNN': (0.441, 0.526, 'right', 'top'),
-        ESMC6B_MSR_S05_NAME: (0.478, 0.587, 'right', 'bottom'),
-        'ESM-MSR σ=0.5': (0.544, 0.548, 'right', 'top'),
-        'ESM-MSR': (0.617, 0.523, 'right', 'top'),
-        'MutateEverything': (0.648, 0.496, 'left', 'top'),
-        ESMC6B_MSR_NAME: (0.676, 0.530, 'left', 'top'),
+        'ProteinMPNN': (0.384, 0.518, 'left', 'top'),
+        ESMC6B_MSR_S05_NAME: (0.384, 0.580, 'left', 'bottom'),
+        'ESM-MSR σ=0.5': (0.542, 0.546, 'right', 'top'),
+        'ESM-MSR': (0.615, 0.522, 'right', 'top'),
+        'MutateEverything': (0.652, 0.495, 'left', 'top'),
+        ESMC6B_MSR_NAME: (0.674, 0.526, 'left', 'top'),
     },
     ('dom', 'func3'): {
-        'ProSST': (0.517, 0.469, 'right', 'bottom'),
-        ESMC6B_MSR_S05_NAME: (0.541, 0.408, 'right', 'top'),
-        ESM3_M_NAME: (0.542, 0.386, 'right', 'top'),
-        'ESM-MSR σ=0.5': (0.583, 0.398, 'left', 'top'),
-        'ESM3-small-open': (0.579, 0.375, 'left', 'top'),
-        'ProteinMPNN': (0.556, 0.314, 'left', 'top'),
+        'ProSST': (0.517, 0.470, 'right', 'bottom'),
+        ESMC6B_MSR_S05_NAME: (0.490, 0.408, 'left', 'top'),
+        ESM3_M_NAME: (0.492, 0.372, 'left', 'top'),
+        'ESM-MSR σ=0.5': (0.604, 0.402, 'left', 'top'),
+        'ESM3-small-open': (0.578, 0.364, 'left', 'top'),
+        'ProteinMPNN': (0.560, 0.314, 'left', 'top'),
     },
 }
 
 _ENS_PAIR_LABELS: dict[tuple[str, str], dict[str, tuple[float, float, str, str]]] = {
     ('thermo', 'func3'): {
-        'ProSST+ESMC-6B-MSR σ=0.5': (0.478, 0.515, 'right', 'bottom'),
-        'ProSST+ESM-MSR σ=0.5': (0.550, 0.506, 'center', 'bottom'),
-        'ProSST+ESM-MSR': (0.618, 0.490, 'left', 'bottom'),
-        'ProSST+ESMC-6B-MSR': (0.664, 0.468, 'left', 'bottom'),
-        'ESM-MSR σ=0.5+ESMC-6B-MSR': (0.680, 0.440, 'left', 'bottom'),
-        'ESM-MSR+MutateEverything': (0.686, 0.415, 'left', 'center'),
-        'ESM-MSR+ESMC-6B-MSR': (0.692, 0.393, 'left', 'top'),
-        'MutateEverything+ESMC-6B-MSR': (0.694, 0.362, 'left', 'top'),
+        'ProSST+ESMC-6B-MSR σ=0.5': (0.490, 0.516, 'right', 'bottom'),
+        'ProSST+ESM-MSR σ=0.5': (0.580, 0.516, 'center', 'bottom'),
+        'ProSST+ESM-MSR': (0.642, 0.494, 'left', 'bottom'),
+        'ProSST+ESMC-6B-MSR': (0.688, 0.466, 'left', 'bottom'),
+        'ESM-MSR σ=0.5+ESMC-6B-MSR': (0.706, 0.436, 'left', 'bottom'),
+        'ESM-MSR+MutateEverything': (0.710, 0.415, 'left', 'center'),
+        'ESM-MSR+ESMC-6B-MSR': (0.712, 0.394, 'left', 'top'),
+        'MutateEverything+ESMC-6B-MSR': (0.712, 0.356, 'left', 'top'),
     },
     ('thermo', 'dom'): {
-        'ProteinMPNN+ESMC-6B-MSR σ=0.5': (0.530, 0.619, 'center', 'bottom'),
-        'ProteinMPNN+ESMC-6B-MSR': (0.654, 0.614, 'left', 'bottom'),
-        'ESM-MSR+ESMC-6B-MSR': (0.695, 0.576, 'left', 'bottom'),
-        'MutateEverything+ESMC-6B-MSR': (0.696, 0.552, 'left', 'center'),
+        'ProteinMPNN+ESMC-6B-MSR σ=0.5': (0.524, 0.618, 'center', 'bottom'),
+        'ProteinMPNN+ESMC-6B-MSR': (0.658, 0.614, 'left', 'bottom'),
+        'ESM-MSR+ESMC-6B-MSR': (0.704, 0.578, 'left', 'bottom'),
+        'MutateEverything+ESMC-6B-MSR': (0.706, 0.545, 'left', 'center'),
     },
     ('dom', 'func3'): {
-        'ProSST+ESMC-6B-MSR σ=0.5': (0.552, 0.512, 'right', 'bottom'),
-        'ProSST+ESM-MSR σ=0.5': (0.588, 0.504, 'left', 'bottom'),
-        'ESM3-small-open+ESMC-6B-MSR σ=0.5': (0.606, 0.470, 'left', 'bottom'),
-        'ProteinMPNN+ESMC-6B-MSR σ=0.5': (0.610, 0.444, 'left', 'center'),
+        'ProSST+ESMC-6B-MSR σ=0.5': (0.572, 0.512, 'right', 'bottom'),
+        'ProSST+ESM-MSR σ=0.5': (0.598, 0.508, 'left', 'bottom'),
+        'ESM3-small-open+ESMC-6B-MSR σ=0.5': (0.608, 0.468, 'left', 'bottom'),
+        'ProteinMPNN+ESMC-6B-MSR σ=0.5': (0.612, 0.436, 'left', 'center'),
     },
 }
 
@@ -914,11 +944,12 @@ def _place_labels_explicit(ax, sdf_draw, pdf, curves, xcol, ycol, pf_col, cont_2
     """Draw explicit diagonal-leader annotations with zero collisions."""
     pair_key = (xcol, ycol)
     s_map = (_ENS_SINGLE_LABELS if show_ensembles else _SINGLES_LABELS)[pair_key]
+    wrap_s = _SINGLE_WRAP_ED5 if show_ensembles else _SINGLE_WRAP_ED4
     for key, row in sdf_draw.iterrows():
         xv, yv = float(row[xcol]), float(row[ycol])
-        lbl = row['label']
+        lbl = wrap_s.get(key, row['label'])
         if key == ESM3_M_NAME and ycol == 'func3':
-            lbl = 'ESM3-medium (118/121)'
+            lbl = 'ESM3-medium\n(118/121)'
         fw = 'bold' if (bool(row[pf_col]) or key in ('ESM-MSR', ESMC6B_MSR_NAME)) else 'semibold'
         if key in s_map:
             tx, ty, ha, va = s_map[key]
@@ -926,9 +957,10 @@ def _place_labels_explicit(ax, sdf_draw, pdf, curves, xcol, ycol, pf_col, cont_2
             tx, ty, ha, va = xv - 0.01, yv - 0.01, 'right', 'top'
         ax.annotate(
             lbl, (xv, yv), xytext=(tx, ty), textcoords='data',
-            fontsize=7.9 if not show_ensembles else 7.8, fontweight=fw, color=_label_color(key), ha=ha, va=va,
-            arrowprops=dict(arrowstyle='-', color='#777777', lw=0.68, alpha=0.82, shrinkA=1.5, shrinkB=4.8),
-            bbox=dict(fc='white', ec='none', alpha=0.88, pad=0.28),
+            fontsize=8.2 if not show_ensembles else 8.0, fontweight=fw, color=_label_color(key),
+            ha=ha, va=va, linespacing=0.95,
+            arrowprops=dict(arrowstyle='-', color='#777777', lw=0.65, alpha=0.82, shrinkA=1.5, shrinkB=4.5),
+            bbox=dict(fc='white', ec='none', alpha=0.86, pad=0.18),
             zorder=12,
         )
     if show_ensembles:
@@ -941,18 +973,16 @@ def _place_labels_explicit(ax, sdf_draw, pdf, curves, xcol, ycol, pf_col, cont_2
             xv, yv = float(d[xcol][wi]), float(d[ycol][wi])
             uses_msa = ('MutateEverything' in (d['model_a'], d['model_b']))
             col = COL_MSA if uses_msa else COL_NO_MSA
-            lbl = f"{SHORT_LBL[d['model_a']]} ↔ {SHORT_LBL[d['model_b']]}"
-            if pk == 'ESM3-small-open+ESMC-6B-MSR σ=0.5':
-                lbl = 'ESM3-small-open ↔\nESMC-6B-MSR σ=0.5'
+            lbl = _PAIR_WRAP_ED5.get(pk, f"{SHORT_LBL[d['model_a']]} ↔ {SHORT_LBL[d['model_b']]}")
             if pk in p_map:
                 tx, ty, ha, va = p_map[pk]
             else:
                 tx, ty, ha, va = xv + 0.01, yv + 0.01, 'left', 'bottom'
             ax.annotate(
                 lbl, (xv, yv), xytext=(tx, ty), textcoords='data',
-                fontsize=7.7, fontweight='bold', color=col, ha=ha, va=va,
-                arrowprops=dict(arrowstyle='-', color=col, lw=0.72, alpha=0.82, shrinkA=1.5, shrinkB=4.5),
-                bbox=dict(fc='white', ec='none', alpha=0.88, pad=0.28),
+                fontsize=7.9, fontweight='bold', color=col, ha=ha, va=va, linespacing=0.95,
+                arrowprops=dict(arrowstyle='-', color=col, lw=0.70, alpha=0.82, shrinkA=1.5, shrinkB=4.2),
+                bbox=dict(fc='white', ec='none', alpha=0.86, pad=0.18),
                 zorder=13,
             )
 
@@ -1130,32 +1160,39 @@ def _ens_slice_vals(sdf, pdf, curves, xcol: str, ycol: str, pf_col: str, cpf_col
 def render_variant(bundle: dict, stem_name: str, *, show_ensembles: bool, out_dir: Path | None = None) -> None:
     sdf, pdf, curves, B = bundle['sdf'], bundle['pdf'], bundle['curves'], bundle['B']
     if show_ensembles:
-        # Generous outer whitespace outside the truncated frontier so ALL ensemble labels sit outside pointing inward
-        xlim_t_a, ylim_f_a = (0.330, 0.785), (0.312, 0.542)
-        xlim_t_b, ylim_d_b = (0.388, 0.790), (0.484, 0.640)
-        xlim_d_c, ylim_f_c = (0.495, 0.664), (0.304, 0.542)
+        # Generous outer whitespace outside the truncated frontier so ensemble labels sit cleanly outside
+        xlim_t_a, ylim_f_a = (0.296, 0.870), (0.305, 0.562)
+        xlim_t_b, ylim_d_b = (0.375, 0.840), (0.480, 0.650)
+        xlim_d_c, ylim_f_c = (0.480, 0.712), (0.298, 0.556)
+        fig, axes = plt.subplots(1, 3, figsize=(15.0, 5.85), facecolor='white')
+        fig.subplots_adjust(left=0.062, right=0.990, top=0.800, bottom=0.145, wspace=0.295)
     else:
-        # Unclipped full-CI axes with balanced diagonal-label whitespace (extra top-right room in panel c)
-        xlim_t_a, ylim_f_a = (0.286, 0.742), (0.288, 0.506)
-        xlim_t_b, ylim_d_b = (0.286, 0.742), (0.404, 0.600)
-        xlim_d_c, ylim_f_c = (0.404, 0.624), (0.288, 0.512)
+        # Unclipped full-CI axes with balanced whitespace for 1x3 near-square panels
+        xlim_t_a, ylim_f_a = (0.274, 0.788), (0.282, 0.514)
+        xlim_t_b, ylim_d_b = (0.274, 0.788), (0.398, 0.610)
+        xlim_d_c, ylim_f_c = (0.396, 0.674), (0.282, 0.516)
+        fig, axes = plt.subplots(1, 3, figsize=(15.0, 5.50), facecolor='white')
+        fig.subplots_adjust(left=0.062, right=0.990, top=0.860, bottom=0.155, wspace=0.295)
 
-    fig, axes = plt.subplots(3, 1, figsize=(8.8, 14.4), facecolor='white')
-    fig.subplots_adjust(left=0.11, right=0.97, top=0.915, bottom=0.048, hspace=0.255)
-    _draw_slice(axes[0], sdf, pdf, curves, 'thermo', 'func3', 'pf_tf', 'is_pareto_tf',
-                f"External thermostability: pooled Spearman's ρ (12 experimental ΔΔG sets, n = {bundle['n_variants_th']:,})",
-                "ProteinGym Functional-3: macro Spearman's ρ\n(Activity [38], Binding [13], Org. fitness [70])",
-                xlim_t_a, ylim_f_a, 'a', show_ensembles=show_ensembles)
-    _draw_slice(axes[1], sdf, pdf, curves, 'thermo', 'dom', 'pf_td', 'is_pareto_td',
-                f"External thermostability: pooled Spearman's ρ (12 experimental ΔΔG sets, n = {bundle['n_variants_th']:,})",
-                f"Held-out Domainome: mean per-domain Spearman's ρ\n({bundle['n_domains']} unseen domains, n = 451,569)",
-                xlim_t_b, ylim_d_b, 'b', show_ensembles=show_ensembles)
-    _draw_slice(axes[2], sdf, pdf, curves, 'dom', 'func3', 'pf_df', 'is_pareto_df',
-                f"Held-out Domainome: mean per-domain Spearman's ρ ({bundle['n_domains']} domains)",
-                "ProteinGym Functional-3: macro Spearman's ρ\n(Activity [38], Binding [13], Org. fitness [70])",
-                xlim_d_c, ylim_f_c, 'c', show_ensembles=show_ensembles)
+    _draw_slice(
+        axes[0], sdf, pdf, curves, 'thermo', 'func3', 'pf_tf', 'is_pareto_tf',
+        f"External thermostability: pooled Spearman's ρ\n(12 experimental ΔΔG sets, n = {bundle['n_variants_th']:,})",
+        "ProteinGym Functional-3: macro Spearman's ρ\n(Activity [38], Binding [13], Org. fitness [70])",
+        xlim_t_a, ylim_f_a, 'a', show_ensembles=show_ensembles,
+    )
+    _draw_slice(
+        axes[1], sdf, pdf, curves, 'thermo', 'dom', 'pf_td', 'is_pareto_td',
+        f"External thermostability: pooled Spearman's ρ\n(12 experimental ΔΔG sets, n = {bundle['n_variants_th']:,})",
+        f"Held-out Domainome: mean per-domain\nSpearman's ρ ({bundle['n_domains']} domains, n = 451,569)",
+        xlim_t_b, ylim_d_b, 'b', show_ensembles=show_ensembles,
+    )
+    _draw_slice(
+        axes[2], sdf, pdf, curves, 'dom', 'func3', 'pf_df', 'is_pareto_df',
+        f"Held-out Domainome: mean per-domain\nSpearman's ρ ({bundle['n_domains']} unseen domains)",
+        "ProteinGym Functional-3: macro Spearman's ρ\n(Activity [38], Binding [13], Org. fitness [70])",
+        xlim_d_c, ylim_f_c, 'c', show_ensembles=show_ensembles,
+    )
 
-    n_p3d = sum(1 for d in curves.values() if bool(d['is_pareto_3d'].any()))
     if show_ensembles:
         handles = [
             Line2D([0], [0], color=COL_NO_MSA, lw=2.1, label='2-way Pareto (no MSA; w ∈ [0,1])'),
@@ -1163,12 +1200,15 @@ def render_variant(bundle: dict, stem_name: str, *, show_ensembles: bool, out_di
             Line2D([0], [0], color='#444444', lw=1.25, ls='--', label='Single-model 2D Pareto frontier'),
             Line2D([0], [0], marker='D', ls='', color=COL_NO_MSA_FILL, mec='#222222', mew=0.8, ms=6.2, label='50/50 anchor, no MSA (95% CI)'),
             Line2D([0], [0], marker='D', ls='', color=COL_MSA_FILL, mec='#222222', mew=0.8, ms=6.2, label='50/50 anchor, MSA (95% CI)'),
-            Line2D([0], [0], marker='D', ls='', color='#e67e22', mec='#873600', mew=0.5, ms=5.4, label=f'3D-Pareto interior 50/50 ({n_p3d}/{len(pdf)} in 3D)'),
+            Line2D([0], [0], marker='D', ls='', color='#e67e22', mec='#873600', mew=0.5, ms=5.4, label='3D-Pareto interior 50/50'),
             Line2D([0], [0], marker='^', ls='', color='#555555', ms=6.2, label='Zero-shot (ProSST hollow WT-view)'),
             Line2D([0], [0], marker='s', ls='', color='#555555', ms=6.0, label='Transfer (deployed WT/dual-view)'),
             Line2D([0], [0], marker='D', ls='', color='#aeb6bf', ms=4.8, alpha=0.6, label='Other 50/50 pair (≥ single frontier)'),
         ]
-        ncol = 3
+        fig.legend(
+            handles=handles, loc='upper center', bbox_to_anchor=(0.525, 0.992),
+            ncol=3, fontsize=8.6, frameon=True, framealpha=0.95, edgecolor='#dddddd', columnspacing=1.8,
+        )
     else:
         handles = [
             Line2D([0], [0], color='#444444', lw=1.25, ls='--', label='Single-model 2D Pareto (all 15)'),
@@ -1177,8 +1217,10 @@ def render_variant(bundle: dict, stem_name: str, *, show_ensembles: bool, out_di
             Line2D([0], [0], marker='s', ls='', color='#b57f00', ms=6.0, label='ESMC-600M family (gold)'),
             Line2D([0], [0], marker='s', ls='', color='#880e4f', ms=6.0, label='ESMC-6B family (berry)'),
         ]
-        ncol = 3
-    fig.legend(handles=handles, loc='upper center', bbox_to_anchor=(0.52, 0.985), ncol=ncol, fontsize=8.0, frameon=True, framealpha=0.95, edgecolor='#dddddd')
+        fig.legend(
+            handles=handles, loc='upper center', bbox_to_anchor=(0.525, 0.992),
+            ncol=5, fontsize=8.5, frameon=True, framealpha=0.95, edgecolor='#dddddd', columnspacing=1.2,
+        )
 
     out_dir = Path(out_dir) if out_dir is not None else EXTENDED_DATA_FIGS_DIR
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1188,44 +1230,39 @@ def render_variant(bundle: dict, stem_name: str, *, show_ensembles: bool, out_di
     style.save(fig, stem)
     plt.close(fig)
 
-    # Companion annotation + source data
-    pf3_s = ', '.join(sdf.loc[sdf['pf_3d'], 'label'].tolist())
-    top_p_lines = '\n'.join(
-        f"  - {DISPLAY_12.get(r['model_a'], r['model_a'])} + {DISPLAY_12.get(r['model_b'], r['model_b'])}: T={r['thermo']:.4f}, D={r['dom']:.4f}, F3={r['func3']:.4f} (mean3={r['mean3']:.4f})"
-        for _, r in pdf.sort_values('mean3', ascending=False).head(12).iterrows()
-    )
+    # Companion strictly descriptive Nature Methods legend
+    n_var = int(bundle['n_variants_th'])
+    n_cl = int(bundle['n_clusters_th'])
+    n_dom = int(bundle['n_domains'])
     if show_ensembles:
-        ens_footer = (
-            'Each panel plots its 2D single-model Pareto frontier (computed over all 15 single models) together with every source model participating in its\n'
-            '2D-Pareto ensemble curves, plus all 2D-frontier ensemble arcs/CIs and pairwise 50/50 ensembles not strictly\n'
-            'dominated by the single-model 2D frontier (pairs strictly below the single-model frontier are excluded and axes truncated tightly).\n'
-            'Remaining non-frontier, non-source single models are omitted (see Extended Data Fig. 4 for all 15 single models).\n'
-            f'Top 12 Pairwise 50/50 Ensembles (sorted by 3-objective mean; {n_p3d}/{len(pdf)} pairs touch 3D Pareto frontier):\n{top_p_lines}'
+        ann = (
+            'Extended Data Fig. 5 — Three-objective pairwise ensemble Pareto projections across external thermostability, held-out Domainome, and ProteinGym Functional-3.\n\n'
+            f'Pairwise linear ensembles across all {len(pdf)} pairs among the 12 core and ESMC-MSR models evaluated on the same three two-dimensional projections as Extended Data Fig. 4: '
+            'a, external thermostability versus ProteinGym Functional-3; '
+            'b, external thermostability versus held-out Human Domainome 1; '
+            'c, held-out Domainome versus ProteinGym Functional-3. '
+            'Individual model predictions are standardized by out-of-sample MegaScale-validation standard deviation before linear mixing across weights w ∈ [0, 1] in 5% increments. '
+            'Solid curves trace two-dimensional Pareto-optimal ensemble segments (crimson, alignment-free pairs; green, MSA-dependent pairs incorporating Mutate Everything, abbreviated ME; ↔ links paired models), '
+            'faded curves show full mixing trajectories of frontier pairs, and bold diamonds with error bars mark equal-weight (w = 0.5) anchors with 95% joint [cluster/domain/unit × seed] bootstrap confidence intervals '
+            f'(B = {B:,}). '
+            'Orange diamonds indicate additional equal-weight pairs belonging to the three-dimensional Pareto frontier, muted grey diamonds indicate remaining equal-weight pairs not strictly dominated by the single-model frontier, '
+            'and dashed staircases reproduce the 15-model single-model two-dimensional Pareto frontier from Extended Data Fig. 4. '
+            'Axes zoom onto the frontier region, displaying only each projection\'s two-dimensional frontier single models and constituent models of plotted Pareto curves '
+            '(triangles, zero-shot; squares, transfer-learned; hollow triangle, ProSST WT-view additive).\n'
         )
     else:
-        ens_footer = f'No ensembles are plotted; all 15 single models are shown with 95% joint bootstrap CIs (B = {B:,}) for the 12 core and ESMC-MSR models on unclipped axes.'
-    tier_tag = f'B={B:,}' if B >= 1000 else f'DRAFT B={B}'
-    axes_note = (
-        'Axes include outer whitespace around the truncated frontier so all 2D-frontier ensemble labels sit outside pointing inward and all 6 single-model labels sit below/left.'
-        if show_ensembles
-        else 'Axes cover all 15 single models and their full 95% CI error bars with balanced whitespace for diagonal leader lines.'
-    )
-    fig_kind = 'Extended Data Figure' if out_dir.resolve() == EXTENDED_DATA_FIGS_DIR.resolve() else 'Supplementary Figure'
-    ann = f"""{fig_kind} — 3-Objective Pareto ({'12-model / 66-pair ensembles + frontier & curve-source singles' if show_ensembles else '15 single models only, no ensembles'}; {tier_tag})
-====================================================================================================================
-
-Three-objective Pareto slices (a: External thermostability vs. non-stability ProteinGym Func-3; b: External thermostability vs. Domainome; c: Domainome vs. Func-3) using MegaScale-validation SD standardization.
-ESMC models (gold: ESMC-600M family; deep berry: ESMC-6B family; matching Main Figure 3d) show deployed WT/dual-view hybrid filled markers; ProSST uses its canonical WT-view additive readout (hollow marker).
-{axes_note}
-On the 47 held-out ProteinGym multi-mutant assays, both ESMC-600M-MSR and ESMC-6B-MSR cover 47/47 across all 3 seeds at σ = 1.0 and 0.5, and zero-shot ESMC-600M covers 47/47.
-
-Single-model 3D Pareto frontier ({int(sdf['pf_3d'].sum())}/15): {pf3_s}.
-  - Panel a (Thermo x Func-3) frontier: {', '.join(sdf.loc[sdf['pf_tf'], 'label'].tolist())}.
-  - Panel b (Thermo x Domainome) frontier: {', '.join(sdf.loc[sdf['pf_td'], 'label'].tolist())}.
-  - Panel c (Domainome x Func-3) frontier: {', '.join(sdf.loc[sdf['pf_df'], 'label'].tolist())}.
-
-{ens_footer}
-"""
+        ann = (
+            'Extended Data Fig. 4 — Three-objective single-model Pareto projections across external thermostability, held-out Domainome, and ProteinGym Functional-3.\n\n'
+            'Pairwise two-dimensional projections across three out-of-distribution benchmarks for 15 clean single models (Rosetta excluded as it is not evaluated on Domainome). '
+            f'a, External thermostability (pooled deduplicated Spearman\'s ρ across 12 experimental ΔΔG datasets, n = {n_var:,} unique mutations across {n_cl} protein clusters) '
+            'versus ProteinGym Functional-3 macro-average Spearman\'s ρ (121 held-out assays: Activity, n = 38; Binding, n = 13; Organismal fitness, n = 70). '
+            f'b, External thermostability versus held-out Human Domainome 1 mean per-domain Spearman\'s ρ (n = {n_dom} domains, 451,569 single mutants). '
+            'c, Held-out Domainome versus ProteinGym Functional-3. '
+            'Triangles denote zero-shot models (hollow triangle, ProSST WT-view additive readout; ESM3-medium evaluated on 118/121 Functional-3 assays omitting three >2,000-residue proteins) '
+            'and squares denote transfer-learned models using deployed WT/Dual-view scoring (gold, ESMC-600M family; berry, ESMC-6B family). '
+            f'Error bars show 95% joint [cluster/domain/unit × seed] bootstrap confidence intervals (B = {B:,}) for the 12 core and ESMC-MSR models. '
+            'Dashed staircases trace the two-dimensional single-model Pareto frontier across all 15 plotted models in each projection.\n'
+        )
     atomic_write_text(out_dir / 'annotations' / f'{stem_name}.txt', ann)
     atomic_to_csv(sdf.reset_index(), out_dir / 'source_data' / f'{stem_name}_singles.csv', index=False, float_format='%.5f')
     if show_ensembles:

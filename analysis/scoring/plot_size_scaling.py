@@ -1559,9 +1559,9 @@ def main() -> None:
             )
         print(f'Wrote: {fig5_stem}.png')
         if args.refresh_readme and panel_b_gui_img is not None and panel_b_gui_img.exists():
-            ed6_hm = _REPO_ROOT / 'analysis' / 'results' / '00_extended_data_figs' / 'extended_data_fig6.png'
+            ed7_hm = _REPO_ROOT / 'analysis' / 'results' / '00_extended_data_figs' / 'extended_data_fig7.png'
             demo_dst = _REPO_ROOT / '_assets' / 'readme_chimerax_demo.png'
-            build_readme_chimerax_demo(panel_a_img, panel_b_gui_img, ed6_hm if ed6_hm.exists() else None, demo_dst)
+            build_readme_chimerax_demo(panel_a_img, panel_b_gui_img, ed7_hm if ed7_hm.exists() else None, demo_dst)
             print(f'Refreshed README ChimeraX demo figure: {demo_dst}')
     if msr_si_dir is not None:
         si_stem, si_fits = plot_msr_scaling_si(df, df_ext, msr_si_dir)

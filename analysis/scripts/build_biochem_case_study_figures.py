@@ -1086,27 +1086,20 @@ Edge widths scale linearly with log(pair_count) between each panel's minimum and
     m_mt_2d1u_exp = agg_2c[["aa_pair", "beyond"]].merge(agg_3d[["aa_pair", "dddG_satcorr"]], on="aa_pair")
     rho_mt_2d1u_msr_exp, _ = spearmanr(m_mt_2d1u_exp["beyond"], m_mt_2d1u_exp["dddG_satcorr"])
 
-    ann2b = f"""Extended Data Figure 1 — MegaScale Test Set Biochemical Pairwise Epistasis (δΔΔG) Preference Rings
-===================================================================================================
-
-Held-out test-set comparison of unordered amino-acid pair epistasis residuals with near-complete 20-AA
-pair coverage. Top row (a-b): exhaustive in silico WT-WT double-Ala/Ala->Gly scan across all 33 held-out
-MegaScale test domains (dist <= 8 A, n = {len(d_t33_msr_c):,} pairs covering {len(agg_3a)}/210 unique WT AA pairs).
-Bottom row (c-d): measured uncensored MegaScale test doubles (n = {len(d_mega_exp):,} uncensored doubles with uncensored
-constituent singles across 13 domains, 210/210 MT AA pairs; exact match to Main Figure 2). Model panels use per-domain
-adaptive floor-corrected latent epistasis residuals (<=15 quantile bins, >=25 doubles/bin per domain) conditioned strictly
-on latent additive ddG (L_A + L_B); experimental panel d uses per-domain saturation-corrected residuals
-(dddG_ML - E_d[dddG_ML | dG_wt + ddG_A + ddG_B]).
-
-  - a. 33 test domains (ESM-MSR 3-seed mean) WT-WT double-Ala/Ala->Gly residuals ({len(agg_3a)}/210 WT pairs;
-       WT Cys derives from a single test residue, 2WNM C53, n = 13 contacting pairs).
-  - b. 33 test domains (ESM3-small-open) WT-WT double-Ala/Ala->Gly residuals (WT-pair Spearman vs ESM-MSR:
-       rho = {rho_wt_t33_msr_zs:.3f}).
-  - c. MegaScale test set measured doubles (ESM-MSR 3-seed mean, MT pairs, 210/210 pairs): edge-level Spearman
-       vs saturation-corrected Experimental d is rho = {rho_mt_mega_beyond:.3f} (raw latent without beyond-global centering:
-       rho = {rho_mt_mega_lat:.3f}).
-  - d. MegaScale test set Experimental saturation-corrected epistasis (MT pairs, 210/210 pairs).
-"""
+    ann2b = (
+        "Extended Data Fig. 1 — Biochemical pairwise epistasis (δΔΔG) preference rings across the held-out Homology-Restricted MegaScale test set.\n\n"
+        "Circular preference rings displaying mean residual epistasis for unordered amino-acid pairs. Nodes represent the 20 standard amino acids grouped by physicochemical class; "
+        "chord color encodes mean residual epistasis on each panel's symmetric diverging color scale, chord width encodes log pair count, and outer radial ticks mark homotypic (self) pairs. "
+        f"Top row (a, b): exhaustive in silico wild-type double-Ala/Ala→Gly scan across all 33 held-out Homology-Restricted MegaScale test domains (closest heavy-atom distance ≤ 8 Å, |i − j| > 1; "
+        f"n = {len(d_t33_msr_c):,} pairs covering {len(agg_3a)}/210 unique wild-type amino-acid pairs; wild-type Cys derives from a single residue, 2WNM C53, n = 13 contacting pairs). "
+        f"Bottom row (c, d): experimentally measured uncensored MegaScale test doubles with uncensored constituent singles (n = {len(d_mega_exp):,} doubles across 13 domains, 210/210 mutant amino-acid pairs). "
+        "Model panels show adaptive per-domain floor-corrected latent epistasis residuals (≤ 15 quantile bins, ≥ 25 doubles per bin per domain) conditioned on latent additive ΔΔG; "
+        "experimental panel d shows adaptive per-domain saturation-corrected residuals conditioned on additive ΔG. "
+        "a, ESM-MSR (3-seed mean) wild-type Ala/Gly residuals (kcal/mol). "
+        "b, ESM3-small-open wild-type Ala/Gly residuals (log-odds). "
+        "c, ESM-MSR (3-seed mean) mutant-pair residuals on measured MegaScale test doubles (kcal/mol). "
+        "d, Experimental saturation-corrected mutant-pair epistasis on measured MegaScale test doubles (kcal/mol).\n"
+    )
     atomic_write_text(ann_dir / "extended_data_fig1.txt", ann2b)
 
     # ------------------------------------------------------------------
@@ -1136,21 +1129,15 @@ on latent additive ddG (L_A + L_B); experimental panel d uses per-domain saturat
     )
     _save_fig(fig4, out_dir, "extended_data_fig2")
 
-    ann4 = f"""Extended Data Figure 2 — Distance-Dependent Latent Epistasis Decay in 2D1U
-=========================================================================
-
-Hexbin log-density scatter of predicted latent epistasis (δΔΔG = combined_pred - [wtA + wtB]) against
-closest inter-residue heavy-atom distance (Å, log scale) with running median and 10th/90th percentile
-envelopes, paired with linear-count distance histograms on a uniform random sample across all 2,485
-non-adjacent residue pairs of held-out domain 2D1U (20 doubles/pair, n = {int(st_4a['n']):,}). Vertical green
-dotted line marks 8 Å.
-
-  - a. 2D1U uniform random sample, ESM-MSR 3-seed mean: rho(|δΔΔG|, d) = {st_4a['rho_abs_dist']:+.3f},
-       mean |δΔΔG| = {st_4a['mean_abs_le6']:.3f} (<=6 Å) vs {st_4a['mean_abs_gt15']:.3f} (>15 Å) kcal/mol.
-  - b. 2D1U uniform random sample, ESM3-small-open (independent-masked true zero-shot):
-       rho(|δΔΔG|, d) = {st_4b['rho_abs_dist']:+.3f}, mean |δΔΔG| = {st_4b['mean_abs_le6']:.3f} (<=6 Å) vs
-       {st_4b['mean_abs_gt15']:.3f} (>15 Å) log-odds.
-"""
+    ann4 = (
+        "Extended Data Fig. 2 — Distance-dependent decay of predicted latent epistasis across all non-adjacent pairs in 2D1U.\n\n"
+        "Hexbin log-density scatter plots (top) of predicted latent epistasis (δΔΔG = ΔΔG_AB − ΔΔG_A − ΔΔG_B) versus closest inter-residue heavy-atom distance (d, Å, log scale), "
+        f"paired with linear-count distance histograms (bottom), for a uniform random sample of 20 double mutants per residue pair across all 2,485 non-adjacent residue pairs of held-out domain 2D1U (n = {int(st_4a['n']):,}). "
+        "Hexbin shading encodes log bin count; solid black curves show running medians, dashed black curves show 10th and 90th percentiles, horizontal dashed grey lines mark δΔΔG = 0, "
+        "vertical green dotted lines mark the 8 Å contact threshold, and inset boxes report summary statistics. "
+        "a, ESM-MSR (3-seed mean, kcal/mol). "
+        "b, ESM3-small-open (independent-masked zero-shot, log-odds).\n"
+    )
     atomic_write_text(ann_dir / "extended_data_fig2.txt", ann4)
 
     # ------------------------------------------------------------------
