@@ -789,7 +789,7 @@ def build_fig5(out_dir: Path, target_B: int) -> tuple[Path, list[Path]]:
     readme_rows = [
         ('Figure', 'Main-Text Figure 5 — ChimeraX-ESM-MSR interactive 3D screening and computational resource scaling'),
         ('Statistical Testing', 'Deterministic single-structure inference (2D1U) and empirical hardware timing / memory benchmarks (NVIDIA RTX A4500 20 GB + 6-core CPU + 95%-cap half-step probes); no bootstrap hypothesis tests.'),
-        ('Panel 5b', 'HiDPI screenshot of the ChimeraX-ESM-MSR v0.5.0 Visualization GUI tab displaying the exact 2D1U ranked results in Fig5a_2D1U_TopMutants.'),
+        ('Panel 5b', 'HiDPI screenshot of the ChimeraX-ESM-MSR v0.5.1 Visualization GUI tab displaying the exact 2D1U ranked results in Fig5a_2D1U_TopMutants.'),
         ('Sheet: Fig5a_2D1U_TopMutants', f'Per-position best stabilizing non-Cys/Pro single-mutant prediction for E. coli FecA signaling domain (AlphaFold 2D1U, {len(df_5a_top)} residues; 6 hits >= +0.75 kcal/mol highlighted in 3D). CSV: csv/Source_Data_Fig5_Fig5a_2D1U_TopMutants.csv'),
         ('Sheet: Fig5a_2D1U_AllSingles', f'Complete site-saturation single-mutant ESM-MSR WT-view predictions for 2D1U ({len(df_5a_all):,} variants = 72 x 19). CSV: csv/Source_Data_Fig5_Fig5a_2D1U_AllSingles.csv'),
         ('Sheet: Fig5c_VRAM_RAM', f'Minimum peak allocated GPU VRAM and CPU RAM at batch size B = 1 vs. sequence length L plus final-3-point quadratic fit L_max projections to 16/24/32/40 GB ({len(df_5c):,} rows). CSV: csv/Source_Data_Fig5_Fig5c_VRAM_RAM.csv'),
