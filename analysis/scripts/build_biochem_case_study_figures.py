@@ -1124,14 +1124,14 @@ Edge widths scale linearly with log(pair_count) between each panel's minimum and
     st_4b = draw_distance_decay(
         fig4, outer4[0, 1], samp_zs, "combined_dddg_pred",
         panel_label="b", panel_title="2D1U (uniform 20/pair) · ESM3-small-open",
-        y_label=r"Latent $\delta\Delta\Delta G$ (log-odds)",
+        y_label=r"$\delta\Delta\Delta G$ (log-odds)",
         y_lim=_pad_ylim(samp_zs["combined_dddg_pred"]),
     )
     _save_fig(fig4, out_dir, "extended_data_fig2")
 
     ann4 = (
-        "Extended Data Fig. 2 — Distance-dependent decay of predicted latent epistasis across all non-adjacent pairs in 2D1U.\n\n"
-        "Hexbin log-density scatter plots (top) of predicted latent epistasis (δΔΔG = ΔΔG_AB − ΔΔG_A − ΔΔG_B) versus closest inter-residue heavy-atom distance (d, Å, log scale), "
+        "Extended Data Fig. 2 — Distance-dependent decay of predicted epistasis across all non-adjacent pairs in 2D1U.\n\n"
+        "Hexbin log-density scatter plots (top) of predicted epistasis (δΔΔG = ΔΔG_AB − ΔΔG_A − ΔΔG_B; latent kcal/mol for ESM-MSR, raw log-odds for ESM3-small-open) versus closest inter-residue heavy-atom distance (d, Å, log scale), "
         f"paired with linear-count distance histograms (bottom), for a uniform random sample of 20 double mutants per residue pair across all 2,485 non-adjacent residue pairs of held-out domain 2D1U (n = {int(st_4a['n']):,}). "
         "Hexbin shading encodes log bin count; solid black curves show running medians, dashed black curves show 10th and 90th percentiles, horizontal dashed grey lines mark δΔΔG = 0, "
         "vertical green dotted lines mark the 8 Å contact threshold, and inset boxes report summary statistics. "
