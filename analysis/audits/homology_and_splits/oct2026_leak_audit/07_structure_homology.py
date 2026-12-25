@@ -307,7 +307,7 @@ def main():
         min_st_e = min((r.struct_evalue for r in s_hits), default=np.nan)
         max_qtm = max((r.qtmscore for r in s_hits), default=np.nan)
         max_tm_max = max((r.tm_max for r in s_hits), default=np.nan)
-        best_st_t = s_hits[0].t_pid if s_hits else ''
+        best_st_t = max(s_hits, key=lambda r: r.qtmscore).t_pid if s_hits else ''
         max_qcov = max((r.qcov for r in s_hits), default=np.nan)
 
         summary_rows.append(dict(

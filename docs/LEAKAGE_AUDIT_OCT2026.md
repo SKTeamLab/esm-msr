@@ -141,7 +141,7 @@ The full codes are in `leak_audit_matrix.csv` and in the companion matrices.
 
 | model row(s) | training inventory | size | source | evidence |
 |---|---|---|---|---|
-| ESM-MSR (released/baseline, devel; every head and σ) | every substitution of the 172 capped-train scaffolds; checkpoints selected on capped val (`V`) | 229,721 rows; 175 library codes, 3 of them `.pdb_<mut>` | `data/splits_oct06_capped.pkl` + Tsuboyama CSV | row-level |
+| ESM-MSR (released/baseline, devel; every head and σ) | every substitution of the 172 capped-train scaffolds; checkpoints selected on capped val (`V`) | 229,721 rows; 173 active numeric libraries (175 pre-drop incl. 2 all-bounded WT entries), 3 of them `.pdb_<mut>` | `data/splits_oct06_capped.pkl` + Tsuboyama CSV | row-level |
 | ESM-MSR-small (March reference) | the 120 train libraries of the legacy hyperopt split; selected on its 26 val libraries | — | `data/hyperopt_splits.pkl`, the `split_file` in the checkpoint's `hparams.yaml` (md5 match) | row-level |
 | EsmTherm | `K50_dG_Dataset1_Dataset2`: 47 test-only domains; the other 414 split 80/10/10 per sequence (`build_dataset.py`, seed 42) | 527,785 sequences with split labels (incl. 198,783 multi-mutants and 64,784 indels) | S2 Spreadsheet `pcbi.1012248.s006.csv` (PLoS Comput Biol 2024), plus `wildtype_split.csv` (tracked as `esmtherm_split.csv`) | **row-level** (exact-sequence join) |
 | IFUM | Megascale Dataset2, MMseqs2-30 % cluster split: 322 train domains, 86 in a merged val/test block; plus unlabelled DisProt (≤ 70 aa) | 322 train domains | `dataset_splits.pdf` → `ifum_train_proteins.csv` (`02_ifum_inventory.py`; the parse reproduces 322/86 exactly) | protein-level: `M?` = Dataset2 rows of train domains, `V?` = rows of val/test domains |
@@ -149,7 +149,7 @@ The full codes are in `leak_audit_matrix.csv` and in the companion matrices.
 | DDGemb | `S2450` = S2648 minus 198 mutations > 25 % identical to S669, doubled with reverse variants | 2,450 forward + 2,450 reverse | `S2450.tsv` + `S2450.fasta` (ddgemb.biocomp.unibo.it) | row-level |
 | DDMut (deployed) | single-mutant model: `S9028` = S2648 + FireProtDB (4,514 forward + 4,514 reverse); multi-mutant model: `SM1218` (training) + `SM444` (blind test), which the paper says the deployed model was trained on | 9,028 + 1,662 rows | `S9028.csv`, `DD_SM1218.csv`, `DD_SM444.csv` (biosig.lab.uq.edu.au/ddmut/data) | row-level |
 | GeoDDG-3D | fine-tuned on `S8754`; encoder pretrained as GeoFitness on 74 DMS fitness sets (52 MaveDB + 22 DeepSequence; 70/10/20 per mutation within each protein) | 8,754 ΔΔG rows; 74 DMS proteins | GeoStab `data/ddG/S8754.csv`, `data/dms/dms.csv` (wild types: `geofitness_dms_wt.fasta`) | row-level (S8754); protein-level (GeoFitness) |
-| ESM3ΔG | MGnify Stability fine-tune, **not** Megascale; the `*_augmented_*` checkpoints use a ~456k subset | 960,216 train sequences (60–80 aa) | Zenodo 19411306 `mgnify_training_index.csv` (Cho et al., bioRxiv 10.64898/2026.05.19.726285) | row-level (0 identical sequences) |
+| ESM3ΔG | MGnify Stability fine-tune, **not** Megascale or Rocklin *de novo* (`M=0, P=0`); the evaluated `*_augmented_*` checkpoints use a 456,000-seq terminus-filtered subset (>2 unstructured terminal residues excluded, 50% random 1–15 aa terminus aug.) | 456,000 subset of 960,216 train sequences (60–80 aa) | Zenodo 19411306 `mgnify_training_index.csv` (Cho et al., bioRxiv 10.64898/2026.05.19.726285) | row-level (0 identical seqs outside MGnify; MMseqs2-only homology audit) |
 | Rosetta `cartesian_ddg` (2019, `beta_nov16_cart`) | no per-variant training; see the note below | 20 + 1 global parameters; Kellogg set: 1,210 mutations / 75 PDB | Rosetta docs `Updates-beta-nov16`; Park et al. 2016 JCTC SI; Kortemme-Lab `kellogg.csv` | calibration (`V`) |
 | ProSST | AlphaFoldDB masked-LM pretraining; no ΔΔG fine-tune | — | ProSST paper | documented (`–`) |
 | ProteinMPNN | PDB assemblies before 2021-08-02; sequence recovery | — | ProteinMPNN paper | documented (`–`) |
@@ -204,7 +204,7 @@ by sequence. Codes without `?`:
   - S461: `P.11`;
   - S669: `P.07`;
   - 3 Domainome domains;
-  - 74 ProteinGym assays (GeoDDG-3D is not run on ProteinGym).
+  - 74 ProteinGym assays (GeoDDG-3D is evaluated on all 217 ProteinGym assays and marked `*` in SI tables; `dms.csv` contains 1,008,596 rows, audited at WT protein level only).
 - **Rosetta (`V`):** global parameters were tuned on these rows (§7.6).
 - **Zero-shot models (`–`):** pretraining corpora only. Two design-level caveats are in §7.7.
 
@@ -263,7 +263,7 @@ The results are in `analysis/reference/split_homology_audit.json`:
 | threshold sensitivity | below | E-value + 40 % identity / 0.70 TM caps jointly guard the split |
 | twilight zone (`h`) | 8,114 capped-test rows (15.6 %) and 7,210 val rows (20.3 %) have a 30–40 % identity match to a train scaffold that the rule did not exclude | flagged `h`, not `H` |
 | non-transitive quarantine | 134 train, 7 val and 17 test scaffolds sit 2 hops from an external protein via an excluded bridge; every direct pair is below the hard caps (max identity 0.395, max TM 0.6998) | no strong pair missed |
-| intentional quarantine scope | the split quarantined 9 classical ΔΔG sets (`Ssym`, `S461`, `S783`, `K2369`, `S8754`, `S2648`, `Q3421`, `PTMUL`, `S571`) and 5 functional DMS (`DLG4`, `GRB2`, `ESTA`, `MYO`, `GB1`). `S669`- and `K3822`-specific proteins outside `S461` / `K2369` were deliberately not quarantined; `PTMUL-D ⊂ PTMUL`. `ProteinGym` and `Domainome` are too large to quarantine without collapsing the training pool | quantified after the fact (§7.1) |
+| intentional quarantine scope | the split quarantined 9 classical ΔΔG sets (`Ssym`, `S461`, `S783`, `K2369`, `S8754`, `S2648`, `Q3421`, `PTMUL`, `S571`) and 5 functional DMS (`DLG4`, `GRB2`, `ESTA`, `MYO`, `GB1`). `S669`- and `K3822`-specific proteins outside `S461` / `K2369` were deliberately not quarantined; `PTMUL-D ⊂ PTMUL`. On post-quarantine `M1261`/`M1261C`, one unquarantined protein (`1SAN_A`, 1 quadruple-mutant row, `H<.001`) matches 8 capped-train homeodomains (below the 0.5% threshold). `ProteinGym` and `Domainome` are too large to quarantine without collapsing the training pool | quantified after the fact (§7.1) |
 
 **Threshold sensitivity.** Each row tightens one threshold over the kept scaffolds and counts the edges that would
 then cross a boundary (`cross_real` = internal + external):
@@ -302,11 +302,11 @@ The retrained baselines inherit these codes (scope note above).
   |---|---|---|
   | `AMFR_HUMAN_Tsuboyama_2023_4G3O` | `2MYX` | 0.742 |
   | `RAD_ANTMA_Tsuboyama_2023_2CJJ` | `2L9R` | 0.733 |
-  | `VG08_BPP22_Tsuboyama_2023_2GP8` | `HHH_rd1_0606` | 0.830 |
+  | `VG08_BPP22_Tsuboyama_2023_2GP8` | `v2_4UZX` | 0.830 |
 
 - **2 assays (6,305 rows, `h.003`) are weak homologs:** `RNC_ECOLI_Weeks_2023` ↔ `2L33` (Foldseek E 8.1e-5) and
   `THIO_ECOLI_Tsuboyama_2023_2TRX` ↔ `2MI6`.
-- **The 4 >1,800-residue assays** (`BRCA1`, `BRCA2`, `POLG_CXB3N`, `SCN5A`) have no overlap of any kind.
+- **The 4 >1,800-residue assays:** `BRCA2`, `POLG_CXB3N`, and `SCN5A` have no overlap; `BRCA1_HUMAN_Findlay_2018` has a structural domain hit (`tTM = 0.817`, `E = 6.9e-5` vs `3L1X`; missed by legacy `qTM`-only `07_structure_homology.py`) and is already excluded from the 176 HR-held-out assays by `tsuboyama_rule_flags.csv`.
 - **Effect of removing them** (ESM-MSR devel, 3-seed mean, `esm_msr_pg_clean.json`):
 
   | assay set | DMS mean | Stability | PG average |
@@ -376,8 +376,7 @@ The first five reach 0.5 % and carry ᴴ.
 
 **Mutant-background libraries.** Mapping `.pdb_<mut>` names (`2MKX.pdb_L11A`, `6NS8.pdb_L8K`, `1YEZ.pdb_V46S`) to
 their parent scaffolds brings in the `2MKX` test rows and `6NS8` validation rows that EsmTherm and IFUM trained on.
-UniStab's `all.csv` retains only the 239 unexpanded parent `WT_name` libraries (373,325 train rows, 0 mutant-background
-`.pdb_<mut>` libraries), which explains minor row-count differences relative to the expanded `esm_msr_mega` inventory
+UniStab's `all.csv` includes 75 mutant-background `.pdb_<mut>` libraries, while `splits.pkl` retains only the 239 unexpanded parent `WT_name` libraries (373,325 train rows, 0 `.pdb_<mut>` libraries in `train`/`val`/`test`), which explains minor row-count differences relative to the expanded `esm_msr_mega` inventory
 (e.g., `M.38` vs. `M.40` on capped test).
 
 **Elsewhere** (fractions of rows):

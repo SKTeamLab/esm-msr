@@ -1523,9 +1523,9 @@ def audit_mgnify_and_rocklin(uinv: dict, *, skip_esm3dg: bool = False) -> tuple[
             rem2 = rem & (~P_exact_wt) & (~P_mm)
             H = int((rem2 & (e3_cls_col == "H")).sum())
             h = int((rem2 & (e3_cls_col == "h")).sum())
-            bad = 1
+            bad = 1 if tag.startswith("mgnify") else 0
             code, sup = code_and_sup(n, ex, 0, P, H, h, 0, bad=bad)
-            print(f"    esm3dg_mgnify   | {tag:22s} | n={n:7d} M={ex:6d} P={P:6d} H={H:6d} h={h:6d} # -> {code}")
+            print(f"    esm3dg_mgnify   | {tag:22s} | n={n:7d} M={ex:6d} P={P:6d} H={H:6d} h={h:6d}{' #' if bad else ''} -> {code}")
             matrix_mgrk_rows.append({
                 "model": "ESM3dG",
                 "dataset": tag,

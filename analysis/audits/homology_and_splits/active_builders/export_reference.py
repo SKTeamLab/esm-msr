@@ -102,16 +102,16 @@ def sync_from_out_dir() -> int:
         atomic_to_csv(pd.read_csv(mg_hom), REFERENCE / 'mgnify_homology_classes.csv.gz', index=False, compression='gzip')
 
     db = REFERENCE / 'leak_audit.sqlite'
-    if db.exists():
-        os.remove(db)
     con = sqlite3.connect(str(db))
-    INV_DESC.to_sql('inventories', con, index=False)
-    mx.rename(columns={'P': 'same_protein', 'H': 'strong_homolog', 'h': 'weak_homolog', 'D': 'documented', 'V': 'validation', 'bad': 'invalid'}).to_sql('cells', con, index=False)
-    pg.rename(columns={'H': 'strong_homolog', 'h': 'weak_homolog'}).to_sql('pg_per_dms', con, index=False)
-    hom.rename(columns={'n_H': 'n_strong_homolog', 'n_h': 'n_weak_homolog'}).to_sql('homology', con, index=False)
-    cex.to_sql('code_exact', con, index=False)
-    ros.to_sql('rosetta', con, index=False)
-    con.execute('CREATE INDEX ix_cells ON cells(model, dataset)')
+    # Replace only the 6 tables managed by this exporter so additional tables
+    # written by update_leakage_audit_unistab.py are preserved in place.
+    INV_DESC.to_sql('inventories', con, index=False, if_exists='replace')
+    mx.rename(columns={'P': 'same_protein', 'H': 'strong_homolog', 'h': 'weak_homolog', 'D': 'documented', 'V': 'validation', 'bad': 'invalid'}).to_sql('cells', con, index=False, if_exists='replace')
+    pg.rename(columns={'H': 'strong_homolog', 'h': 'weak_homolog'}).to_sql('pg_per_dms', con, index=False, if_exists='replace')
+    hom.rename(columns={'n_H': 'n_strong_homolog', 'n_h': 'n_weak_homolog'}).to_sql('homology', con, index=False, if_exists='replace')
+    cex.to_sql('code_exact', con, index=False, if_exists='replace')
+    ros.to_sql('rosetta', con, index=False, if_exists='replace')
+    con.execute('CREATE INDEX IF NOT EXISTS ix_cells ON cells(model, dataset)')
     con.commit()
     con.close()
     print('Synced exports to analysis/reference/')
