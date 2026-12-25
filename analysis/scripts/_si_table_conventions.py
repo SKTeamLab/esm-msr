@@ -697,7 +697,7 @@ class LeakAuditIndex:
                 if (inv, k) in self.inv_map:
                     return self.inv_map[(inv, k)]
             if inv == 'esm3dg_mgnify':
-                return 'H.01 #'
+                return 'H.01'
             if inv in ('esmtherm', 'ifum'):
                 return 'M?'
             return ''

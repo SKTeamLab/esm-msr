@@ -494,8 +494,8 @@ Rosetta,m1261,0.4479256271268399,rosetta_beta_nov16,1261.0,0,0,0,0,0,0,52,0,beta
 ESM3dG,mgnify_all,,esm3dg_mgnify,766790.0,435092,0,328311,8,2702,0,0,1,"Trained on MGnify Stability (All MGnify Stability variants (180,367 WTs)); exclusive M/P/H/h counts",M.57 P.43 H<.001 h.004 #,#
 ESM3dG,mgnify_hr_heldout,,esm3dg_mgnify,612406.0,329150,0,280347,7,2325,0,0,1,"Trained on MGnify Stability (HR-heldout uncensored MGnify (in_range_1_5=True; 140,694 WTs)); exclusive M/P/H/h counts",M.54 P.46 H<.001 h.004 #,#
 ESM3dG,mgnify_hr_heldout_ge10,,esm3dg_mgnify,268161.0,6694,0,260591,0,671,0,0,1,"Trained on MGnify Stability (HR-heldout uncensored MGnify >=10 muts/WT (5,505 WTs)); exclusive M/P/H/h counts",M.02 P.97 h.003 #,#
-ESM3dG,rocklin_all,,esm3dg_mgnify,209818.0,0,0,0,2090,36983,0,0,1,"Trained on MGnify Stability (All Rocklin de novo variants (1,000 designs)); exclusive M/P/H/h counts",H.010 h.18 #,#
-ESM3dG,rocklin_hr_heldout,,esm3dg_mgnify,109581.0,0,0,0,1355,18487,0,0,1,Trained on MGnify Stability (HR-heldout uncensored Rocklin de novo (in_range_1_5=True; 623 designs)); exclusive M/P/H/h counts,H.01 h.17 #,#
+ESM3dG,rocklin_all,,esm3dg_mgnify,209818.0,0,0,0,2090,36983,0,0,0,"Trained on MGnify Stability (All Rocklin de novo variants (1,000 designs)); exclusive M/P/H/h counts",H.010 h.18,ᴴ
+ESM3dG,rocklin_hr_heldout,,esm3dg_mgnify,109581.0,0,0,0,1355,18487,0,0,0,Trained on MGnify Stability (HR-heldout uncensored Rocklin de novo (in_range_1_5=True; 623 designs)); exclusive M/P/H/h counts,H.01 h.17,ᴴ
 UniStab,tsu_capped_val,,unistab,35473.0,18971,19,356,0,1617,0,5668,0,,M.53 m<.001 P.01 h.05 V.16,ᴹ
 UniStab,tsu_capped_test,,unistab,52071.0,19742,91,988,3515,3080,0,8481,0,,M.38 m.002 P.02 H.07 h.06 V.16,ᴹ
 UniStab,tsuboyama_mega_val,,unistab,39252.0,0,0,1616,8589,6932,0,39252,0,"WT_name in val=39252/39252, in train=0/39252",P.04 H.22 h.18 V,ᴾ
