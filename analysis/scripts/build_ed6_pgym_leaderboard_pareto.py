@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Build Extended Data Fig. 6 (`00_extended_data_figs/extended_data_fig6.{png,pdf}`):
 Two-panel ProteinGym public-leaderboard Biophysical vs. Functional Pareto frontier across 176 unseen assays:
-  - Panel a: All 109 clean full-coverage single models (95 published ProteinGym v1.3 zero-shot + 5 clean
-    stability baselines + ESM-MSR / ESMC-600M-MSR / ESMC-6B-MSR trajectories + ESM3 zero-shot overlays).
-  - Panel b: All 5,565 unsupervised 2-way within-assay z-score ensembles across 106 clean models, showing
+  - Panel a: All 106 clean full-coverage single models (95 published ProteinGym v1.3 zero-shot [incl.
+    ESM3-small-open and ESMC-600M] + 4 clean stability baselines [Mutate Everything, ThermoMPNN, SPURS,
+    Rosetta] + ESM-MSR / ESMC-600M-MSR / ESMC-6B trajectories) plus 2 hosted partial ESM3 models (108 total;
+    GeoDDG-3D, ESM3ΔG, and ESMtherm excluded for training overlap).
+  - Panel b: All 5,460 unsupervised 2-way within-assay z-score ensembles across 105 clean models, showing
     the 9-vertex global 2-way Pareto frontier (6/9 containing ESM-MSR or ESMC-6B-MSR) and 7-vertex no-MSA frontier.
 
 Reuses the exact precomputed B = 10,000 single-model summary CSVs and B = 1,000 exact 2-way ensemble tables,
@@ -154,7 +156,7 @@ def build_ed6(B: int = 1000, seed: int = 42, out_dir: Path | None = None, refres
     # Load Panel a data
     pg_dir = _find_pgym_pareto_dir()
     tab = pd.read_csv(pg_dir / 'pgym_176_all105_summary.csv', index_col='model')
-    tab = tab.drop(index=['ESM3ΔG', 'ESMtherm', 'ESM-MSR (σ=0.0)'], errors='ignore')
+    tab = tab.drop(index=['ESM3ΔG', 'ESMtherm', 'GeoDDG-3D', 'ESM-MSR (σ=0.0)'], errors='ignore')
     cis_df = pd.read_csv(pg_dir / 'pgym_176_bootstrap_cis.csv')
     ci_map = {(r.model, r.metric): (float(r.lo), float(r.hi)) for r in cis_df.itertuples()}
     esm3_cat = pd.read_csv(pg_dir / 'pgym_176_esm3_catalog_pareto.csv', index_col='model')
@@ -188,7 +190,7 @@ def build_ed6(B: int = 1000, seed: int = 42, out_dir: Path | None = None, refres
     )
 
     # ==================================================================
-    # Panel a: 109 clean single models + ESMC trajectories
+    # Panel a: 106 clean full-coverage single models + 2 hosted ESM3 (108 total)
     # ==================================================================
     xcol, ycol = 'Biophys2_macro', 'Func3_macro'
     e3_indep_key = 'ESM3-small (indep., pLDDT=1, nocal)'
@@ -196,6 +198,8 @@ def build_ed6(B: int = 1000, seed: int = 42, out_dir: Path | None = None, refres
     for nm, r in esmc_df.iterrows():
         all_pts.append((nm, float(r[xcol]), float(r[ycol])))
     for nm in esm3_cat.index:
+        if nm == 'ESM3-small (unmasked, pLDDT=0, cal.)':
+            continue
         all_pts.append((nm, float(esm3_cat.loc[nm, xcol]), float(esm3_cat.loc[nm, ycol])))
     pts_arr = np.asarray([[t[1], t[2]] for t in all_pts], dtype=np.float64)
     nd_names = []
@@ -205,7 +209,10 @@ def build_ed6(B: int = 1000, seed: int = 42, out_dir: Path | None = None, refres
                 nd_names.append(all_pts[i][0])
     pt_lookup = {t[0]: (t[1], t[2]) for t in all_pts}
     pf_sorted = sorted([(nm, pt_lookup[nm][0], pt_lookup[nm][1]) for nm in nd_names], key=lambda t: t[1], reverse=True)
-    n_total_models = len(tab) + len(esmc_df) + (1 if e3_indep_key in esm3_cat.index else 0)
+    # Exact deduplicated clean counts: tab already includes published ESM3 and ESMC-600M
+    n_full_clean = len(tab) + sum(1 for k in esmc_df.index if k not in tab.index)
+    n_hosted_partial = sum(1 for k in ('ESM3-medium (indep.)', 'ESM3-large (indep.)') if k in esm3_cat.index)
+    n_total_models = n_full_clean + n_hosted_partial
 
     axa.set_xlim(0.40, 0.790)
     axa.set_ylim(0.30, 0.506)
@@ -389,13 +396,18 @@ def build_ed6(B: int = 1000, seed: int = 42, out_dir: Path | None = None, refres
     axa.spines['right'].set_visible(False)
 
     # ==================================================================
-    # Panel b: All 5,565 unsupervised 2-way ensembles across 106 clean models
+    # Panel b: All 5,460 unsupervised 2-way ensembles across 105 clean models
     # ==================================================================
     axb.set_xlim(0.32, 0.955)
     axb.set_ylim(0.24, 0.592)
 
-    s_clean = df_singles[~df_singles['has_overlap']].copy()
-    p_clean = df_pairs[~df_pairs['has_overlap']].copy()
+    _overlap_exclude = {'GeoDDG-3D', 'ESM3ΔG', 'ESM3ΔG*', 'ESMtherm', 'ESMtherm*'}
+    s_clean = df_singles[(~df_singles['has_overlap']) & (~df_singles['model'].isin(_overlap_exclude))].copy()
+    p_clean = df_pairs[
+        (~df_pairs['has_overlap'])
+        & (~df_pairs['model_a'].isin(_overlap_exclude))
+        & (~df_pairs['model_b'].isin(_overlap_exclude))
+    ].copy()
 
     mod_specs = [
         ('Sequence-only', '#c5ccd3', 'o', 24, 0.55),
@@ -571,14 +583,16 @@ def build_ed6(B: int = 1000, seed: int = 42, out_dir: Path | None = None, refres
         "Evaluation across 176 held-out ProteinGym v1.3 assays (162 unique UniProt-selection-type units passing the four-part sequence and structure homology filter), "
         "comparing Biophysical macro-average Spearman's ρ (Stability, n = 37; Expression, n = 18) against Functional macro-average Spearman's ρ "
         "(Activity, n = 38; Binding, n = 13; Organismal fitness, n = 70) under the official ProteinGym hierarchy. "
-        "Models with training overlap (ESM3ΔG, ESMtherm) are excluded. "
-        f"a, Single-model trade-off across {n_total_models} clean full-coverage models (95 published ProteinGym v1.3 zero-shot models colored by modality, "
-        "five stability-transfer baselines, ESM3-small-open, ESM-MSR at σ = 0.5 and 1.0, and sequence-only ESMC-600M and ESMC-6B zero-shot and MSR models at σ = 0.5 and 1.0), "
-        "together with ESM3-medium and ESM3-large (173/176 assays). Open and filled markers for ProSST-2048 and MSR models distinguish WT-view additive scoring from "
+        "Models with training overlap (ESM3ΔG, ESMtherm, GeoDDG-3D) are excluded. "
+        f"a, Single-model trade-off across {n_full_clean} clean full-coverage models (95 published ProteinGym v1.3 zero-shot models colored by modality "
+        "[including ESM3-small-open and ESMC-600M], four clean stability baselines [Mutate Everything, ThermoMPNN, SPURS, and Rosetta], "
+        "ESM-MSR at σ = 0.5 and 1.0, ESMC-600M-MSR at σ = 0.5 and 1.0, and ESMC-6B zero-shot and MSR at σ = 0.5 and 1.0), "
+        f"together with hosted ESM3-medium and ESM3-large (173/176 assays; {n_total_models} clean single models total). Open and filled markers for ProSST-2048 and MSR models distinguish WT-view additive scoring from "
         "deployed WT/Dual-view scoring on multi-mutant assays; dotted lines trace σ fine-tuning trajectories from each zero-shot backbone; error bars show 95% category-stratified "
-        f"[unit × seed] bootstrap confidence intervals (B = 10,000 for ESM-MSR; B = {B:,} for ESMC-MSR); the solid staircase traces the global two-dimensional single-model Pareto frontier. "
-        "Axes are cropped at (0.40, 0.30), below which GeoDDG-3D and Rosetta lie. "
-        f"b, Unsupervised equal-weight two-way within-assay z-score ensembles (0.5 * (z_i + z_j); {n_clean_p:,} pairs across {n_clean_m} clean models). "
+        f"[unit × seed] bootstrap confidence intervals (B = 10,000 for ESM-MSR; B = {B:,} for ESMC-MSR); the solid staircase traces the global two-dimensional single-model Pareto frontier ({len(pf_sorted)} of {n_total_models}). "
+        "Axes are cropped at (0.40, 0.30), below which Rosetta lies. "
+        f"b, Unsupervised equal-weight two-way within-assay z-score ensembles (0.5 * (z_i + z_j); {n_clean_p:,} pairs across {n_clean_m} clean models: "
+        "95 published ProteinGym v1.3 models, four clean stability baselines, ESM-MSR and ESMC-6B-MSR at σ = 0.5 and 1.0, and hosted ESM3-medium and ESM3-large [173/176 assays]). "
         "Light background symbols show candidate two-way pairs (squares, alignment-free; triangles, MSA-dependent) overlaid on individual models from a; "
         "the dashed staircase reproduces the single-model Pareto frontier, the crimson solid line traces the global two-way Pareto frontier "
         "(triangles, MSA-dependent; squares, alignment-free), and the blue solid line traces the alignment-free two-way Pareto frontier.\n"

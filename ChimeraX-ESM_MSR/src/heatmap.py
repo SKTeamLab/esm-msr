@@ -307,7 +307,13 @@ def export_mutational_heatmap(
     cbar.ax.tick_params(labelsize=8.5)
 
     # Title & subtitle metadata
-    score_col_label = parsed.singles_score_col or parsed.effective_score_col or "score"
+    _metric_display_map = {
+        "wt_lora_pred": "WT-view ΔΔG (kcal/mol)",
+        "combined_pred": "Dual-view ΔΔG (kcal/mol)",
+        "mt_lora_pred": "MT-view ΔΔG (kcal/mol)",
+    }
+    raw_score_col = parsed.singles_score_col or parsed.effective_score_col or "score"
+    score_col_label = _metric_display_map.get(raw_score_col, raw_score_col)
     pos_word = "position" if n_pos == 1 else "positions"
     fig_title = title or f"ESM-MSR Single-Mutant Landscape \u2014 Chain {target_chain} ({n_pos} {pos_word})"
     title_y = 0.962 if has_wt_top else 0.955
