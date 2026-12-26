@@ -1793,7 +1793,7 @@ PYTORCH_BACKENDS: Dict[str, Dict[str, Any]] = {
     },
     "pypi": {
         "key": "pypi",
-        "label": "Standard PyPI PyTorch (macOS Apple Silicon MPS / CPU)",
+        "label": "Standard PyPI PyTorch (macOS CPU; experimental MPS)",
         "index_url": "",
         "approx_size": "~500 MB",
         "is_cuda": False,
@@ -2244,13 +2244,17 @@ def detect_pytorch_backend_recommendation(
 
     if sys_name == "Darwin":
         is_arm = mach in ("arm64", "aarch64")
-        hw_summary = "Apple Silicon (MPS GPU supported)" if is_arm else "Intel Mac (CPU mode; numpy<2.0, pdbfixer skipped)"
+        hw_summary = (
+            "Apple Silicon Mac (defaulting to CPU for ESM3 stability)"
+            if is_arm
+            else "Intel Mac (CPU mode; numpy<2.0, pdbfixer skipped)"
+        )
         return {
             "backend": "pypi",
             "hardware_summary": hw_summary,
-            "gpu_name": "Apple Silicon MPS" if is_arm else "",
+            "gpu_name": "",
             "driver_version": "",
-            "recommended_device": "mps" if is_arm else "cpu",
+            "recommended_device": "cpu",
             "recommended_dtype": "float32",
             "available_backends": ["pypi"],
         }
