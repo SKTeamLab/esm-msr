@@ -35,9 +35,10 @@
 
 ## Requirements & Installation
 
-- **Python:** `3.11` or `3.12` (`requires-python = ">=3.11,<3.13"` in [`pyproject.toml`](pyproject.toml); pins `pandas<3.0.0` and `scipy>=1.13,<1.15`).
-- **Hardware:** NVIDIA GPU with 8 GB+ VRAM for inference (24+ GB for full training); CPU inference is also supported for single-mutant screens and small batches.
-- **UCSF ChimeraX (recommended for interactive screening):** UCSF ChimeraX `>= 1.3` (verified on 1.10–1.11.1) for the 3D/2D GUI plugin.
+- **Interactive ChimeraX GUI (Recommended — Zero Terminal Required):** If you use [UCSF ChimeraX](https://www.cgl.ucsf.edu/chimerax/download.html) (`>= 1.3`, verified on `1.10–1.11.1`), you **do not** need to install Python or Conda separately or run `pip` from a terminal — just install the plugin inside ChimeraX (`devel install "/path/to/esm-msr/ChimeraX-ESM_MSR"`), open **`Tools -> Stability -> ESM_MSR`**, and click **`One-Click Setup...`** on first launch. The plugin automatically scrapes your `esm-msr` checkout path from the install location, creates an isolated `msr_venv` using ChimeraX's bundled Python 3.11, auto-detects NVIDIA GPU CUDA / Apple Silicon / CPU, and installs PyTorch + ESM-MSR with live progress. See [ChimeraX GUI Setup & Visualization](#chimerax-gui-setup--visualization) below.
+- **Standalone CLI / HPC / Training:**
+  - **Python:** `3.11` or `3.12` (`requires-python = ">=3.11,<3.13"` in [`pyproject.toml`](pyproject.toml); pins `pandas<3.0.0` and `scipy>=1.13,<1.15`).
+  - **Hardware:** NVIDIA GPU with 8 GB+ VRAM for inference (24+ GB for full training); CPU inference is also supported for single-mutant screens and small batches.
 
 ### Linux (CUDA GPU Acceleration)
 
@@ -127,7 +128,7 @@ For day-to-day protein engineering and structure inspection, use the **ChimeraX-
    ```bash
    chimerax --nogui --cmd 'devel install "/path/to/esm-msr/ChimeraX-ESM_MSR" user true; exit'
    ```
-   > **WSL2 note:** If you run ChimeraX on Windows while keeping `esm-msr` in WSL, you can visualize WSL-generated CSVs directly in Tab 2, but live Tab 1 inference from Windows ChimeraX requires a native Windows Python 3.11/3.12 virtual environment (`msr_venv`) rather than a Linux WSL binary. See [`ChimeraX-ESM_MSR/README.md`](ChimeraX-ESM_MSR/README.md) for wheel builds, headless `.cxc` scripting, and troubleshooting.
+   > **WSL2 note:** If you run ChimeraX on Windows, extract `esm-msr` on Windows, run `devel install`, and click **`One-Click Setup...`** inside Windows ChimeraX to build a native Windows `msr_venv` automatically using ChimeraX's bundled Python 3.11 (no WSL, Conda, or separate Windows Python needed). You can also visualize WSL-generated CSVs directly in Tab 2. See [`ChimeraX-ESM_MSR/README.md`](ChimeraX-ESM_MSR/README.md) for wheel builds, headless `.cxc` scripting, and troubleshooting.
 
 ### 2. Try the Offline Demo (No GPU or PyTorch Needed)
 
@@ -141,7 +142,9 @@ Verify 3D visualization and 2D landscape exports immediately using the bundled e
 ### 3. Run Live Predictions & Two-Stage Double-Mutant Screens
 
 1. Load any `.pdb`/`.cif` file (or fetch via `open <pdb_id>`) and open **`Tools -> Stability -> ESM_MSR`** on **Tab 1 (`Execution / IO`)**.
-2. Set **`Base Repo Dir:`** via **`Browse...`** (auto-fills `Output CSV` and defaults `Checkpoint` to `hf://sareeves96/esm-msr/lora_seed1.safetensors`, or your local `LoRA_models/esm-msr/lora_seed1.safetensors` if downloaded), then click **`Auto-Detect`** next to **`Python Env:`** to select your `msr_venv` environment automatically.
+2. **`Base Repo Dir:`**, **`Output CSV:`**, and **`Checkpoint:`** (`hf://sareeves96/esm-msr/lora_seed1.safetensors`, or your local `LoRA_models/esm-msr/lora_seed1.safetensors` if downloaded) are **automatically populated** on first launch from where `devel install` installed the plugin (and any existing ready `msr_venv`/conda environment is auto-selected).
+   - **First-time setup (no terminal needed):** If no ESM-MSR Python environment is detected yet, click **`One-Click Setup...`** in the blue banner (or **`Setup...`** next to `Python Env:`). ChimeraX creates an isolated `msr_venv` using its bundled Python 3.11, auto-detects your GPU/CPU PyTorch backend, installs PyTorch + ESM-MSR, and selects the ready environment automatically.
+   - **Existing environment:** Click **`Auto-Detect`** next to **`Python Env:`** at any time to switch between local conda/venv environments.
 3. Choose compute settings (`cuda`, `bfloat16`, `Batch Size: 16–32`, or `cpu` + `float32` for WT-only scans) and pick one of four screening scopes:
    - **`1. Full Screen`** — all `singles` (site-saturation mutagenesis) or `singles+doubles` with optional residue selection (`Grab Selection`) and WT heavy-atom distance filter.
    - **`2. Input CSV`** — score a custom variant table (`--input_csv`).
