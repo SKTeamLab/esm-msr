@@ -70,6 +70,7 @@ from .parsing import (
     fetch_hf_lora_catalog,
     format_res_pos,
     get_color_palette,
+    get_portable_python_asset,
     infer_backbone_from_hf_uri,
     inspect_python_env_packages,
     is_esmc_backbone_name,
@@ -372,17 +373,28 @@ class _EnvSetupDialog(QDialog):
         pythons = base_pythons if base_pythons is not None else discover_base_pythons()
         self._base_pythons = list(pythons)
 
+        portable_size_mb = None
+        for info in self._base_pythons:
+            if info.get("is_portable_auto") and info.get("size_mb") is not None:
+                portable_size_mb = float(info["size_mb"])
+                break
+        if portable_size_mb is None:
+            asset = get_portable_python_asset()
+            portable_size_mb = float(asset["size_mb"]) if asset and asset.get("size_mb") is not None else 25.0
+        self._portable_size_label = f"~{portable_size_mb:.0f} MB"
+
         layout = QVBoxLayout()
         layout.setSpacing(8)
         self.setLayout(layout)
 
         intro = QLabel(
             "Automatically creates an isolated Python 3.11/3.12 virtual environment (msr_venv) — "
-            "using ChimeraX's Python or an auto-downloaded portable Python 3.11 (~25 MB) — and "
+            f"using ChimeraX's Python or an auto-downloaded portable Python 3.11 ({self._portable_size_label}) — and "
             "installs PyTorch + ESM-MSR. No terminal or system Python install needed."
         )
         intro.setWordWrap(True)
         intro.setStyleSheet("color: #444444; font-size: 11px;")
+        self.intro_label = intro
         layout.addWidget(intro)
 
         form = QFormLayout()
@@ -567,7 +579,7 @@ class _EnvSetupDialog(QDialog):
                 self.status_label.setStyleSheet("color: #1b7a3d; font-size: 11px;")
             elif is_portable_auto:
                 self.status_label.setText(
-                    f"Ready: will auto-download portable Python {PORTABLE_PYTHON_VERSION} (~25 MB), "
+                    f"Ready: will auto-download portable Python {PORTABLE_PYTHON_VERSION} ({self._portable_size_label}), "
                     f"create '{env_dir}', and install PyTorch + ESM-MSR. ChimeraX remains responsive."
                 )
                 self.status_label.setStyleSheet("color: #1b7a3d; font-size: 11px;")
@@ -4610,6 +4622,7 @@ class ESM_MSR_Tool(ToolInstance):
                 self.predicted_output_path = out_path
                 self._auto_select_top_m_on_load = bool(self._last_run_was_fast_doubles)
                 self._refresh_load_last_output_button()
+                self._refresh_base_model_status()
                 self.prediction_output_label.setText(f"Predicted output: {os.path.basename(out_path)}")
                 if self._last_run_was_fast_doubles:
                     self._set_status(
@@ -4622,12 +4635,14 @@ class ESM_MSR_Tool(ToolInstance):
         elif self._user_stopped:
             self._reset_run_controls()
             if task_kind == "inference":
+                self._refresh_base_model_status()
                 self.prediction_output_label.setText("Predicted output file: Terminated")
                 self._set_status("Execution stopped by user.", level="warning")
             elif task_kind == "setup_env":
                 self._refresh_python_env_status()
                 self._set_status("Environment setup cancelled by user.", level="warning")
             else:
+                self._refresh_base_model_status()
                 self._set_status("Download cancelled by user.", level="warning")
         else:
             self._reset_run_controls()
@@ -4635,12 +4650,14 @@ class ESM_MSR_Tool(ToolInstance):
                 self.toggle_log_button.setChecked(True)
             err_hint = f" — {self._last_error_summary}" if self._last_error_summary else " Check Log Console / ChimeraX Log."
             if task_kind == "inference":
+                self._refresh_base_model_status()
                 self.prediction_output_label.setText("Predicted output file: Failed/Terminated")
                 self._set_status(f"Script error (exit={exitCode}){err_hint}", level="error")
             elif task_kind == "setup_env":
                 self._refresh_python_env_status()
                 self._set_status(f"Environment setup failed (exit={exitCode}){err_hint}", level="error")
             else:
+                self._refresh_base_model_status()
                 self._set_status(f"Download failed (exit={exitCode}){err_hint}", level="error")
             self._append_log(f"[Failed] Exit code {exitCode}")
         self._user_stopped = False
