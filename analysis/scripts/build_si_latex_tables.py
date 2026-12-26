@@ -1298,7 +1298,7 @@ def build_table_s0b_model_parameter_counts() -> Path:
     cap_t3 = (
         r"Comparator provenance, backbone and adaptation architecture, checkpoint status (trained/retrained by us vs.\ released checkpoint or closed web server), "
         r"training/calibration data inventory, and checkpoint-verified trainable and total parameter counts across all six model groups "
-        r"(split into singles-only vs.\ multi-mutant heads or stages where applicable; excludes non-parameter buffers except ESM3\textquotesingle{}s 1,052,672 frozen VQ-VAE codebook buffers included in the 1,432,904,644 ESM3-small-open base [1,401,735,748 core $+$ 30,116,224 VQ-VAE params $+$ 1,052,672 codebook buffers; Supplementary Note~1]; \texttt{n.d.} = undisclosed closed weights). "
+        r"(split into singles-only vs.\ multi-mutant heads or stages where applicable; excludes non-parameter buffers except ESM3\textquotesingle{}s 1,052,672 frozen VQ-VAE codebook buffers included in the 1,432,904,644 ESM3-small-open base [1,401,735,748 core $+$ 30,116,224 VQ-VAE params $+$ 1,052,672 codebook buffers; Supplementary Note~2]; \texttt{n.d.} = undisclosed closed weights). "
         r"MegaScale-retrained models train three independent seeds evaluated individually. "
         r"$^\dagger$ESM-MSR and ESMC-MSR deploy the WT head on singles and Dual-view ($0.5\,\mathrm{WT}+0.5\,\mathrm{MT}$ over the shared frozen backbone) on multi-mutants; "
         r"combined Dual-view trainable / total params: ESM-MSR 18,663,556 (1.29\%) / 1,451,568,200; ESM-MSR-small 4,147,460 (0.29\%) / 1,437,052,104; "
