@@ -2274,6 +2274,17 @@ class ESM_MSR_Tool(ToolInstance):
             return
         base_repo = self._current_base_repo()
         raw_env = self.python_env_edit.text().strip() if hasattr(self, "python_env_edit") else self.python_env
+        if not raw_env:
+            self.env_status_frame.setStyleSheet(
+                "QFrame#esmMsrEnvBanner { background-color: #e8f4fd; border: 1px solid #90caf9; border-radius: 4px; }"
+            )
+            self.env_status_label.setStyleSheet("color: #0d47a1; font-size: 11px; border: none; background: transparent;")
+            self.env_status_label.setText(
+                "No ESM-MSR Python environment detected yet — live predictions need a one-time setup "
+                "(Tab 2 visualization works immediately)."
+            )
+            self.env_banner_setup_btn.setVisible(True)
+            return
         prog, base_args, err = resolve_python_command(raw_env, base_repo)
 
         is_conda_name = bool(prog and not err and base_args and "run" in base_args and "-n" in base_args)
@@ -3575,6 +3586,11 @@ class ESM_MSR_Tool(ToolInstance):
             return None, None, None
         self.base_repo_path = os.path.normpath(os.path.abspath(os.path.expanduser(raw_repo)))
         self.python_env = raw_env
+        if not raw_env:
+            msg = "No ESM-MSR Python environment is configured yet."
+            if not self._offer_env_setup_if_missing(msg):
+                self._report_error("Invalid Python Environment", msg, popup=True)
+            return None, None, None
         program, base_args, env_err = resolve_python_command(raw_env, self.base_repo_path)
         if env_err or not program:
             if not self._offer_env_setup_if_missing(env_err or "ESM-MSR Python environment is not configured yet."):
@@ -3613,7 +3629,21 @@ class ESM_MSR_Tool(ToolInstance):
         process_env = QProcessEnvironment.systemEnvironment()
         if task_kind == "setup_env":
             # Isolate environment installer from ChimeraX host variables so venv creation & pip run cleanly.
-            for var_name in ("PYTHONHOME", "PYTHONPATH", "VIRTUAL_ENV", "CONDA_PREFIX", "CONDA_DEFAULT_ENV", "PYTHONNOUSERSITE"):
+            for var_name in (
+                "PYTHONHOME",
+                "PYTHONPATH",
+                "PYTHONUSERBASE",
+                "PYTHONPLATLIBDIR",
+                "PYTHONSTARTUP",
+                "VIRTUAL_ENV",
+                "CONDA_PREFIX",
+                "CONDA_DEFAULT_ENV",
+                "PYTHONNOUSERSITE",
+                "DYLD_LIBRARY_PATH",
+                "DYLD_FALLBACK_LIBRARY_PATH",
+                "DYLD_FRAMEWORK_PATH",
+                "LD_LIBRARY_PATH",
+            ):
                 process_env.remove(var_name)
             process_env.insert("PIP_DISABLE_PIP_VERSION_CHECK", "1")
             process_env.insert("PIP_NO_INPUT", "1")

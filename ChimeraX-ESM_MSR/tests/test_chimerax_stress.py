@@ -748,6 +748,64 @@ def test_direct_url_repo_scraping_backend_detection_and_setup_script(tmp_path):
     assert cx_py[1][0] == 3 and 11 <= cx_py[1][1] < 13
     assert parsing.detect_chimerax_python(version_info=(3, 13, 0)) is None
 
+    # 2b. macOS ChimeraX.app bundle layout detection (Contents/MacOS/ChimeraX -> Contents/bin/python3.11)
+    mac_app = tmp_path / "ChimeraX-1.11.1.app" / "Contents"
+    (mac_app / "MacOS").mkdir(parents=True)
+    (mac_app / "bin").mkdir(parents=True)
+    mac_cx_exe = mac_app / "MacOS" / "ChimeraX"
+    mac_cx_exe.write_text("#!/bin/sh\n", encoding="utf-8")
+    mac_cx_py = mac_app / "bin" / "python3.11"
+    mac_cx_py.write_text("#!/bin/sh\n", encoding="utf-8")
+    mac_det = parsing.detect_chimerax_python(
+        prefix=str(tmp_path / "nonexistent_prefix"),
+        base_prefix=str(tmp_path / "nonexistent_base"),
+        executable=str(mac_cx_exe),
+        version_info=(3, 11, 9),
+        system_name="Darwin",
+    )
+    assert mac_det is not None
+    assert Path(mac_det[0]).resolve() == mac_cx_py.resolve()
+    assert mac_det[1] == (3, 11, 9)
+
+    # 2c. OS stub guards: macOS /usr/bin/python* (Apple CLT popup) & Windows Store WindowsApps aliases
+    assert parsing.is_os_stub_python("/usr/bin/python3", system_name="Darwin") is True
+    assert parsing.is_os_stub_python("/usr/bin/python", system_name="Darwin") is True
+    assert parsing.is_os_stub_python("/usr/bin/python3.9", system_name="Darwin") is True
+    assert parsing.is_os_stub_python("/opt/homebrew/bin/python3.11", system_name="Darwin") is False
+    assert parsing.is_os_stub_python(str(mac_cx_py), system_name="Darwin") is False
+    assert parsing.is_os_stub_python("/usr/bin/python3", system_name="Linux") is False
+    assert (
+        parsing.is_os_stub_python(
+            r"C:\Users\Jane\AppData\Local\Microsoft\WindowsApps\python3.exe", system_name="Windows"
+        )
+        is True
+    )
+    assert (
+        parsing.is_os_stub_python(r"C:\Program Files\ChimeraX 1.11.1\bin\python.exe", system_name="Windows")
+        is False
+    )
+
+    # Critical macOS regression check: discover_base_pythons & resolve_python_command("") must NEVER invoke /usr/bin/python3!
+    from unittest.mock import patch
+
+    probed_cmds = []
+
+    def _spy_run(cmd, *a, **kw):
+        probed_cmds.append(list(cmd))
+        raise AssertionError(f"Should never execute macOS stub python: {cmd}")
+
+    with patch.object(parsing.shutil, "which", side_effect=lambda name: "/usr/bin/python3" if name == "python3" else None):
+        with patch.object(parsing.subprocess, "run", side_effect=_spy_run):
+            assert parsing._probe_python_version("/usr/bin/python3", system_name="Darwin") is None
+            prog_mac, _args_mac, err_mac = parsing.resolve_python_command("", system_name="Darwin")
+            assert prog_mac is None and err_mac is not None
+            with patch.object(parsing, "detect_chimerax_python", return_value=(str(mac_cx_py), (3, 11, 9))):
+                with patch.object(parsing.os.path, "isfile", side_effect=lambda p: p in ("/usr/bin/python3", str(mac_cx_py))):
+                    found_mac = parsing.discover_base_pythons(system_name="Darwin")
+            assert found_mac and found_mac[0]["is_bundled"] is True
+            assert Path(found_mac[0]["path"]).resolve() == mac_cx_py.resolve()
+            assert not probed_cmds, f"Unexpectedly executed stub python(s): {probed_cmds}"
+
     # 3. Hardware / PyTorch backend recommendations
     r_5090 = parsing.detect_pytorch_backend_recommendation(
         system_name="Windows", machine_name="AMD64", nvidia_smi_output="NVIDIA GeForce RTX 5090, 621.47"
@@ -787,6 +845,7 @@ def test_direct_url_repo_scraping_backend_detection_and_setup_script(tmp_path):
         timeout=60,
     )
     assert res.returncode == 0, res.stdout + "\n" + res.stderr
+    assert "--prefer-binary" in res.stdout
     done_lines = [parsing.parse_setup_done_line(ln) for ln in res.stdout.splitlines()]
     done_payload = next((d for d in done_lines if d is not None), None)
     assert done_payload is not None and done_payload["ok"] is True

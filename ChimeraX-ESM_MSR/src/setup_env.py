@@ -55,10 +55,17 @@ def _clean_subprocess_env() -> Dict[str, str]:
     for key in (
         "PYTHONHOME",
         "PYTHONPATH",
+        "PYTHONUSERBASE",
+        "PYTHONPLATLIBDIR",
+        "PYTHONSTARTUP",
         "VIRTUAL_ENV",
         "CONDA_PREFIX",
         "CONDA_DEFAULT_ENV",
         "PYTHONNOUSERSITE",
+        "DYLD_LIBRARY_PATH",
+        "DYLD_FALLBACK_LIBRARY_PATH",
+        "DYLD_FRAMEWORK_PATH",
+        "LD_LIBRARY_PATH",
     ):
         env.pop(key, None)
     env["PYTHONUNBUFFERED"] = "1"
@@ -253,10 +260,12 @@ def main(argv: Optional[List[str]] = None) -> int:
             return rc or 5
 
     index_url = BACKEND_INDEX_URLS[args.backend]
-    torch_cmd = [str(venv_python), "-m", "pip", "install", "torch", "torchvision", "torchaudio"]
+    # Use --prefer-binary so pip never falls back to compiling newer C-extension sdists (which
+    # would invoke /usr/bin/clang on macOS and trigger the Command Line Developer Tools popup).
+    torch_cmd = [str(venv_python), "-m", "pip", "install", "--prefer-binary", "torch", "torchvision", "torchaudio"]
     if index_url:
         torch_cmd += ["--index-url", index_url]
-    esm_cmd = [str(venv_python), "-m", "pip", "install"]
+    esm_cmd = [str(venv_python), "-m", "pip", "install", "--prefer-binary"]
     if not args.no_editable:
         esm_cmd.append("-e")
     esm_cmd.append(str(repo_dir))

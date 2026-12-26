@@ -256,21 +256,72 @@ def resolve_user_path(path_str: str, base_repo_path: str = "") -> str:
     return os.path.normpath(os.path.abspath(expanded))
 
 
-def resolve_python_command(env_spec: str, base_repo_path: str = "") -> Tuple[Optional[str], List[str], Optional[str]]:
+def is_os_stub_python(exe_path: str, system_name: Optional[str] = None) -> bool:
+    """Return True if ``exe_path`` is a known OS shim/stub that pops up an installer when executed.
+
+    Specifically catches:
+      - macOS Apple Command Line Developer Tools stubs (``/usr/bin/python``, ``/usr/bin/python3``,
+        ``/usr/bin/python3.*``, ``/usr/bin/pythonw*``), which trigger an OS modal dialog when
+        Xcode CLT is not installed (and even when installed only provide legacy Python 3.9).
+      - Windows Microsoft Store app execution aliases under ``\\Microsoft\\WindowsApps\\``.
+    """
+    raw = (exe_path or "").strip()
+    if not raw:
+        return False
+    sys_name = system_name or platform.system()
+
+    if sys_name == "Darwin":
+        paths_to_check = [raw]
+        try:
+            norm = os.path.normpath(raw)
+            if os.path.exists(norm):
+                paths_to_check.append(os.path.realpath(norm))
+        except OSError:
+            pass
+        for p in paths_to_check:
+            posix = p.replace("\\", "/")
+            # Collapse duplicate slashes while preserving leading /
+            while "//" in posix:
+                posix = posix.replace("//", "/")
+            parent, base = os.path.split(posix.rstrip("/"))
+            if parent.lower() == "/usr/bin" and base.lower().startswith("python"):
+                return True
+        return False
+
+    if sys_name == "Windows":
+        win = raw.replace("/", "\\").lower()
+        base = win.rsplit("\\", 1)[-1]
+        if "\\microsoft\\windowsapps\\" in win and base.startswith("python"):
+            return True
+        return False
+
+    return False
+
+
+def resolve_python_command(
+    env_spec: str,
+    base_repo_path: str = "",
+    system_name: Optional[str] = None,
+) -> Tuple[Optional[str], List[str], Optional[str]]:
     """Resolve Python Env setting into (program, base_args, error_message).
 
     Accepts:
       1. Direct path to a python executable file (checked first).
       2. Path to a venv or conda environment directory.
       3. Conda environment name (invoked via 'conda run --no-capture-output -n <name> python -u').
-      4. Empty string -> system 'python' (or 'python3') with '-u'.
+      4. Empty string -> non-stub system 'python' (or 'python3') with '-u'.
     Always preserves '-u' for unbuffered stdout streaming.
     """
     cleaned = (env_spec or "").strip()
     if not cleaned:
-        py = shutil.which("python") or shutil.which("python3")
+        py = None
+        for name in ("python3.11", "python3.12", "python", "python3"):
+            cand = shutil.which(name)
+            if cand and not is_os_stub_python(cand, system_name=system_name):
+                py = cand
+                break
         if not py:
-            return None, [], "No Python Env specified and 'python'/'python3' was not found on PATH."
+            return None, [], "No Python Env specified and no compatible non-stub Python was found on PATH."
         return py, ["-u"], None
 
     expanded = os.path.expanduser(cleaned)
@@ -1777,9 +1828,13 @@ def detect_installed_base_repo(
     return "", ""
 
 
-def _probe_python_version(exe_path: str, timeout: float = 3.0) -> Optional[Tuple[int, int, int]]:
-    """Return ``(major, minor, micro)`` for a python executable, or None if invalid/inaccessible."""
-    if not exe_path or not os.path.isfile(exe_path):
+def _probe_python_version(
+    exe_path: str,
+    timeout: float = 3.0,
+    system_name: Optional[str] = None,
+) -> Optional[Tuple[int, int, int]]:
+    """Return ``(major, minor, micro)`` for a python executable, or None if invalid/inaccessible/stub."""
+    if not exe_path or not os.path.isfile(exe_path) or is_os_stub_python(exe_path, system_name=system_name):
         return None
     try:
         kw: Dict[str, Any] = {"capture_output": True, "text": True, "timeout": float(timeout)}
@@ -1804,24 +1859,89 @@ def detect_chimerax_python(
     base_prefix: Optional[str] = None,
     executable: Optional[str] = None,
     version_info: Optional[Tuple[int, int, int]] = None,
+    system_name: Optional[str] = None,
 ) -> Optional[Tuple[str, Tuple[int, int, int]]]:
     """Locate ChimeraX's own bundled Python interpreter (returns ``(path, version)`` if 3.11 or 3.12).
 
-    Inside ChimeraX, ``sys.executable`` points to the ``chimerax`` launcher binary, while the real
-    Python interpreter lives under ``sys.prefix`` (``bin/python3.11`` on Linux/macOS or
-    ``<prefix>/python.exe`` / ``<prefix>/bin/python.exe`` on Windows).
+    Inside ChimeraX, ``sys.executable`` points to the ``ChimeraX`` launcher binary (e.g.
+    ``ChimeraX.app/Contents/MacOS/ChimeraX`` on macOS, ``/usr/lib/ucsf-chimerax/bin/ChimeraX`` on
+    Linux, or ``ChimeraX\\bin\\ChimeraX.exe`` on Windows), while the bundled Python interpreter lives at:
+      - macOS: ``ChimeraX.app/Contents/bin/python3.11`` (or ``Contents/Library/Frameworks/Python.framework/...``)
+      - Linux: ``<prefix>/bin/python3.11``
+      - Windows: ``<prefix>/python.exe`` or ``<prefix>/bin/python.exe``
     """
     ver = version_info if version_info is not None else tuple(sys.version_info[:3])
     if not (ver[0] == 3 and 11 <= ver[1] < 13):
         return None
 
+    sys_name = system_name or platform.system()
     maj_min = f"{ver[0]}.{ver[1]}"
+    candidates: List[str] = []
+
+    # 1. ChimeraX's own official cross-platform locator when running inside ChimeraX (no overrides)
+    if prefix is None and base_prefix is None and executable is None:
+        try:
+            from chimerax.core.python_utils import chimerax_python_executable
+
+            cx_official = chimerax_python_executable()
+            if cx_official:
+                candidates.append(os.path.normpath(cx_official))
+        except Exception:
+            pass
+
+    # 2. Derive bundled Python from sys.executable (handles macOS ChimeraX.app/Contents/MacOS/ChimeraX!)
+    exe = executable if executable is not None else sys.executable
+    if exe:
+        exe_variants = [os.path.normpath(exe)]
+        try:
+            if os.path.exists(exe_variants[0]):
+                rp = os.path.realpath(exe_variants[0])
+                if rp not in exe_variants:
+                    exe_variants.insert(0, rp)
+        except OSError:
+            pass
+
+        for exe_path in exe_variants:
+            exe_dir = os.path.dirname(exe_path)
+            exe_parent = os.path.dirname(exe_dir)
+            exe_base_low = os.path.basename(exe_path).lower()
+            exe_dir_low = exe_dir.replace("\\", "/").rstrip("/").lower()
+            # Avoid guessing /usr/bin/python3 from a /usr/bin/chimerax wrapper symlink
+            if exe_dir_low not in ("/usr/bin", "/bin", "/usr/local/bin"):
+                # macOS ChimeraX.app/Contents/MacOS/ChimeraX -> Contents/bin/python3.11 & Framework bin
+                if os.path.basename(exe_dir).lower() == "macos" or ".app" in exe_path.lower():
+                    candidates.extend([
+                        os.path.join(exe_parent, "bin", f"python{maj_min}"),
+                        os.path.join(exe_parent, "bin", "python3"),
+                        os.path.join(
+                            exe_parent,
+                            "Library",
+                            "Frameworks",
+                            "Python.framework",
+                            "Versions",
+                            maj_min,
+                            "bin",
+                            f"python{maj_min}",
+                        ),
+                    ])
+                # Sibling python binary (Linux/Windows bin/ or macOS Contents/bin/)
+                candidates.extend([
+                    os.path.join(exe_dir, "python.exe"),
+                    os.path.join(exe_dir, f"python{maj_min}"),
+                    os.path.join(exe_dir, "python3"),
+                ])
+            if exe_base_low.startswith("python") and "chimerax" not in exe_base_low:
+                candidates.append(exe_path)
+
+    # 3. Derive bundled Python from sys.prefix / sys.base_prefix
     prefixes: List[str] = []
-    for p in (prefix if prefix is not None else sys.prefix, base_prefix if base_prefix is not None else getattr(sys, "base_prefix", "")):
+    for p in (
+        prefix if prefix is not None else sys.prefix,
+        base_prefix if base_prefix is not None else getattr(sys, "base_prefix", ""),
+    ):
         if p and p not in prefixes:
             prefixes.append(os.path.normpath(p))
 
-    candidates: List[str] = []
     for pref in prefixes:
         candidates.extend([
             os.path.join(pref, "python.exe"),
@@ -1830,24 +1950,32 @@ def detect_chimerax_python(
             os.path.join(pref, "bin", "python3"),
             os.path.join(pref, "bin", "python"),
         ])
-    exe = executable if executable is not None else sys.executable
-    if exe:
-        base_low = os.path.basename(exe).lower()
-        if base_low.startswith("python") and "chimerax" not in base_low:
-            candidates.append(os.path.normpath(exe))
 
+    seen: Set[str] = set()
     for cand in candidates:
-        if os.path.isfile(cand):
-            return os.path.normpath(os.path.abspath(cand)), (int(ver[0]), int(ver[1]), int(ver[2]))
+        norm = os.path.normpath(os.path.abspath(cand))
+        if norm in seen:
+            continue
+        seen.add(norm)
+        base_low = os.path.basename(norm).lower()
+        if "chimerax" in base_low:
+            continue
+        if is_os_stub_python(norm, system_name=sys_name):
+            continue
+        if os.path.isfile(norm):
+            return norm, (int(ver[0]), int(ver[1]), int(ver[2]))
     return None
 
 
-def discover_base_pythons() -> List[Dict[str, Any]]:
+def discover_base_pythons(system_name: Optional[str] = None) -> List[Dict[str, Any]]:
     """Discover compatible Python 3.11–3.12 interpreters capable of creating ``msr_venv``.
 
     Always ranks ChimeraX's own bundled Python 3.11 first when compatible (requiring zero external
-    Python installation), followed by standalone system/user Python 3.11–3.12 interpreters.
+    Python installation), followed by non-stub standalone Python 3.11–3.12 interpreters.
+    Never probes macOS ``/usr/bin/python*`` (Apple Command Line Tools stub) or Windows Store
+    ``WindowsApps\\python*.exe`` aliases.
     """
+    sys_name = system_name or platform.system()
     found: List[Dict[str, Any]] = []
     seen_real: Set[str] = set()
 
@@ -1870,26 +1998,26 @@ def discover_base_pythons() -> List[Dict[str, Any]]:
         })
 
     # 1. ChimeraX bundled Python (preferred: always present, zero external install!)
-    cx_py = detect_chimerax_python()
+    cx_py = detect_chimerax_python(system_name=sys_name)
     if cx_py is not None:
         _add(cx_py[0], cx_py[1], "ChimeraX bundled Python (Recommended)", is_bundled=True)
 
-    # 2. Standalone Python 3.11 / 3.12 on PATH or standard install folders
+    # 2. Standalone Python 3.11 / 3.12 on PATH or standard install folders (skipping OS stubs!)
     raw_cands: List[Tuple[str, str]] = []
     for name in ("python3.11", "python3.12", "python3", "python"):
         hit = shutil.which(name)
-        if hit:
+        if hit and not is_os_stub_python(hit, system_name=sys_name):
             raw_cands.append((hit, "System PATH"))
 
     home = os.path.expanduser("~")
-    if os.name == "nt":
+    if sys_name == "Windows":
         local_app = (os.environ.get("LOCALAPPDATA") or "").strip()
         if local_app:
             for tag in ("Python311", "Python312"):
                 raw_cands.append((os.path.join(local_app, "Programs", "Python", tag, "python.exe"), "Windows Python"))
         for tag in ("Python311", "Python312"):
             raw_cands.append((os.path.join("C:\\", tag, "python.exe"), "Windows Python"))
-    elif platform.system() == "Darwin":
+    elif sys_name == "Darwin":
         for p in (
             "/opt/homebrew/bin/python3.11",
             "/opt/homebrew/bin/python3.12",
@@ -1911,12 +2039,12 @@ def discover_base_pythons() -> List[Dict[str, Any]]:
             raw_cands.append((py_c, "Conda base"))
 
     for cand, src in raw_cands:
-        if not cand or not os.path.isfile(cand):
+        if not cand or not os.path.isfile(cand) or is_os_stub_python(cand, system_name=sys_name):
             continue
         real = os.path.realpath(cand)
         if real in seen_real:
             continue
-        ver = _probe_python_version(cand)
+        ver = _probe_python_version(cand, system_name=sys_name)
         if ver is not None:
             _add(cand, ver, src, is_bundled=False)
 
