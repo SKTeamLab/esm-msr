@@ -1284,10 +1284,11 @@ def load_pg_activity_assays() -> tuple[Frame, pd.DataFrame]:
     }
     pub_cols = {'prosst': 'ProSST-2048', 'pmpnn_pub': 'ProteinMPNN', 'esm3_pub': 'ESM3'}
     esm3dg_pg_dir = PUBLIC / 'esm3dg' / 'proteingym'
+    geoddg_pg_dir = PUBLIC / 'geoddg' / 'faspr' / 'proteingym'
     seeded_keys = set(srcs) | ({'rosetta'} if ros_has_3 else set())
     rows, preds, info = [], {
         **{k: {sd: [] for sd in seeds} for k in seeded_keys},
-        **{k: [] for k in list(pub_cols) + ([] if ros_has_3 else ['rosetta']) + ['msrrel@0:wt', 'esm3dg']},
+        **{k: [] for k in list(pub_cols) + ([] if ros_has_3 else ['rosetta']) + ['msrrel@0:wt', 'esm3dg', 'geoddg']},
     }, []
 
     for dms, r in ref.iterrows():
@@ -1361,6 +1362,12 @@ def load_pg_activity_assays() -> tuple[Frame, pd.DataFrame]:
             preds['esm3dg'].append(e3dg_s.reindex(sing_row_ids).to_numpy(dtype=float))
         else:
             preds['esm3dg'].append(np.full(len(base), np.nan, dtype=float))
+        geo_p = geoddg_pg_dir / f'{dms}.csv'
+        if geo_p.exists():
+            geo_s = pd.read_csv(geo_p, usecols=['row_id', 'pred']).drop_duplicates('row_id').set_index('row_id')['pred']
+            preds['geoddg'].append(geo_s.reindex(sing_row_ids).to_numpy(dtype=float))
+        else:
+            preds['geoddg'].append(np.full(len(base), np.nan, dtype=float))
         rows.append(pd.DataFrame({
             'id': dms + '_' + base['mutant'], 'y': z, 'score': x, 'wt': wt, 'z': z, 'z_sd': z_sd, 'z_var5': z_v5, 'z_var10': z_v10,
             'z_plateau_sd': z_pl, 'z_old_proxy': z_old, 'r_floor': r_floor, 'use_wt': use, 'use_floor': use & floor_ok,

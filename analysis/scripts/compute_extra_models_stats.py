@@ -1836,6 +1836,9 @@ def compute_s6_dualview_extras() -> list[dict]:
 
     # --- 1. Table S6a top: MegaScale Rectified NDCG@96 (Overall / Singles / Doubles) ---
     fr, _ = load_tsu_test_frame('capped')
+    _fr_e3dg = load_frame('tsuboyama_capped_test', include_overlapped_esm3dg=True)
+    if 'esm3dg' in _fr_e3dg.preds:
+        fr.preds['esm3dg'] = _fr_e3dg.preds['esm3dg']
     _inject_si_esm3_models(fr, 'tsuboyama_capped_test', apply_tobit_to_s0=True)
     sp = fr.spine
     use = sp['use'].to_numpy(bool)
@@ -1923,6 +1926,8 @@ def compute_s6_dualview_extras() -> list[dict]:
     if 'unistab' in fr.preds:
         pg_specs.append({'name': 'UniStab', 'key': 'unistab'})
     pg_specs += [{'name': mn, 'key': f'{kb}:wt'} for mn, kb in _SI_ESM3_KEY_MAP.items() if f'{kb}:wt' in fr.preds]
+    if 'esm3dg' in fr.preds:
+        pg_specs.append({'name': 'ESM3ΔG', 'key': 'esm3dg'})
     st_pg = p09._model_cat_stats(
         fr, pg_specs, y_arr, cat, len(p09.ASA_HYDRO_LABELS), dom_idx, 96, positive_only=False,
     )
@@ -2124,6 +2129,7 @@ def _compute_s6b_screening_extras_inner(fr, sp, n1, _boot_dom_pair, DV_NAME, scr
         + ([('ESM-MSR σ=0.5', 'msrp0@0.5:wt_lk')] if 'msrp0@0.5:wt_lk' in fr.preds else [])
         + ([('UniStab', 'unistab')] if 'unistab' in fr.preds else [])
         + [(mn, f'{kb}:wt') for mn, kb in _SI_ESM3_KEY_MAP.items()]
+        + ([('ESM3ΔG', 'esm3dg')] if 'esm3dg' in fr.preds else [])
     )
     rows.extend(_screen_models_rows(
         'Figure4b_MegaScale_singles_nocys', 'tsu_capped_test', fr, n1 & (~to_cys), 0.5,
@@ -2178,6 +2184,7 @@ def _compute_s6b_screening_extras_inner(fr, sp, n1, _boot_dom_pair, DV_NAME, scr
         [(DV_NAME, 'msrp0:comb')]
         + ([('ESM-MSR σ=0.5', 'msrp0@0.5:wt')] if 'msrp0@0.5:wt' in pg_fr.preds else [])
         + [(mn, f'{kb}:wt') for mn, kb in _SI_ESM3_KEY_MAP.items()]
+        + ([('GeoDDG-3D', 'geoddg')] if 'geoddg' in pg_fr.preds else [])
     )
     pg_ref_up = pgym_reference(heldout=True, drop_large=False, include_fallback_small=True)['uniprot'].astype(str).to_dict()
     for set_tag, gs, sb in (
@@ -2223,6 +2230,9 @@ def compute_s6b_screening_extras() -> list[dict]:
         return float(np.mean(per_s_m)), seed_sd(per_s_m), float(np.mean(per_s_c)), seed_sd(per_s_c), one_sided_p(diff), int(ns_c)
 
     fr, _ = load_tsu_test_frame('capped')
+    _fr_e3dg = load_frame('tsuboyama_capped_test', include_overlapped_esm3dg=True)
+    if 'esm3dg' in _fr_e3dg.preds:
+        fr.preds['esm3dg'] = _fr_e3dg.preds['esm3dg']
     _inject_si_esm3_models(fr, 'tsuboyama_capped_test', apply_tobit_to_s0=True)
     sp = fr.spine
     dg = sp['dG_wt'].to_numpy(float)
@@ -2239,7 +2249,7 @@ def main() -> None:
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument('--B', type=int, default=1000, help='Bootstrap replicates (use 10000 for final publication)')
-    ap.add_argument('--only', type=str, default='', choices=('', 'pgym_cats', 'ood_pgym', 'ptmul', 'm1261', 'epistasis', 'screening', 'delta_ci'),
+    ap.add_argument('--only', type=str, default='', choices=('', 'pgym_cats', 'ood_pgym', 'ptmul', 'm1261', 'epistasis', 'screening', 's6_prop_screening', 'delta_ci'),
                     help='Run only a single helper target without regenerating all CSVs')
     args = ap.parse_args()
     B_FAST = int(args.B)
@@ -2263,6 +2273,15 @@ def main() -> None:
         df_new = pd.concat([df_old[keep_mask], pd.DataFrame(new_rows)], ignore_index=True)
         atomic_to_csv(df_new, OUT_CSV, index=False)
         print(f'\nUpdated {len(new_rows)} screening_s6b_extra rows in {OUT_CSV} (total={len(df_new)})', flush=True)
+        return
+    if args.only == 's6_prop_screening':
+        all_s6 = compute_s6_dualview_extras()
+        rep_secs = {'property_gain_s6a', 'screening_s6b_extra'}
+        new_rows = [r for r in all_s6 if r.get('section') in rep_secs]
+        df_old = pd.read_csv(OUT_CSV)
+        df_new = pd.concat([df_old[~df_old['section'].isin(rep_secs)], pd.DataFrame(new_rows)], ignore_index=True)
+        atomic_to_csv(df_new, OUT_CSV, index=False)
+        print(f'\nUpdated {len(new_rows)} property_gain_s6a + screening_s6b_extra rows in {OUT_CSV} (total={len(df_new)})', flush=True)
         return
     if args.only == 'pgym_cats':
         compute_pgym_all_models_categories(B=B_FAST)

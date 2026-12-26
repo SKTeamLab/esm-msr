@@ -623,6 +623,9 @@ def compute_ndcg_and_property_gain(B: int) -> list[dict]:
     print(f'[2/4] Computing Fig 1c NDCG@96 + Fig 4a Property Gain (incl. Oracle) + Picks (%) +/- SD (B={B})...', flush=True)
     rows: list[dict] = []
     fr, _ = load_tsu_test_frame('capped')
+    _fr_e3dg = load_frame('tsuboyama_capped_test', include_overlapped_esm3dg=True)
+    if 'esm3dg' in _fr_e3dg.preds:
+        fr.preds['esm3dg'] = _fr_e3dg.preds['esm3dg']
     sp = fr.spine
     use = sp['use'].to_numpy(bool)
     y = sp['y'].to_numpy(float)
@@ -785,6 +788,8 @@ def compute_ndcg_and_property_gain(B: int) -> list[dict]:
         k = f'__si__{mname}:wt'
         if k in fr.preds:
             pg_specs.append({'name': mname, 'key': k})
+    if 'esm3dg' in fr.preds:
+        pg_specs.append({'name': 'ESM3ΔG', 'key': 'esm3dg'})
 
     st_pg = p09._model_cat_stats(fr, pg_specs, y, cat, len(p09.ASA_HYDRO_LABELS), dom_idx, 96, positive_only=False)
     G_wt = st_pg['ESM-MSR'][0]  # (3, n_dom, 4)
@@ -1072,6 +1077,9 @@ def compute_screening_core(B: int) -> list[dict]:
 
     # 3a. MegaScale Singles (no-Cys)
     fr_ts, _ = load_tsu_test_frame('capped')
+    _fr_ts_e3dg = load_frame('tsuboyama_capped_test', include_overlapped_esm3dg=True)
+    if 'esm3dg' in _fr_ts_e3dg.preds:
+        fr_ts.preds['esm3dg'] = _fr_ts_e3dg.preds['esm3dg']
     sp_ts = fr_ts.spine
     dg_ts = sp_ts['dG_wt'].to_numpy(float)
     n1_ts = (sp_ts['n_mut'].to_numpy(int) == 1)
@@ -1095,6 +1103,8 @@ def compute_screening_core(B: int) -> list[dict]:
     ]
     if 'unistab' in fr_ts.preds:
         mega_core.append(('UniStab', 'unistab'))
+    if 'esm3dg' in fr_ts.preds:
+        mega_core.append(('ESM3ΔG', 'esm3dg'))
     rows.extend(_run_screen_bench(
         'Figure4b_MegaScale_singles_nocys', 'tsu_capped_test', fr_ts, n1_ts & (~to_cys), 0.5,
         [1, 10, 50], [('hit', 'hit_rate_gt_0.5', True), ('rec', 'P_at_least_one_hit', True)],
@@ -1143,6 +1153,8 @@ def compute_screening_core(B: int) -> list[dict]:
         ('ProSST', 'prosst'),
         (ESM3_SO_NAME, 'msrrel@0:wt'),
     ]
+    if 'geoddg' in pg_fr.preds:
+        pg_core.append(('GeoDDG-3D', 'geoddg'))
     for set_tag, gs, sb in (
         ('Figure4d_PGym_Activity_all_38', set(pg_info.index), 3300),
         ('Figure4d_PGym_Activity_enzymes_16', p09.PG_ENZYME, 3400),
