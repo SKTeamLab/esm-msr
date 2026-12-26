@@ -530,6 +530,7 @@ def infer_mutants(model, df: pd.DataFrame, batch_size: int = 16, device=None, ba
         if k and k % 100_000 == 0:
             _hb(f"    [PREP] validating mutations {k}/{len(df)} ({time.time()-_t:.0f}s)")
         muts, is_valid = [], True
+        seen_pos = set()
         for m_str in renum_str.split(':'):
             if len(m_str) < 3: 
                 is_valid = False
@@ -547,6 +548,12 @@ def infer_mutants(model, df: pd.DataFrame, batch_size: int = 16, device=None, ba
                 logging.warning(f'Mismatch in inference.infer_mutants: at position {pos}, expected {wt}, got {wt_seq_str[pos-1]}')
                 if not ignore_mismatch:
                     is_valid = False; break
+            if pos in seen_pos:
+                raise AssertionError(
+                    f"Duplicate mutation position {pos} in multi-mutant '{renum_str}'. "
+                    "Each residue position may appear at most once per multi-mutant."
+                )
+            seen_pos.add(pos)
             muts.append((wt, pos, mt))
         
         if is_valid and muts: 

@@ -237,6 +237,111 @@ def test_generate_screening_df_direct_mutations_sanitization_and_rejection(tmp_p
     with pytest.raises(AssertionError, match="Invalid mutant amino acid"):
         _run("A-2X")
 
+    # Bug #3: duplicate positions in multi-mutant strings must be rejected (conflicting or identical)
+    with pytest.raises(AssertionError, match="Duplicate mutation position"):
+        _run("A-2V:A-2G")
+
+    with pytest.raises(AssertionError, match="Duplicate mutation position"):
+        _run("A-2V:A-2V")
+
+    with pytest.raises(AssertionError, match="Duplicate mutation position"):
+        _run("E15AK:E15AG")
+
+
+def test_standardize_input_df_rejects_duplicate_positions_in_multimutants(tmp_path):
+    """Bug #3: standardize_input_df must reject duplicate residue positions in multi-mutants."""
+    from esm_msr.preprocess import standardize_input_df
+
+    pdb = _write_minimal_pdb(
+        tmp_path / "dup.pdb",
+        chain="A",
+        residues=[
+            ("ATOM", "ALA", 1, ""),
+            ("ATOM", "VAL", 2, ""),
+            ("ATOM", "GLY", 3, ""),
+        ],
+    )
+    for col, bad_mut in [
+        ("mut_type_pdb", "A1G:A1V"),
+        ("mut_type_pdb", "A1G:A1G"),
+        ("mut_type_renumbered", "A1G:A1V"),
+        ("mut_type", "A1G:A1V"),
+    ]:
+        df = pd.DataFrame({"pdb_file": [str(pdb)], "code": ["DUP"], "chain": ["A"], col: [bad_mut]})
+        with pytest.raises(AssertionError, match="duplicate"):
+            standardize_input_df(df, quiet=True)
+
+
+def test_unk_residue_atom_and_hetatm_do_not_mismatch_esm3(tmp_path, monkeypatch):
+    """Bug #5: PDBs with ATOM or HETATM UNK residues must not raise ESM3-vs-BioPython sequence mismatch."""
+    import sys
+    from esm.utils.structure.protein_chain import ProteinChain
+    from esm_msr.preprocess import (
+        fix_noncanonical_residues,
+        generate_screening_df,
+        get_pdb_to_seq_mapping,
+        standardize_input_df,
+    )
+
+    for rec_type in ("ATOM", "HETATM"):
+        pdb = _write_minimal_pdb(
+            tmp_path / f"unk_{rec_type.lower()}.pdb",
+            chain="A",
+            residues=[
+                ("ATOM", "ALA", 1, ""),
+                (rec_type, "UNK", 2, ""),
+                ("ATOM", "SER", 3, ""),
+            ],
+        )
+
+        # 1. Raw (e.g. --skip_fix_noncanonical): mapping matches ProteinChain and screening skips UNK cleanly
+        pc = ProteinChain.from_pdb(str(pdb), "A")
+        s2p, p2s = get_pdb_to_seq_mapping(str(pdb), "A", pc.sequence)
+        assert len(s2p) == len(pc.sequence)
+        assert "1" in p2s and "3" in p2s
+
+        args = SimpleNamespace(
+            pdb_file=str(pdb),
+            code="UNK_TEST",
+            chain="A",
+            mode="singles",
+            screen_residues=None,
+            screen_residues_except=None,
+            mutations=None,
+            distance_threshold=-1.0,
+        )
+        df_singles = generate_screening_df(args)
+        assert len(df_singles) == 38  # 19 for A1* + 19 for S3*, skipping UNK 2
+        assert all(not m.startswith("X") for m in df_singles["mut_type_pdb"])
+
+        # Explicit mutation at canonical site works; explicit mutation at UNK is rejected
+        args_mut = SimpleNamespace(**{**vars(args), "mutations": "A1G,S3A"})
+        df_mut = generate_screening_df(args_mut)
+        assert df_mut["mut_type_pdb"].tolist() == ["A1G", "S3A"]
+
+        # 2. After fix_noncanonical_residues(verbose=False) with PDBFixer (when available)
+        fixed_pdb = tmp_path / f"unk_{rec_type.lower()}_fixed.pdb"
+        fix_noncanonical_residues(str(pdb), str(fixed_pdb), verbose=False)
+        args_fixed = SimpleNamespace(**{**vars(args), "pdb_file": str(fixed_pdb)})
+        df_fixed = generate_screening_df(args_fixed)
+        assert len(df_fixed) == 38
+
+        # 3. After BioPython fallback (no OpenMM/PDBFixer, matching pip-only fresh installs)
+        fb_pdb = tmp_path / f"unk_{rec_type.lower()}_fb.pdb"
+        with monkeypatch.context() as mp:
+            mp.setitem(sys.modules, "pdbfixer", None)
+            mp.setitem(sys.modules, "openmm", None)
+            mp.setitem(sys.modules, "openmm.app", None)
+            fix_noncanonical_residues(str(pdb), str(fb_pdb), verbose=False)
+        args_fb = SimpleNamespace(**{**vars(args), "pdb_file": str(fb_pdb)})
+        df_fb = generate_screening_df(args_fb)
+        assert len(df_fb) == 38
+        std_df = standardize_input_df(
+            pd.DataFrame({"pdb_file": [str(fb_pdb)], "code": ["UNK"], "chain": ["A"], "mut_type_pdb": ["A1G:S3A"]}),
+            quiet=True,
+        )
+        assert len(std_df) == 1
+
 
 def test_inference_cli_uppercase_pdb_and_cpu_dtype_guards(tmp_path):
     """CLI rejects unsupported CPU dtypes early with actionable errors and never hits SameFileError on .PDB."""
