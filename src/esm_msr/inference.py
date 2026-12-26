@@ -37,8 +37,10 @@ from esm_msr.config import (
 from esm_msr.downloads import is_complete_esmc_6b_dir, resolve_checkpoint_spec
 from esm_msr.plddt import is_experimental_pdb, plddt_mode_from_hparams, resolve_plddt_mode
 from esm_msr.preprocess import (
+    convert_mmcif_to_pdb,
     download_pdb,
     fix_noncanonical_residues,
+    is_mmcif_path,
     repair_pdb,
     renumber_pdb,
     generate_screening_df,
@@ -904,12 +906,44 @@ if __name__ == "__main__":
         else:
             raise AssertionError("Either --input_csv, or --pdb_file, or both --code and --chain must be provided.")
 
-    # Apply Preprocessing Interventions
+    # Track original structure/chain identifiers so multi-character mmCIF chains (e.g. 'AA')
+    # can be remapped to 1-char PDB chains internally and restored cleanly in the output CSV.
+    original_pdb_path = target_pdb
+    original_target_chain = target_chain
+
+    # Convert mmCIF (.cif / .mmcif) inputs to a single-model PDB before preprocessing or ESM3 loading.
     do_prep = (not args.skip_fix_noncanonical) or args.model_missing_regions or args.renumber_pdb
+    was_mmcif = is_mmcif_path(target_pdb)
+    if was_mmcif:
+        src_p = Path(target_pdb)
+        cif_pdb = str(
+            src_p.with_name(f"{src_p.stem}_inference_prep.pdb")
+            if do_prep
+            else src_p.with_name(f"{src_p.stem}_from_cif.pdb")
+        )
+        logging.info(f"Converting mmCIF input '{target_pdb}' (chain '{target_chain}') to PDB...")
+        target_pdb, mapped_chain = convert_mmcif_to_pdb(target_pdb, cif_pdb, target_chain=target_chain)
+        if mapped_chain is not None:
+            if str(mapped_chain) != str(target_chain):
+                logging.info(
+                    f"Remapped multi-character mmCIF chain '{target_chain}' -> PDB chain '{mapped_chain}' "
+                    "(original chain ID will be restored in the output CSV)."
+                )
+            target_chain = mapped_chain
+            args.chain = mapped_chain
+        args.pdb_file = target_pdb
+        if args.input_csv:
+            input_df['pdb_file'] = target_pdb
+            input_df['chain'] = target_chain
+
+    # Apply Preprocessing Interventions
     if do_prep:
         src_p = Path(target_pdb)
-        prep_pdb = str(src_p.with_name(f"{src_p.stem}_inference_prep.pdb"))
-        shutil.copy(target_pdb, prep_pdb)
+        if was_mmcif:
+            prep_pdb = target_pdb
+        else:
+            prep_pdb = str(src_p.with_name(f"{src_p.stem}_inference_prep.pdb"))
+            shutil.copy(target_pdb, prep_pdb)
         
         if not args.skip_fix_noncanonical:
             logging.info("Replacing non-canonical residues...")
@@ -1178,6 +1212,9 @@ if __name__ == "__main__":
     if results_df.empty:
         logging.warning("No valid results were produced. Check your inputs or mut_type formatting.")
     else:
+        if original_target_chain is not None and str(original_target_chain) != str(target_chain):
+            results_df['chain'] = str(original_target_chain)
+            results_df['pdb_file'] = str(original_pdb_path)
         out_parent = os.path.dirname(os.path.abspath(args.output_csv))
         if out_parent:
             os.makedirs(out_parent, exist_ok=True)

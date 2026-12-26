@@ -376,6 +376,30 @@ def clear_esm_msr_visuals(
         restore_nmr_sibling_submodels(session, wt_model)
 
 
+def model_needs_mmcif_export(model, target_chain: str = "") -> bool:
+    """Return True if exporting as legacy PDB would truncate multi-char chain IDs or exceed 99,999 atoms."""
+    if target_chain and len(str(target_chain).strip()) > 1:
+        return True
+    if model is None:
+        return False
+    try:
+        chains = getattr(model, "chains", None)
+        if chains is not None:
+            for ch in chains:
+                cid = getattr(ch, "chain_id", "")
+                if cid and len(str(cid).strip()) > 1:
+                    return True
+    except Exception:
+        pass
+    try:
+        atoms = getattr(model, "atoms", None)
+        if atoms is not None and len(atoms) > 99999:
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def create_mutated_clone(
     session,
     wt_model,
@@ -384,23 +408,25 @@ def create_mutated_clone(
     on_registered: Optional[Callable[[str], None]] = None,
     on_after_open: Optional[Callable[[], None]] = None,
 ):
-    """Create a clean PDB clone of wt_model without leaking it into model comboboxes."""
+    """Create a clean PDB/mmCIF clone of wt_model without leaking it into model comboboxes."""
     safe_id = wt_model.id_string.replace(":", "_").replace("/", "_")
-    fd, temp_pdb = tempfile.mkstemp(prefix=f"chimerax_esm_msr_clone_{safe_id}_", suffix=".pdb")
+    use_mmcif = model_needs_mmcif_export(wt_model)
+    ext, fmt = (".cif", "mmcif") if use_mmcif else (".pdb", "pdb")
+    fd, temp_struct = tempfile.mkstemp(prefix=f"chimerax_esm_msr_clone_{safe_id}_", suffix=ext)
     os.close(fd)
-    cx_temp_pdb = chimerax_path(temp_pdb)
+    cx_temp_struct = chimerax_path(temp_struct)
 
     if on_before_open is not None:
         on_before_open()
     try:
         try:
-            run(session, f'save "{cx_temp_pdb}" models #{wt_model.id_string} format pdb')
+            run(session, f'save "{cx_temp_struct}" models #{wt_model.id_string} format {fmt}')
             safe_name = (wt_model.name or "model").replace('"', "")
-            opened = run(session, f'open "{cx_temp_pdb}" name "{safe_name}_{suffix}"')
+            opened = run(session, f'open "{cx_temp_struct}" name "{safe_name}_{suffix}"')
         finally:
-            if os.path.exists(temp_pdb):
+            if os.path.exists(temp_struct):
                 try:
-                    os.remove(temp_pdb)
+                    os.remove(temp_struct)
                 except OSError:
                     pass
 

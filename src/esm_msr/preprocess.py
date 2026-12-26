@@ -24,7 +24,7 @@ from esm.utils.structure.protein_chain import ProteinChain
 
 from Bio import pairwise2
 from Bio import PDB
-from Bio.PDB import PDBParser, PDBIO
+from Bio.PDB import MMCIFParser, PDBParser, PDBIO
 from Bio.PDB.PDBIO import Select
 
 from pathlib import Path
@@ -275,6 +275,128 @@ def _fix_noncanonical_biopython_fallback(input_pdb, output_pdb, verbose=False):
     io.set_structure(structure)
     io.save(output_pdb)
     return output_pdb
+
+
+_PDB_SINGLE_CHAR_CHAINS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz"
+
+
+def is_mmcif_path(path) -> bool:
+    """Return True when ``path`` refers to an mmCIF structure file (``.cif`` / ``.mmcif``)."""
+    if not path:
+        return False
+    return Path(str(path)).suffix.lower() in (".cif", ".mmcif")
+
+
+def convert_mmcif_to_pdb(cif_file, output_pdb, target_chain=None):
+    """Convert model 0 of an mmCIF file to a PDB file suitable for ESM3 / PDBFixer.
+
+    - Preserves ``_exptl.method`` as an ``EXPDTA`` header line so experimental vs.
+      predicted (AlphaFold3/Boltz) pLDDT detection stays accurate.
+    - When ``target_chain`` is specified (single chain or comma-separated chains),
+      isolates only those chain(s) so large multi-subunit complexes never exceed
+      PDB's 99,999-atom limit or collide multi-character chain IDs.
+    - Remaps any multi-character mmCIF chain ID (e.g. ``'AA'``) to an unused
+      1-character PDB chain ID (e.g. ``'A'``) and returns ``(output_pdb, effective_chain)``.
+    - Skips non-polymer ``HETATM`` ligands with >3-character CCD names so ``PDBIO``
+      never writes column-shifted PDB lines.
+    """
+    if not os.path.isfile(cif_file):
+        raise AssertionError(f"mmCIF file not found at: {cif_file}")
+
+    parser = MMCIFParser(QUIET=True)
+    structure = parser.get_structure("mmcif_in", cif_file)
+    models = list(structure.get_models())
+    if not models:
+        raise AssertionError(f"mmCIF file '{cif_file}' contains no structural models.")
+    model = models[0]
+
+    # Preserve experimental method header for downstream is_experimental_pdb() detection.
+    expdta_header = ""
+    mmcif_dict = getattr(parser, "_mmcif_dict", None) or {}
+    raw_methods = mmcif_dict.get("_exptl.method")
+    if raw_methods:
+        if isinstance(raw_methods, str):
+            raw_methods = [raw_methods]
+        methods = [str(m).strip() for m in raw_methods if str(m).strip() not in ("", "?", ".")]
+        if methods:
+            expdta_header = f"EXPDTA    {'; '.join(methods)}\n"
+
+    available_chains = [c.id for c in model]
+    effective_chain = None
+
+    if target_chain is not None and str(target_chain).strip():
+        req_chains = [c.strip() for c in str(target_chain).split(",") if c.strip()]
+        for ch_id in req_chains:
+            if ch_id not in model:
+                raise AssertionError(
+                    f"Chain '{ch_id}' not found in mmCIF '{cif_file}'. Available chains: {available_chains}"
+                )
+        req_set = set(req_chains)
+        for ch in list(model):
+            if ch.id not in req_set:
+                model.detach_child(ch.id)
+
+        used_single = {cid for cid in req_chains if len(cid) == 1}
+        remap = {}
+        for cid in req_chains:
+            if len(cid) == 1:
+                remap[cid] = cid
+            else:
+                new_id = next((c for c in _PDB_SINGLE_CHAR_CHAINS if c not in used_single), None)
+                if new_id is None:
+                    raise AssertionError(
+                        f"Could not allocate a 1-character PDB chain ID for mmCIF chain '{cid}'."
+                    )
+                used_single.add(new_id)
+                remap[cid] = new_id
+
+        # Two-pass chain rename avoids sibling-ID collisions inside BioPython's Model.
+        chains_to_rename = [model[cid] for cid in req_chains if remap[cid] != cid]
+        for idx_tmp, ch in enumerate(chains_to_rename):
+            ch.id = f"__tmp_{idx_tmp}__"
+        for ch, orig_id in zip(chains_to_rename, [cid for cid in req_chains if remap[cid] != cid]):
+            ch.id = remap[orig_id]
+
+        effective_chain = ",".join(remap[cid] for cid in req_chains)
+    else:
+        all_ids = [c.id for c in model]
+        used_single = {cid for cid in all_ids if len(cid) == 1}
+        to_rename = []
+        for cid in all_ids:
+            if len(cid) != 1:
+                new_id = next((c for c in _PDB_SINGLE_CHAR_CHAINS if c not in used_single), None)
+                if new_id is None:
+                    raise AssertionError(
+                        f"mmCIF '{cif_file}' has too many chains to convert all chains to PDB; specify --chain."
+                    )
+                used_single.add(new_id)
+                to_rename.append((model[cid], new_id))
+        for idx_tmp, (ch, _) in enumerate(to_rename):
+            ch.id = f"__tmp_{idx_tmp}__"
+        for ch, new_id in to_rename:
+            ch.id = new_id
+
+    class _PDBSafeSelect(Select):
+        def accept_residue(self, residue):
+            if residue.id[0] != " " and len(residue.get_resname().strip()) > 3:
+                return False
+            return True
+
+    out_parent = os.path.dirname(os.path.abspath(output_pdb))
+    if out_parent:
+        os.makedirs(out_parent, exist_ok=True)
+
+    io = PDBIO()
+    io.set_structure(model)
+    io.save(output_pdb, select=_PDBSafeSelect())
+
+    if expdta_header:
+        with open(output_pdb, "r", encoding="utf-8", errors="ignore") as fh:
+            body = fh.read()
+        with open(output_pdb, "w", encoding="utf-8") as fh:
+            fh.write(expdta_header + body)
+
+    return output_pdb, effective_chain
 
 
 def fix_noncanonical_residues(input_pdb, output_pdb, verbose=False):

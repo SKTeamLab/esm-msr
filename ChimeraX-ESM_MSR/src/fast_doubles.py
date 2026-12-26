@@ -656,9 +656,23 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     t_total = time.perf_counter()
     try:
-        # Copy PDB into work_dir so *_inference_prep.pdb never pollutes the user's PDB folder.
+        # Copy structure into work_dir so *_inference_prep.pdb never pollutes the user's folder.
         work_pdb = os.path.join(work_dir, os.path.basename(pdb_abs))
         shutil.copy2(pdb_abs, work_pdb)
+
+        # Convert mmCIF inputs once into work_dir (including multi-char chain remapping, e.g. 'AA' -> 'A')
+        # so Stage 1, heavy-atom distance calculation, and Stage 2 share one clean PDB + 1-char chain ID.
+        stage_pdb = work_pdb
+        stage_chain = args.chain
+        if os.path.splitext(work_pdb)[1].lower() in (".cif", ".mmcif"):
+            if repo_src not in sys.path:
+                sys.path.insert(0, repo_src)
+            from esm_msr.preprocess import convert_mmcif_to_pdb
+
+            converted_pdb = os.path.join(work_dir, "input_from_cif.pdb")
+            stage_pdb, mapped_chain = convert_mmcif_to_pdb(work_pdb, converted_pdb, target_chain=args.chain)
+            if mapped_chain is not None:
+                stage_chain = mapped_chain
 
         stage1_csv = os.path.join(work_dir, "stage1_singles.csv")
         stage2_input_csv = os.path.join(work_dir, "stage2_input_doubles.csv")
@@ -668,9 +682,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"[Stage 1/2] Running fast WT-pass single-mutant scan on {os.path.basename(pdb_abs)} (chain {args.chain})...", flush=True)
         stage1_cmd = [
             sys.executable, "-u", inference_py,
-            "--pdb_file", work_pdb,
+            "--pdb_file", stage_pdb,
             "--code", args.code,
-            "--chain", args.chain,
+            "--chain", stage_chain,
             "--mode", "singles",
             "--skip_reverse",
             "--output_csv", stage1_csv,
@@ -696,14 +710,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if singles_df.empty:
             raise RuntimeError("Stage 1 produced 0 single-mutant predictions.")
 
-        stage1_pdb_used = str(singles_df["pdb_file"].iloc[0]) if "pdb_file" in singles_df.columns else work_pdb
+        stage1_pdb_used = str(singles_df["pdb_file"].iloc[0]) if "pdb_file" in singles_df.columns else stage_pdb
         if not os.path.isfile(stage1_pdb_used):
-            stage1_pdb_used = work_pdb
+            stage1_pdb_used = stage_pdb
 
         allowed_pairs = None
         if args.distance_threshold is not None and args.distance_threshold > 0:
             allowed_pairs = compute_allowed_pos_pairs_within_distance(
-                stage1_pdb_used, args.chain, args.distance_threshold
+                stage1_pdb_used, stage_chain, args.distance_threshold
             )
             print(
                 f"[Selection] Applied heavy-atom distance threshold <= {args.distance_threshold:.2f} A "
@@ -772,6 +786,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             stage2_df=stage2_df,
             original_pdb_file=pdb_abs,
         )
+        if str(stage_chain) != str(args.chain):
+            unified_df["chain"] = str(args.chain)
+            if not reranked_doubles.empty and "chain" in reranked_doubles.columns:
+                reranked_doubles["chain"] = str(args.chain)
         unified_df.to_csv(output_csv, index=False)
 
         print(

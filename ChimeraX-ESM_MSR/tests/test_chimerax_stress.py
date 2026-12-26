@@ -1064,5 +1064,154 @@ def test_apply_swapaa_fast_bulk_criteria_and_default_thresholds(monkeypatch):
     assert cmd_mod.DEFAULT_SINGLES_NEG_THRESHOLD == -10.0
 
 
+def test_mmcif_export_for_multichar_chains_and_fast_doubles_chain_restore(tmp_path, monkeypatch):
+    """Regression test for Bug #6: multi-char mmCIF chain IDs (e.g. 'AA') export as mmCIF and preserve 'AA' in CSVs."""
+    import importlib.util
+    import sys
+    import types
+    from pathlib import Path
+
+    src_dir = Path(__file__).resolve().parents[1] / "src"
+    pkg_name = "_test_esm_msr_cmd_cif_pkg"
+    pkg = types.ModuleType(pkg_name)
+    pkg.__path__ = [str(src_dir)]
+    monkeypatch.setitem(sys.modules, pkg_name, pkg)
+    spec = importlib.util.spec_from_file_location(f"{pkg_name}.commands", src_dir / "commands.py")
+    cmd_mod = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, f"{pkg_name}.commands", cmd_mod)
+    spec.loader.exec_module(cmd_mod)
+
+    class _Chain:
+        def __init__(self, cid):
+            self.chain_id = cid
+
+    class _Model:
+        def __init__(self, id_string, name, chain_ids, n_atoms=100):
+            self.id_string = id_string
+            self.name = name
+            self.chains = [_Chain(c) for c in chain_ids]
+            self.atoms = [None] * n_atoms
+
+    m_std = _Model("1", "1ufm", ["A", "B"], n_atoms=500)
+    m_aa = _Model("2", "big_cif", ["A", "AA"], n_atoms=500)
+    m_huge = _Model("3", "ribosome", ["A"], n_atoms=100001)
+
+    assert cmd_mod.model_needs_mmcif_export(m_std, target_chain="A") is False
+    assert cmd_mod.model_needs_mmcif_export(m_std, target_chain="AA") is True
+    assert cmd_mod.model_needs_mmcif_export(m_aa, target_chain="A") is True
+    assert cmd_mod.model_needs_mmcif_export(m_huge, target_chain="A") is True
+
+    # create_mutated_clone must choose format mmcif for chain AA and format pdb for normal 1-char models
+    recorded = []
+
+    class _FakeSess:
+        class _Models:
+            def list(self, type=None):
+                return []
+
+        models = _Models()
+
+    def _fake_run(_sess, cmd):
+        recorded.append(cmd)
+        return None
+
+    monkeypatch.setattr(cmd_mod, "run", _fake_run)
+    cmd_mod.create_mutated_clone(_FakeSess(), m_std)
+    assert any("format pdb" in c for c in recorded)
+    assert not any("format mmcif" in c for c in recorded)
+
+    recorded.clear()
+    cmd_mod.create_mutated_clone(_FakeSess(), m_aa)
+    assert any("format mmcif" in c and ".cif" in c for c in recorded)
+    assert not any("format pdb" in c for c in recorded)
+
+    # fast_doubles.main with mmCIF + 2-char chain AA converts once via convert_mmcif_to_pdb,
+    # passes 1-char chain 'A' to Stage 1 / distance calc / Stage 2, and restores chain 'AA' in output CSV.
+    _, fast_doubles, _ = _load_pure_modules()
+    cif_file = tmp_path / "two_char_chain.cif"
+    cif_file.write_text("data_stub\n", encoding="utf-8")
+    out_csv = tmp_path / "fd_aa_out.csv"
+
+    fake_repo = tmp_path / "repo"
+    (fake_repo / "src" / "esm_msr").mkdir(parents=True)
+    (fake_repo / "src" / "esm_msr" / "__init__.py").write_text("", encoding="utf-8")
+    (fake_repo / "src" / "esm_msr" / "inference.py").write_text("# stub\n", encoding="utf-8")
+    (fake_repo / "src" / "esm_msr" / "preprocess.py").write_text(
+        "def convert_mmcif_to_pdb(cif_file, output_pdb, target_chain=None):\n"
+        "    with open(output_pdb, 'w', encoding='utf-8') as fh:\n"
+        "        fh.write(\n"
+        "            'ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00 20.00           C\\n'\n"
+        "            'ATOM      2  CA  GLY A   2       3.800   0.000   0.000  1.00 20.00           C\\n'\n"
+        "            'END\\n'\n"
+        "        )\n"
+        "    return output_pdb, 'A'\n",
+        encoding="utf-8",
+    )
+
+    stage_cmds = []
+
+    def _fake_fd_run(cmd, cwd, env, stage_label):
+        stage_cmds.append((stage_label, list(cmd)))
+        out_p = Path(cmd[cmd.index("--output_csv") + 1])
+        if "Stage 1" in stage_label:
+            pdb_arg = cmd[cmd.index("--pdb_file") + 1]
+            ch_arg = cmd[cmd.index("--chain") + 1]
+            assert ch_arg == "A"
+            pd.DataFrame(
+                {
+                    "pdb_file": [pdb_arg, pdb_arg],
+                    "code": ["two", "two"],
+                    "chain": [ch_arg, ch_arg],
+                    "mut_type_pdb": ["A1V", "G2A"],
+                    "mut_type_renumbered": ["A1V", "G2A"],
+                    "wt_lora_pred": [1.5, 1.2],
+                }
+            ).to_csv(out_p, index=False)
+        else:
+            s2_in = pd.read_csv(cmd[cmd.index("--input_csv") + 1], dtype={"chain": str})
+            assert s2_in["chain"].tolist() == ["A"]
+            pd.DataFrame(
+                {
+                    "pdb_file": [s2_in["pdb_file"].iloc[0]],
+                    "code": ["two"],
+                    "chain": ["A"],
+                    "mut_type_pdb": ["A1V:G2A"],
+                    "mut_type_renumbered": ["A1V:G2A"],
+                    "wt_lora_pred": [2.7],
+                    "mt_lora_pred": [2.9],
+                    "combined_pred": [2.8],
+                    "epi_pred": [0.1],
+                    "dist": [3.8],
+                }
+            ).to_csv(out_p, index=False)
+
+    # Ensure isolated fake esm_msr module import does not reuse a cached real module
+    for k in list(sys.modules):
+        if k == "esm_msr" or k.startswith("esm_msr."):
+            monkeypatch.delitem(sys.modules, k, raising=False)
+    monkeypatch.setattr(sys, "path", list(sys.path))
+
+    with patch.object(fast_doubles, "_run_inference_stage", side_effect=_fake_fd_run):
+        rc = fast_doubles.main(
+            [
+                "--repo_dir", str(fake_repo),
+                "--pdb_file", str(cif_file),
+                "--code", "two",
+                "--chain", "AA",
+                "--output_csv", str(out_csv),
+                "--top_n", "5",
+                "--distance_threshold", "8.0",
+                "--zero_shot",
+                "--device", "cpu",
+                "--model_dtype", "float32",
+            ]
+        )
+    assert rc == 0
+    df_out = pd.read_csv(out_csv, dtype={"chain": str})
+    assert set(df_out["chain"].tolist()) == {"AA"}
+    assert set(df_out["pdb_file"].tolist()) == {str(cif_file.resolve())}
+    assert "A1V:G2A" in set(df_out["mut_type_pdb"].tolist())
+
+
 if "session" in globals():
     run_chimerax_stress_suite(globals()["session"])

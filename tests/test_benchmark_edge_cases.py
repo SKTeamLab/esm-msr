@@ -409,6 +409,151 @@ def test_inference_cli_uppercase_pdb_and_cpu_dtype_guards(tmp_path):
     assert Path(prep_pdb).is_file()
 
 
+def test_mmcif_conversion_multichar_chain_expdta_and_cli_preprocess(tmp_path):
+    """Bug #4 & #6: convert_mmcif_to_pdb isolates target chains, remaps 2-char IDs, preserves EXPDTA, and skips 5-char HETATM."""
+    from esm.utils.structure.protein_chain import ProteinChain
+    from esm_msr.plddt import is_experimental_pdb
+    from esm_msr.preprocess import convert_mmcif_to_pdb, generate_screening_df, is_mmcif_path
+
+    exp_cif = tmp_path / "exp_multi.cif"
+    exp_cif.write_text(
+        "data_exp_multi\n"
+        "_exptl.method 'SOLUTION NMR'\n"
+        "loop_\n"
+        "_atom_site.group_PDB\n"
+        "_atom_site.id\n"
+        "_atom_site.type_symbol\n"
+        "_atom_site.label_atom_id\n"
+        "_atom_site.label_alt_id\n"
+        "_atom_site.label_comp_id\n"
+        "_atom_site.label_asym_id\n"
+        "_atom_site.label_entity_id\n"
+        "_atom_site.label_seq_id\n"
+        "_atom_site.pdbx_PDB_ins_code\n"
+        "_atom_site.Cartn_x\n"
+        "_atom_site.Cartn_y\n"
+        "_atom_site.Cartn_z\n"
+        "_atom_site.occupancy\n"
+        "_atom_site.B_iso_or_equiv\n"
+        "_atom_site.auth_seq_id\n"
+        "_atom_site.auth_asym_id\n"
+        "_atom_site.pdbx_PDB_model_num\n"
+        "ATOM 1 N N . ALA A 1 1 ? 0.000 0.000 0.000 1.00 20.00 1 A 1\n"
+        "ATOM 2 C CA . ALA A 1 1 ? 1.458 0.000 0.000 1.00 20.00 1 A 1\n"
+        "ATOM 3 C C . ALA A 1 1 ? 2.009 1.420 0.000 1.00 20.00 1 A 1\n"
+        "ATOM 4 O O . ALA A 1 1 ? 1.251 2.389 0.000 1.00 20.00 1 A 1\n"
+        "ATOM 5 N N . GLY B 2 1 ? 10.000 0.000 0.000 1.00 25.00 -2 AA 1\n"
+        "ATOM 6 C CA . GLY B 2 1 ? 11.458 0.000 0.000 1.00 25.00 -2 AA 1\n"
+        "ATOM 7 C C . GLY B 2 1 ? 12.009 1.420 0.000 1.00 25.00 -2 AA 1\n"
+        "ATOM 8 O O . GLY B 2 1 ? 11.251 2.389 0.000 1.00 25.00 -2 AA 1\n"
+        "ATOM 9 N N . SER B 2 2 A 13.326 1.552 0.000 1.00 25.00 10 AA 1\n"
+        "ATOM 10 C CA . SER B 2 2 A 13.960 2.868 0.000 1.00 25.00 10 AA 1\n"
+        "ATOM 11 C C . SER B 2 2 A 15.475 2.785 0.000 1.00 25.00 10 AA 1\n"
+        "ATOM 12 O O . SER B 2 2 A 16.068 1.709 0.000 1.00 25.00 10 AA 1\n"
+        "HETATM 13 C C1 . LIG01 B 3 . ? 20.000 0.000 0.000 1.00 25.00 101 AA 1\n"
+        "ATOM 14 N N . VAL B 2 1 ? 50.000 0.000 0.000 1.00 25.00 -2 AA 2\n"
+        "ATOM 15 C CA . VAL B 2 1 ? 51.458 0.000 0.000 1.00 25.00 -2 AA 2\n"
+        "#\n",
+        encoding="utf-8",
+    )
+    assert is_mmcif_path(exp_cif) is True
+    assert is_mmcif_path(tmp_path / "model.pdb") is False
+
+    out_pdb_aa = tmp_path / "aa.pdb"
+    pdb_path, mapped_ch = convert_mmcif_to_pdb(str(exp_cif), str(out_pdb_aa), target_chain="AA")
+    assert mapped_ch == "A"
+    assert is_experimental_pdb(pdb_path) is True
+    assert "LIG01" not in Path(pdb_path).read_text(encoding="utf-8")
+
+    pc = ProteinChain.from_pdb(pdb_path, mapped_ch)
+    assert pc.sequence == "GS"  # Model 1 only (not Model 2 VAL), isolated chain AA
+    assert list(pc.residue_index) == [-2, 10]
+    assert [str(ic).strip() for ic in pc.insertion_code] == ["", "A"]
+
+    df_aa = generate_screening_df(
+        SimpleNamespace(
+            pdb_file=pdb_path,
+            code="EXP",
+            chain=mapped_ch,
+            mode="singles",
+            screen_residues=None,
+            screen_residues_except=None,
+            mutations=None,
+            distance_threshold=-1.0,
+        )
+    )
+    assert len(df_aa) == 38
+    assert "G-2A" in set(df_aa["mut_type_pdb"])
+    assert "S10AA" in set(df_aa["mut_type_pdb"])
+
+    # Missing chain raises clear AssertionError listing available chains
+    with pytest.raises(AssertionError, match="Available chains"):
+        convert_mmcif_to_pdb(str(exp_cif), str(tmp_path / "missing.pdb"), target_chain="ZZ")
+
+    # Predicted AF3/Boltz-style mmCIF without _exptl.method stays non-experimental (preserves pLDDT)
+    pred_cif = tmp_path / "af3_pred.mmcif"
+    pred_cif.write_text(
+        "data_af3\n"
+        "loop_\n"
+        "_atom_site.group_PDB\n"
+        "_atom_site.id\n"
+        "_atom_site.type_symbol\n"
+        "_atom_site.label_atom_id\n"
+        "_atom_site.label_alt_id\n"
+        "_atom_site.label_comp_id\n"
+        "_atom_site.label_asym_id\n"
+        "_atom_site.label_entity_id\n"
+        "_atom_site.label_seq_id\n"
+        "_atom_site.pdbx_PDB_ins_code\n"
+        "_atom_site.Cartn_x\n"
+        "_atom_site.Cartn_y\n"
+        "_atom_site.Cartn_z\n"
+        "_atom_site.occupancy\n"
+        "_atom_site.B_iso_or_equiv\n"
+        "_atom_site.auth_seq_id\n"
+        "_atom_site.auth_asym_id\n"
+        "_atom_site.pdbx_PDB_model_num\n"
+        "ATOM 1 N N . ALA A 1 1 ? 0.000 0.000 0.000 1.00 94.50 1 A 1\n"
+        "ATOM 2 C CA . ALA A 1 1 ? 1.458 0.000 0.000 1.00 94.50 1 A 1\n"
+        "ATOM 3 C C . ALA A 1 1 ? 2.009 1.420 0.000 1.00 94.50 1 A 1\n"
+        "ATOM 4 O O . ALA A 1 1 ? 1.251 2.389 0.000 1.00 94.50 1 A 1\n"
+        "#\n",
+        encoding="utf-8",
+    )
+    out_pred = tmp_path / "af3.pdb"
+    pred_pdb, pred_ch = convert_mmcif_to_pdb(str(pred_cif), str(out_pred), target_chain="A")
+    assert pred_ch == "A"
+    assert is_experimental_pdb(pred_pdb) is False
+    pc_pred = ProteinChain.from_pdb(pred_pdb, "A", is_predicted=True)
+    assert float(pc_pred.confidence[0]) == pytest.approx(94.5, abs=0.1)
+
+    # CLI end-to-end preprocessing path on .cif with 2-char chain AA reaches dtype guard cleanly (no KeyError: 0!)
+    env = os.environ.copy()
+    env["CUDA_VISIBLE_DEVICES"] = ""
+    env["PYTHONPATH"] = str(REPO_ROOT / "src") + os.pathsep + env.get("PYTHONPATH", "")
+    p_cif = subprocess.run(
+        [
+            sys.executable,
+            str(REPO_ROOT / "src" / "esm_msr" / "inference.py"),
+            "--pdb_file", str(exp_cif),
+            "--code", "EXP",
+            "--chain", "AA",
+            "--mode", "singles",
+            "--zero_shot",
+            "--device", "cpu",
+            "--model_dtype", "float16",
+            "--output_csv", str(tmp_path / "out_cif.csv"),
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    combined_cif = p_cif.stdout + "\n" + p_cif.stderr
+    assert "KeyError" not in combined_cif
+    assert "float32" in combined_cif.lower()
+
+
 def test_canonical_benchmark_unusual_rows_remain_intact():
     """Verify canonical preprocessed benchmark tables still retain the unusual edge cases."""
     preproc = REPO_ROOT / "data" / "preprocessed"
