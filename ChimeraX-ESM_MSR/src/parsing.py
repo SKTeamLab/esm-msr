@@ -1598,7 +1598,21 @@ def fetch_hf_lora_catalog(
 
     req = urllib.request.Request(url, headers=headers)
     try:
-        with urllib.request.urlopen(req, timeout=float(timeout)) as resp:
+        ssl_ctx = None
+        try:
+            import ssl
+            try:
+                import certifi  # type: ignore
+
+                ssl_ctx = ssl.create_default_context(cafile=certifi.where())
+            except Exception:
+                ssl_ctx = ssl.create_default_context()
+        except Exception:
+            ssl_ctx = None
+        open_kw = {"timeout": float(timeout)}
+        if ssl_ctx is not None:
+            open_kw["context"] = ssl_ctx
+        with urllib.request.urlopen(req, **open_kw) as resp:
             payload = json.loads(resp.read().decode("utf-8", errors="replace"))
         siblings = payload.get("siblings") or []
         files = [s.get("rfilename", "") for s in siblings if isinstance(s, dict) and s.get("rfilename")]
@@ -1647,6 +1661,104 @@ def parse_download_done_line(line: str) -> Optional[Dict[str, Any]]:
 
 SETUP_PROGRESS_PREFIX = "[ESM_MSR_SETUP_PROGRESS]"
 SETUP_DONE_PREFIX = "[ESM_MSR_SETUP_DONE]"
+AUTO_PORTABLE_PYTHON_SENTINEL = "__AUTO_PORTABLE_PYTHON_311__"
+PORTABLE_PYTHON_RELEASE_TAG = "20261215"
+PORTABLE_PYTHON_VERSION = "3.11.18"
+
+# Official Astral python-build-standalone CPython 3.11.18 (install_only_stripped) relocatable builds.
+# Used automatically whenever ChimeraX's own bundled Python is outside 3.11-3.12 (e.g. ChimeraX 1.13+
+# shipping Python 3.14) so users still never need a system Python, Conda, or Xcode Developer Tools.
+PORTABLE_PYTHON_ASSETS: Dict[Tuple[str, str], Dict[str, Any]] = {
+    ("Darwin", "arm64"): {
+        "triple": "aarch64-apple-darwin",
+        "filename": "cpython-3.11.18+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz",
+        "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.11.18%2B20261215-aarch64-apple-darwin-install_only_stripped.tar.gz",
+        "sha256": "4532afc17efb9c01267f8ff8e691b5cbd7479e5dfa77c8987043c8d6124af2c8",
+        "size_mb": 24.5,
+    },
+    ("Darwin", "x86_64"): {
+        "triple": "x86_64-apple-darwin",
+        "filename": "cpython-3.11.18+20261215-x86_64-apple-darwin-install_only_stripped.tar.gz",
+        "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.11.18%2B20261215-x86_64-apple-darwin-install_only_stripped.tar.gz",
+        "sha256": "56b1ed9e7e9a6b70e827026058a0fdba5bbaab843df22d0da376a05a99feea15",
+        "size_mb": 24.3,
+    },
+    ("Windows", "x86_64"): {
+        "triple": "x86_64-pc-windows-msvc",
+        "filename": "cpython-3.11.18+20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+        "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.11.18%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+        "sha256": "6d08094757f2f7a0dc7bd6f64bdbd4cab2210c4ba203344cd496b1d506c0379e",
+        "size_mb": 25.5,
+    },
+    ("Windows", "arm64"): {
+        "triple": "aarch64-pc-windows-msvc",
+        "filename": "cpython-3.11.18+20261215-aarch64-pc-windows-msvc-install_only_stripped.tar.gz",
+        "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.11.18%2B20261215-aarch64-pc-windows-msvc-install_only_stripped.tar.gz",
+        "sha256": "f4ae5677af32e6f636cfd6d28ec94a1a813c31b2d0761c0c717547a5efd7ad0e",
+        "size_mb": 24.5,
+    },
+    ("Linux", "x86_64"): {
+        "triple": "x86_64-unknown-linux-gnu",
+        "filename": "cpython-3.11.18+20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+        "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.11.18%2B20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+        "sha256": "5f30d27b1b62ad31d6a229d8da25a8d331fecde5ee64f8aef0ed53be0dadd0a3",
+        "size_mb": 28.5,
+    },
+    ("Linux", "arm64"): {
+        "triple": "aarch64-unknown-linux-gnu",
+        "filename": "cpython-3.11.18+20261215-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz",
+        "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.11.18%2B20261215-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz",
+        "sha256": "d7724ebe89a9e37ebd1e973f618c691dc434dd588994b41847215689a2e3bba0",
+        "size_mb": 28.9,
+    },
+}
+
+
+def _normalize_arch_name(machine_name: Optional[str] = None) -> str:
+    m = (machine_name or platform.machine() or "").strip().lower()
+    if m in ("arm64", "aarch64"):
+        return "arm64"
+    if m in ("x86_64", "amd64", "x64"):
+        return "x86_64"
+    return m
+
+
+def get_portable_python_asset(
+    system_name: Optional[str] = None,
+    machine_name: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """Return pinned portable CPython 3.11 download metadata for the given OS/CPU, or None."""
+    sys_name = system_name or platform.system()
+    arch = _normalize_arch_name(machine_name)
+    asset = PORTABLE_PYTHON_ASSETS.get((sys_name, arch))
+    return dict(asset) if asset is not None else None
+
+
+def default_portable_python_dir() -> str:
+    """Return the user cache directory for auto-downloaded standalone CPython 3.11."""
+    return os.path.normpath(
+        os.path.join(
+            os.path.expanduser("~"),
+            ".esm_msr",
+            "portable_python",
+            f"cpython-{PORTABLE_PYTHON_VERSION}+{PORTABLE_PYTHON_RELEASE_TAG}",
+        )
+    )
+
+
+def find_cached_portable_python(cache_dir: Optional[str] = None) -> Optional[str]:
+    """Return path to an already-extracted portable Python 3.11 interpreter, or None."""
+    root = os.path.expanduser(cache_dir) if cache_dir else default_portable_python_dir()
+    for rel in (
+        os.path.join("python", "python.exe"),
+        os.path.join("python", "bin", "python3.11"),
+        os.path.join("python", "bin", "python3"),
+        os.path.join("python", "bin", "python"),
+    ):
+        cand = os.path.join(root, rel)
+        if os.path.isfile(cand):
+            return os.path.normpath(os.path.abspath(cand))
+    return None
 
 _BUNDLE_DIST_NAMES = ("ChimeraX-ESM-MSR", "chimerax-esm-msr", "ChimeraX_ESM_MSR")
 
@@ -1860,18 +1972,26 @@ def detect_chimerax_python(
     executable: Optional[str] = None,
     version_info: Optional[Tuple[int, int, int]] = None,
     system_name: Optional[str] = None,
+    allow_any_version: bool = False,
 ) -> Optional[Tuple[str, Tuple[int, int, int]]]:
-    """Locate ChimeraX's own bundled Python interpreter (returns ``(path, version)`` if 3.11 or 3.12).
+    """Locate ChimeraX's own bundled Python interpreter (returns ``(path, version)``).
+
+    By default (``allow_any_version=False``) returns ``None`` if ChimeraX's bundled Python is
+    outside ``3.11–3.12`` (e.g. ChimeraX 1.13+ shipping Python 3.14). Pass ``allow_any_version=True``
+    to locate ChimeraX's interpreter regardless of minor version (used to launch the pure-stdlib
+    ``setup_env.py --download_portable_python`` bootstrapper).
 
     Inside ChimeraX, ``sys.executable`` points to the ``ChimeraX`` launcher binary (e.g.
     ``ChimeraX.app/Contents/MacOS/ChimeraX`` on macOS, ``/usr/lib/ucsf-chimerax/bin/ChimeraX`` on
     Linux, or ``ChimeraX\\bin\\ChimeraX.exe`` on Windows), while the bundled Python interpreter lives at:
-      - macOS: ``ChimeraX.app/Contents/bin/python3.11`` (or ``Contents/Library/Frameworks/Python.framework/...``)
-      - Linux: ``<prefix>/bin/python3.11``
+      - macOS: ``ChimeraX.app/Contents/bin/python3.x`` (or ``Contents/Library/Frameworks/Python.framework/...``)
+      - Linux: ``<prefix>/bin/python3.x``
       - Windows: ``<prefix>/python.exe`` or ``<prefix>/bin/python.exe``
     """
     ver = version_info if version_info is not None else tuple(sys.version_info[:3])
-    if not (ver[0] == 3 and 11 <= ver[1] < 13):
+    if not allow_any_version and not (ver[0] == 3 and 11 <= ver[1] < 13):
+        return None
+    if ver[0] < 3:
         return None
 
     sys_name = system_name or platform.system()
@@ -1967,11 +2087,20 @@ def detect_chimerax_python(
     return None
 
 
-def discover_base_pythons(system_name: Optional[str] = None) -> List[Dict[str, Any]]:
+def discover_base_pythons(
+    system_name: Optional[str] = None,
+    machine_name: Optional[str] = None,
+    portable_cache_dir: Optional[str] = None,
+) -> List[Dict[str, Any]]:
     """Discover compatible Python 3.11–3.12 interpreters capable of creating ``msr_venv``.
 
-    Always ranks ChimeraX's own bundled Python 3.11 first when compatible (requiring zero external
-    Python installation), followed by non-stub standalone Python 3.11–3.12 interpreters.
+    Priority order:
+      1. ChimeraX's own bundled Python when it is 3.11 or 3.12 (0 MB extra download).
+      2. Already-cached standalone Portable Python 3.11.18 (0 MB extra download).
+      3. Built-in auto-download of standalone Portable Python 3.11.18 (~25 MB) — placed #1
+         (Recommended) whenever ChimeraX bundles an incompatible Python version (such as
+         ChimeraX 1.13+ shipping Python 3.14), so users still need zero system Python or terminal.
+      4. Non-stub standalone Python 3.11–3.12 interpreters (Homebrew, python.org, Windows, Conda).
     Never probes macOS ``/usr/bin/python*`` (Apple Command Line Tools stub) or Windows Store
     ``WindowsApps\\python*.exe`` aliases.
     """
@@ -1979,7 +2108,13 @@ def discover_base_pythons(system_name: Optional[str] = None) -> List[Dict[str, A
     found: List[Dict[str, Any]] = []
     seen_real: Set[str] = set()
 
-    def _add(exe_path: str, ver: Tuple[int, int, int], source: str, is_bundled: bool = False) -> None:
+    def _add(
+        exe_path: str,
+        ver: Tuple[int, int, int],
+        source: str,
+        is_bundled: bool = False,
+        is_portable: bool = False,
+    ) -> None:
         if not (ver[0] == 3 and 11 <= ver[1] < 13):
             return
         real = os.path.realpath(exe_path)
@@ -1994,15 +2129,57 @@ def discover_base_pythons(system_name: Optional[str] = None) -> List[Dict[str, A
             "version_str": ver_str,
             "source": source,
             "is_bundled": is_bundled,
+            "is_portable": is_portable,
+            "is_portable_auto": False,
             "label": label,
         })
 
-    # 1. ChimeraX bundled Python (preferred: always present, zero external install!)
+    # 1. ChimeraX bundled Python (preferred whenever 3.11–3.12: zero extra download!)
     cx_py = detect_chimerax_python(system_name=sys_name)
+    cx_any = cx_py if cx_py is not None else detect_chimerax_python(system_name=sys_name, allow_any_version=True)
     if cx_py is not None:
         _add(cx_py[0], cx_py[1], "ChimeraX bundled Python (Recommended)", is_bundled=True)
 
-    # 2. Standalone Python 3.11 / 3.12 on PATH or standard install folders (skipping OS stubs!)
+    # 2. Already-cached standalone Portable Python 3.11.18
+    cached_portable = find_cached_portable_python(cache_dir=portable_cache_dir)
+    if cached_portable:
+        parts = tuple(int(x) for x in PORTABLE_PYTHON_VERSION.split(".")[:3])
+        src_lbl = (
+            "Portable Python 3.11 (Recommended, cached)"
+            if cx_py is None
+            else "Portable Python 3.11 (cached)"
+        )
+        _add(cached_portable, parts, src_lbl, is_portable=True)
+
+    # 3. Auto-downloadable standalone Portable Python 3.11.18 (Astral python-build-standalone)
+    portable_asset = get_portable_python_asset(system_name=sys_name, machine_name=machine_name)
+    portable_auto_entry: Optional[Dict[str, Any]] = None
+    if portable_asset is not None and not cached_portable:
+        size_mb = portable_asset.get("size_mb", 25.0)
+        cx_note = ""
+        if cx_py is None and cx_any is not None:
+            cx_v = cx_any[1]
+            cx_note = f"; ChimeraX uses Python {cx_v[0]}.{cx_v[1]}"
+        rec_tag = "Recommended — " if cx_py is None else ""
+        portable_auto_entry = {
+            "path": AUTO_PORTABLE_PYTHON_SENTINEL,
+            "version": tuple(int(x) for x in PORTABLE_PYTHON_VERSION.split(".")[:3]),
+            "version_str": PORTABLE_PYTHON_VERSION,
+            "source": "Portable Python 3.11 (auto-download)",
+            "is_bundled": False,
+            "is_portable": True,
+            "is_portable_auto": True,
+            "size_mb": size_mb,
+            "label": (
+                f"Auto-download Portable Python {PORTABLE_PYTHON_VERSION} "
+                f"({rec_tag}~{size_mb:.0f} MB{cx_note})"
+            ),
+        }
+        # Make auto-download #1 whenever ChimeraX's own Python isn't 3.11-3.12 (e.g. ChimeraX 1.13 / Python 3.14)!
+        if cx_py is None:
+            found.append(portable_auto_entry)
+
+    # 4. Standalone Python 3.11 / 3.12 on PATH or standard install folders (skipping OS stubs!)
     raw_cands: List[Tuple[str, str]] = []
     for name in ("python3.11", "python3.12", "python3", "python"):
         hit = shutil.which(name)
@@ -2047,6 +2224,10 @@ def discover_base_pythons(system_name: Optional[str] = None) -> List[Dict[str, A
         ver = _probe_python_version(cand, system_name=sys_name)
         if ver is not None:
             _add(cand, ver, src, is_bundled=False)
+
+    # Keep auto-download portable Python available as an explicit fallback option even when a local 3.11 exists
+    if portable_auto_entry is not None and cx_py is not None:
+        found.append(portable_auto_entry)
 
     return found
 
