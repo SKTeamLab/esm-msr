@@ -5,10 +5,14 @@ from collections import Counter, defaultdict
 import csv
 from dataclasses import dataclass, field
 import glob
+import importlib.metadata
 import json
 import os
+import platform
 import re
 import shutil
+import subprocess
+import sys
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 import urllib.error
 import urllib.parse
@@ -481,7 +485,7 @@ def discover_python_environments(base_repo_path: Optional[str] = None) -> List[D
                 except OSError:
                     pass
 
-    # 4. Repo-local virtualenvs (including README's default 'msr_venv')
+    # 4. Repo-local virtualenvs (including README's default 'msr_venv') & user-level GUI venv
     if base_repo_path and str(base_repo_path).strip():
         repo_dir = os.path.expanduser(str(base_repo_path).strip())
         if os.path.isdir(repo_dir):
@@ -489,19 +493,22 @@ def discover_python_environments(base_repo_path: Optional[str] = None) -> List[D
                 cand = os.path.join(repo_dir, venv_name)
                 if os.path.isdir(cand):
                     candidate_dirs.append(cand)
+    user_gui_venv = os.path.join(home, ".esm_msr", "msr_venv")
+    if os.path.isdir(user_gui_venv):
+        candidate_dirs.append(user_gui_venv)
 
     discovered: List[DiscoveredEnv] = []
-    seen_real_pythons: Set[str] = set()
+    seen_real_envs: Set[str] = set()
 
     for raw_dir in candidate_dirs:
         env_dir = os.path.normpath(os.path.abspath(raw_dir))
         py_path = _find_python_in_env_dir(env_dir)
         if not py_path:
             continue
-        real_py = os.path.realpath(py_path)
-        if real_py in seen_real_pythons:
+        real_env = os.path.realpath(env_dir)
+        if real_env in seen_real_envs:
             continue
-        seen_real_pythons.add(real_py)
+        seen_real_envs.add(real_env)
 
         name = os.path.basename(env_dir.rstrip(os.sep)) or env_dir
         has_esm_msr, has_esm, has_torch = _inspect_env_packages(env_dir)
@@ -1576,6 +1583,462 @@ def parse_download_done_line(line: str) -> Optional[Dict[str, Any]]:
     if not line or DOWNLOAD_DONE_PREFIX not in line:
         return None
     raw = line.split(DOWNLOAD_DONE_PREFIX, 1)[1].strip()
+    try:
+        data = json.loads(raw)
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
+# ---------------------------------------------------------------------------
+# Install-location scraping, bundled Python detection & GUI env-setup helpers
+# ---------------------------------------------------------------------------
+
+SETUP_PROGRESS_PREFIX = "[ESM_MSR_SETUP_PROGRESS]"
+SETUP_DONE_PREFIX = "[ESM_MSR_SETUP_DONE]"
+
+_BUNDLE_DIST_NAMES = ("ChimeraX-ESM-MSR", "chimerax-esm-msr", "ChimeraX_ESM_MSR")
+
+PYTORCH_BACKENDS: Dict[str, Dict[str, Any]] = {
+    "cu128": {
+        "key": "cu128",
+        "label": "NVIDIA GPU — CUDA 12.8 (RTX 50/40/30/20, driver ≥ 570)",
+        "index_url": "https://download.pytorch.org/whl/cu128",
+        "approx_size": "~2.8 GB",
+        "is_cuda": True,
+    },
+    "cu126": {
+        "key": "cu126",
+        "label": "NVIDIA GPU — CUDA 12.6 (RTX 40/30/20, driver ≥ 525)",
+        "index_url": "https://download.pytorch.org/whl/cu126",
+        "approx_size": "~2.7 GB",
+        "is_cuda": True,
+    },
+    "cu124": {
+        "key": "cu124",
+        "label": "NVIDIA GPU — CUDA 12.4 (Older NVIDIA driver)",
+        "index_url": "https://download.pytorch.org/whl/cu124",
+        "approx_size": "~2.6 GB",
+        "is_cuda": True,
+    },
+    "cpu": {
+        "key": "cpu",
+        "label": "CPU-only (Lightweight, no NVIDIA GPU required)",
+        "index_url": "https://download.pytorch.org/whl/cpu",
+        "approx_size": "~450 MB",
+        "is_cuda": False,
+    },
+    "pypi": {
+        "key": "pypi",
+        "label": "Standard PyPI PyTorch (macOS Apple Silicon MPS / CPU)",
+        "index_url": "",
+        "approx_size": "~500 MB",
+        "is_cuda": False,
+    },
+}
+
+
+def is_valid_esm_msr_repo(path: str) -> bool:
+    """Return True if ``path`` looks like an esm-msr repository root."""
+    if not path or not str(path).strip():
+        return False
+    p = os.path.expanduser(str(path).strip())
+    return os.path.isfile(os.path.join(p, "src", "esm_msr", "inference.py"))
+
+
+def find_repo_root_from_path(start_path: str, max_levels: int = 5) -> Optional[str]:
+    """Walk up from a file or directory path to locate the enclosing esm-msr repository root."""
+    if not start_path or not str(start_path).strip():
+        return None
+    cur = os.path.normpath(os.path.abspath(os.path.expanduser(str(start_path).strip())))
+    if os.path.isfile(cur) or cur.lower().endswith((".whl", ".py", ".xml", ".json", ".toml")):
+        cur = os.path.dirname(cur)
+    for _ in range(max(1, int(max_levels)) + 1):
+        if is_valid_esm_msr_repo(cur):
+            return os.path.normpath(cur)
+        parent = os.path.dirname(cur)
+        if not parent or parent == cur:
+            break
+        cur = parent
+    return None
+
+
+def parse_direct_url_to_path(direct_url_text: str) -> Optional[str]:
+    """Extract a local filesystem path from PEP 610 ``direct_url.json`` contents (``file://`` URLs)."""
+    if not direct_url_text or not str(direct_url_text).strip():
+        return None
+    try:
+        payload = json.loads(direct_url_text)
+    except Exception:
+        return None
+    if not isinstance(payload, dict):
+        return None
+    url = str(payload.get("url") or "").strip()
+    if not url or not url.lower().startswith("file://"):
+        return None
+    parsed = urllib.parse.urlparse(url)
+    raw_path = urllib.parse.unquote(parsed.path or "")
+    # Handle Windows file:///C:/... URLs cleanly even when parsed on POSIX (for cross-platform tests)
+    if re.match(r"^/[A-Za-z]:/", raw_path):
+        win_path = raw_path[1:]
+        return win_path.replace("/", "\\") if os.name == "nt" else win_path
+    if parsed.netloc and parsed.netloc.lower() != "localhost":
+        if os.name == "nt":
+            return "\\\\" + parsed.netloc + raw_path.replace("/", "\\")
+        return f"//{parsed.netloc}{raw_path}"
+    try:
+        local = urllib.request.url2pathname(parsed.path or "")
+    except Exception:
+        local = raw_path
+    return local or None
+
+
+def detect_installed_base_repo(
+    module_file: Optional[str] = None,
+    extra_search_roots: Optional[Sequence[str]] = None,
+    dist_direct_url_text: Optional[str] = None,
+) -> Tuple[str, str]:
+    """Locate the esm-msr repository root automatically from bundle install metadata or common paths.
+
+    Returns ``(repo_path, source_label)`` or ``("", "")`` when not found.
+    Checks in strict priority order:
+      1. Ancestors of ``module_file`` (editable / live-source checkout).
+      2. PEP 610 ``direct_url.json`` recorded by ``devel install`` / ``pip install`` of the wheel.
+      3. Direct scan of ``chimerax_esm_msr*.dist-info/direct_url.json`` across ``sys.path``.
+      4. Fast non-recursive check of common local checkout / Downloads folders.
+    """
+    # 1. Editable / live-source install
+    if module_file:
+        repo = find_repo_root_from_path(module_file, max_levels=4)
+        if repo:
+            return repo, "editable/source checkout"
+
+    # 2. Explicit or installed PEP 610 direct_url.json (written automatically by ChimeraX `devel install`)
+    direct_texts: List[str] = []
+    if dist_direct_url_text is not None:
+        direct_texts.append(dist_direct_url_text)
+    else:
+        for dist_name in _BUNDLE_DIST_NAMES:
+            try:
+                dist = importlib.metadata.distribution(dist_name)
+                txt = dist.read_text("direct_url.json")
+                if txt:
+                    direct_texts.append(txt)
+                    break
+            except Exception:
+                continue
+
+        # 3. Fallback scan of dist-info folders on sys.path (e.g. non-standard site-packages)
+        if not direct_texts:
+            for sp in list(sys.path):
+                if not sp or not os.path.isdir(sp):
+                    continue
+                for di in glob.glob(os.path.join(sp, "*esm_msr*.dist-info", "direct_url.json")):
+                    try:
+                        with open(di, "r", encoding="utf-8", errors="ignore") as fh:
+                            txt = fh.read()
+                        if txt:
+                            direct_texts.append(txt)
+                    except OSError:
+                        pass
+
+    for txt in direct_texts:
+        local_path = parse_direct_url_to_path(txt)
+        if local_path:
+            repo = find_repo_root_from_path(local_path, max_levels=5)
+            if repo:
+                return repo, "ChimeraX bundle install location (direct_url.json)"
+
+    # 4. Fast non-recursive scan of standard user folders (cwd, ~, Downloads, Documents, Desktop)
+    candidates: List[str] = []
+    if extra_search_roots:
+        candidates.extend(str(r) for r in extra_search_roots if r)
+    else:
+        home = os.path.expanduser("~")
+        try:
+            cwd = os.getcwd()
+            if cwd:
+                candidates.append(cwd)
+        except OSError:
+            pass
+        for name in ("esm-msr", "esm-msr-main", "esm-msr-public"):
+            candidates.append(os.path.join(home, name))
+        for parent_name in ("Downloads", "Documents", "Desktop", "repos", "projects", "code", "workspace", "playground"):
+            pdir = os.path.join(home, parent_name)
+            if os.path.isdir(pdir):
+                for pat in ("esm-msr*", "ESM-MSR*"):
+                    candidates.extend(sorted(glob.glob(os.path.join(pdir, pat))))
+
+    for cand in candidates:
+        repo = find_repo_root_from_path(cand, max_levels=2)
+        if repo:
+            return repo, "local directory scan"
+
+    return "", ""
+
+
+def _probe_python_version(exe_path: str, timeout: float = 3.0) -> Optional[Tuple[int, int, int]]:
+    """Return ``(major, minor, micro)`` for a python executable, or None if invalid/inaccessible."""
+    if not exe_path or not os.path.isfile(exe_path):
+        return None
+    try:
+        kw: Dict[str, Any] = {"capture_output": True, "text": True, "timeout": float(timeout)}
+        if os.name == "nt":
+            kw["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        res = subprocess.run(
+            [exe_path, "-c", "import sys; print(f'{sys.version_info[0]}.{sys.version_info[1]}.{sys.version_info[2]}')"],
+            **kw,
+        )
+        if res.returncode != 0:
+            return None
+        parts = res.stdout.strip().splitlines()[-1].strip().split(".")
+        if len(parts) >= 2:
+            return (int(parts[0]), int(parts[1]), int(parts[2]) if len(parts) >= 3 else 0)
+    except Exception:
+        pass
+    return None
+
+
+def detect_chimerax_python(
+    prefix: Optional[str] = None,
+    base_prefix: Optional[str] = None,
+    executable: Optional[str] = None,
+    version_info: Optional[Tuple[int, int, int]] = None,
+) -> Optional[Tuple[str, Tuple[int, int, int]]]:
+    """Locate ChimeraX's own bundled Python interpreter (returns ``(path, version)`` if 3.11 or 3.12).
+
+    Inside ChimeraX, ``sys.executable`` points to the ``chimerax`` launcher binary, while the real
+    Python interpreter lives under ``sys.prefix`` (``bin/python3.11`` on Linux/macOS or
+    ``<prefix>/python.exe`` / ``<prefix>/bin/python.exe`` on Windows).
+    """
+    ver = version_info if version_info is not None else tuple(sys.version_info[:3])
+    if not (ver[0] == 3 and 11 <= ver[1] < 13):
+        return None
+
+    maj_min = f"{ver[0]}.{ver[1]}"
+    prefixes: List[str] = []
+    for p in (prefix if prefix is not None else sys.prefix, base_prefix if base_prefix is not None else getattr(sys, "base_prefix", "")):
+        if p and p not in prefixes:
+            prefixes.append(os.path.normpath(p))
+
+    candidates: List[str] = []
+    for pref in prefixes:
+        candidates.extend([
+            os.path.join(pref, "python.exe"),
+            os.path.join(pref, "bin", "python.exe"),
+            os.path.join(pref, "bin", f"python{maj_min}"),
+            os.path.join(pref, "bin", "python3"),
+            os.path.join(pref, "bin", "python"),
+        ])
+    exe = executable if executable is not None else sys.executable
+    if exe:
+        base_low = os.path.basename(exe).lower()
+        if base_low.startswith("python") and "chimerax" not in base_low:
+            candidates.append(os.path.normpath(exe))
+
+    for cand in candidates:
+        if os.path.isfile(cand):
+            return os.path.normpath(os.path.abspath(cand)), (int(ver[0]), int(ver[1]), int(ver[2]))
+    return None
+
+
+def discover_base_pythons() -> List[Dict[str, Any]]:
+    """Discover compatible Python 3.11–3.12 interpreters capable of creating ``msr_venv``.
+
+    Always ranks ChimeraX's own bundled Python 3.11 first when compatible (requiring zero external
+    Python installation), followed by standalone system/user Python 3.11–3.12 interpreters.
+    """
+    found: List[Dict[str, Any]] = []
+    seen_real: Set[str] = set()
+
+    def _add(exe_path: str, ver: Tuple[int, int, int], source: str, is_bundled: bool = False) -> None:
+        if not (ver[0] == 3 and 11 <= ver[1] < 13):
+            return
+        real = os.path.realpath(exe_path)
+        if real in seen_real:
+            return
+        seen_real.add(real)
+        ver_str = f"{ver[0]}.{ver[1]}.{ver[2]}"
+        label = f"{source} (Python {ver_str}) — {exe_path}"
+        found.append({
+            "path": os.path.normpath(os.path.abspath(exe_path)),
+            "version": ver,
+            "version_str": ver_str,
+            "source": source,
+            "is_bundled": is_bundled,
+            "label": label,
+        })
+
+    # 1. ChimeraX bundled Python (preferred: always present, zero external install!)
+    cx_py = detect_chimerax_python()
+    if cx_py is not None:
+        _add(cx_py[0], cx_py[1], "ChimeraX bundled Python (Recommended)", is_bundled=True)
+
+    # 2. Standalone Python 3.11 / 3.12 on PATH or standard install folders
+    raw_cands: List[Tuple[str, str]] = []
+    for name in ("python3.11", "python3.12", "python3", "python"):
+        hit = shutil.which(name)
+        if hit:
+            raw_cands.append((hit, "System PATH"))
+
+    home = os.path.expanduser("~")
+    if os.name == "nt":
+        local_app = (os.environ.get("LOCALAPPDATA") or "").strip()
+        if local_app:
+            for tag in ("Python311", "Python312"):
+                raw_cands.append((os.path.join(local_app, "Programs", "Python", tag, "python.exe"), "Windows Python"))
+        for tag in ("Python311", "Python312"):
+            raw_cands.append((os.path.join("C:\\", tag, "python.exe"), "Windows Python"))
+    elif platform.system() == "Darwin":
+        for p in (
+            "/opt/homebrew/bin/python3.11",
+            "/opt/homebrew/bin/python3.12",
+            "/usr/local/bin/python3.11",
+            "/usr/local/bin/python3.12",
+            "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3.11",
+            "/Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12",
+        ):
+            raw_cands.append((p, "macOS Python"))
+
+    for root in (
+        os.path.join(home, "miniconda3"),
+        os.path.join(home, "miniforge3"),
+        os.path.join(home, "mambaforge"),
+        os.path.join(home, "anaconda3"),
+    ):
+        py_c = _find_python_in_env_dir(root)
+        if py_c:
+            raw_cands.append((py_c, "Conda base"))
+
+    for cand, src in raw_cands:
+        if not cand or not os.path.isfile(cand):
+            continue
+        real = os.path.realpath(cand)
+        if real in seen_real:
+            continue
+        ver = _probe_python_version(cand)
+        if ver is not None:
+            _add(cand, ver, src, is_bundled=False)
+
+    return found
+
+
+def detect_pytorch_backend_recommendation(
+    *,
+    system_name: Optional[str] = None,
+    machine_name: Optional[str] = None,
+    nvidia_smi_output: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Recommend the best PyTorch wheel backend (``cu128``/``cu126``/``cu124``/``cpu``/``pypi``) for this host."""
+    sys_name = system_name or platform.system()
+    mach = (machine_name or platform.machine() or "").lower()
+
+    if sys_name == "Darwin":
+        is_arm = mach in ("arm64", "aarch64")
+        hw_summary = "Apple Silicon (MPS GPU supported)" if is_arm else "Intel Mac (CPU mode; numpy<2.0, pdbfixer skipped)"
+        return {
+            "backend": "pypi",
+            "hardware_summary": hw_summary,
+            "gpu_name": "Apple Silicon MPS" if is_arm else "",
+            "driver_version": "",
+            "recommended_device": "mps" if is_arm else "cpu",
+            "recommended_dtype": "float32",
+            "available_backends": ["pypi"],
+        }
+
+    # Probe NVIDIA GPU via nvidia-smi unless output was supplied (e.g. unit tests)
+    smi_out = nvidia_smi_output
+    if smi_out is None:
+        smi_exe = shutil.which("nvidia-smi")
+        if not smi_exe and sys_name == "Windows":
+            for cand in (
+                os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "NVIDIA Corporation", "NVSMI", "nvidia-smi.exe"),
+                os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "nvidia-smi.exe"),
+            ):
+                if os.path.isfile(cand):
+                    smi_exe = cand
+                    break
+        if smi_exe:
+            try:
+                kw: Dict[str, Any] = {"capture_output": True, "text": True, "timeout": 2.5}
+                if os.name == "nt":
+                    kw["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                r = subprocess.run(
+                    [smi_exe, "--query-gpu=name,driver_version", "--format=csv,noheader"],
+                    **kw,
+                )
+                if r.returncode == 0 and r.stdout.strip():
+                    smi_out = r.stdout.strip()
+            except Exception:
+                smi_out = ""
+        else:
+            smi_out = ""
+
+    gpu_name = ""
+    driver_str = ""
+    driver_major = 0.0
+    if smi_out and smi_out.strip():
+        first_line = smi_out.strip().splitlines()[0]
+        parts = [p.strip() for p in first_line.split(",")]
+        if parts:
+            gpu_name = parts[0]
+        if len(parts) >= 2:
+            driver_str = parts[1]
+            m = re.match(r"(\d+(?:\.\d+)?)", driver_str)
+            if m:
+                try:
+                    driver_major = float(m.group(1))
+                except ValueError:
+                    driver_major = 0.0
+
+    avail = ["cu128", "cu126", "cu124", "cpu"]
+    if gpu_name:
+        is_blackwell = bool(re.search(r"\b(50[5-9]0|RTX\s+PRO\s+6000|B[12]00|GB200)\b", gpu_name, re.IGNORECASE))
+        if is_blackwell or driver_major >= 570.0 or driver_major == 0.0:
+            rec_backend = "cu128"
+        elif driver_major >= 525.0:
+            rec_backend = "cu126"
+        else:
+            rec_backend = "cu124"
+        drv_txt = f" (driver {driver_str})" if driver_str else ""
+        return {
+            "backend": rec_backend,
+            "hardware_summary": f"Detected NVIDIA GPU: {gpu_name}{drv_txt}",
+            "gpu_name": gpu_name,
+            "driver_version": driver_str,
+            "recommended_device": "cuda",
+            "recommended_dtype": "bfloat16",
+            "available_backends": avail,
+        }
+
+    return {
+        "backend": "cpu",
+        "hardware_summary": f"No NVIDIA GPU detected on {sys_name} — recommending lightweight CPU-only PyTorch",
+        "gpu_name": "",
+        "driver_version": "",
+        "recommended_device": "cpu",
+        "recommended_dtype": "float32",
+        "available_backends": avail,
+    }
+
+
+def parse_setup_progress_line(line: str) -> Optional[Tuple[int, str]]:
+    """Parse ``[ESM_MSR_SETUP_PROGRESS] <pct> <message>`` emitted by ``setup_env.py``."""
+    if not line or SETUP_PROGRESS_PREFIX not in line:
+        return None
+    tail = line.split(SETUP_PROGRESS_PREFIX, 1)[1].strip()
+    m = re.match(r"^(\d{1,3})\s*(.*)$", tail)
+    if not m:
+        return None
+    pct = max(0, min(100, int(m.group(1))))
+    return pct, m.group(2).strip()
+
+
+def parse_setup_done_line(line: str) -> Optional[Dict[str, Any]]:
+    """Parse ``[ESM_MSR_SETUP_DONE] {...}`` JSON status line emitted by ``setup_env.py``."""
+    if not line or SETUP_DONE_PREFIX not in line:
+        return None
+    raw = line.split(SETUP_DONE_PREFIX, 1)[1].strip()
     try:
         data = json.loads(raw)
         return data if isinstance(data, dict) else None

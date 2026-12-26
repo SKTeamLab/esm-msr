@@ -1,0 +1,335 @@
+#!/usr/bin/env python3
+"""Standalone, pure-stdlib environment installer invoked by the ChimeraX-ESM-MSR GUI.
+
+Creates an isolated Python 3.11/3.12 virtual environment (using ChimeraX's bundled Python or
+another selected interpreter), installs platform-appropriate PyTorch + ESM-MSR dependencies,
+and verifies ``torch``, ``esm``, and ``esm_msr`` imports cleanly.
+
+Emits structured progress markers parsed by ``ChimeraX-ESM_MSR/src/tool.py``:
+  [ESM_MSR_SETUP_PROGRESS] <0..100> <message>
+  [ESM_MSR_SETUP_DONE] <json payload>
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Dict, List, Optional
+
+
+PROGRESS_PREFIX = "[ESM_MSR_SETUP_PROGRESS]"
+DONE_PREFIX = "[ESM_MSR_SETUP_DONE]"
+
+BACKEND_INDEX_URLS: Dict[str, str] = {
+    "cu128": "https://download.pytorch.org/whl/cu128",
+    "cu126": "https://download.pytorch.org/whl/cu126",
+    "cu124": "https://download.pytorch.org/whl/cu124",
+    "cpu": "https://download.pytorch.org/whl/cpu",
+    "pypi": "",
+}
+
+
+def _safe_print(msg: str) -> None:
+    """Print safely even on legacy Windows cp1252 consoles."""
+    try:
+        print(msg, flush=True)
+    except UnicodeEncodeError:
+        enc = getattr(sys.stdout, "encoding", None) or "ascii"
+        safe = msg.encode(enc, errors="replace").decode(enc, errors="replace")
+        print(safe, flush=True)
+
+
+def _emit_progress(pct: int, msg: str) -> None:
+    _safe_print(f"{PROGRESS_PREFIX} {max(0, min(100, int(pct)))} {msg}")
+
+
+def _clean_subprocess_env() -> Dict[str, str]:
+    """Strip host ChimeraX/virtualenv variables so the new venv runs completely isolated."""
+    env = dict(os.environ)
+    for key in (
+        "PYTHONHOME",
+        "PYTHONPATH",
+        "VIRTUAL_ENV",
+        "CONDA_PREFIX",
+        "CONDA_DEFAULT_ENV",
+        "PYTHONNOUSERSITE",
+    ):
+        env.pop(key, None)
+    env["PYTHONUNBUFFERED"] = "1"
+    env["PYTHONUTF8"] = "1"
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["PIP_DISABLE_PIP_VERSION_CHECK"] = "1"
+    env["PIP_NO_INPUT"] = "1"
+    return env
+
+
+def _find_venv_python(env_dir: Path) -> Optional[Path]:
+    for rel in (
+        Path("Scripts") / "python.exe",
+        Path("python.exe"),
+        Path("bin") / "python",
+        Path("bin") / "python3",
+    ):
+        cand = env_dir / rel
+        if cand.is_file():
+            # Preserve symlink path inside <venv>/bin so pyvenv.cfg activates properly on POSIX!
+            return Path(os.path.normpath(os.path.abspath(str(cand))))
+    return None
+
+
+def _run_stream(cmd: List[str], *, cwd: Optional[Path] = None, env: Optional[Dict[str, str]] = None) -> int:
+    _safe_print(f"$ {' '.join(cmd)}")
+    proc = subprocess.Popen(
+        cmd,
+        cwd=str(cwd) if cwd is not None else None,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        bufsize=1,
+    )
+    assert proc.stdout is not None
+    for line in proc.stdout:
+        _safe_print(line.rstrip("\r\n"))
+    return proc.wait()
+
+
+def _verify_environment(venv_python: Path, env: Dict[str, str]) -> Dict[str, object]:
+    probe_code = (
+        "import json, sys; "
+        "import torch; "
+        "import esm; "
+        "import esm_msr; "
+        "cuda_ok = bool(torch.cuda.is_available()); "
+        "bf16_ok = bool(cuda_ok and getattr(torch.cuda, 'is_bf16_supported', lambda: False)()); "
+        "mps_ok = bool(getattr(getattr(torch, 'backends', None), 'mps', None) and torch.backends.mps.is_available()); "
+        "gpu_name = torch.cuda.get_device_name(0) if cuda_ok else ''; "
+        "out = {"
+        "'python_version': f'{sys.version_info[0]}.{sys.version_info[1]}.{sys.version_info[2]}', "
+        "'torch_version': getattr(torch, '__version__', ''), "
+        "'esm_version': getattr(esm, '__version__', ''), "
+        "'cuda_available': cuda_ok, "
+        "'bf16_supported': bf16_ok, "
+        "'mps_available': mps_ok, "
+        "'gpu_name': gpu_name"
+        "}; "
+        "print('__VERIFY_JSON__' + json.dumps(out))"
+    )
+    res = subprocess.run(
+        [str(venv_python), "-c", probe_code],
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=120,
+    )
+    if res.returncode != 0:
+        err_txt = (res.stderr or res.stdout or "").strip()
+        raise RuntimeError(f"Post-install import verification failed (exit={res.returncode}):\n{err_txt}")
+
+    for line in reversed(res.stdout.splitlines()):
+        if "__VERIFY_JSON__" in line:
+            return json.loads(line.split("__VERIFY_JSON__", 1)[1].strip())
+    raise RuntimeError(f"Verification probe did not return expected JSON marker. Output:\n{res.stdout}")
+
+
+def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
+    ap = argparse.ArgumentParser(description="Create and install an isolated ESM-MSR Python environment.")
+    ap.add_argument("--repo_dir", required=True, help="Root directory of the esm-msr repository (contains pyproject.toml).")
+    ap.add_argument("--env_dir", required=True, help="Target directory for the virtual environment (e.g. <repo>/msr_venv).")
+    ap.add_argument(
+        "--backend",
+        choices=tuple(BACKEND_INDEX_URLS.keys()),
+        default="cpu",
+        help="PyTorch wheel index backend (cu128, cu126, cu124, cpu, pypi).",
+    )
+    ap.add_argument(
+        "--skip_venv_create",
+        action="store_true",
+        help="Install into an already-existing environment at --env_dir instead of running 'python -m venv'.",
+    )
+    ap.add_argument(
+        "--recreate",
+        action="store_true",
+        help="Delete and recreate --env_dir from scratch if it already exists.",
+    )
+    ap.add_argument(
+        "--no_editable",
+        action="store_true",
+        help="Install esm-msr normally ('pip install <repo>') instead of editable ('pip install -e <repo>').",
+    )
+    ap.add_argument(
+        "--dry_run",
+        action="store_true",
+        help="Validate inputs, create the venv (unless --skip_venv_create), print planned pip commands, and exit without network installs.",
+    )
+    return ap.parse_args(argv)
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    args = parse_args(argv)
+
+    _emit_progress(5, "Checking Python version and ESM-MSR repository...")
+    ver = sys.version_info[:3]
+    if not (ver[0] == 3 and 11 <= ver[1] < 13):
+        _safe_print(
+            f"[ERROR] ESM-MSR requires Python 3.11 or 3.12, but installer was launched with "
+            f"Python {ver[0]}.{ver[1]}.{ver[2]} ({sys.executable})."
+        )
+        return 2
+
+    repo_dir = Path(os.path.expanduser(args.repo_dir)).resolve()
+    env_dir = Path(os.path.expanduser(args.env_dir)).resolve()
+
+    if not (repo_dir / "pyproject.toml").is_file() or not (repo_dir / "src" / "esm_msr" / "inference.py").is_file():
+        _safe_print(
+            f"[ERROR] Base Repo Dir '{repo_dir}' does not contain pyproject.toml and src/esm_msr/inference.py."
+        )
+        return 2
+
+    if args.recreate and args.skip_venv_create:
+        _safe_print("[ERROR] Cannot combine --recreate with --skip_venv_create.")
+        return 2
+
+    # Guard against accidentally wiping the repository root or home directory if --recreate is passed
+    if args.recreate and env_dir in (repo_dir, Path.home().resolve(), Path(env_dir.anchor)):
+        _safe_print(f"[ERROR] Refusing to recreate unsafe target path: '{env_dir}'.")
+        return 2
+
+    clean_env = _clean_subprocess_env()
+    _safe_print(f"Base Python: {sys.executable} (Python {ver[0]}.{ver[1]}.{ver[2]})")
+    _safe_print(f"Platform:    {platform.system()} {platform.machine()}")
+    _safe_print(f"Repository:  {repo_dir}")
+    _safe_print(f"Target Env:  {env_dir}")
+    _safe_print(f"PyTorch:     {args.backend} ({BACKEND_INDEX_URLS[args.backend] or 'default PyPI'})")
+
+    # Step 1: Create or locate virtual environment
+    if args.skip_venv_create:
+        _emit_progress(15, f"Using existing environment at {env_dir}...")
+        venv_python = _find_venv_python(env_dir)
+        if venv_python is None:
+            _safe_print(f"[ERROR] No Python executable found inside existing environment '{env_dir}'.")
+            return 3
+    else:
+        if args.recreate and env_dir.exists():
+            _emit_progress(10, f"Removing existing environment at {env_dir}...")
+            shutil.rmtree(env_dir)
+        venv_python = _find_venv_python(env_dir)
+        if venv_python is None:
+            _emit_progress(15, f"Creating isolated Python {ver[0]}.{ver[1]} virtual environment...")
+            env_dir.parent.mkdir(parents=True, exist_ok=True)
+            rc = _run_stream([sys.executable, "-m", "venv", str(env_dir)], env=clean_env)
+            if rc != 0:
+                _safe_print(f"[ERROR] Failed creating virtual environment (exit={rc}).")
+                return rc or 4
+            venv_python = _find_venv_python(env_dir)
+            if venv_python is None:
+                _safe_print(f"[ERROR] Virtual environment created, but Python executable not found under '{env_dir}'.")
+                return 4
+        else:
+            _emit_progress(15, f"Reusing existing virtual environment at {env_dir}...")
+
+    # Verify pip exists inside the venv (bootstrap via ensurepip if needed)
+    pip_check = subprocess.run(
+        [str(venv_python), "-m", "pip", "--version"],
+        env=clean_env,
+        capture_output=True,
+        text=True,
+    )
+    if pip_check.returncode != 0:
+        _emit_progress(18, "Bootstrapping pip inside virtual environment (ensurepip)...")
+        rc = _run_stream([str(venv_python), "-m", "ensurepip", "--upgrade"], env=clean_env)
+        if rc != 0:
+            _safe_print(f"[ERROR] Could not bootstrap pip inside '{env_dir}' (exit={rc}).")
+            return rc or 5
+
+    index_url = BACKEND_INDEX_URLS[args.backend]
+    torch_cmd = [str(venv_python), "-m", "pip", "install", "torch", "torchvision", "torchaudio"]
+    if index_url:
+        torch_cmd += ["--index-url", index_url]
+    esm_cmd = [str(venv_python), "-m", "pip", "install"]
+    if not args.no_editable:
+        esm_cmd.append("-e")
+    esm_cmd.append(str(repo_dir))
+
+    if args.dry_run:
+        _emit_progress(50, "Dry-run: skipping network downloads...")
+        _safe_print("[DRY RUN] Planned PyTorch install: " + " ".join(torch_cmd))
+        _safe_print("[DRY RUN] Planned ESM-MSR install: " + " ".join(esm_cmd))
+        _emit_progress(100, "Dry-run environment setup complete.")
+        payload = {
+            "ok": True,
+            "dry_run": True,
+            "python_path": str(venv_python),
+            "env_dir": str(env_dir),
+            "backend": args.backend,
+            "cuda_available": False,
+            "bf16_supported": False,
+            "mps_available": False,
+        }
+        _safe_print(f"{DONE_PREFIX} {json.dumps(payload)}")
+        return 0
+
+    # Step 2: Upgrade pip / setuptools / wheel
+    _emit_progress(25, "Upgrading pip, setuptools, and wheel...")
+    rc = _run_stream(
+        [str(venv_python), "-m", "pip", "install", "--upgrade", "pip", "setuptools", "wheel"],
+        env=clean_env,
+    )
+    if rc != 0:
+        _safe_print(f"[ERROR] Failed upgrading pip/setuptools/wheel (exit={rc}).")
+        return rc or 6
+
+    # Step 3: Install PyTorch for the selected hardware backend
+    _emit_progress(45, f"Installing PyTorch ({args.backend}) — this may take 1–4 minutes...")
+    rc = _run_stream(torch_cmd, env=clean_env)
+    if rc != 0:
+        _safe_print(f"[ERROR] PyTorch installation failed (exit={rc}). Check internet access or try another CUDA/CPU backend.")
+        return rc or 7
+
+    # Step 4: Install ESM-MSR and all core dependencies
+    _emit_progress(75, "Installing ESM-MSR and core scientific dependencies...")
+    rc = _run_stream(esm_cmd, cwd=repo_dir, env=clean_env)
+    if rc != 0:
+        _safe_print(f"[ERROR] ESM-MSR package installation failed (exit={rc}).")
+        return rc or 8
+
+    # Step 5: Verify imports and hardware acceleration
+    _emit_progress(95, "Verifying torch, esm, and esm_msr imports...")
+    try:
+        verify_info = _verify_environment(venv_python, clean_env)
+    except Exception as exc:
+        _safe_print(f"[ERROR] {exc}")
+        return 9
+
+    _safe_print(
+        f"Verified: torch {verify_info.get('torch_version')} | "
+        f"cuda={verify_info.get('cuda_available')} | "
+        f"bf16={verify_info.get('bf16_supported')} | "
+        f"mps={verify_info.get('mps_available')} | "
+        f"esm={verify_info.get('esm_version')}"
+    )
+    _emit_progress(100, "ESM-MSR environment setup complete!")
+    payload = {
+        "ok": True,
+        "dry_run": False,
+        "python_path": str(venv_python),
+        "env_dir": str(env_dir),
+        "backend": args.backend,
+        **verify_info,
+    }
+    _safe_print(f"{DONE_PREFIX} {json.dumps(payload)}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

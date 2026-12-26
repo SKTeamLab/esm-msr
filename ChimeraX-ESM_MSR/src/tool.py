@@ -57,7 +57,12 @@ from .parsing import (
     COLOR_PALETTES,
     DEFAULT_HF_LORA_REPO,
     DEFAULT_PALETTE_KEY,
+    PYTORCH_BACKENDS,
+    _find_python_in_env_dir,
+    detect_installed_base_repo,
     detect_local_base_model_cache,
+    detect_pytorch_backend_recommendation,
+    discover_base_pythons,
     discover_python_environments,
     fetch_hf_lora_catalog,
     format_res_pos,
@@ -65,10 +70,13 @@ from .parsing import (
     infer_backbone_from_hf_uri,
     inspect_python_env_packages,
     is_esmc_backbone_name,
+    is_valid_esm_msr_repo,
     normalize_backbone_name,
     normalize_icode,
     parse_download_done_line,
     parse_esm_msr_csv,
+    parse_setup_done_line,
+    parse_setup_progress_line,
     parse_tqdm_progress,
     read_hparams_backbone,
     read_hparams_lora_alphas,
@@ -108,6 +116,8 @@ _RESIZE_INTERACTIVE = _qt_enum(QHeaderView, "ResizeMode", "Interactive")
 _SORT_ASCENDING = _qt_enum(Qt, "SortOrder", "AscendingOrder")
 _ECHO_PASSWORD = _qt_enum(QLineEdit, "EchoMode", "Password")
 _DIALOG_ACCEPTED = _qt_enum(QDialog, "DialogCode", "Accepted")
+_MSGBOX_YES = _qt_enum(QMessageBox, "StandardButton", "Yes")
+_MSGBOX_NO = _qt_enum(QMessageBox, "StandardButton", "No")
 
 _MAX_TABLE_ROWS = 200
 _MAX_LOG_LINES = 2000
@@ -338,6 +348,236 @@ class _HFLoRADownloadDialog(QDialog):
         }
 
 
+class _EnvSetupDialog(QDialog):
+    """Modal one-click setup dialog to create an isolated msr_venv and install PyTorch + ESM-MSR."""
+
+    def __init__(
+        self,
+        parent=None,
+        base_repo_path: str = "",
+        initial_env_dir: str = "",
+        backend_recommendation: dict = None,
+        base_pythons: list = None,
+    ):
+        super().__init__(parent)
+        self.setWindowTitle("Set Up ESM-MSR Python Environment")
+        self.setMinimumWidth(570)
+        self._env_dir_edited = False
+
+        rec = backend_recommendation if backend_recommendation is not None else detect_pytorch_backend_recommendation()
+        self._backend_rec = rec
+        pythons = base_pythons if base_pythons is not None else discover_base_pythons()
+        self._base_pythons = list(pythons)
+
+        layout = QVBoxLayout()
+        layout.setSpacing(8)
+        self.setLayout(layout)
+
+        intro = QLabel(
+            "Automatically creates an isolated Python 3.11/3.12 virtual environment (msr_venv) using "
+            "ChimeraX's bundled Python and installs PyTorch + ESM-MSR — no terminal or separate Python install needed."
+        )
+        intro.setWordWrap(True)
+        intro.setStyleSheet("color: #444444; font-size: 11px;")
+        layout.addWidget(intro)
+
+        form = QFormLayout()
+        form.setSpacing(6)
+
+        repo_row = QHBoxLayout()
+        self.repo_edit = QLineEdit(base_repo_path or "")
+        self.repo_edit.setPlaceholderText("Path to esm-msr repository root (contains pyproject.toml)")
+        self.repo_edit.textChanged.connect(self._on_repo_changed)
+        repo_row.addWidget(self.repo_edit, stretch=1)
+        repo_browse = QPushButton("Browse...")
+        repo_browse.clicked.connect(self._browse_repo)
+        repo_row.addWidget(repo_browse)
+        form.addRow("Base Repo Dir:", repo_row)
+
+        env_row = QHBoxLayout()
+        default_env = initial_env_dir or self._default_env_dir(base_repo_path)
+        self.env_dir_edit = QLineEdit(default_env)
+        self.env_dir_edit.setPlaceholderText("Folder for isolated msr_venv")
+        self.env_dir_edit.textEdited.connect(self._on_env_edited)
+        self.env_dir_edit.textChanged.connect(self._refresh_validation)
+        env_row.addWidget(self.env_dir_edit, stretch=1)
+        env_browse = QPushButton("Browse...")
+        env_browse.clicked.connect(self._browse_env_dir)
+        env_row.addWidget(env_browse)
+        form.addRow("Install Env To:", env_row)
+
+        py_row = QHBoxLayout()
+        self.base_python_combo = QComboBox()
+        self.base_python_combo.setSizeAdjustPolicy(_COMBO_ADJUST_MIN)
+        self.base_python_combo.setMinimumContentsLength(18)
+        for info in self._base_pythons:
+            self.base_python_combo.addItem(info["label"], info["path"])
+        if not self._base_pythons:
+            self.base_python_combo.addItem("No Python 3.11–3.12 detected — click Browse...", "")
+        self.base_python_combo.currentIndexChanged.connect(self._refresh_validation)
+        py_row.addWidget(self.base_python_combo, stretch=1)
+        py_browse = QPushButton("Browse...")
+        py_browse.clicked.connect(self._browse_base_python)
+        py_row.addWidget(py_browse)
+        form.addRow("Base Python:", py_row)
+
+        self.backend_combo = QComboBox()
+        self.backend_combo.setSizeAdjustPolicy(_COMBO_ADJUST_MIN)
+        avail_keys = rec.get("available_backends") or ["cu128", "cu126", "cu124", "cpu"]
+        for key in avail_keys:
+            spec = PYTORCH_BACKENDS.get(key)
+            if spec:
+                suffix = " [Recommended]" if key == rec.get("backend") else ""
+                self.backend_combo.addItem(f"{spec['label']}{suffix}", key)
+        rec_idx = self.backend_combo.findData(rec.get("backend"))
+        if rec_idx >= 0:
+            self.backend_combo.setCurrentIndex(rec_idx)
+        self.backend_combo.currentIndexChanged.connect(self._refresh_hw_label)
+        form.addRow("PyTorch Backend:", self.backend_combo)
+
+        self.hw_label = QLabel("")
+        self.hw_label.setWordWrap(True)
+        self.hw_label.setStyleSheet("color: #1b5e20; font-size: 11px;")
+        form.addRow("", self.hw_label)
+
+        self.skip_venv_checkbox = QCheckBox("Install into existing environment (skip creating a new venv)")
+        self.skip_venv_checkbox.setChecked(False)
+        self.skip_venv_checkbox.toggled.connect(self._on_skip_venv_toggled)
+        form.addRow("", self.skip_venv_checkbox)
+
+        self.recreate_checkbox = QCheckBox("Recreate environment from scratch if folder already exists")
+        self.recreate_checkbox.setChecked(False)
+        self.recreate_checkbox.toggled.connect(self._on_recreate_toggled)
+        form.addRow("", self.recreate_checkbox)
+
+        layout.addLayout(form)
+
+        self.status_label = QLabel("")
+        self.status_label.setWordWrap(True)
+        self.status_label.setStyleSheet("color: #444444; font-size: 11px;")
+        layout.addWidget(self.status_label)
+
+        btn_row = QHBoxLayout()
+        btn_row.addStretch()
+        self.install_button = QPushButton("Install Environment")
+        self.install_button.setStyleSheet("font-weight: bold;")
+        self.install_button.clicked.connect(self.accept)
+        btn_row.addWidget(self.install_button)
+
+        cancel_btn = QPushButton("Cancel")
+        cancel_btn.clicked.connect(self.reject)
+        btn_row.addWidget(cancel_btn)
+        layout.addLayout(btn_row)
+
+        self._refresh_hw_label()
+        self._refresh_validation()
+
+    @staticmethod
+    def _default_env_dir(repo_path: str) -> str:
+        clean = (repo_path or "").strip()
+        if clean and os.path.isdir(clean) and os.access(clean, os.W_OK):
+            return os.path.normpath(os.path.join(clean, "msr_venv"))
+        return os.path.normpath(os.path.join(os.path.expanduser("~"), ".esm_msr", "msr_venv"))
+
+    def _on_repo_changed(self, text: str):
+        if not self._env_dir_edited:
+            self.env_dir_edit.setText(self._default_env_dir(text))
+        self._refresh_validation()
+
+    def _on_env_edited(self, _text: str):
+        self._env_dir_edited = True
+
+    def _on_skip_venv_toggled(self, checked: bool):
+        if checked and self.recreate_checkbox.isChecked():
+            self.recreate_checkbox.setChecked(False)
+        self.recreate_checkbox.setEnabled(not checked)
+        self._refresh_validation()
+
+    def _on_recreate_toggled(self, checked: bool):
+        if checked and self.skip_venv_checkbox.isChecked():
+            self.skip_venv_checkbox.setChecked(False)
+        self._refresh_validation()
+
+    def _browse_repo(self):
+        start = self.repo_edit.text().strip() or os.path.expanduser("~")
+        folder = QFileDialog.getExistingDirectory(self, "Select esm-msr Repository Root", start)
+        if folder:
+            folder = os.path.normpath(folder)
+            if not is_valid_esm_msr_repo(folder):
+                parent_cand = os.path.dirname(folder)
+                if is_valid_esm_msr_repo(parent_cand):
+                    folder = os.path.normpath(parent_cand)
+            self.repo_edit.setText(folder)
+
+    def _browse_env_dir(self):
+        start = self.env_dir_edit.text().strip() or self.repo_edit.text().strip() or os.path.expanduser("~")
+        folder = QFileDialog.getExistingDirectory(self, "Select Target Folder for msr_venv", start)
+        if folder:
+            self._env_dir_edited = True
+            self.env_dir_edit.setText(os.path.normpath(folder))
+
+    def _browse_base_python(self):
+        filt = "Python Executable (python.exe python*.exe);;All Files (*)" if platform.system() == "Windows" else "All Files (*)"
+        fp, _ = QFileDialog.getOpenFileName(self, "Select Python 3.11 or 3.12 Executable", os.path.expanduser("~"), filt)
+        if fp:
+            norm = os.path.normpath(fp)
+            idx = self.base_python_combo.findData(norm)
+            if idx < 0:
+                self.base_python_combo.insertItem(0, f"Custom — {norm}", norm)
+                idx = 0
+            self.base_python_combo.setCurrentIndex(idx)
+
+    def _refresh_hw_label(self):
+        bkey = str(self.backend_combo.currentData() or "cpu")
+        spec = PYTORCH_BACKENDS.get(bkey, PYTORCH_BACKENDS["cpu"])
+        hw = self._backend_rec.get("hardware_summary", "")
+        self.hw_label.setText(
+            f"{hw}  |  Est. download: {spec['approx_size']} (~2–5 min; cancel anytime with STOP)."
+        )
+
+    def _refresh_validation(self):
+        repo = self.repo_edit.text().strip()
+        env_dir = self.env_dir_edit.text().strip()
+        base_py = str(self.base_python_combo.currentData() or "").strip()
+        errs = []
+        if not repo or not is_valid_esm_msr_repo(repo) or not os.path.isfile(os.path.join(repo, "pyproject.toml")):
+            errs.append("Select a valid esm-msr repository folder containing pyproject.toml and src/esm_msr/inference.py.")
+        if not env_dir:
+            errs.append("Specify a target folder for msr_venv.")
+        elif self.skip_venv_checkbox.isChecked() and not _find_python_in_env_dir(os.path.expanduser(env_dir)):
+            errs.append("Existing environment folder does not contain a Python executable.")
+        if not base_py or not os.path.isfile(base_py):
+            errs.append("Select a compatible Python 3.11 or 3.12 interpreter (Browse...).")
+
+        if errs:
+            self.status_label.setText(" • ".join(errs))
+            self.status_label.setStyleSheet("color: #c62828; font-size: 11px;")
+            self.install_button.setEnabled(False)
+        else:
+            existing_py = _find_python_in_env_dir(os.path.expanduser(env_dir)) if os.path.isdir(os.path.expanduser(env_dir)) else None
+            if existing_py and not self.recreate_checkbox.isChecked():
+                self.status_label.setText(
+                    f"Existing environment detected at '{env_dir}' — will install/upgrade packages into it."
+                )
+                self.status_label.setStyleSheet("color: #1b7a3d; font-size: 11px;")
+            else:
+                self.status_label.setText(
+                    f"Ready to create '{env_dir}' and install PyTorch + ESM-MSR. ChimeraX remains responsive while installing."
+                )
+                self.status_label.setStyleSheet("color: #1b7a3d; font-size: 11px;")
+            self.install_button.setEnabled(True)
+
+    def get_request(self) -> dict:
+        return {
+            "repo_dir": os.path.normpath(os.path.expanduser(self.repo_edit.text().strip())),
+            "env_dir": os.path.normpath(os.path.expanduser(self.env_dir_edit.text().strip())),
+            "base_python": str(self.base_python_combo.currentData() or "").strip(),
+            "backend": str(self.backend_combo.currentData() or "cpu"),
+            "skip_venv_create": self.skip_venv_checkbox.isChecked(),
+            "recreate": self.recreate_checkbox.isChecked(),
+        }
+
+
 class ESM_MSR_Tool(ToolInstance):
 
     SESSION_ENDURING = False
@@ -352,11 +592,14 @@ class ESM_MSR_Tool(ToolInstance):
 
         # 2. LOAD STATE VARIABLES
         self.base_repo_path = str(self.settings.value("base_repo_path", "") or "")
-        if not self.base_repo_path:
-            # If installed editable directly inside an esm-msr checkout, pre-populate Base Repo Dir cleanly.
-            cand_repo = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
-            if os.path.isfile(os.path.join(cand_repo, "src", "esm_msr", "inference.py")):
-                self.base_repo_path = cand_repo
+        self._repo_autodetect_source = ""
+        if not self.base_repo_path or not is_valid_esm_msr_repo(self.base_repo_path):
+            # Scrape repository root from editable checkout, ChimeraX bundle direct_url.json, or common local folders.
+            detected_repo, detected_src = detect_installed_base_repo(module_file=__file__)
+            if detected_repo:
+                self.base_repo_path = detected_repo
+                self._repo_autodetect_source = detected_src
+                self.settings.setValue("base_repo_path", detected_repo)
         self.python_env = str(self.settings.value("python_env", "") or "")
         self.script_output_csv_path = str(self.settings.value("script_output_csv_path", "") or "")
         self.checkpoint_path = str(self.settings.value("checkpoint_path", "") or "")
@@ -373,6 +616,8 @@ class ESM_MSR_Tool(ToolInstance):
         self._attr_registered = False
         self._active_task_kind = ""
         self._last_download_result = None
+        self._last_setup_result = None
+        self._active_setup_env_dir = ""
         self._last_error_summary = ""
 
         self.residue_scores_data = {}
@@ -406,8 +651,13 @@ class ESM_MSR_Tool(ToolInstance):
         # Apply persisted or smart platform-appropriate compute defaults
         self._init_compute_defaults()
 
-        # 4. POPULATE UI WITH DYNAMIC PATHS
+        # 4. POPULATE UI WITH DYNAMIC PATHS & FIRST-RUN AUTO-DETECTION
         self._update_paths_from_base_repo(self.base_repo_path, is_init=True)
+        self._auto_select_ready_python_env_on_init()
+        if self._repo_autodetect_source and self.base_repo_path:
+            self.session.logger.info(
+                f"Auto-detected Base Repo Dir '{self.base_repo_path}' via {self._repo_autodetect_source}."
+            )
         if self.selected_backbone and hasattr(self, "backbone_combobox"):
             bidx = self.backbone_combobox.findData(self.selected_backbone)
             if bidx >= 0:
@@ -416,6 +666,7 @@ class ESM_MSR_Tool(ToolInstance):
                 self.backbone_combobox.blockSignals(False)
 
         # 5. INITIAL PATH VALIDATION & BUTTON STATE
+        self._refresh_python_env_status()
         self._validate_file_paths()
         self._sync_default_lora_alphas()
         self._refresh_base_model_status()
@@ -683,12 +934,16 @@ class ESM_MSR_Tool(ToolInstance):
         self.base_repo_path_edit.setPlaceholderText("Path to esm-msr repository root")
         self.base_repo_path_edit.setToolTip("Root directory of the esm-msr repository (containing src/esm_msr/inference.py).")
         self.base_repo_path_edit.textChanged.connect(self._validate_file_paths)
+        self.base_repo_path_edit.textChanged.connect(self._refresh_python_env_status)
         paths_grid.addWidget(self.base_repo_path_edit, 0, 1)
         btn = QPushButton("Browse...")
         btn.clicked.connect(self._browse_base_repo)
         paths_grid.addWidget(btn, 0, 2)
 
         paths_grid.addWidget(QLabel("Python Env:"), 1, 0)
+        env_row_box = QHBoxLayout()
+        env_row_box.setContentsMargins(0, 0, 0, 0)
+        env_row_box.setSpacing(3)
         self.python_env_edit = QLineEdit(self.python_env)
         self.python_env_edit.setPlaceholderText("Venv/conda dir, python binary, or env name")
         self.python_env_edit.setToolTip(
@@ -696,48 +951,76 @@ class ESM_MSR_Tool(ToolInstance):
             "(2) path to a venv or conda environment folder, "
             "(3) a conda environment name (via 'conda run'), or blank for system python."
         )
-        paths_grid.addWidget(self.python_env_edit, 1, 1)
+        self.python_env_edit.textChanged.connect(self._refresh_python_env_status)
+        env_row_box.addWidget(self.python_env_edit, stretch=1)
 
-        env_btn_box = QHBoxLayout()
-        env_btn_box.setContentsMargins(0, 0, 0, 0)
-        env_btn_box.setSpacing(3)
+        self.setup_env_button = QPushButton("Setup...")
+        self.setup_env_button.setStyleSheet("padding: 2px 5px;")
+        self.setup_env_button.setToolTip(
+            "Create an isolated msr_venv using ChimeraX's bundled Python 3.11 and install PyTorch + ESM-MSR automatically (no terminal needed)."
+        )
+        self.setup_env_button.clicked.connect(self._handle_open_env_setup_dialog)
+        env_row_box.addWidget(self.setup_env_button)
+
         self.auto_detect_env_button = QPushButton("Auto-Detect")
-        self.auto_detect_env_button.setStyleSheet("padding: 2px 6px;")
+        self.auto_detect_env_button.setStyleSheet("padding: 2px 5px;")
         self.auto_detect_env_button.setToolTip(
             "Scan local conda/mamba/venv environments on disk (~25 ms) and prioritize installs with esm_msr + torch."
         )
         self.auto_detect_env_button.clicked.connect(self._handle_auto_detect_python_env)
-        env_btn_box.addWidget(self.auto_detect_env_button)
+        env_row_box.addWidget(self.auto_detect_env_button)
 
         env_browse_btn = QPushButton("Browse...")
-        env_browse_btn.setStyleSheet("padding: 2px 6px;")
+        env_browse_btn.setStyleSheet("padding: 2px 5px;")
         env_browse_btn.clicked.connect(self._browse_python_env)
-        env_btn_box.addWidget(env_browse_btn)
-        paths_grid.addLayout(env_btn_box, 1, 2)
+        env_row_box.addWidget(env_browse_btn)
+        paths_grid.addLayout(env_row_box, 1, 1, 1, 2)
+
+        # Inline environment status / non-blocking first-run setup banner
+        self.env_status_frame = QFrame()
+        self.env_status_frame.setObjectName("esmMsrEnvBanner")
+        env_status_layout = QHBoxLayout()
+        env_status_layout.setContentsMargins(6, 4, 6, 4)
+        env_status_layout.setSpacing(6)
+        self.env_status_frame.setLayout(env_status_layout)
+
+        self.env_status_label = QLabel("")
+        self.env_status_label.setWordWrap(True)
+        env_status_layout.addWidget(self.env_status_label, stretch=1)
+
+        self.env_banner_setup_btn = QPushButton("One-Click Setup...")
+        self.env_banner_setup_btn.setStyleSheet("font-weight: bold; padding: 3px 8px;")
+        self.env_banner_setup_btn.setToolTip(
+            "Create msr_venv and install PyTorch + ESM-MSR directly inside ChimeraX."
+        )
+        self.env_banner_setup_btn.clicked.connect(self._handle_open_env_setup_dialog)
+        self.env_banner_setup_btn.setVisible(False)
+        env_status_layout.addWidget(self.env_banner_setup_btn)
+        paths_grid.addWidget(self.env_status_frame, 2, 0, 1, 3)
 
         # Compact discovered-environments picker row (shown after Auto-Detect)
         self.detected_env_label = QLabel("Detected:")
         self.detected_env_label.setVisible(False)
-        paths_grid.addWidget(self.detected_env_label, 2, 0)
+        paths_grid.addWidget(self.detected_env_label, 3, 0)
         self.detected_env_combo = QComboBox()
         self.detected_env_combo.setSizeAdjustPolicy(_COMBO_ADJUST_MIN)
         self.detected_env_combo.setMinimumContentsLength(10)
         self.detected_env_combo.setToolTip("Select a discovered local Python environment.")
         self.detected_env_combo.currentIndexChanged.connect(self._on_detected_env_selected)
         self.detected_env_combo.setVisible(False)
-        paths_grid.addWidget(self.detected_env_combo, 2, 1, 1, 2)
+        paths_grid.addWidget(self.detected_env_combo, 3, 1, 1, 2)
 
-        paths_grid.addWidget(QLabel("Output CSV:"), 3, 0)
+        paths_grid.addWidget(QLabel("Output CSV:"), 4, 0)
         self.script_output_csv_path_edit = QLineEdit(self.script_output_csv_path)
         self.script_output_csv_path_edit.setPlaceholderText("Destination path for prediction CSV")
         self.script_output_csv_path_edit.setToolTip("Output CSV path for ESM-MSR predictions. Relative paths resolve against Base Repo Dir.")
         self.script_output_csv_path_edit.textChanged.connect(self._refresh_load_last_output_button)
-        paths_grid.addWidget(self.script_output_csv_path_edit, 3, 1)
+        paths_grid.addWidget(self.script_output_csv_path_edit, 4, 1)
         btn = QPushButton("Browse...")
         btn.clicked.connect(self._browse_script_output_csv)
-        paths_grid.addWidget(btn, 3, 2)
+        paths_grid.addWidget(btn, 4, 2)
 
-        paths_grid.addWidget(QLabel("Base Weights:"), 4, 0)
+        paths_grid.addWidget(QLabel("Base Weights:"), 5, 0)
         self.base_model_loc_edit = QLineEdit(self.base_model_loc)
         self.base_model_loc_edit.setPlaceholderText("Optional: local base model dir (blank = auto-download)")
         self.base_model_loc_edit.setToolTip(
@@ -745,12 +1028,12 @@ class ESM_MSR_Tool(ToolInstance):
             "Leave blank to automatically download/use the HuggingFace cache."
         )
         self.base_model_loc_edit.textChanged.connect(self._refresh_base_model_status)
-        paths_grid.addWidget(self.base_model_loc_edit, 4, 1)
+        paths_grid.addWidget(self.base_model_loc_edit, 5, 1)
         btn = QPushButton("Browse...")
         btn.clicked.connect(
             lambda: self._browse_generic_dir(self.base_model_loc_edit, "Select Base Model Directory", "base_model_loc")
         )
-        paths_grid.addWidget(btn, 4, 2)
+        paths_grid.addWidget(btn, 5, 2)
 
         layout.addWidget(paths_group)
 
@@ -1964,6 +2247,101 @@ class ESM_MSR_Tool(ToolInstance):
             self.settings.setValue("python_env", py_path)
             self._set_status(f"Selected Python env: {self.detected_env_combo.currentText()}", level="info")
 
+    def _auto_select_ready_python_env_on_init(self):
+        """On first launch, silently pick an already-installed ready ESM-MSR env if present on disk."""
+        base_repo = self._current_base_repo()
+        cur_env = self.python_env_edit.text().strip() if hasattr(self, "python_env_edit") else self.python_env
+        if cur_env:
+            prog, _bargs, err = resolve_python_command(cur_env, base_repo)
+            if prog and not err and os.path.isfile(prog):
+                _has_msr, has_esm, has_torch = inspect_python_env_packages(prog)
+                if has_esm and has_torch:
+                    return
+        envs = discover_python_environments(base_repo_path=base_repo or None)
+        self._discovered_envs = envs
+        ready = [e for e in envs if e.has_esm and e.has_torch]
+        if ready:
+            top = ready[0]
+            self.python_env = top.python_path
+            if hasattr(self, "python_env_edit"):
+                self.python_env_edit.setText(top.python_path)
+            self.settings.setValue("python_env", top.python_path)
+            self.session.logger.info(f"Auto-selected ready Python environment on startup: {top.label}")
+
+    def _refresh_python_env_status(self, *_args):
+        """Update the inline environment readiness badge / first-run one-click setup banner."""
+        if self._closing or not hasattr(self, "env_status_frame"):
+            return
+        base_repo = self._current_base_repo()
+        raw_env = self.python_env_edit.text().strip() if hasattr(self, "python_env_edit") else self.python_env
+        prog, base_args, err = resolve_python_command(raw_env, base_repo)
+
+        is_conda_name = bool(prog and not err and base_args and "run" in base_args and "-n" in base_args)
+        if prog and not err and os.path.isfile(prog) and not is_conda_name:
+            has_msr, has_esm, has_torch = inspect_python_env_packages(prog)
+            if has_esm and has_torch:
+                pkgs = [p for p, ok in (("esm_msr", has_msr), ("esm", has_esm), ("torch", has_torch)) if ok]
+                env_parent = os.path.dirname(prog)
+                env_name = (
+                    os.path.basename(os.path.dirname(env_parent))
+                    if os.path.basename(env_parent).lower() in ("bin", "scripts")
+                    else os.path.basename(env_parent)
+                )
+                self.env_status_frame.setStyleSheet("QFrame#esmMsrEnvBanner { background: transparent; border: none; }")
+                self.env_status_label.setStyleSheet("color: #1b7a3d; font-size: 11px; border: none; background: transparent;")
+                self.env_status_label.setText(f"✓ Python env ready ({env_name}: {', '.join(pkgs)})")
+                self.env_banner_setup_btn.setVisible(False)
+                return
+            missing = [p for p, ok in (("torch", has_torch), ("esm", has_esm)) if not ok]
+            self.env_status_frame.setStyleSheet(
+                "QFrame#esmMsrEnvBanner { background-color: #fff8e1; border: 1px solid #f0c36d; border-radius: 4px; }"
+            )
+            self.env_status_label.setStyleSheet("color: #7c5200; font-size: 11px; border: none; background: transparent;")
+            self.env_status_label.setText(
+                f"Selected Python env is missing {', '.join(missing)}. "
+                "Click One-Click Setup to install (or Auto-Detect an existing env)."
+            )
+            self.env_banner_setup_btn.setVisible(True)
+            return
+
+        if is_conda_name:
+            self.env_status_frame.setStyleSheet("QFrame#esmMsrEnvBanner { background: transparent; border: none; }")
+            self.env_status_label.setStyleSheet("color: #555555; font-size: 11px; border: none; background: transparent;")
+            self.env_status_label.setText(f"Using conda environment '{raw_env}' via conda run.")
+            self.env_banner_setup_btn.setVisible(False)
+            return
+
+        # Environment does not exist yet -> show clean first-run setup banner
+        self.env_status_frame.setStyleSheet(
+            "QFrame#esmMsrEnvBanner { background-color: #e8f4fd; border: 1px solid #90caf9; border-radius: 4px; }"
+        )
+        self.env_status_label.setStyleSheet("color: #0d47a1; font-size: 11px; border: none; background: transparent;")
+        self.env_status_label.setText(
+            "No ESM-MSR Python environment detected yet — live predictions need a one-time setup "
+            "(Tab 2 visualization works immediately)."
+        )
+        self.env_banner_setup_btn.setVisible(True)
+
+    def _offer_env_setup_if_missing(self, reason: str) -> bool:
+        """In interactive GUI mode, offer to launch the one-click Environment Setup dialog."""
+        ui = getattr(self.session, "ui", None)
+        is_gui = bool(getattr(ui, "is_gui", False))
+        if not is_gui or os.environ.get("QT_QPA_PLATFORM") == "offscreen":
+            return False
+        parent = getattr(ui, "main_window", None)
+        reply = QMessageBox.question(
+            parent,
+            "Set Up ESM-MSR Environment?",
+            f"{reason}\n\n"
+            "Would you like ChimeraX-ESM-MSR to create an isolated Python environment (msr_venv) "
+            "and install PyTorch + ESM-MSR automatically now?",
+            _MSGBOX_YES | _MSGBOX_NO,
+            _MSGBOX_YES,
+        )
+        if reply == _MSGBOX_YES:
+            self._handle_open_env_setup_dialog()
+        return True
+
     # ---------------- Validation & UI State Sync -----------------
     def _on_checkpoint_text_edited(self, _text):
         """Clear LoRA config when the user edits the checkpoint path and sync QSettings."""
@@ -3173,6 +3551,10 @@ class ESM_MSR_Tool(ToolInstance):
         if hasattr(self, "download_hf_lora_button"):
             is_zs = hasattr(self, "zero_shot_checkbox") and self.zero_shot_checkbox.isChecked()
             self.download_hf_lora_button.setEnabled(not is_zs)
+        if hasattr(self, "setup_env_button"):
+            self.setup_env_button.setEnabled(True)
+        if hasattr(self, "env_banner_setup_btn"):
+            self.env_banner_setup_btn.setEnabled(True)
         self._refresh_load_last_output_button()
         self.progress_bar.setVisible(False)
         self.progress_bar.setRange(0, 100)
@@ -3195,7 +3577,8 @@ class ESM_MSR_Tool(ToolInstance):
         self.python_env = raw_env
         program, base_args, env_err = resolve_python_command(raw_env, self.base_repo_path)
         if env_err or not program:
-            self._report_error("Invalid Python Environment", env_err or "Could not resolve Python executable.", popup=True)
+            if not self._offer_env_setup_if_missing(env_err or "ESM-MSR Python environment is not configured yet."):
+                self._report_error("Invalid Python Environment", env_err or "Could not resolve Python executable.", popup=True)
             return None, None, None
         return self.base_repo_path, program, base_args
 
@@ -3219,6 +3602,7 @@ class ESM_MSR_Tool(ToolInstance):
 
         self._active_task_kind = task_kind
         self._last_download_result = None
+        self._last_setup_result = None
         self._last_error_summary = ""
         self._user_stopped = False
 
@@ -3227,10 +3611,19 @@ class ESM_MSR_Tool(ToolInstance):
         self.proc.setWorkingDirectory(run_workdir)
 
         process_env = QProcessEnvironment.systemEnvironment()
-        src_path = os.path.normpath(os.path.join(self.base_repo_path, "src"))
-        current_pythonpath = process_env.value("PYTHONPATH", "")
-        new_pythonpath = f"{src_path}{os.pathsep}{current_pythonpath}" if current_pythonpath else src_path
-        process_env.insert("PYTHONPATH", new_pythonpath)
+        if task_kind == "setup_env":
+            # Isolate environment installer from ChimeraX host variables so venv creation & pip run cleanly.
+            for var_name in ("PYTHONHOME", "PYTHONPATH", "VIRTUAL_ENV", "CONDA_PREFIX", "CONDA_DEFAULT_ENV", "PYTHONNOUSERSITE"):
+                process_env.remove(var_name)
+            process_env.insert("PIP_DISABLE_PIP_VERSION_CHECK", "1")
+            process_env.insert("PIP_NO_INPUT", "1")
+            if hasattr(self, "toggle_log_button") and not self.toggle_log_button.isChecked():
+                self.toggle_log_button.setChecked(True)
+        else:
+            src_path = os.path.normpath(os.path.join(self.base_repo_path, "src"))
+            current_pythonpath = process_env.value("PYTHONPATH", "")
+            new_pythonpath = f"{src_path}{os.pathsep}{current_pythonpath}" if current_pythonpath else src_path
+            process_env.insert("PYTHONPATH", new_pythonpath)
         process_env.insert("PYTHONUNBUFFERED", "1")
         process_env.insert("PYTHONUTF8", "1")
         process_env.insert("PYTHONIOENCODING", "utf-8")
@@ -3249,12 +3642,126 @@ class ESM_MSR_Tool(ToolInstance):
             self.download_base_model_button.setEnabled(False)
         if hasattr(self, "download_hf_lora_button"):
             self.download_hf_lora_button.setEnabled(False)
+        if hasattr(self, "setup_env_button"):
+            self.setup_env_button.setEnabled(False)
+        if hasattr(self, "env_banner_setup_btn"):
+            self.env_banner_setup_btn.setEnabled(False)
         if output_label_text is not None:
             self.prediction_output_label.setText(output_label_text)
 
         self.progress_bar.setRange(0, 0)
         self.progress_bar.setVisible(True)
         self.proc.start(program, full_args)
+
+    def start_env_setup(
+        self,
+        *,
+        repo_dir: str,
+        env_dir: str,
+        base_python: str,
+        backend: str = "cpu",
+        skip_venv_create: bool = False,
+        recreate: bool = False,
+        dry_run: bool = False,
+    ) -> bool:
+        """Launch ``ChimeraX-ESM_MSR/src/setup_env.py`` asynchronously via QProcess."""
+        if self.proc and self.proc.state() != _PROC_NOT_RUNNING:
+            self._set_status("Another task is already running.", level="warning")
+            return False
+
+        clean_repo = os.path.normpath(os.path.abspath(os.path.expanduser(repo_dir or "")))
+        clean_env = os.path.normpath(os.path.abspath(os.path.expanduser(env_dir or "")))
+        clean_py = os.path.normpath(os.path.abspath(os.path.expanduser(base_python or "")))
+        if not is_valid_esm_msr_repo(clean_repo) or not os.path.isfile(os.path.join(clean_repo, "pyproject.toml")):
+            self._report_error(
+                "Invalid Repository Path",
+                f"Base Repo Dir '{clean_repo}' does not contain pyproject.toml and src/esm_msr/inference.py.",
+                popup=True,
+            )
+            return False
+        if not clean_py or not os.path.isfile(clean_py):
+            self._report_error(
+                "Base Python Not Found",
+                f"Selected base Python executable does not exist: '{clean_py}'.",
+                popup=True,
+            )
+            return False
+
+        setup_script = os.path.normpath(os.path.join(os.path.dirname(__file__), "setup_env.py"))
+        if not os.path.isfile(setup_script):
+            self._report_error("Setup Script Missing", f"Could not find setup helper at '{setup_script}'.", popup=True)
+            return False
+
+        # Sync Base Repo Dir immediately so paths stay aligned once setup completes
+        if clean_repo != self.base_repo_path:
+            self.base_repo_path = clean_repo
+            if hasattr(self, "base_repo_path_edit"):
+                self.base_repo_path_edit.setText(clean_repo)
+            self.settings.setValue("base_repo_path", clean_repo)
+            self._update_paths_from_base_repo(clean_repo, is_init=False)
+
+        self._active_setup_env_dir = clean_env
+        cmd_args = [
+            "-u",
+            setup_script,
+            "--repo_dir", clean_repo,
+            "--env_dir", clean_env,
+            "--backend", backend or "cpu",
+        ]
+        if skip_venv_create:
+            cmd_args.append("--skip_venv_create")
+        if recreate:
+            cmd_args.append("--recreate")
+        if dry_run:
+            cmd_args.append("--dry_run")
+
+        self._current_stage_prefix = "[Setup] "
+        self._launch_subprocess(
+            clean_py,
+            cmd_args,
+            clean_repo,
+            task_kind="setup_env",
+            title_banner=f"ESM-MSR Environment Setup ({backend})",
+            init_msg=f"Setting up ESM-MSR environment at '{clean_env}' ({backend})...",
+        )
+        return True
+
+    def _handle_open_env_setup_dialog(self):
+        if self.proc and self.proc.state() != _PROC_NOT_RUNNING:
+            self._set_status("Another task is already running.", level="warning")
+            return
+        raw_repo = self._current_base_repo()
+        if not raw_repo or not is_valid_esm_msr_repo(raw_repo):
+            detected_repo, _ = detect_installed_base_repo(module_file=__file__)
+            if detected_repo:
+                raw_repo = detected_repo
+        cur_env = self.python_env_edit.text().strip() if hasattr(self, "python_env_edit") else ""
+        initial_env_dir = ""
+        if cur_env:
+            exp = os.path.normpath(os.path.expanduser(cur_env))
+            if os.path.isfile(exp):
+                parent = os.path.dirname(exp)
+                initial_env_dir = (
+                    os.path.dirname(parent)
+                    if os.path.basename(parent).lower() in ("bin", "scripts")
+                    else parent
+                )
+            elif os.sep in exp or (os.altsep and os.altsep in exp):
+                initial_env_dir = exp
+
+        parent = getattr(getattr(self.session, "ui", None), "main_window", None)
+        dlg = _EnvSetupDialog(parent=parent, base_repo_path=raw_repo, initial_env_dir=initial_env_dir)
+        if dlg.exec() != _DIALOG_ACCEPTED:
+            return
+        req = dlg.get_request()
+        self.start_env_setup(
+            repo_dir=req["repo_dir"],
+            env_dir=req["env_dir"],
+            base_python=req["base_python"],
+            backend=req["backend"],
+            skip_venv_create=req["skip_venv_create"],
+            recreate=req["recreate"],
+        )
 
     def start_base_model_download(self, backbone=None, local_dir=None, hf_token=None, force=False):
         """Launch ``python -m esm_msr.downloads base`` in the configured Python environment."""
@@ -3506,20 +4013,25 @@ class ESM_MSR_Tool(ToolInstance):
         self.python_env = raw_env
         program, base_args, env_err = resolve_python_command(raw_env, self.base_repo_path)
         if env_err or not program:
-            self._report_error("Invalid Python Environment", env_err or "Could not resolve Python executable.", popup=True)
+            if not self._offer_env_setup_if_missing(env_err or "ESM-MSR Python environment is not configured yet."):
+                self._report_error("Invalid Python Environment", env_err or "Could not resolve Python executable.", popup=True)
             return
 
-        # Fast disk-only package sanity check (warning only, so mocked/custom launchers never break)
+        # Fast disk-only package sanity check (offers one-click setup in interactive GUI; warning only headless)
         if os.path.isfile(program):
             _has_esm_msr, has_esm, has_torch = inspect_python_env_packages(program)
             missing_pkgs = [p for p, ok in (("torch", has_torch), ("esm", has_esm)) if not ok]
             if missing_pkgs:
                 warn_msg = (
                     f"Selected Python environment ({program}) appears to be missing: {', '.join(missing_pkgs)}. "
-                    "Use 'Auto-Detect' to select your esm-msr environment (e.g., msr_venv) if this run fails."
+                    "Use 'Setup...' to install dependencies or 'Auto-Detect' to select your msr_venv environment."
                 )
                 self.session.logger.warning(warn_msg)
                 self._append_log(f"[WARNING] {warn_msg}")
+                if self._offer_env_setup_if_missing(
+                    f"The selected Python environment is missing required packages: {', '.join(missing_pkgs)}."
+                ):
+                    return
 
         # Resolve & validate checkpoint / config (skipped when Zero-shot preset is active)
         resolved_ckpt = ""
@@ -3896,6 +4408,17 @@ class ESM_MSR_Tool(ToolInstance):
                 if done_payload is not None:
                     self._last_download_result = done_payload
 
+                setup_prog = parse_setup_progress_line(clean_chunk)
+                if setup_prog is not None:
+                    spct, smsg = setup_prog
+                    self.progress_bar.setRange(0, 100)
+                    self.progress_bar.setValue(spct)
+                    self._set_status(f"Setup ({spct}%): {smsg}", level="info")
+
+                setup_done = parse_setup_done_line(clean_chunk)
+                if setup_done is not None:
+                    self._last_setup_result = setup_done
+
                 # Track two-stage banners cleanly
                 if "[Stage 1/2]" in clean_chunk:
                     self._current_stage_prefix = "[Stage 1/2] "
@@ -3951,8 +4474,10 @@ class ESM_MSR_Tool(ToolInstance):
         self._on_proc_output()
         task_kind = self._active_task_kind or "inference"
         dl_res = self._last_download_result
+        setup_res = self._last_setup_result
         self._active_task_kind = ""
         self._last_download_result = None
+        self._last_setup_result = None
         self._cleanup_temp_dir()
 
         if exitStatus == _PROC_NORMAL_EXIT and exitCode == 0:
@@ -3960,7 +4485,46 @@ class ESM_MSR_Tool(ToolInstance):
             self.progress_bar.setRange(0, 100)
             self.progress_bar.setValue(100)
             self.progress_bar.setVisible(True)
-            if task_kind == "download_base":
+            if task_kind == "setup_env":
+                py_path = (setup_res or {}).get("python_path", "")
+                if (not py_path or not os.path.isfile(py_path)) and self._active_setup_env_dir:
+                    py_path = _find_python_in_env_dir(self._active_setup_env_dir) or ""
+                if py_path and os.path.isfile(py_path):
+                    norm_py = os.path.normpath(py_path)
+                    self.python_env = norm_py
+                    self.python_env_edit.setText(norm_py)
+                    self.settings.setValue("python_env", norm_py)
+                # Sync Device & Precision to verified hardware acceleration when real install completed
+                if setup_res and not setup_res.get("dry_run"):
+                    if setup_res.get("cuda_available"):
+                        rec_dev = "cuda"
+                        rec_dtype = "bfloat16" if setup_res.get("bf16_supported") else "float32"
+                    elif setup_res.get("mps_available"):
+                        rec_dev = "mps"
+                        rec_dtype = "float32"
+                    else:
+                        rec_dev = "cpu"
+                        rec_dtype = "float32"
+                    didx = self.device_combobox.findText(rec_dev)
+                    if didx >= 0:
+                        self.device_combobox.setCurrentIndex(didx)
+                        self.settings.setValue("compute_device", rec_dev)
+                    tidx = self.model_dtype_combobox.findText(rec_dtype)
+                    if tidx >= 0:
+                        self.model_dtype_combobox.setCurrentIndex(tidx)
+                        self.settings.setValue("compute_dtype", rec_dtype)
+                self._refresh_python_env_status()
+                self._update_compute_warning()
+                self._refresh_base_model_status()
+                self._validate_file_paths()
+                torch_ver = (setup_res or {}).get("torch_version", "")
+                ver_note = f" (PyTorch {torch_ver})" if torch_ver else ""
+                self._set_status(
+                    f"Environment setup complete{ver_note}! Ready to run ESM-MSR predictions.",
+                    level="success",
+                )
+                self._append_log(f"[Done] Environment ready -> {py_path or self._active_setup_env_dir}")
+            elif task_kind == "download_base":
                 bb = normalize_backbone_name((dl_res or {}).get("backbone") or self._resolve_effective_backbone())
                 short_name = BASE_MODEL_SPECS.get(bb, {}).get("short_name", bb)
                 dl_path = (dl_res or {}).get("path", "")
@@ -4010,6 +4574,9 @@ class ESM_MSR_Tool(ToolInstance):
             if task_kind == "inference":
                 self.prediction_output_label.setText("Predicted output file: Terminated")
                 self._set_status("Execution stopped by user.", level="warning")
+            elif task_kind == "setup_env":
+                self._refresh_python_env_status()
+                self._set_status("Environment setup cancelled by user.", level="warning")
             else:
                 self._set_status("Download cancelled by user.", level="warning")
         else:
@@ -4020,6 +4587,9 @@ class ESM_MSR_Tool(ToolInstance):
             if task_kind == "inference":
                 self.prediction_output_label.setText("Predicted output file: Failed/Terminated")
                 self._set_status(f"Script error (exit={exitCode}){err_hint}", level="error")
+            elif task_kind == "setup_env":
+                self._refresh_python_env_status()
+                self._set_status(f"Environment setup failed (exit={exitCode}){err_hint}", level="error")
             else:
                 self._set_status(f"Download failed (exit={exitCode}){err_hint}", level="error")
             self._append_log(f"[Failed] Exit code {exitCode}")

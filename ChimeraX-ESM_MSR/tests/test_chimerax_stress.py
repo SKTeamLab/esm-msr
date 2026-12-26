@@ -24,6 +24,7 @@ Covers all blundering-user, cross-platform, subprocess, and 3D/2D visualization 
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 from pathlib import Path
 import shutil
@@ -354,6 +355,60 @@ def run_chimerax_stress_suite(session) -> None:
         app.processEvents()
         assert tool.nearby_atom_color_edit.text().strip() == "orange"
 
+        # 2b. First-run environment status banner + _EnvSetupDialog + live QProcess dry-run setup
+        tool.python_env_edit.setText(str(work / "missing_env_dir"))
+        app.processEvents()
+        assert tool.env_banner_setup_btn.isVisible(), "First-run One-Click Setup button should show when env is missing"
+        assert "No ESM-MSR Python environment" in tool.env_status_label.text()
+
+        # Simulate a ready env folder on disk -> banner flips to green ready badge
+        fake_ready_env = work / "ready_venv"
+        (fake_ready_env / "bin").mkdir(parents=True)
+        fake_py = fake_ready_env / "bin" / "python"
+        fake_py.write_text("#!/bin/sh\n", encoding="utf-8")
+        for pkg_name in ("torch", "esm", "esm_msr"):
+            (fake_ready_env / "lib" / "python3.11" / "site-packages" / pkg_name).mkdir(parents=True)
+        tool.python_env_edit.setText(str(fake_py))
+        app.processEvents()
+        assert not tool.env_banner_setup_btn.isVisible()
+        assert "Python env ready" in tool.env_status_label.text()
+
+        # Inspect _EnvSetupDialog defaults (uses ChimeraX bundled Python 3.11 + auto-detected repo)
+        dlg = tool_mod._EnvSetupDialog(
+            base_repo_path=str(_REPO_ROOT),
+            initial_env_dir=str(work / "gui_msr_venv"),
+        )
+        req = dlg.get_request()
+        assert Path(req["repo_dir"]).resolve() == _REPO_ROOT.resolve()
+        assert Path(req["env_dir"]).resolve() == (work / "gui_msr_venv").resolve()
+        assert os.path.isfile(req["base_python"])
+        assert dlg.install_button.isEnabled()
+        dlg.skip_venv_checkbox.setChecked(True)
+        assert not dlg.recreate_checkbox.isEnabled()
+        dlg.skip_venv_checkbox.setChecked(False)
+        dlg.close()
+
+        # Live unmocked QProcess dry-run environment setup (creates a real venv using ChimeraX bundled Python 3.11!)
+        dry_venv_dir = work / "live dry venv"
+        assert tool.start_env_setup(
+            repo_dir=str(_REPO_ROOT),
+            env_dir=str(dry_venv_dir),
+            base_python=req["base_python"],
+            backend="cpu",
+            dry_run=True,
+        )
+        t0 = time.monotonic()
+        while tool.proc is not None and (time.monotonic() - t0) < 45.0:
+            app.processEvents()
+            time.sleep(0.05)
+        app.processEvents()
+        assert tool.proc is None
+        expected_vpy = dry_venv_dir / "bin" / "python"
+        assert expected_vpy.is_file(), f"Expected real venv python at {expected_vpy}"
+        assert Path(tool.python_env_edit.text().strip()) == expected_vpy
+        assert "Environment setup complete" in tool.status_label.text(), f"Got status: {tool.status_label.text()}"
+        tool.toggle_log_button.setChecked(False)
+
         # 3. _update_paths_from_base_repo preserves a valid existing python_env!
         tool.python_env_edit.setText(sys.executable)
         tool._update_paths_from_base_repo(str(_REPO_ROOT), is_init=False)
@@ -626,6 +681,121 @@ def test_spaced_path_wheel_build_and_install(tmp_path):
         timeout=120,
     )
     assert p_inst.returncode == 0, p_inst.stderr + "\n" + p_inst.stdout
+
+    # Verify real ChimeraX direct_url.json scraping finds the spaced-path repo root!
+    (spaced_bundle.parent / "src" / "esm_msr").mkdir(parents=True)
+    (spaced_bundle.parent / "src" / "esm_msr" / "inference.py").write_text("# stub\n", encoding="utf-8")
+    probe_script = tmp_path / "probe_repo_scrape.py"
+    probe_script.write_text(
+        "from chimerax.ESM_MSR.parsing import detect_installed_base_repo\n"
+        "repo, src = detect_installed_base_repo(module_file=None)\n"
+        "print('SCRAPED_REPO:', repo, '|', src)\n",
+        encoding="utf-8",
+    )
+    p_scrape = subprocess.run(
+        [chimerax_bin, "--nogui", "--exit", "--script", str(probe_script)],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert p_scrape.returncode == 0, p_scrape.stderr + "\n" + p_scrape.stdout
+    assert str(spaced_bundle.parent) in p_scrape.stdout
+    assert "direct_url.json" in p_scrape.stdout
+
+
+def test_direct_url_repo_scraping_backend_detection_and_setup_script(tmp_path):
+    """Verify cross-platform direct_url.json scraping, ChimeraX Python detection, backend recommendation, and setup_env.py."""
+    parsing, _, _ = _load_pure_modules()
+    # 1. Windows & POSIX direct_url.json parsing (with spaces)
+    win_json = json.dumps(
+        {
+            "url": "file:///C:/Users/Jane%20Doe/Downloads/esm-msr-main/ChimeraX-ESM_MSR/dist/ChimeraX_ESM_MSR-0.5.1-py3-none-any.whl"
+        }
+    )
+    win_path = parsing.parse_direct_url_to_path(win_json)
+    assert win_path is not None and "Jane Doe" in win_path and win_path.startswith("C:")
+
+    fake_repo = tmp_path / "esm-msr (user copy)"
+    (fake_repo / "src" / "esm_msr").mkdir(parents=True)
+    (fake_repo / "src" / "esm_msr" / "inference.py").write_text("# stub\n", encoding="utf-8")
+    (fake_repo / "pyproject.toml").write_text("[project]\nname='esm-msr'\n", encoding="utf-8")
+    wheel_path = fake_repo / "ChimeraX-ESM_MSR" / "dist" / "chimerax_esm_msr-0.5.1-py3-none-any.whl"
+    wheel_path.parent.mkdir(parents=True)
+    wheel_path.write_bytes(b"")
+
+    posix_json = json.dumps({"url": wheel_path.as_uri()})
+    repo_found, src_lbl = parsing.detect_installed_base_repo(
+        module_file=None,
+        dist_direct_url_text=posix_json,
+    )
+    assert Path(repo_found).resolve() == fake_repo.resolve()
+    assert "direct_url.json" in src_lbl
+
+    # Fallback local folder scan
+    repo_scan, scan_lbl = parsing.detect_installed_base_repo(
+        module_file=None,
+        extra_search_roots=[str(fake_repo)],
+        dist_direct_url_text="",
+    )
+    assert Path(repo_scan).resolve() == fake_repo.resolve()
+    assert "directory scan" in scan_lbl
+
+    # 2. ChimeraX bundled Python detection (compatible 3.11 vs incompatible 3.13)
+    cx_py = parsing.detect_chimerax_python()
+    assert cx_py is not None
+    assert os.path.isfile(cx_py[0])
+    assert cx_py[1][0] == 3 and 11 <= cx_py[1][1] < 13
+    assert parsing.detect_chimerax_python(version_info=(3, 13, 0)) is None
+
+    # 3. Hardware / PyTorch backend recommendations
+    r_5090 = parsing.detect_pytorch_backend_recommendation(
+        system_name="Windows", machine_name="AMD64", nvidia_smi_output="NVIDIA GeForce RTX 5090, 621.47"
+    )
+    assert r_5090["backend"] == "cu128" and r_5090["recommended_device"] == "cuda"
+
+    r_3090_old = parsing.detect_pytorch_backend_recommendation(
+        system_name="Linux", machine_name="x86_64", nvidia_smi_output="NVIDIA GeForce RTX 3090, 535.104.05"
+    )
+    assert r_3090_old["backend"] == "cu126"
+
+    r_legacy = parsing.detect_pytorch_backend_recommendation(
+        system_name="Linux", machine_name="x86_64", nvidia_smi_output="Tesla V100, 515.65"
+    )
+    assert r_legacy["backend"] == "cu124"
+
+    r_cpu = parsing.detect_pytorch_backend_recommendation(
+        system_name="Windows", machine_name="AMD64", nvidia_smi_output=""
+    )
+    assert r_cpu["backend"] == "cpu" and r_cpu["recommended_device"] == "cpu"
+
+    r_mac = parsing.detect_pytorch_backend_recommendation(system_name="Darwin", machine_name="arm64")
+    assert r_mac["backend"] == "pypi" and r_mac["recommended_device"] == "mps"
+
+    # 4. Structured progress & completion line parsers
+    assert parsing.parse_setup_progress_line("[ESM_MSR_SETUP_PROGRESS] 45 Installing PyTorch...") == (45, "Installing PyTorch...")
+    done = parsing.parse_setup_done_line('[ESM_MSR_SETUP_DONE] {"ok": true, "python_path": "/tmp/v/bin/python"}')
+    assert done == {"ok": True, "python_path": "/tmp/v/bin/python"}
+
+    # 5. Real setup_env.py --dry_run via ChimeraX bundled Python (verifies symlink preservation + working pip!)
+    setup_script = _BUNDLE_ROOT / "src" / "setup_env.py"
+    env_dir = tmp_path / "spaced msr_venv"
+    res = subprocess.run(
+        [cx_py[0], "-u", str(setup_script), "--repo_dir", str(fake_repo), "--env_dir", str(env_dir), "--backend", "cpu", "--dry_run"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert res.returncode == 0, res.stdout + "\n" + res.stderr
+    done_lines = [parsing.parse_setup_done_line(ln) for ln in res.stdout.splitlines()]
+    done_payload = next((d for d in done_lines if d is not None), None)
+    assert done_payload is not None and done_payload["ok"] is True
+    vpy = Path(done_payload["python_path"])
+    assert vpy.is_file()
+    # Critical: returned path must point INSIDE env_dir (preserving POSIX symlink, not resolving to base Python!)
+    assert str(env_dir.resolve()) in str(vpy)
+    pip_ver = subprocess.run([str(vpy), "-m", "pip", "--version"], capture_output=True, text=True, timeout=20)
+    assert pip_ver.returncode == 0 and str(env_dir.resolve()) in pip_ver.stdout
 
 
 if "session" in globals():
