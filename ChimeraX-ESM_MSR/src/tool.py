@@ -53,12 +53,15 @@ from .commands import (
 )
 from .heatmap import export_mutational_heatmap, export_pair_legend_card
 from .parsing import (
+    AUTO_PORTABLE_PYTHON_SENTINEL,
     BASE_MODEL_SPECS,
     COLOR_PALETTES,
     DEFAULT_HF_LORA_REPO,
     DEFAULT_PALETTE_KEY,
+    PORTABLE_PYTHON_VERSION,
     PYTORCH_BACKENDS,
     _find_python_in_env_dir,
+    detect_chimerax_python,
     detect_installed_base_repo,
     detect_local_base_model_cache,
     detect_pytorch_backend_recommendation,
@@ -374,8 +377,9 @@ class _EnvSetupDialog(QDialog):
         self.setLayout(layout)
 
         intro = QLabel(
-            "Automatically creates an isolated Python 3.11/3.12 virtual environment (msr_venv) using "
-            "ChimeraX's bundled Python and installs PyTorch + ESM-MSR — no terminal or separate Python install needed."
+            "Automatically creates an isolated Python 3.11/3.12 virtual environment (msr_venv) — "
+            "using ChimeraX's Python or an auto-downloaded portable Python 3.11 (~25 MB) — and "
+            "installs PyTorch + ESM-MSR. No terminal or system Python install needed."
         )
         intro.setWordWrap(True)
         intro.setStyleSheet("color: #444444; font-size: 11px;")
@@ -546,7 +550,8 @@ class _EnvSetupDialog(QDialog):
             errs.append("Specify a target folder for msr_venv.")
         elif self.skip_venv_checkbox.isChecked() and not _find_python_in_env_dir(os.path.expanduser(env_dir)):
             errs.append("Existing environment folder does not contain a Python executable.")
-        if not base_py or not os.path.isfile(base_py):
+        is_portable_auto = base_py == AUTO_PORTABLE_PYTHON_SENTINEL
+        if not base_py or (not is_portable_auto and not os.path.isfile(base_py)):
             errs.append("Select a compatible Python 3.11 or 3.12 interpreter (Browse...).")
 
         if errs:
@@ -558,6 +563,12 @@ class _EnvSetupDialog(QDialog):
             if existing_py and not self.recreate_checkbox.isChecked():
                 self.status_label.setText(
                     f"Existing environment detected at '{env_dir}' — will install/upgrade packages into it."
+                )
+                self.status_label.setStyleSheet("color: #1b7a3d; font-size: 11px;")
+            elif is_portable_auto:
+                self.status_label.setText(
+                    f"Ready: will auto-download portable Python {PORTABLE_PYTHON_VERSION} (~25 MB), "
+                    f"create '{env_dir}', and install PyTorch + ESM-MSR. ChimeraX remains responsive."
                 )
                 self.status_label.setStyleSheet("color: #1b7a3d; font-size: 11px;")
             else:
@@ -3701,7 +3712,12 @@ class ESM_MSR_Tool(ToolInstance):
 
         clean_repo = os.path.normpath(os.path.abspath(os.path.expanduser(repo_dir or "")))
         clean_env = os.path.normpath(os.path.abspath(os.path.expanduser(env_dir or "")))
-        clean_py = os.path.normpath(os.path.abspath(os.path.expanduser(base_python or "")))
+        download_portable = (base_python or "").strip() == AUTO_PORTABLE_PYTHON_SENTINEL
+        if download_portable:
+            cx_any = detect_chimerax_python(allow_any_version=True)
+            clean_py = cx_any[0] if cx_any is not None else ""
+        else:
+            clean_py = os.path.normpath(os.path.abspath(os.path.expanduser(base_python or "")))
         if not is_valid_esm_msr_repo(clean_repo) or not os.path.isfile(os.path.join(clean_repo, "pyproject.toml")):
             self._report_error(
                 "Invalid Repository Path",
@@ -3712,7 +3728,9 @@ class ESM_MSR_Tool(ToolInstance):
         if not clean_py or not os.path.isfile(clean_py):
             self._report_error(
                 "Base Python Not Found",
-                f"Selected base Python executable does not exist: '{clean_py}'.",
+                "Could not locate ChimeraX's host Python to bootstrap portable Python 3.11."
+                if download_portable
+                else f"Selected base Python executable does not exist: '{clean_py}'.",
                 popup=True,
             )
             return False
@@ -3738,6 +3756,8 @@ class ESM_MSR_Tool(ToolInstance):
             "--env_dir", clean_env,
             "--backend", backend or "cpu",
         ]
+        if download_portable:
+            cmd_args.append("--download_portable_python")
         if skip_venv_create:
             cmd_args.append("--skip_venv_create")
         if recreate:

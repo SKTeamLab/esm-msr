@@ -388,6 +388,45 @@ def run_chimerax_stress_suite(session) -> None:
         dlg.skip_venv_checkbox.setChecked(False)
         dlg.close()
 
+        # Simulate ChimeraX 1.13 (Python 3.14): _EnvSetupDialog must enable Install with Auto-download Portable Python 3.11!
+        dlg_314 = tool_mod._EnvSetupDialog(
+            base_repo_path=str(_REPO_ROOT),
+            initial_env_dir=str(work / "gui_msr_venv_314"),
+            base_pythons=[
+                {
+                    "path": tool_mod.AUTO_PORTABLE_PYTHON_SENTINEL,
+                    "version": (3, 11, 18),
+                    "version_str": "3.11.18",
+                    "source": "Portable Python 3.11 (auto-download)",
+                    "is_bundled": False,
+                    "is_portable": True,
+                    "is_portable_auto": True,
+                    "label": "Auto-download Portable Python 3.11.18 (Recommended — ~25 MB; ChimeraX uses Python 3.14)",
+                }
+            ],
+        )
+        assert dlg_314.install_button.isEnabled(), "Install Environment must be enabled when auto-download portable Python 3.11 is selected"
+        assert "auto-download portable Python" in dlg_314.status_label.text()
+        assert dlg_314.get_request()["base_python"] == tool_mod.AUTO_PORTABLE_PYTHON_SENTINEL
+        dlg_314.close()
+
+        # Live QProcess dry-run with AUTO_PORTABLE_PYTHON_SENTINEL (verifies --download_portable_python wiring end-to-end)
+        portable_dry_dir = work / "portable_dry_venv"
+        assert tool.start_env_setup(
+            repo_dir=str(_REPO_ROOT),
+            env_dir=str(portable_dry_dir),
+            base_python=tool_mod.AUTO_PORTABLE_PYTHON_SENTINEL,
+            backend="cpu",
+            dry_run=True,
+        )
+        t0_p = time.monotonic()
+        while tool.proc is not None and (time.monotonic() - t0_p) < 30.0:
+            app.processEvents()
+            time.sleep(0.05)
+        app.processEvents()
+        assert tool.proc is None
+        assert "Environment setup complete" in tool.status_label.text(), f"Portable dry-run status: {tool.status_label.text()}"
+
         # Live unmocked QProcess dry-run environment setup (creates a real venv using ChimeraX bundled Python 3.11!)
         dry_venv_dir = work / "live dry venv"
         assert tool.start_env_setup(
@@ -806,6 +845,64 @@ def test_direct_url_repo_scraping_backend_detection_and_setup_script(tmp_path):
             assert Path(found_mac[0]["path"]).resolve() == mac_cx_py.resolve()
             assert not probed_cmds, f"Unexpectedly executed stub python(s): {probed_cmds}"
 
+    # 2d. ChimeraX 1.13+ (Python 3.14): detect_chimerax_python(allow_any_version=True) + auto-portable Python 3.11 #1!
+    mac_314_app = tmp_path / "ChimeraX-1.13.app" / "Contents"
+    (mac_314_app / "MacOS").mkdir(parents=True)
+    (mac_314_app / "bin").mkdir(parents=True)
+    mac_314_exe = mac_314_app / "MacOS" / "ChimeraX"
+    mac_314_exe.write_text("#!/bin/sh\n", encoding="utf-8")
+    mac_314_py = mac_314_app / "bin" / "python3.14"
+    mac_314_py.write_text("#!/bin/sh\n", encoding="utf-8")
+    assert (
+        parsing.detect_chimerax_python(
+            prefix=str(tmp_path / "no_pref"),
+            base_prefix=str(tmp_path / "no_base"),
+            executable=str(mac_314_exe),
+            version_info=(3, 14, 0),
+            system_name="Darwin",
+        )
+        is None
+    )
+    det_314_any = parsing.detect_chimerax_python(
+        prefix=str(tmp_path / "no_pref"),
+        base_prefix=str(tmp_path / "no_base"),
+        executable=str(mac_314_exe),
+        version_info=(3, 14, 0),
+        system_name="Darwin",
+        allow_any_version=True,
+    )
+    assert det_314_any is not None and Path(det_314_any[0]).resolve() == mac_314_py.resolve()
+    assert det_314_any[1] == (3, 14, 0)
+
+    # All 6 OS/CPU targets have pinned SHA-256 portable CPython 3.11 assets
+    for os_name, arch in (
+        ("Darwin", "arm64"),
+        ("Darwin", "x86_64"),
+        ("Windows", "AMD64"),
+        ("Windows", "ARM64"),
+        ("Linux", "x86_64"),
+        ("Linux", "aarch64"),
+    ):
+        asset = parsing.get_portable_python_asset(system_name=os_name, machine_name=arch)
+        assert asset is not None and asset["sha256"] and asset["url"].startswith("https://")
+
+    # When ChimeraX is Python 3.14 (and no system Python 3.11/3.12 exists), discover_base_pythons ranks Auto-download #1!
+    def _fake_detect_cx(system_name=None, allow_any_version=False, **_kw):
+        return (str(mac_314_py), (3, 14, 0)) if allow_any_version else None
+
+    with patch.object(parsing, "detect_chimerax_python", side_effect=_fake_detect_cx):
+        with patch.object(parsing.shutil, "which", return_value="/usr/bin/python3"):
+            with patch.object(parsing.os.path, "isfile", return_value=False):
+                found_314 = parsing.discover_base_pythons(
+                    system_name="Darwin",
+                    machine_name="arm64",
+                    portable_cache_dir=str(tmp_path / "empty_portable_cache"),
+                )
+    assert found_314, "Expected Auto-download Portable Python 3.11 fallback when ChimeraX uses Python 3.14"
+    assert found_314[0]["path"] == parsing.AUTO_PORTABLE_PYTHON_SENTINEL
+    assert found_314[0]["is_portable_auto"] is True
+    assert "3.14" in found_314[0]["label"] and "Recommended" in found_314[0]["label"]
+
     # 3. Hardware / PyTorch backend recommendations
     r_5090 = parsing.detect_pytorch_backend_recommendation(
         system_name="Windows", machine_name="AMD64", nvidia_smi_output="NVIDIA GeForce RTX 5090, 621.47"
@@ -855,6 +952,32 @@ def test_direct_url_repo_scraping_backend_detection_and_setup_script(tmp_path):
     assert str(env_dir.resolve()) in str(vpy)
     pip_ver = subprocess.run([str(vpy), "-m", "pip", "--version"], capture_output=True, text=True, timeout=20)
     assert pip_ver.returncode == 0 and str(env_dir.resolve()) in pip_ver.stdout
+
+    # 6. setup_env.py --download_portable_python --dry_run (verifies planned URL/SHA + clean JSON payload)
+    port_res = subprocess.run(
+        [
+            cx_py[0],
+            "-u",
+            str(setup_script),
+            "--repo_dir",
+            str(fake_repo),
+            "--env_dir",
+            str(tmp_path / "portable_dry_env"),
+            "--backend",
+            "pypi",
+            "--download_portable_python",
+            "--portable_python_dir",
+            str(tmp_path / "fresh_portable_cache"),
+            "--dry_run",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert port_res.returncode == 0, port_res.stdout + "\n" + port_res.stderr
+    assert "python-build-standalone" in port_res.stdout and "--prefer-binary" in port_res.stdout
+    port_done = next((parsing.parse_setup_done_line(ln) for ln in port_res.stdout.splitlines() if parsing.parse_setup_done_line(ln)), None)
+    assert port_done is not None and port_done["ok"] is True and port_done.get("portable_python") is True
 
 
 if "session" in globals():
