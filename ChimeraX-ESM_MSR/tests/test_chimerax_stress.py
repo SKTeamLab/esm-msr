@@ -388,7 +388,8 @@ def run_chimerax_stress_suite(session) -> None:
         dlg.skip_venv_checkbox.setChecked(False)
         dlg.close()
 
-        # Simulate ChimeraX 1.13 (Python 3.14): _EnvSetupDialog must enable Install with Auto-download Portable Python 3.11!
+        # Simulate ChimeraX 1.13 (Python 3.14): _EnvSetupDialog must enable Install with Auto-download Portable Python 3.11
+        # AND keep the platform-specific MB estimate identical across dropdown, intro, and green status text!
         dlg_314 = tool_mod._EnvSetupDialog(
             base_repo_path=str(_REPO_ROOT),
             initial_env_dir=str(work / "gui_msr_venv_314"),
@@ -401,14 +402,46 @@ def run_chimerax_stress_suite(session) -> None:
                     "is_bundled": False,
                     "is_portable": True,
                     "is_portable_auto": True,
-                    "label": "Auto-download Portable Python 3.11.18 (Recommended — ~25 MB; ChimeraX uses Python 3.14)",
+                    "size_mb": 28.5,
+                    "label": "Auto-download Portable Python 3.11.18 (Recommended — ~28 MB; ChimeraX uses Python 3.14)",
                 }
             ],
         )
         assert dlg_314.install_button.isEnabled(), "Install Environment must be enabled when auto-download portable Python 3.11 is selected"
         assert "auto-download portable Python" in dlg_314.status_label.text()
+        assert "~28 MB" in dlg_314.intro_label.text() and "~28 MB" in dlg_314.status_label.text()
         assert dlg_314.get_request()["base_python"] == tool_mod.AUTO_PORTABLE_PYTHON_SENTINEL
         dlg_314.close()
+
+        # Verify inference completion immediately refreshes Tab 1's base_model_status label (e.g. after auto-downloading weights)
+        from unittest.mock import patch as _mock_patch
+
+        fake_home = work / "isolated_hf_home"
+        fake_weights_dir = work / "auto_dl_weights"
+        fake_home.mkdir(parents=True, exist_ok=True)
+        fake_weights_dir.mkdir(parents=True, exist_ok=True)
+        with _mock_patch.dict(os.environ, {"HOME": str(fake_home), "HF_HUB_CACHE": "", "HF_HOME": ""}):
+            tool.base_model_loc_edit.setText(str(fake_weights_dir))
+            esm3_idx = tool.backbone_combobox.findData("esm3_sm_open_v0")
+            assert esm3_idx >= 0
+            tool.backbone_combobox.setCurrentIndex(esm3_idx)
+            tool._refresh_base_model_status()
+            app.processEvents()
+            assert "not cached" in tool.base_model_status_label.text().lower(), tool.base_model_status_label.text()
+            # Simulate ESM3 weights being cached during a live inference run, then finish inference
+            (fake_weights_dir / "data" / "weights").mkdir(parents=True, exist_ok=True)
+            (fake_weights_dir / "data" / "weights" / "esm3_sm_open_v1.pth").write_bytes(b"weights")
+            (fake_weights_dir / "data" / "weights" / "esm3_structure_encoder_v0.pth").write_bytes(b"vqvae")
+            tool._active_task_kind = "inference"
+            tool._active_run_output_csv = str(work / "pred_done.csv")
+            tool._on_proc_finished(0, tool_mod._PROC_NORMAL_EXIT)
+            app.processEvents()
+            assert (
+                "cached" in tool.base_model_status_label.text().lower()
+                and "not cached" not in tool.base_model_status_label.text().lower()
+            ), tool.base_model_status_label.text()
+        tool.base_model_loc_edit.setText("")
+        app.processEvents()
 
         # Live QProcess dry-run with AUTO_PORTABLE_PYTHON_SENTINEL (verifies --download_portable_python wiring end-to-end)
         portable_dry_dir = work / "portable_dry_venv"
