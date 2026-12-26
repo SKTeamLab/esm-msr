@@ -181,7 +181,7 @@ Select **`4. Fast Top-N Doubles (2-Stage):`** under **Screening Config -> Mutati
 - **`Visualize Top M:`** (`1–12`, default `5`) — bidirectionally synced with Tab 2's **`Top M Pairs:`** spinbox; automatically applied when clicking **`Load Last Output`**.
 - **`Filter Cys/Pro before Stage 2`** *(unchecked by default)* — passes `--exclude_wt_cys --exclude_wt_pro --exclude_mut_cys --exclude_mut_pro` before pairing (any individual Tab 2 **`No WT/Mut Cys/Pro`** checkboxes are also forwarded).
 - **`Dist <=`** (`0.0–100.0` Å, default `10.0 Å`, *unchecked by default*) — optionally limits pairing to residue pairs within the specified WT heavy-atom distance. Leave unchecked to discover non-proximal stabilizing pairs.
-- **`Positions:`** / **`Grab Selection`** / **`Invert (Except)`** from Mode 1 also apply to the Mode 4 Stage-1 scan. **`Skip MT LoRA Pass (Additive Approximation)`** is automatically disabled in Mode 4 because Stage 2 always runs the full dual-view pass.
+- **`Positions:`** / **`Grab Selection`** / **`Invert (Except)`** from Mode 1 also apply to the Mode 4 Stage-1 scan. **`Inference View`** (in `Advanced Model Options`) is automatically disabled in Mode 4 because Stage 1 always uses WT-view and Stage 2 always runs the full dual-view pass.
 
 ### Standalone CLI Usage (`fast_doubles.py`)
 
@@ -278,7 +278,7 @@ The plugin window (**ESM-MSR Predictor & Visualizer**) is organized into two ver
 
 | Control | Options / Range | CLI Flag & Notes |
 |---|---|---|
-| **`Compute Device:`** | `cuda`, `cuda:0`, `cuda:1`, `mps`, `cpu` | `--device`. Use `cpu` if no CUDA/Apple GPU is configured. |
+| **`Device:`** | `cuda`, `cuda:0`, `cuda:1`, `mps`, `cpu` | `--device`. Defaults to `cuda` when an NVIDIA GPU is detected, and `cpu` on macOS/CPU-only hosts (`mps` is opt-in/experimental for ESM3). |
 | **`Model Precision (dtype):`** | `float32` *(default)*, `bfloat16`, `float16` | `--model_dtype`. `float32` works on CPU & GPU; `bfloat16` is faster and uses less VRAM on Ampere+ CUDA GPUs; `float16` suits older GPUs. |
 | **`Batch Size:`** | `1–512` *(default `16`)* | `--batch_size`. Reduce if you hit CUDA out-of-memory errors. |
 
@@ -316,8 +316,8 @@ The plugin window (**ESM-MSR Predictor & Visualizer**) is organized into two ver
   - **`Mask Strategy:`** — `Checkpoint default` (omits `--mask_strategy` so inference uses `hparams.yaml`), `none (unmasked)`, `marginal`, or `independent`.
   - **`Sigma (σ):`** (`0.0–100.0`, step `0.1`, default `1.0`) — passes `--sigma`, scaling both WT and MT LoRA α together at their trained ratio (`1.0` = trained ESM-MSR model; `0.0` = zero-LoRA with inline warning when `Zero-shot` is unchecked).
   - **`Replace non-canonical residues`** *(checked by default)* — runs PDBFixer replacement (e.g. `MSE -> MET`) prior to inference. Uncheck to pass `--skip_fix_noncanonical`.
-  - **`Skip MT LoRA Pass (Additive Approximation)`** *(unchecked by default; disabled in Mode 4)* — passes `--skip_reverse`. Runs only the fast WT-context pass; outputs `wt_lora_pred` only and omits `mt_lora_pred`, `combined_pred`, and epistasis.
   - **`▸ Advanced Model Options`** *(collapsible, collapsed by default)*:
+    - **`Inference View:`** — `Auto (WT-view singles / Dual-view doubles)` *(default; disabled in Mode 4)* passes `--skip_reverse` automatically for `Full Screen: singles` (single cached WT forward pass) and runs full Dual-view (`WT + MT`) for `singles+doubles`, `Input CSV`, and `Direct Mutations`. Switch to **`Force Dual-view (WT + MT)`** to also run the MT pass on singles, or **`Force WT-view only (--skip_reverse)`** for fast additive approximations on doubles/CSVs.
     - **`pLDDT Mode:`** — `Checkpoint default`, `zero (zeros)`, `one (1.0 on finite coords)`, or `infer (from PDB)` (`--plddt_mode`).
     - **`Enable calibration heads`** *(checked by default)* — uncheck to pass `--disable_calibration` and output raw log-odds.
     - **`Override per-head masking (WT / MT)`** — disables symmetric `Mask Strategy` and unlocks independent **`WT Mask`** (`--mask_strategy_wt`) and **`MT Mask`** (`--mask_strategy_mt`) dropdowns.
@@ -556,8 +556,8 @@ esm_msr reset
 ### 1. `PermissionError` or `temp_fixed.pdb` errors during inference
 The plugin runs `inference.py` and `fast_doubles.py` inside a fresh writable temporary `work/` directory (cleaned up automatically when the run finishes, is stopped, or the tool closes) while resolving all relative user paths against `Base Repo Dir`. Thus ChimeraX's launch directory is never polluted and read-only launch directories never cause `temp_fixed.pdb` write errors. If you invoke `src/esm_msr/inference.py` manually from the command line, run it from a writable directory or pass `--skip_fix_noncanonical`.
 
-### 2. Loading a CSV created with `--skip_reverse`
-When `--skip_reverse` (`Skip MT LoRA Pass`) is enabled, `inference.py` omits all-NaN columns (`mt_lora_pred` and `combined_pred`). The visualizer automatically detects this on load, selects `WT LoRA predictions (additive)` (`wt_lora_pred`), displays a notice in the top summary banner, and disables `Dual-view`, `MT LoRA`, and epistasis display modes.
+### 2. Loading a WT-view (`--skip_reverse`) singles CSV
+Default **`Full Screen: singles`** screening (and `Force WT-view only` in `Advanced Model Options`) passes `--skip_reverse`, so `inference.py` omits all-NaN columns (`mt_lora_pred` and `combined_pred`). The visualizer automatically detects this on load, selects `WT LoRA predictions (additive)` (`wt_lora_pred`), displays a notice in the top summary banner, and disables `Dual-view`, `MT LoRA`, and epistasis display modes.
 
 ### 3. "Selected chain 'X' has no matching rows in CSV"
 The CSV summary banner lists the chain ID(s) present in the file and retains the loaded CSV path. Switch **`Chain:`** under **Target Configuration** to one of the available chains and click **`Update Visualization`** — no need to browse for the CSV again.
@@ -567,7 +567,7 @@ The CSV summary banner lists the chain ID(s) present in the file and retains the
 - Lower **`Batch Size:`** (e.g., from `16` to `4` or `1`).
 - For whole-protein double-mutant discovery, use **`4. Fast Top-N Doubles (2-Stage):`** instead of exhaustive `singles+doubles`.
 - For exhaustive `singles+doubles` screens, enable **`Filter doubles by WT heavy-atom distance (Å):`** (e.g. `6.0` Å) or target specific residues with **`Grab Selection`**.
-- For single-mutant screens on large proteins, enable **`Skip MT LoRA Pass (Additive Approximation)`** (runs a single cached WT forward at batch size 1).
+- Default **`Full Screen: singles`** already runs a single cached WT-view forward pass (`--skip_reverse`); for double-mutant CSVs on large proteins, you can also select **`Force WT-view only (--skip_reverse)`** under **`▸ Advanced Model Options`**.
 
 ### 5. `Python Env` resolution fails / `conda` not found on PATH
 GUI launches of ChimeraX on macOS, Linux desktops, or Windows sometimes do not inherit your shell's `PATH`. Click **`Auto-Detect`** next to **`Python Env:`** to locate your conda/mamba/venv Python binary directly on disk (no `conda` executable on `PATH` required), or point **`Python Env:`** directly to the environment folder or its `python` / `python.exe` executable.
@@ -587,7 +587,7 @@ Expand **`▸ Show Log Console`** at the bottom of Tab 1 (with **`Clear`** and *
 
 ### 9. Common structure & device pitfalls (`MSE` residues, CPU precision, NMR ensembles, CSV mismatch)
 - **Non-canonical residues (`MSE`, etc.)**: Keep **`Replace non-canonical residues`** checked (default). Unchecking it (`--skip_fix_noncanonical`) on structures containing selenomethionine (`MSE` stored as `HETATM`) can cause a `Sequence mismatch` between the PDB sequence and ESM3 coordinates.
-- **CPU / Apple Silicon (`mps`) precision**: On `cpu`, use **`float32`** (`bfloat16` on ESM3 CPU and `float16` on CPU are unsupported by PyTorch/ESM3 — Tab 1 displays a live warning if an incompatible device/dtype combination is chosen). On CUDA GPUs, `bfloat16` is recommended (and strongly recommended for `ESMC-6B`).
+- **CPU & macOS precision**: macOS (both Apple Silicon and Intel) defaults to **`cpu`** + **`float32`** because upstream ESM3 autocast and geometric attention can fail on Apple Metal (`mps`). On `cpu`, use **`float32`** (`bfloat16` on ESM3 CPU and `float16` on CPU are unsupported — Tab 1 displays a live warning if an incompatible device/dtype combination is chosen). On NVIDIA CUDA GPUs, `bfloat16` is recommended (and strongly recommended for `ESMC-6B`).
 - **NMR ensembles (`#1.1`..`#1.N`) & multiple open models**: Selecting `#1.1` automatically hides sibling NMR submodels `#1.2..#1.N` during visualization (and restores them on **`Reset / Clear Viz`**) while leaving any separate user structures (`#2`, `#3`) untouched.
 - **0 matched residues warning**: If you load a CSV onto a different structure or wrong chain, the status footer displays an amber mismatch warning rather than silently reporting success. Check **`Target Model:`** and **`Chain:`** and click **`Update Visualization`**.
 

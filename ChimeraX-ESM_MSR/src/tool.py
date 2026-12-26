@@ -1249,7 +1249,8 @@ class ESM_MSR_Tool(ToolInstance):
         self.mode_combobox = QComboBox()
         self.mode_combobox.addItems(["singles", "singles+doubles"])
         self.mode_combobox.setToolTip(
-            "'singles' runs site-saturation mutagenesis; 'singles+doubles' also screens double mutants for epistasis."
+            "'singles' runs fast single-pass WT-view site-saturation mutagenesis by default "
+            "(override to dual-view in Advanced Model Options); 'singles+doubles' runs dual-view WT+MT screening for epistasis."
         )
         self.mode_combobox.currentTextChanged.connect(self._update_scope_ui)
         meth1_row1.addWidget(self.mode_combobox)
@@ -1459,21 +1460,14 @@ class ESM_MSR_Tool(ToolInstance):
         )
         runtime_layout.addWidget(self.fix_noncanonical_checkbox)
 
-        self.skip_reverse_checkbox = QCheckBox("Skip MT LoRA Pass (Additive Approximation)")
-        self.skip_reverse_checkbox.setToolTip(
-            "Pass --skip_reverse: fast single-pass WT approximation. "
-            "Produces wt_lora_pred only (no mt_lora_pred, combined_pred, or epistasis)."
-        )
-        runtime_layout.addWidget(self.skip_reverse_checkbox)
-
         # Collapsible Advanced Model Options
         self.toggle_advanced_button = QPushButton("▸ Advanced Model Options")
         self.toggle_advanced_button.setCheckable(True)
         self.toggle_advanced_button.setChecked(False)
         self.toggle_advanced_button.setStyleSheet("text-align: left; padding: 3px 8px;")
         self.toggle_advanced_button.setToolTip(
-            "Configure pLDDT conditioning, calibration heads, per-head WT/MT masking, per-head LoRA α, "
-            "and optional manual WT/MT calibration scale & bias overrides."
+            "Configure WT-view vs. Dual-view override, pLDDT conditioning, calibration heads, per-head WT/MT masking, "
+            "per-head LoRA α, and optional manual WT/MT calibration scale & bias overrides."
         )
         self.toggle_advanced_button.toggled.connect(self._toggle_advanced_options)
         runtime_layout.addWidget(self.toggle_advanced_button)
@@ -1485,6 +1479,23 @@ class ESM_MSR_Tool(ToolInstance):
         adv_layout.setContentsMargins(6, 6, 6, 6)
         adv_layout.setSpacing(6)
         self.advanced_options_frame.setLayout(adv_layout)
+
+        # Row 0: Inference View override (WT-view default for singles; Dual-view default for doubles/epistasis)
+        adv_view_row = QHBoxLayout()
+        adv_view_row.setSpacing(6)
+        adv_view_row.addWidget(QLabel("Inference View:"))
+        self.inference_view_combobox = QComboBox()
+        self.inference_view_combobox.setSizeAdjustPolicy(_COMBO_ADJUST_MIN)
+        self.inference_view_combobox.addItem("Auto (WT-view singles / Dual-view doubles)", "")
+        self.inference_view_combobox.addItem("Force WT-view only (--skip_reverse)", "wt_only")
+        self.inference_view_combobox.addItem("Force Dual-view (WT + MT, slower on singles)", "dual_view")
+        self.inference_view_combobox.setToolTip(
+            "Controls whether the MT-context pass runs (--skip_reverse). "
+            "'Auto' (default) uses fast single-pass WT-view for Full Screen singles and Dual-view (WT+MT) for doubles, Input CSV, and Direct Mutations. "
+            "Choose 'Force Dual-view' to run the MT pass on singles too, or 'Force WT-view only' for fast additive approximations."
+        )
+        adv_view_row.addWidget(self.inference_view_combobox, stretch=1)
+        adv_layout.addLayout(adv_view_row)
 
         # Row A: pLDDT Mode + Enable calibration heads
         adv_top_row = QHBoxLayout()
@@ -2429,7 +2440,9 @@ class ESM_MSR_Tool(ToolInstance):
             return saved
         sys_name = platform.system()
         if sys_name == "Darwin":
-            return "mps" if platform.machine().lower() in ("arm64", "aarch64") else "cpu"
+            # Default to CPU on macOS (both Apple Silicon and Intel) because upstream ESM3
+            # autocast / geometric attention can fail on PyTorch MPS backends.
+            return "cpu"
         if self._has_nvidia_smi():
             return "cuda"
         return "cpu"
@@ -2472,8 +2485,13 @@ class ESM_MSR_Tool(ToolInstance):
                 f"Warning: '{dtype}' is not supported for {BASE_MODEL_SPECS.get(eff_bb, {}).get('short_name', eff_bb)} on CPU. "
                 "Switch Precision to 'float32' when using CPU."
             )
+        elif dev == "mps":
+            msg = (
+                "Note: Apple Metal ('mps') is experimental with ESM3/ESMC and may fail on unsupported ops or autocast. "
+                "Switch Device to 'cpu' (default on macOS) if you encounter MPS errors."
+            )
         elif dev.startswith("cuda") and platform.system() == "Darwin":
-            msg = "Note: NVIDIA CUDA is unavailable on macOS; select 'mps' (Apple Silicon) or 'cpu'."
+            msg = "Note: NVIDIA CUDA is unavailable on macOS; select 'cpu' (recommended)."
         elif dev.startswith("cuda") and not self._has_nvidia_smi():
             msg = "Note: No NVIDIA GPU driver detected on this machine; switch Device to 'cpu' if CUDA is unavailable."
         self.compute_warning_label.setText(msg)
@@ -2825,8 +2843,22 @@ class ESM_MSR_Tool(ToolInstance):
         self.fast_enable_dist_checkbox.setEnabled(is_fast)
         self.fast_dist_spinbox.setEnabled(is_fast and self.fast_enable_dist_checkbox.isChecked())
 
-        if hasattr(self, "skip_reverse_checkbox"):
-            self.skip_reverse_checkbox.setEnabled(not is_fast)
+        if hasattr(self, "inference_view_combobox"):
+            self.inference_view_combobox.setEnabled(not is_fast)
+
+    def _should_skip_reverse(self) -> bool:
+        """Return True when inference should pass ``--skip_reverse`` (WT-view only).
+
+        Default ('Auto'): WT-view for Full Screen singles screening (1 cached WT forward pass),
+        Dual-view (WT+MT) for doubles, Input CSV, and Direct Mutations.
+        Can be overridden in Advanced Model Options ('Force WT-view only' / 'Force Dual-view').
+        """
+        override = str(self.inference_view_combobox.currentData() or "").strip() if hasattr(self, "inference_view_combobox") else ""
+        if override == "wt_only":
+            return True
+        if override == "dual_view":
+            return False
+        return bool(self.radio_full.isChecked() and self.mode_combobox.currentText() == "singles")
 
     def _toggle_distance_spinbox(self, checked):
         self.distance_threshold_spinbox.setEnabled(checked)
@@ -4414,7 +4446,7 @@ class ESM_MSR_Tool(ToolInstance):
             if resolved_base_loc:
                 script_args += ["--base_model_loc", resolved_base_loc]
 
-            if self.skip_reverse_checkbox.isChecked():
+            if self._should_skip_reverse():
                 script_args += ["--skip_reverse"]
 
         # P1 #9: ALWAYS preserve base_args (including '-u') regardless of program name!
@@ -4557,13 +4589,11 @@ class ESM_MSR_Tool(ToolInstance):
                     self.python_env_edit.setText(norm_py)
                     self.settings.setValue("python_env", norm_py)
                 # Sync Device & Precision to verified hardware acceleration when real install completed
+                # (keep CPU default on macOS because upstream ESM3 MPS kernels can fail)
                 if setup_res and not setup_res.get("dry_run"):
                     if setup_res.get("cuda_available"):
                         rec_dev = "cuda"
                         rec_dtype = "bfloat16" if setup_res.get("bf16_supported") else "float32"
-                    elif setup_res.get("mps_available"):
-                        rec_dev = "mps"
-                        rec_dtype = "float32"
                     else:
                         rec_dev = "cpu"
                         rec_dtype = "float32"

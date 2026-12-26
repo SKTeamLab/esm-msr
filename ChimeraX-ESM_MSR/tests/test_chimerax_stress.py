@@ -958,7 +958,7 @@ def test_direct_url_repo_scraping_backend_detection_and_setup_script(tmp_path):
     assert r_cpu["backend"] == "cpu" and r_cpu["recommended_device"] == "cpu"
 
     r_mac = parsing.detect_pytorch_backend_recommendation(system_name="Darwin", machine_name="arm64")
-    assert r_mac["backend"] == "pypi" and r_mac["recommended_device"] == "mps"
+    assert r_mac["backend"] == "pypi" and r_mac["recommended_device"] == "cpu"
 
     # 4. Structured progress & completion line parsers
     assert parsing.parse_setup_progress_line("[ESM_MSR_SETUP_PROGRESS] 45 Installing PyTorch...") == (45, "Installing PyTorch...")

@@ -829,17 +829,42 @@ def run_chimerax_integration_suite(session) -> None:
         tool.model_dtype_combobox.setCurrentText("bfloat16")
         tool.sigma_spinbox.setValue(0.5)
         tool.radio_full.setChecked(True)
-        tool.mode_combobox.setCurrentText("singles+doubles")
-
+        # Verify default Mode 1 singles uses WT-view (--skip_reverse) automatically, and Advanced Model Options can override to Dual-view!
+        tool.mode_combobox.setCurrentText("singles")
+        app.processEvents()
+        assert tool.inference_view_combobox.currentData() == ""
+        assert tool._should_skip_reverse() is True
         with patch.object(tool_mod, "QProcess", _FakeProc):
             tool._initiate_run_prediction_script()
             assert len(started_calls) == 1
+            _prog_s, args_s, _wd_s, _py_s = started_calls[-1]
+            assert "--mode" in args_s and args_s[args_s.index("--mode") + 1] == "singles"
+            assert "--skip_reverse" in args_s, "Default singles screening must pass --skip_reverse (WT-view)"
+            tool._stop_prediction_script(silent=True)
+
+            # Override to Force Dual-view in Advanced Model Options -> omits --skip_reverse on singles
+            tool.inference_view_combobox.setCurrentIndex(tool.inference_view_combobox.findData("dual_view"))
+            assert tool._should_skip_reverse() is False
+            tool._initiate_run_prediction_script()
+            assert len(started_calls) == 2
+            _prog_sd, args_sd, _wd_sd, _py_sd = started_calls[-1]
+            assert "--mode" in args_sd and args_sd[args_sd.index("--mode") + 1] == "singles"
+            assert "--skip_reverse" not in args_sd
+            tool._stop_prediction_script(silent=True)
+
+            # Reset to Auto and switch to singles+doubles -> Dual-view (no --skip_reverse)
+            tool.inference_view_combobox.setCurrentIndex(0)
+            tool.mode_combobox.setCurrentText("singles+doubles")
+            assert tool._should_skip_reverse() is False
+            tool._initiate_run_prediction_script()
+            assert len(started_calls) == 3
             prog, args, wd, pypath = started_calls[-1]
             assert prog == os.path.normpath(os.path.abspath(sys.executable))
             assert args[0] == "-u"
             assert "--model_dtype" in args and args[args.index("--model_dtype") + 1] == "bfloat16"
             assert "--checkpoint_path" in args
             assert "--mode" in args and args[args.index("--mode") + 1] == "singles+doubles"
+            assert "--skip_reverse" not in args
             assert "--mask_strategy" not in args
             assert os.path.isdir(wd) and wd.startswith(tempfile.gettempdir())
             assert str(_REPO_ROOT / "src") in pypath
@@ -848,15 +873,27 @@ def run_chimerax_integration_suite(session) -> None:
                 tool._stop_prediction_script(silent=False)
                 mock_sub_run.assert_not_called()
 
+        # Verify macOS defaults to 'cpu' (not 'mps') and selecting 'mps' shows the experimental warning
+        with patch.object(tool_mod.platform, "system", return_value="Darwin"), patch.object(tool_mod.platform, "machine", return_value="arm64"):
+            with patch.object(tool.settings, "value", return_value=""):
+                assert tool._detect_default_device() == "cpu"
+        prev_dev = tool.device_combobox.currentText()
+        tool.device_combobox.setCurrentText("mps")
+        app.processEvents()
+        assert tool.compute_warning_label.isVisible() and "experimental" in tool.compute_warning_label.text().lower()
+        tool.device_combobox.setCurrentText(prev_dev)
+        app.processEvents()
+
         # Mode 4 (Fast Top-N Doubles) argv with top_n=1_000_000, Cys/Pro filters, and distance threshold
         tool.radio_fast_doubles.setChecked(True)
+        assert not tool.inference_view_combobox.isEnabled()
         tool.fast_top_n_spinbox.setValue(1_000_000)
         tool.fast_filter_cys_pro_checkbox.setChecked(True)
         tool.fast_enable_dist_checkbox.setChecked(True)
         tool.fast_dist_spinbox.setValue(12.5)
         with patch.object(tool_mod, "QProcess", _FakeProc):
             tool._initiate_run_prediction_script()
-            assert len(started_calls) == 2
+            assert len(started_calls) == 4
             _prog4, args4, _wd4, _py4 = started_calls[-1]
             assert args4[0] == "-u"
             assert args4[1].endswith("fast_doubles.py")
@@ -878,7 +915,7 @@ def run_chimerax_integration_suite(session) -> None:
         assert "Zero-shot" in tool.sigma_zero_warning_label.text()
         with patch.object(tool_mod, "QProcess", _FakeProc):
             tool._initiate_run_prediction_script()
-            assert len(started_calls) == 3
+            assert len(started_calls) == 5
             _prog, args2, _wd2, _pypath2 = started_calls[-1]
             assert "--checkpoint_path" not in args2
             assert "--hparams_path" in args2
@@ -906,7 +943,7 @@ def run_chimerax_integration_suite(session) -> None:
         # Zero-shot Mode 1 argv
         with patch.object(tool_mod, "QProcess", _FakeProc):
             tool._initiate_run_prediction_script()
-            assert len(started_calls) == 4
+            assert len(started_calls) == 6
             _prog_zs, args_zs, _wd_zs, _py_zs = started_calls[-1]
             assert "--zero_shot" in args_zs
             assert "--checkpoint_path" not in args_zs
@@ -920,7 +957,7 @@ def run_chimerax_integration_suite(session) -> None:
         tool.radio_fast_doubles.setChecked(True)
         with patch.object(tool_mod, "QProcess", _FakeProc):
             tool._initiate_run_prediction_script()
-            assert len(started_calls) == 5
+            assert len(started_calls) == 7
             _prog_zs4, args_zs4, _wd_zs4, _py_zs4 = started_calls[-1]
             assert args_zs4[1].endswith("fast_doubles.py")
             assert "--zero_shot" in args_zs4
@@ -966,7 +1003,7 @@ def run_chimerax_integration_suite(session) -> None:
 
         with patch.object(tool_mod, "QProcess", _FakeProc):
             tool._initiate_run_prediction_script()
-            assert len(started_calls) == 6
+            assert len(started_calls) == 8
             _prog_adv, args_adv, _wd_adv, _py_adv = started_calls[-1]
             assert "--sigma" not in args_adv
             assert "--mask_strategy" not in args_adv
@@ -981,6 +1018,13 @@ def run_chimerax_integration_suite(session) -> None:
             assert "--cal_bias_mt" in args_adv and args_adv[args_adv.index("--cal_bias_mt") + 1] == "0.08"
             assert "--disable_calibration" not in args_adv
             tool._stop_prediction_script(silent=True)
+
+            # Force WT-view only override on singles+doubles passes --skip_reverse
+            tool.inference_view_combobox.setCurrentIndex(tool.inference_view_combobox.findData("wt_only"))
+            tool._initiate_run_prediction_script()
+            assert "--skip_reverse" in started_calls[-1][1]
+            tool._stop_prediction_script(silent=True)
+            tool.inference_view_combobox.setCurrentIndex(0)
 
         # Unchecking Enable calibration heads disables manual calibration override and passes --disable_calibration
         tool.enable_calibration_checkbox.setChecked(False)
