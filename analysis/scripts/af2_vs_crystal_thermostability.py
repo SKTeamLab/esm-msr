@@ -1,25 +1,26 @@
 #!/usr/bin/env python3
-"""AF2 (ColabFold) vs. crystal structure analysis on the 12 external thermostability benchmarks.
+"""AF2 (ColabFold) vs. crystal structure analysis on the 8 Main Figure 3a external thermostability benchmarks.
 
-Evaluates the deployed ESM-MSR triplicate checkpoints (seeds 1–3) across all 12 external
-thermostability benchmarks (25,632 variants; 805 benchmark groups sharing 762 unique WT
-sequences folded with ColabFold AF2 monomer-pTM, 5 models, 3 recycles, Amber GPU relax).
+Evaluates the deployed ESM-MSR triplicate checkpoints (seeds 1–3) across the exact 8 Main Figure 3a
+external thermostability benchmarks (20,034 variants; 755 benchmark PDB chains sharing 715 unique
+starting sequences [374 wild-type chains plus 341 additional Ssym reverse-mutant structures], folded
+with ColabFold AF2 monomer-pTM, 5 models, 3 recycles, Amber GPU relax).
 Also supports `--model march_small` to reproduce the historical Oct 8, 2026 single-seed
 `ESM-MSR-small` reference run (`esm-msr-small_af2_vs_crystal.csv`, max diff < 1e-16).
 
 Follows all `analysis/AGENTS.md` and `msr_analysis` conventions:
-  - Canonical deployed readout: WT-view (`wt_lora_pred`) on the 10 single-mutant sets and
-    Dual-view (`combined_pred`) on the 2 multi-mutant sets (`PTMUL`, `PTMUL-D`).
+  - Canonical deployed readout: WT-view (`wt_lora_pred`) on the 7 single-mutant sets (`Ssym`, `S461`,
+    `K2369`, `S783`, `S2648`, `Q3421`, `S8754`) and Dual-view (`combined_pred`) on `PTMUL` (`n = 914`).
   - Triplicate seed averaging (point estimate = mean of per-seed metrics; sample SD `ddof=1`)
-    with joint `[mutation × seed]` paired bootstraps (`B = 10,000`), matching pooled variant-level
-    metrics (`S461 ⊂ S669`, `K2369 ⊂ K3822`, `S2648 ⊂ S8754`, `PTMUL-D ⊂ PTMUL`; 342 pairs in `Ssym`).
-  - Exact two-sided paired bootstrap p-values with `1/(B+1)` floor and Bonferroni adjustment across 12 sets.
+    with joint `[mutation × seed]` paired bootstraps (`B = 1,000` for SI), matching pooled variant-level
+    metrics (`S2648 ⊂ S8754`; 342 direct–reverse pairs in `Ssym`).
+  - Exact two-sided paired bootstrap p-values with `1/(B+1)` floor and Bonferroni adjustment across 8 sets.
   - Ssym direct (WT crystal) vs. reverse (mutant crystal) & 342-pair antisymmetry decomposition.
   - Publication-styled figures via `msr_analysis.style` (`#ffffff`, `dpi=220`, Type 42 PDF fonts,
     hollow/filled marker encoding) and `.csv` / `.md` / `.tex` booktabs tables.
 
 Usage:
-    PYTHONPATH=src:analysis python analysis/scripts/af2_vs_crystal_thermostability.py [--model final_p0] [--B 10000]
+    PYTHONPATH=src:analysis python analysis/scripts/af2_vs_crystal_thermostability.py [--model final_p0] [--B 1000]
 """
 from __future__ import annotations
 
@@ -44,8 +45,8 @@ for _p in (str(_REPO_ROOT / 'src'), str(_ANALYSIS_DIR), str(_REPO_ROOT)):
 from msr_analysis import style  # noqa: E402
 from msr_analysis.boot import _Ranks, ci  # noqa: E402
 from msr_analysis.data import load_frame  # noqa: E402
-from msr_analysis.paths import MSR, REFERENCE, atomic_to_csv, atomic_write_text, results_dir  # noqa: E402
-from msr_analysis.registry import EXT13_SI, LABEL  # noqa: E402
+from msr_analysis.paths import MSR, atomic_to_csv, atomic_write_text, results_dir  # noqa: E402
+from msr_analysis.registry import LABEL  # noqa: E402
 from msr_analysis.stats import bonferroni, boot_pvalue  # noqa: E402
 from msr_analysis.tables import format_stat_table_md  # noqa: E402
 
@@ -53,39 +54,30 @@ FINAL_P0_DIR = MSR / 'af2_vs_crystal_final_p0'
 MARCH_AF2_DIR = MSR / 'esm-msr-small_march_af2'
 MARCH_CRYSTAL_DIR = MSR / 'esm-msr-small_march_crystal'
 
-# 12 AF2-folded external benchmarks in canonical SI order (all 13 EXT13_SI except M1261C, which has no AF2 structures)
-AF2_EXT12 = [d for d in EXT13_SI if d != 'm1261c']
-MULTI_SETS = ['ptmulc', 'ptmuld']
-SINGLE_SETS = [d for d in AF2_EXT12 if d not in MULTI_SETS]
-MAIN_TEXT_8 = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'ptmulc']
+# Exact 8 Main Figure 3a external thermostability benchmarks in Figure 3a order
+MAIN_TEXT_8 = ['ssym', 's461', 'k2369', 's783', 's2648', 'q3421', 's8754', 'ptmul']
+MULTI_SETS = ['ptmul']
+SINGLE_SETS = [d for d in MAIN_TEXT_8 if d not in MULTI_SETS]
 
 # Alphabetical dataset order matching SI tables
-TABLE_ORDER = ['k2369', 'k3822', 'ptmulc', 'ptmuld', 'q3421', 's461', 's571', 's669', 's783', 's2648', 's8754', 'ssym']
+TABLE_ORDER = ['k2369', 'ptmul', 'q3421', 's2648', 's461', 's783', 's8754', 'ssym']
 
 DATASET_NOTES = {
-    'k2369': ('Main-text, single', r'$\subset$ K3822; 91% in S8754'),
-    'k3822': ('Additional, single', r'$\supset$ K2369; 89% in S8754'),
-    'ptmulc': ('Curated, multi', r'literature-curated PTMUL ($n=904$)'),
-    'ptmuld': ('Additional, multi', r'uncorrected doubles $\subset$ PTMUL'),
-    'q3421': ('Main-text, single', '98% in S8754'),
-    's461': ('Main-text, single', r'$\subset$ S669'),
-    's571': ('Additional, single', r'$\Delta T_m$ ($^\circ$C)'),
-    's669': ('Additional, single', r'$\supset$ S461'),
-    's783': ('Main-text, single', '90% in S8754'),
+    'k2369': ('Main-text, single', r'91\% in S8754'),
+    'ptmul': ('Main-text, multi', r'multi-mutants ($n=914$)'),
+    'q3421': ('Main-text, single', r'98\% in S8754'),
+    's461': ('Main-text, single', r'single mutants ($n=461$)'),
+    's783': ('Main-text, single', r'90\% in S8754'),
     's2648': ('Main-text, single', r'$\subset$ S8754'),
     's8754': ('Main-text, single', r'$\supset$ S2648, Ssym-dir'),
     'ssym': ('Main-text, single', '342 dir + 342 rev (15 WTs)'),
 }
 
 DATASET_NOTES_MD = {
-    'k2369': 'Main-text, single; ⊂ K3822',
-    'k3822': 'Additional, single; ⊃ K2369',
-    'ptmulc': 'Curated, multi; literature-curated PTMUL (n=904)',
-    'ptmuld': 'Additional, multi; uncorrected doubles ⊂ PTMUL',
+    'k2369': 'Main-text, single; 91% in S8754',
+    'ptmul': 'Main-text, multi; multi-mutants (n=914)',
     'q3421': 'Main-text, single; 98% in S8754',
-    's461': 'Main-text, single; ⊂ S669',
-    's571': 'Additional, single; ΔTm (°C)',
-    's669': 'Additional, single; ⊃ S461',
+    's461': 'Main-text, single; n=461',
     's783': 'Main-text, single; 90% in S8754',
     's2648': 'Main-text, single; ⊂ S8754',
     's8754': 'Main-text, single; ⊃ S2648, Ssym-dir',
@@ -111,29 +103,11 @@ def _load_paired_datasets(model_spec: str) -> tuple[dict[str, dict], list[str], 
     else:
         raise ValueError(f'Unknown model_spec: {model_spec}')
 
-    ptmulc_log = pd.read_csv(REFERENCE / 'ptmulc_changelog.csv')
-
-    def _apply_ptmulc(df_raw: pd.DataFrame) -> pd.DataFrame:
-        df = df_raw.copy().reset_index(drop=True)
-        y_col = df['ddG'].to_numpy(dtype=np.float64).copy()
-        keep = np.ones(len(df), dtype=bool)
-        for r in ptmulc_log.itertuples():
-            i = int(r.spine_idx)
-            if not np.isclose(y_col[i], float(r.y_orig), atol=1e-4):
-                raise ValueError(f'PTMULC changelog mismatch at idx {i}: {y_col[i]} vs {r.y_orig}')
-            if str(r.action).startswith('drop'):
-                keep[i] = False
-            else:
-                y_col[i] = float(r.y_clean)
-        df['ddG'] = y_col
-        return df.loc[keep].reset_index(drop=True)
-
     data: dict[str, dict] = {}
-    for ds in AF2_EXT12:
+    for ds in MAIN_TEXT_8:
         fr = load_frame(ds)
         spine_n = len(fr.spine)
         spine_n_cl = int(fr.spine['cluster'].nunique())
-        raw_ds = 'ptmul' if ds == 'ptmulc' else ds
 
         cry_dep_s, af2_dep_s = [], []
         cry_wt_s, af2_wt_s = [], []
@@ -151,17 +125,14 @@ def _load_paired_datasets(model_spec: str) -> tuple[dict[str, dict], list[str], 
 
         for s in seeds:
             if model_spec == 'final_p0':
-                fc = FINAL_P0_DIR / s / 'crystal' / 'predictions' / f'{raw_ds}.csv'
-                fa = FINAL_P0_DIR / s / 'af2' / 'predictions' / f'{raw_ds}.csv'
+                fc = FINAL_P0_DIR / s / 'crystal' / 'predictions' / f'{ds}.csv'
+                fa = FINAL_P0_DIR / s / 'af2' / 'predictions' / f'{ds}.csv'
             else:
-                fc = MARCH_CRYSTAL_DIR / f'{raw_ds}.csv'
-                fa = MARCH_AF2_DIR / f'{raw_ds}.csv'
+                fc = MARCH_CRYSTAL_DIR / f'{ds}.csv'
+                fa = MARCH_AF2_DIR / f'{ds}.csv'
 
             dc = pd.read_csv(fc)
             da = pd.read_csv(fa)
-            if ds == 'ptmulc':
-                dc = _apply_ptmulc(dc)
-                da = _apply_ptmulc(da)
             if len(dc) != len(da) or len(dc) != spine_n:
                 raise ValueError(f'Row count mismatch on {ds}/{s}: spine={spine_n}, cry={len(dc)}, af2={len(da)}')
             ids_c = dc['id'].astype(str).to_numpy()
@@ -289,8 +260,8 @@ def _seed_weighted_mean(vals_s: list[np.ndarray], sw_seeds: np.ndarray) -> np.nd
         return np.where(den > 0, num / den, np.nan)
 
 
-def run_paired_bootstraps(data: dict[str, dict], n_seeds: int, B: int = 10000, seed: int = 42) -> dict:
-    """Joint paired `[mutation × seed]` bootstraps across all 12 datasets.
+def run_paired_bootstraps(data: dict[str, dict], n_seeds: int, B: int = 1000, seed: int = 42) -> dict:
+    """Joint paired `[mutation × seed]` bootstraps across all 8 Main Figure 3a datasets.
 
     Individual mutations and replicate seeds (`multinomial(S, 1/S)`) are resampled
     jointly across Crystal and AF2.
@@ -325,7 +296,7 @@ def run_paired_bootstraps(data: dict[str, dict], n_seeds: int, B: int = 10000, s
                     'rmse_cry_dep', 'rmse_af2_dep', 'rmse_cry_comb', 'rmse_af2_comb',
                 )
             }
-            for ds in AF2_EXT12
+            for ds in MAIN_TEXT_8
         }
     }
 
@@ -360,10 +331,10 @@ def run_paired_bootstraps(data: dict[str, dict], n_seeds: int, B: int = 10000, s
             target['rmse_af2_comb'][c0:c1] = _weighted_rmse_seeds(p['err2_af2_comb'], W, sw_s)
 
     chunk = 128
-    # Joint [mutation x seed] bootstrap across all 12 datasets (shared seed draw per replicate)
+    # Joint [mutation x seed] bootstrap across all 8 Main Figure 3a datasets (shared seed draw per replicate)
     rng_m = np.random.default_rng(seed + 1000)
     sw_mut_all = _draw_seed_weights(rng_m, B)
-    for ds in AF2_EXT12:
+    for ds in MAIN_TEXT_8:
         n = len(data[ds]['y'])
         p_n = np.full(n, 1.0 / n, dtype=np.float64)
         for c0 in range(0, B, chunk):
@@ -604,8 +575,8 @@ def build_summary_tables(data: dict[str, dict], reps: dict, n_seeds: int) -> tup
                 pred_rho=pred_rho,
                 pred_r=pred_r,
                 pred_mad=pred_mad,
-                march_oct8_delta=float(orig_march.loc['ptmul' if ds == 'ptmulc' else ds, 'delta']),
-                march_oct8_p=float(orig_march.loc['ptmul' if ds == 'ptmulc' else ds, 'p_two_sided']),
+                march_oct8_delta=float(orig_march.loc[ds, 'delta']),
+                march_oct8_p=float(orig_march.loc[ds, 'p_two_sided']),
                 notes_md=DATASET_NOTES_MD[ds],
                 notes_tex=f"{DATASET_NOTES[ds][0]}; {DATASET_NOTES[ds][1]}",
             ))
@@ -617,13 +588,11 @@ def build_summary_tables(data: dict[str, dict], reps: dict, n_seeds: int) -> tup
         by_ds = {r['dataset']: r for r in rows}
         suf = 'dep' if mode == 'deployed' else 'comb'
         cohorts = [
-            ('mean_10_singles', 'Mean (10 single-mutant sets)', SINGLE_SETS, False, 'WT-view' if mode == 'deployed' else 'Dual-view', 'Unweighted macro-mean'),
-            ('mean_8_main', 'Mean (8 main-text sets)', MAIN_TEXT_8, False, 'Deployed' if mode == 'deployed' else 'Dual-view', 'Fig. 3a cohort (excl. S571, S669, K3822, PTMUL-D)'),
-            ('mean_2_multi', 'Mean (2 multi-mutant sets)', MULTI_SETS, True, 'Dual-view', 'PTMULC & PTMUL-D'),
-            ('mean_all_12', 'Mean (all 12 sets)', AF2_EXT12, False, 'Deployed' if mode == 'deployed' else 'Dual-view', 'All 12 AF2-folded external benchmarks (excl. M1261C)'),
+            ('mean_7_singles', 'Mean (7 single-mutant sets)', SINGLE_SETS, False, 'WT-view' if mode == 'deployed' else 'Dual-view', 'Unweighted macro-mean across Fig. 3a singles'),
+            ('mean_8_main', 'Mean (all 8 sets)', MAIN_TEXT_8, False, 'Deployed' if mode == 'deployed' else 'Dual-view', 'All 8 Main Figure 3a external thermostability sets'),
         ]
         for key, lbl, dss, is_m, hd, note in cohorts:
-            ddg_dss = [d for d in dss if d != 's571']
+            ddg_dss = list(dss)
             c_rho_pt = float(np.mean([by_ds[d]['crystal_rho'] for d in dss]))
             a_rho_pt = float(np.mean([by_ds[d]['af2_rho'] for d in dss]))
             c_r_pt = float(np.mean([by_ds[d]['crystal_r'] for d in dss]))
@@ -697,10 +666,10 @@ def build_summary_tables(data: dict[str, dict], reps: dict, n_seeds: int) -> tup
                 pred_rho=pred_rho_pt,
                 pred_r=pred_r_pt,
                 pred_mad=pred_mad_pt,
-                march_oct8_delta=float(np.mean([orig_march.loc['ptmul' if d == 'ptmulc' else d, 'delta'] for d in dss])),
+                march_oct8_delta=float(np.mean([orig_march.loc[d, 'delta'] for d in dss])),
                 march_oct8_p=np.nan,
-                notes_md=note + (' (RMSE excl. S571)' if 's571' in dss else ''),
-                notes_tex=note + (' (RMSE excl.\\ S571)' if 's571' in dss else ''),
+                notes_md=note,
+                notes_tex=note,
             ))
         return pd.DataFrame(rows)
 
@@ -774,10 +743,12 @@ def write_comparative_tables(
             'Notes': r.notes_md,
         })
     md_text = (
-        f'# AlphaFold2 vs. Crystal Structures on External Thermostability Benchmarks ({model_label})\n\n'
-        f'Matched evaluation of ColabFold AF2 structures (762 unique WT sequences, 5 models, 3 recycles, Amber relax) '
-        f'against experimental crystal structures across all 12 external thermostability sets (25,632 rows; '
-        f'canonical deployed head: WT-view on single-mutant sets, Dual-view on PTMUL / PTMUL-D; {seed_desc}, $B = {B:,}$, two-sided $p$-values with Bonferroni adjustment across 12 sets).\n\n'
+        f'# AlphaFold2 vs. Crystal Structures on the 8 Main-Text External Thermostability Benchmarks ({model_label})\n\n'
+        f'Matched evaluation of ColabFold AF2 structures (715 unique starting sequences: 374 wild-type chains plus '
+        f'341 additional Ssym reverse-mutant structures; 755 benchmark PDB chains; 5 models, 3 recycles, Amber relax) '
+        f'against experimental crystal structures across the 8 Main Figure 3a external thermostability sets (20,034 rows; '
+        f'canonical deployed head: WT-view on the 7 single-mutant sets, Dual-view on PTMUL; {seed_desc}, $B = {B:,}$, '
+        f'two-sided $p$-values with Bonferroni adjustment across 8 sets).\n\n'
         + format_stat_table_md(pd.DataFrame(md_rows))
     )
     atomic_write_text(out_dir / 'af2_vs_crystal_summary.md', md_text)
@@ -793,15 +764,15 @@ def write_comparative_tables(
         r'\centering',
         r'\scriptsize',
         r'\setlength{\tabcolsep}{3.2pt}',
-        r'\caption{\textbf{AlphaFold2 vs.\ Crystal Structures Across All 12 External Thermostability Benchmarks (' + model_label.replace('_', r'\_') + r')}. '
-        r'Comparison of ColabFold AlphaFold2 monomer-pTM structures (762 unique wild-type sequences; 5 models, 3 recycles, Amber GPU relaxation) '
-        r'against matched experimental crystal structures on all 12 external thermostability benchmarks in alphabetical order '
-        r'(subset/superset pairs annotated: K2369 $\subset$ K3822, PTMUL-D $\subset$ PTMUL, S461 $\subset$ S669, S2648 $\subset$ S8754, and Ssym-dir $\subset$ S8754). '
-        r'Predictions use the canonical deployed head per dataset composition (WT-view on single-mutant sets; Dual-view on multi-mutant PTMUL and PTMUL-D) and ' + seed_tex + r' ($B=' + f'{B:,}' + r'$). '
+        r'\caption{\textbf{AlphaFold2 vs.\ Crystal Structures Across the 8 Main-Text External Thermostability Benchmarks (' + model_label.replace('_', r'\_') + r')}. '
+        r'Comparison of ColabFold AlphaFold2 monomer-pTM structures (715 unique starting sequences: 374 wild-type chains plus 341 additional Ssym reverse-mutant structures; 5 models, 3 recycles, Amber GPU relaxation) '
+        r'against matched experimental crystal structures on the exact 8 Main Figure~3a external thermostability benchmarks in alphabetical order '
+        r'(subset/superset overlap noted: S2648 $\subset$ S8754 and Ssym-dir $\subset$ S8754). '
+        r'Predictions use the canonical deployed head per dataset composition (WT-view on the 7 single-mutant sets; Dual-view on multi-mutant PTMUL) and ' + seed_tex + r' ($B=' + f'{B:,}' + r'$). '
         r"Columns report variant count $n$, pooled Spearman's $\rho$ with 95\% joint mutation $\times$ seed bootstrap CI for crystal and AF2 structures, "
         r'paired difference $\Delta\rho = \rho_{\mathrm{AF2}} - \rho_{\mathrm{crystal}}$ with 95\% bootstrap CI, '
-        r'two-sided paired bootstrap $p$-values (raw $p$ and Bonferroni-adjusted $p_{\mathrm{Bonf}}$ across the 12 sets), '
-        r'Pearson $r$, raw RMSE (kcal/mol; $^\circ$C for S571, excluded from RMSE macro-means), '
+        r'two-sided paired bootstrap $p$-values (raw $p$ and Bonferroni-adjusted $p_{\mathrm{Bonf}}$ across the 8 sets), '
+        r'Pearson $r$, raw RMSE (kcal/mol), '
         r'and prediction concordance $\rho(\hat{y}_{\mathrm{AF2}}, \hat{y}_{\mathrm{cryst}})$.}\label{tab:si_af2_vs_crystal}',
         r'\begin{tabular}{lrccccccccc}',
         r'\toprule',
@@ -841,7 +812,7 @@ def write_comparative_tables(
     comp_rows = []
     d_by = df_dep.set_index('dataset')
     c_by = df_dual.set_index('dataset')
-    for ds in TABLE_ORDER + ['mean_10_singles', 'mean_8_main', 'mean_2_multi', 'mean_all_12']:
+    for ds in TABLE_ORDER + ['mean_7_singles', 'mean_8_main']:
         rd = d_by.loc[ds]
         rc = c_by.loc[ds]
         comp_rows.append({
@@ -893,8 +864,8 @@ def plot_main_figure(
 
     singles_df = df_dep[(~df_dep['is_summary']) & (~df_dep['is_multi'])].set_index('dataset').loc[SINGLE_SETS].reset_index()
     multi_df = df_dep[(~df_dep['is_summary']) & (df_dep['is_multi'])].set_index('dataset').loc[MULTI_SETS].reset_index()
-    sum_df = df_dep[df_dep['dataset'].isin(['mean_10_singles', 'mean_2_multi'])].set_index('dataset').loc[
-        ['mean_10_singles', 'mean_2_multi']
+    sum_df = df_dep[df_dep['dataset'].isin(['mean_7_singles', 'mean_8_main'])].set_index('dataset').loc[
+        ['mean_7_singles', 'mean_8_main']
     ].reset_index()
 
     ordered = pd.concat([singles_df, multi_df, sum_df], ignore_index=True)
@@ -914,18 +885,16 @@ def plot_main_figure(
 
     xlabels = []
     for r in ordered.itertuples():
-        if r.dataset == 'mean_10_singles':
-            xlabels.append('Mean\n(10 singles)')
-        elif r.dataset == 'mean_2_multi':
-            xlabels.append('Mean\n(2 multi)')
-        elif r.dataset == 's571':
-            xlabels.append('S571\n(ΔTm)')
+        if r.dataset == 'mean_7_singles':
+            xlabels.append('Mean\n(7 singles)')
+        elif r.dataset == 'mean_8_main':
+            xlabels.append('Mean\n(all 8 sets)')
         else:
             xlabels.append(r.label)
 
     fig, (ax1, ax2) = plt.subplots(
-        2, 1, figsize=(13.6, 7.6), sharex=True,
-        gridspec_kw={'height_ratios': [1.32, 1.0], 'hspace': 0.14},
+        2, 1, figsize=(11.4, 7.2), sharex=True,
+        gridspec_kw={'height_ratios': [1.30, 1.0], 'hspace': 0.14},
     )
 
     for ax in (ax1, ax2):
@@ -941,7 +910,8 @@ def plot_main_figure(
     # ---------------- Panel a: Crystal vs AF2 Spearman rho ----------------
     dx = 0.16
     for xi, r in zip(xs, ordered.itertuples()):
-        is_hollow = not bool(r.is_multi)
+        is_mixed = (r.dataset == 'mean_8_main')
+        is_hollow = (not bool(r.is_multi)) and (not is_mixed)
         xc_pos = xi - dx
         ax1.errorbar(
             xc_pos, r.crystal_rho,
@@ -949,9 +919,12 @@ def plot_main_figure(
             fmt='none', ecolor=COLOR_CRYSTAL, elinewidth=1.2, capsize=2.2, capthick=1.0, alpha=0.92, zorder=3,
         )
         ax1.plot(
-            xc_pos, r.crystal_rho, marker='D', ms=7.2 if not is_hollow else 7.6,
-            color=COLOR_CRYSTAL, mec=COLOR_CRYSTAL, mfc='white' if is_hollow else COLOR_CRYSTAL,
-            mew=2.0 if is_hollow else 1.1, ls='none', zorder=5,
+            xc_pos, r.crystal_rho, marker='D', ms=7.4 if (is_hollow or is_mixed) else 7.2,
+            color=COLOR_CRYSTAL, mec=COLOR_CRYSTAL,
+            mfc='white' if is_hollow else COLOR_CRYSTAL,
+            markerfacecoloralt='white' if is_mixed else COLOR_CRYSTAL,
+            fillstyle='left' if is_mixed else 'full',
+            mew=2.0 if is_hollow else (1.4 if is_mixed else 1.1), ls='none', zorder=5,
         )
 
         xa_pos = xi + dx
@@ -961,15 +934,18 @@ def plot_main_figure(
             fmt='none', ecolor=COLOR_AF2, elinewidth=1.2, capsize=2.2, capthick=1.0, alpha=0.92, zorder=3,
         )
         ax1.plot(
-            xa_pos, r.af2_rho, marker='o', ms=7.0 if not is_hollow else 7.5,
-            color=COLOR_AF2, mec=COLOR_AF2, mfc='white' if is_hollow else COLOR_AF2,
-            mew=2.0 if is_hollow else 1.1, ls='none', zorder=5,
+            xa_pos, r.af2_rho, marker='o', ms=7.4 if (is_hollow or is_mixed) else 7.0,
+            color=COLOR_AF2, mec=COLOR_AF2,
+            mfc='white' if is_hollow else COLOR_AF2,
+            markerfacecoloralt='white' if is_mixed else COLOR_AF2,
+            fillstyle='left' if is_mixed else 'full',
+            mew=2.0 if is_hollow else (1.4 if is_mixed else 1.1), ls='none', zorder=5,
         )
 
     ax1.set_ylabel(r"Spearman's $\rho$ (pooled)")
-    ymin_a = min(0.24, float(np.floor((ordered[['crystal_mut_lo', 'af2_mut_lo']].min().min() - 0.03) * 20) / 20))
-    ax1.set_ylim(ymin_a, 0.90)
-    ax1.text(-0.048, 1.04, 'a', transform=ax1.transAxes, fontsize=12.5, fontweight='bold', va='bottom', ha='left')
+    ymin_a = min(0.45, float(np.floor((ordered[['crystal_mut_lo', 'af2_mut_lo']].min().min() - 0.03) * 20) / 20))
+    ax1.set_ylim(ymin_a, 0.88)
+    ax1.text(-0.058, 1.04, 'a', transform=ax1.transAxes, fontsize=12.5, fontweight='bold', va='bottom', ha='left')
 
     tr1 = ax1.get_xaxis_transform()
     for x0, x1, title in [
@@ -985,7 +961,8 @@ def plot_main_figure(
     min_lo_b = float(ordered['delta_mut_lo'].min())
     max_hi_b = float(ordered['delta_mut_hi'].max())
     for xi, r in zip(xs, ordered.itertuples()):
-        is_hollow = not bool(r.is_multi)
+        is_mixed = (r.dataset == 'mean_8_main')
+        is_hollow = (not bool(r.is_multi)) and (not is_mixed)
         sig_mut = (not r.is_summary) and (r.p_mut < 0.05)
         sig_bonf = (not r.is_summary) and np.isfinite(r.p_mut_bonf) and (r.p_mut_bonf < 0.05)
         col = COLOR_DELTA_NEG if (sig_bonf and r.delta_rho < 0) else (COLOR_DELTA_POS if (sig_bonf and r.delta_rho > 0) else COLOR_DELTA_NEUT)
@@ -998,10 +975,12 @@ def plot_main_figure(
         ax2.plot(
             xi, r.delta_rho,
             marker='D' if r.is_summary else 'o',
-            ms=7.0 if not is_hollow else 7.4,
+            ms=7.4 if (is_hollow or is_mixed) else 7.0,
             color=col, mec=col,
             mfc='white' if is_hollow else col,
-            mew=2.0 if is_hollow else 1.2,
+            markerfacecoloralt='white' if is_mixed else col,
+            fillstyle='left' if is_mixed else 'full',
+            mew=2.0 if is_hollow else (1.4 if is_mixed else 1.2),
             ls='none', zorder=5,
         )
         if sig_bonf:
@@ -1013,26 +992,26 @@ def plot_main_figure(
         elif sig_mut:
             txt += '*'
         if r.delta_rho >= 0:
-            y_pos = max(r.delta_mut_hi, r.delta_rho) + 0.007
+            y_pos = max(r.delta_mut_hi, r.delta_rho) + 0.005
             va = 'bottom'
         else:
-            y_pos = min(r.delta_mut_lo, r.delta_rho) - 0.007
+            y_pos = min(r.delta_mut_lo, r.delta_rho) - 0.005
             va = 'top'
         ax2.text(
-            xi, y_pos, txt, ha='center', va=va, fontsize=7.6,
+            xi, y_pos, txt, ha='center', va=va, fontsize=8.0,
             fontweight='bold' if (r.is_summary or sig_bonf) else 'normal',
             color=col if sig_bonf else '#222222', zorder=8,
             bbox=dict(fc='white', ec='none', alpha=0.78, pad=0.5),
         )
 
     ax2.set_ylabel(r'Paired $\Delta\rho$ (AF2 $-$ Crystal)')
-    ax2.set_ylim(min(-0.108, min_lo_b - 0.032), max(0.088, max_hi_b + 0.028))
+    ax2.set_ylim(min(-0.072, min_lo_b - 0.024), max(0.056, max_hi_b + 0.022))
     ax2.set_xticks(xs)
-    ax2.set_xticklabels(xlabels, fontsize=8.8)
+    ax2.set_xticklabels(xlabels, fontsize=9.0)
     for tick, r in zip(ax2.get_xticklabels(), ordered.itertuples()):
         if r.is_summary:
             tick.set_fontweight('bold')
-    ax2.text(-0.048, 1.03, 'b', transform=ax2.transAxes, fontsize=12.5, fontweight='bold', va='bottom', ha='left')
+    ax2.text(-0.058, 1.03, 'b', transform=ax2.transAxes, fontsize=12.5, fontweight='bold', va='bottom', ha='left')
 
     mut_tag = '95% [mutation × seed] CI' if n_seeds > 1 else '95% mutation-level CI'
     handles = [
@@ -1043,22 +1022,22 @@ def plot_main_figure(
         *style.version_handles(size=6.5),
     ]
     fig.legend(
-        handles=handles, loc='upper center', bbox_to_anchor=(0.51, 0.992), ncol=4, fontsize=8.0,
+        handles=handles, loc='upper center', bbox_to_anchor=(0.51, 0.992), ncol=4, fontsize=8.1,
         frameon=True, facecolor='white', edgecolor='#cccccc', columnspacing=1.1, handletextpad=0.4,
     )
-    fig.subplots_adjust(left=0.068, right=0.985, top=0.860, bottom=0.085)
+    fig.subplots_adjust(left=0.078, right=0.985, top=0.855, bottom=0.090)
     style.save(fig, out_dir / 'af2_vs_crystal_thermostability')
     if supp_dir is not None:
         style.save(fig, supp_dir / '_af2_vs_crystal_thermostability')
-        r_s10 = df_dep[df_dep['dataset'] == 'mean_10_singles'].iloc[0]
-        r_m2 = df_dep[df_dep['dataset'] == 'mean_2_multi'].iloc[0]
-        r_all = df_dep[df_dep['dataset'] == 'mean_all_12'].iloc[0]
+        r_s7 = df_dep[df_dep['dataset'] == 'mean_7_singles'].iloc[0]
+        r_pt = df_dep[df_dep['dataset'] == 'ptmul'].iloc[0]
+        r_all = df_dep[df_dep['dataset'] == 'mean_8_main'].iloc[0]
         min_bonf = float(df_dep.loc[~df_dep['is_summary'], 'p_mut_bonf'].min())
         n_bonf_sig = int((df_dep.loc[~df_dep['is_summary'], 'p_mut_bonf'] < 0.05).sum())
         bonf_str = (
-            f'no single dataset survives Bonferroni adjustment across all 12 sets (min p_Bonf = {_fmt_p_clean(min_bonf, B)})'
+            f'no single dataset survives Bonferroni adjustment across the 8 sets (min p_Bonf = {_fmt_p_clean(min_bonf, B)})'
             if n_bonf_sig == 0
-            else f'{n_bonf_sig}/12 datasets survive Bonferroni adjustment (min p_Bonf = {_fmt_p_clean(min_bonf, B)})'
+            else f'{n_bonf_sig}/8 datasets survive Bonferroni adjustment (min p_Bonf = {_fmt_p_clean(min_bonf, B)})'
         )
         seed_note = 'Seeds 1–3 averaged; paired bootstrap resamples mutations and replicate seeds jointly' if n_seeds > 1 else 'Paired bootstrap resamples mutations jointly'
         ann_dir = supp_dir / 'annotations'
@@ -1068,18 +1047,18 @@ def plot_main_figure(
             return f'p {s}' if s.startswith('<') else f'p = {s}'
 
         ann_txt = (
-            f'Supplementary Figure — AlphaFold2 versus crystal structures across external thermostability benchmarks ({model_label})\n'
-            '===================================================================================================================\n\n'
-            'Matched comparison of ColabFold AlphaFold2 monomer-pTM structures (762 unique wild-type sequences; 5 models, 3 recycles, Amber GPU relaxation) '
-            'against experimental crystal structures across all 12 AF2-folded supplementary external thermostability benchmarks (10 single-mutant sets '
-            'including S571 [ΔTm], primary-literature-curated PTMULC [n = 904], and uncorrected doubles-only PTMUL-D [n = 536]; M1261C has no ColabFold AF2 '
-            'structure predictions on disk and is omitted; only clean ESM-MSR is evaluated, with zero external training-set overlap). '
-            f'Canonical deployed head per dataset: WT-view (hollow) on the 10 single-mutant sets, Dual-view (filled) on PTMULC / PTMUL-D. {seed_note} (B = {B:,}).\n'
+            f'Supplementary Figure — AlphaFold2 versus experimental crystal structures across the eight Main Figure 3a external thermostability benchmarks ({model_label})\n'
+            '==========================================================================================================================================================\n\n'
+            'Matched comparison of ColabFold AlphaFold2 monomer-pTM structures (715 unique starting sequences [374 wild-type chains plus 341 additional Ssym '
+            'reverse-mutant structures; 755 benchmark PDB chains]; 5 models, 3 recycles, Amber GPU relaxation) against experimental crystal structures across '
+            'the exact eight Main Figure 3a external thermostability benchmarks (seven single-mutant sets: Ssym, S461, K2369, S783, S2648, Q3421, S8754; '
+            'and multi-mutant PTMUL [n = 914]; 20,034 total variants; only clean ESM-MSR is evaluated, with zero external training-set overlap). '
+            f'Canonical deployed head per dataset: WT-view (hollow) on the seven single-mutant sets, Dual-view (filled) on PTMUL, and half-filled markers on the 8-set deployed macro-mean. {seed_note} (B = {B:,}).\n'
             'a. Pooled Spearman\'s ρ with 95% [mutation × seed] bootstrap CIs for experimental crystal structures (black diamonds) vs. ColabFold AF2 structures (slate-blue circles).\n'
-            'b. Paired Δρ = ρ(AF2) − ρ(Crystal) with 95% bootstrap CIs (* p < 0.05 uncorrected, ** p_Bonf < 0.05 across 12 sets). '
-            f'Macro-means: 10 single-mutant sets Δρ = {_fmt_signed(r_s10.delta_rho)} [{_fmt_signed(r_s10.delta_mut_lo)}, {_fmt_signed(r_s10.delta_mut_hi)}] ({_p_clause(r_s10.p_mut)}), '
-            f'2 multi-mutant sets (PTMULC, PTMUL-D) Δρ = {_fmt_signed(r_m2.delta_rho)} [{_fmt_signed(r_m2.delta_mut_lo)}, {_fmt_signed(r_m2.delta_mut_hi)}] ({_p_clause(r_m2.p_mut)}), '
-            f'all 12 sets Δρ = {_fmt_signed(r_all.delta_rho)} [{_fmt_signed(r_all.delta_mut_lo)}, {_fmt_signed(r_all.delta_mut_hi)}] ({_p_clause(r_all.p_mut)}); {bonf_str}.\n'
+            'b. Paired Δρ = ρ(AF2) − ρ(Crystal) with 95% bootstrap CIs (* p < 0.05 uncorrected, ** p_Bonf < 0.05 across the 8 sets). '
+            f'Macro-means: 7 single-mutant sets Δρ = {_fmt_signed(r_s7.delta_rho)} [{_fmt_signed(r_s7.delta_mut_lo)}, {_fmt_signed(r_s7.delta_mut_hi)}] ({_p_clause(r_s7.p_mut)}), '
+            f'multi-mutant PTMUL Δρ = {_fmt_signed(r_pt.delta_rho)} [{_fmt_signed(r_pt.delta_mut_lo)}, {_fmt_signed(r_pt.delta_mut_hi)}] ({_p_clause(r_pt.p_mut)}), '
+            f'all 8 sets Δρ = {_fmt_signed(r_all.delta_rho)} [{_fmt_signed(r_all.delta_mut_lo)}, {_fmt_signed(r_all.delta_mut_hi)}] ({_p_clause(r_all.p_mut)}); {bonf_str}.\n'
         )
         atomic_write_text(ann_dir / '_af2_vs_crystal_thermostability.txt', ann_txt)
     plt.close(fig)
@@ -1097,12 +1076,12 @@ def plot_diagnostics_figure(
     """Three-panel diagnostic figure: (a) raw RMSE; (b) AF2-Crystal prediction concordance; (c) Ssym dir/rev & antisymmetry."""
     style.setup()
 
-    singles_ddg = df_dep[(~df_dep['is_summary']) & (~df_dep['is_multi']) & (df_dep['dataset'] != 's571')].set_index('dataset').loc[[d for d in SINGLE_SETS if d != 's571']].reset_index()
+    singles_ddg = df_dep[(~df_dep['is_summary']) & (~df_dep['is_multi'])].set_index('dataset').loc[SINGLE_SETS].reset_index()
     multi_df = df_dep[(~df_dep['is_summary']) & (df_dep['is_multi'])].set_index('dataset').loc[MULTI_SETS].reset_index()
     ddg_ordered = pd.concat([singles_ddg, multi_df], ignore_index=True)
 
-    all_singles = df_dep[(~df_dep['is_summary']) & (~df_dep['is_multi'])].set_index('dataset').loc[SINGLE_SETS].reset_index()
-    all_ordered = pd.concat([all_singles, multi_df], ignore_index=True)
+    all_singles = singles_ddg
+    all_ordered = ddg_ordered
 
     fig = plt.figure(figsize=(14.2, 7.2))
     gs = fig.add_gridspec(2, 2, height_ratios=[1.05, 1.0], width_ratios=[1.25, 1.0], hspace=0.34, wspace=0.22)
@@ -1242,7 +1221,6 @@ def plot_diagnostics_figure(
     style.save(fig, out_dir / 'af2_vs_crystal_diagnostics')
     if supp_dir is not None:
         style.save(fig, supp_dir / '_af2_vs_crystal_diagnostics')
-        r571 = df_dep[df_dep['dataset'] == 's571'].iloc[0]
         pr_lo = float(df_dep.loc[~df_dep['is_summary'], 'pred_rho'].min())
         pr_hi = float(df_dep.loc[~df_dep['is_summary'], 'pred_rho'].max())
         d_rev_wt = float(ss_wt.loc['Reverse (Mut struct)', 'delta'])
@@ -1258,14 +1236,12 @@ def plot_diagnostics_figure(
         diag_ann = (
             f'Supplementary Figure — AlphaFold2 versus crystal structural robustness diagnostics ({model_label})\n'
             '===================================================================================================\n\n'
-            f'Diagnostic breakdown of ColabFold AF2 vs. experimental crystal structures across the 12 AF2-folded supplementary external benchmarks '
-            f'(curated PTMULC [n = 904], uncorrected PTMUL-D [n = 536], and all 10 single-mutant sets; M1261C has no AF2 structure predictions; '
-            f'only clean kcal/mol-calibrated ESM-MSR is evaluated; B = {B:,}).\n'
-            f'a. Raw RMSE (kcal/mol; lower is better; annotated above points with ΔRMSE = AF2 − Crystal) across the 11 AF2-folded ΔΔG sets '
-            f'(excludes S571 ΔTm in °C, which is not in kcal/mol: Crystal RMSE = {r571.crystal_rmse:.2f} °C vs. AF2 = {r571.af2_rmse:.2f} °C; '
-            'zero-shot models are not evaluated on RMSE because uncalibrated log-odds are not on a physical kcal/mol scale).\n'
-            f'b. Per-variant Spearman prediction concordance ρ(ŷ_AF2, ŷ_Crystal) on identical variants across all 12 AF2-folded sets (range {pr_lo:.3f}–{pr_hi:.3f}; '
-            'hatched = WT-view on single-mutant sets, solid = Dual-view on PTMULC / PTMUL-D).\n'
+            f'Diagnostic breakdown of ColabFold AF2 vs. experimental crystal structures across the exact 8 Main Figure 3a external thermostability benchmarks '
+            f'(7 single-mutant sets and multi-mutant PTMUL [n = 914]; only clean kcal/mol-calibrated ESM-MSR is evaluated; B = {B:,}).\n'
+            'a. Raw RMSE (kcal/mol; lower is better; annotated above points with ΔRMSE = AF2 − Crystal) across all 8 Main Figure 3a ΔΔG sets '
+            '(zero-shot models are not evaluated on RMSE because uncalibrated log-odds are not on a physical kcal/mol scale).\n'
+            f'b. Per-variant Spearman prediction concordance ρ(ŷ_AF2, ŷ_Crystal) on identical variants across all 8 sets (range {pr_lo:.3f}–{pr_hi:.3f}; '
+            'hatched = WT-view on the 7 single-mutant sets, solid = Dual-view on PTMUL).\n'
             'c. Ssym direct vs. reverse decomposition (684 variants across 342 direct–reverse pairs; whiskers = 95% [mutation-pair × seed] bootstrap CI; '
             'white diamonds mark Dual-view): AF2 loses more accuracy on reverse mutations (where solved mutant crystal backbones are replaced by AF2 '
             f'single-mutant predictions, Δρ = {_fmt_signed(d_rev_wt)} WT-view / {_fmt_signed(d_rev_dv)} Dual-view) '
@@ -1428,7 +1404,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--model', choices=('final_p0', 'march_small'), default='final_p0',
                     help='Model cohort to evaluate (default: final_p0 triplicate)')
-    ap.add_argument('--B', type=int, default=10000, help='Bootstrap replicates (default 10000)')
+    ap.add_argument('--B', type=int, default=1000, help='Bootstrap replicates (default 1000)')
     ap.add_argument('--seed', type=int, default=42, help='RNG seed')
     ap.add_argument('--plot-only', action='store_true', help='Regenerate figures from existing summary CSVs')
     args = ap.parse_args()
@@ -1451,7 +1427,7 @@ def main() -> None:
         print(f'[af2_vs_crystal] Regenerated figures in {out_dir}', flush=True)
         return
 
-    print(f'[af2_vs_crystal] Loading 12 external datasets for {model_label}...', flush=True)
+    print(f'[af2_vs_crystal] Loading 8 Main Figure 3a external datasets for {model_label}...', flush=True)
     data, seeds, model_label = _load_paired_datasets(args.model)
 
     print(f'[af2_vs_crystal] Running joint [mutation x {len(seeds)}-seed] bootstraps (B={args.B:,})...', flush=True)
@@ -1464,7 +1440,7 @@ def main() -> None:
     if args.model == 'march_small':
         orig = pd.read_csv(MARCH_AF2_DIR / 'esm-msr-small_af2_vs_crystal.csv').set_index('set')
         dual_ds = df_dual[~df_dual['is_summary']].set_index('dataset')
-        max_diff = max(abs(float(dual_ds.loc[ds, 'delta_rho']) - float(orig.loc['ptmul' if ds == 'ptmulc' else ds, 'delta'])) for ds in AF2_EXT12 if ds != 'ptmulc')
+        max_diff = max(abs(float(dual_ds.loc[ds, 'delta_rho']) - float(orig.loc[ds, 'delta'])) for ds in MAIN_TEXT_8)
         print(f'[af2_vs_crystal] Verification vs Oct 8 cluster CSV (Dual-view delta_rho): max abs diff = {max_diff:.2e}', flush=True)
         assert max_diff < 1e-12, f'Mismatch vs Oct 8 CSV: {max_diff}'
 
