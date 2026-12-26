@@ -8,6 +8,7 @@ and optional MLP probe heads (:class:`MLPProbeHead`).
 import json
 import logging
 import os
+import shutil
 from pathlib import Path
 import time
 import copy
@@ -202,9 +203,52 @@ _COMPILED_ESMC_CACHE: Dict[tuple, Any] = {}
 _ESMC_COMPILE_FAILED: bool = False
 
 
+def _has_c_compiler() -> bool:
+    """Return True if a usable C compiler for TorchInductor/Triton is available on PATH."""
+    if os.name == "nt":
+        return False
+    cc_env = os.environ.get("CC", "").strip()
+    if cc_env:
+        return bool(shutil.which(cc_env) or os.path.isfile(cc_env))
+    return any(shutil.which(cand) for cand in ("gcc", "cc", "clang"))
+
+
+def _is_esmc_compile_error(exc: BaseException) -> bool:
+    """Return True if ``exc`` is a TorchDynamo/TorchInductor/Triton compilation failure."""
+    cls = type(exc)
+    name = cls.__name__
+    if name in (
+        "BackendCompilerFailed",
+        "InductorError",
+        "CalledProcessError",
+        "TritonMissing",
+        "CompilerError",
+        "FileNotFoundError",
+        "PermissionError",
+        "OSError",
+    ):
+        return True
+    mod = getattr(cls, "__module__", "") or ""
+    if mod.startswith(("torch._inductor", "torch._dynamo", "triton")):
+        return True
+    if isinstance(exc, RuntimeError):
+        msg = str(exc).lower()
+        if any(tok in msg for tok in ("c compiler", "triton", "inductor", "dynamo", "ptxas", "gcc")):
+            return True
+    return False
+
+
 def _get_compiled_esmc_block(kind: str, rank: int):
+    global _ESMC_COMPILE_FAILED
     impl = _esmc_expanded_block_impl if kind == "expanded" else _esmc_base_block_impl
     if _ESMC_COMPILE_FAILED or os.environ.get("ESM_MSR_ESMC_COMPILE", "1") == "0":
+        return impl
+    if not _has_c_compiler():
+        _ESMC_COMPILE_FAILED = True
+        logging.info(
+            "[esmc] No C compiler (gcc/cc/clang) found on PATH; using eager fused ESMC blocks "
+            "instead of torch.compile."
+        )
         return impl
     key = (kind, int(rank))
     fn = _COMPILED_ESMC_CACHE.get(key)
@@ -563,7 +607,7 @@ class ESM3PredictorBase(nn.Module):
                 try:
                     return fn(*call_args)
                 except Exception as exc:
-                    if type(exc).__name__ not in ("BackendCompilerFailed", "CalledProcessError"):
+                    if not _is_esmc_compile_error(exc):
                         raise
                     if not _ESMC_COMPILE_FAILED:
                         _ESMC_COMPILE_FAILED = True

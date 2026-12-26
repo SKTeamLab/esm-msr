@@ -619,3 +619,34 @@ def test_esmc_forward_site_llr_direct_and_factorized_mt_blocks_match_exact():
         for k in g0:
             assert torch.allclose(g1[k], g0[k], rtol=1e-4, atol=1e-5), (desc, k, (g1[k] - g0[k]).abs().max().item())
 
+
+def test_esmc_compile_fallback_handles_inductor_error_and_missing_compiler(monkeypatch):
+    """Regression test for Bug #2: PyTorch 2.11 InductorError and missing gcc must fall back to eager ESMC blocks."""
+    from esm_msr import models as models_mod
+
+    class InductorError(Exception):
+        pass
+
+    InductorError.__module__ = "torch._inductor.exc"
+
+    assert models_mod._is_esmc_compile_error(InductorError("Failed to find C compiler"))
+    assert models_mod._is_esmc_compile_error(RuntimeError("Failed to find C compiler. Please specify via CC"))
+    assert models_mod._is_esmc_compile_error(FileNotFoundError("gcc not found"))
+    assert not models_mod._is_esmc_compile_error(ValueError("unrelated shape mismatch"))
+
+    # When no C compiler is present on PATH, _get_compiled_esmc_block must skip torch.compile and return eager impl.
+    monkeypatch.setattr(models_mod, "_ESMC_COMPILE_FAILED", False)
+    monkeypatch.setattr(models_mod, "_COMPILED_ESMC_CACHE", {})
+    monkeypatch.delenv("ESM_MSR_ESMC_COMPILE", raising=False)
+    monkeypatch.delenv("CC", raising=False)
+    monkeypatch.setattr(models_mod.shutil, "which", lambda _cmd: None)
+    assert models_mod._has_c_compiler() is False
+
+    compile_called = []
+    monkeypatch.setattr(models_mod.torch, "compile", lambda *a, **kw: compile_called.append(1))
+    fn = models_mod._get_compiled_esmc_block("expanded", rank=2)
+    assert fn is models_mod._esmc_expanded_block_impl
+    assert models_mod._ESMC_COMPILE_FAILED is True
+    assert compile_called == []
+
+

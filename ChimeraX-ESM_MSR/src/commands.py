@@ -429,9 +429,27 @@ def create_mutated_clone(
     return mut_model
 
 
-def apply_swapaa(session, mutated_model_id: str, mutated_model, mutation_plan: Dict[Tuple[str, Tuple[int, str]], str]) -> int:
-    """Apply planned mutations via swapaa and return how many planned positions matched residues on mutated_model."""
+BULK_SWAPAA_FAST_THRESHOLD = 25
+DEFAULT_SINGLES_POS_THRESHOLD = 0.5
+DEFAULT_SINGLES_NEG_THRESHOLD = -10.0
+
+
+def apply_swapaa(
+    session,
+    mutated_model_id: str,
+    mutated_model,
+    mutation_plan: Dict[Tuple[str, Tuple[int, str]], str],
+    fast_threshold: int = BULK_SWAPAA_FAST_THRESHOLD,
+) -> int:
+    """Apply planned mutations via swapaa and return how many planned positions matched residues on mutated_model.
+
+    Always passes ``ignoreOtherModels true`` so rotamer selection on the mutant clone is not
+    blocked by (or needlessly scanning) the overlapping wild-type model. When swapping more than
+    ``fast_threshold`` residues in bulk, switches to probability-only rotamers (``criteria p``)
+    to prevent multi-minute all-atom clash/H-bond stalls on large proteins.
+    """
     res_lookup = build_residue_lookup(mutated_model)
+    planned_swaps = []
     matched = 0
     for (chain_val, pos_key), tgt_aa in mutation_plan.items():
         res_wt = res_lookup.get((chain_val, pos_key))
@@ -440,8 +458,23 @@ def apply_swapaa(session, mutated_model_id: str, mutated_model, mutation_plan: D
         matched += 1
         three_letter = ONE_TO_THREE_LETTER_AA.get(tgt_aa, "")
         if three_letter and three_letter != res_wt.name:
+            planned_swaps.append((chain_val, pos_key, three_letter))
+
+    use_fast_criteria = len(planned_swaps) > int(fast_threshold)
+    if use_fast_criteria:
+        grouped: Dict[Tuple[str, str], List[str]] = defaultdict(list)
+        for chain_val, pos_key, three_letter in planned_swaps:
+            grouped[(chain_val, three_letter)].append(format_res_pos(pos_key))
+        for (chain_val, three_letter), pos_tokens in grouped.items():
+            # Chunk long spec strings cleanly (<= 200 positions per command)
+            for i in range(0, len(pos_tokens), 200):
+                chunk = ",".join(pos_tokens[i : i + 200])
+                spec = f"#{mutated_model_id}/{chain_val}:{chunk}"
+                run(session, f"swapaa {spec} {three_letter.lower()} criteria p ignoreOtherModels true log false")
+    else:
+        for chain_val, pos_key, three_letter in planned_swaps:
             spec = f"#{mutated_model_id}/{chain_val}:{format_res_pos(pos_key)}"
-            run(session, f"swapaa {spec} {three_letter.lower()} log false")
+            run(session, f"swapaa {spec} {three_letter.lower()} ignoreOtherModels true log false")
     return matched
 
 
@@ -886,8 +919,8 @@ def _render_singles_headless(
     palette_key: str = DEFAULT_PALETTE_KEY,
     min_score: Optional[float] = None,
     max_score: Optional[float] = None,
-    pos_threshold: float = 0.0,
-    neg_threshold: float = 0.0,
+    pos_threshold: float = DEFAULT_SINGLES_POS_THRESHOLD,
+    neg_threshold: float = DEFAULT_SINGLES_NEG_THRESHOLD,
 ) -> Dict[str, Any]:
     clear_esm_msr_pbonds(session)
     clear_esm_msr_legend_labels(session)
@@ -1178,8 +1211,10 @@ def cmd_esm_msr_visualize(
 
     eff_mode = norm_mode or state.get("last_mode", "Singles")
     pal_key = get_color_palette(palette)["key"] if palette else DEFAULT_PALETTE_KEY
-    pos_t = float(posThreshold) if posThreshold is not None else 0.0
-    neg_t = float(negThreshold) if negThreshold is not None else 0.0
+    default_pos_t = 0.0 if "epistasis" in eff_mode.lower() else DEFAULT_SINGLES_POS_THRESHOLD
+    default_neg_t = 0.0 if "epistasis" in eff_mode.lower() else DEFAULT_SINGLES_NEG_THRESHOLD
+    pos_t = float(posThreshold) if posThreshold is not None else default_pos_t
+    neg_t = float(negThreshold) if negThreshold is not None else default_neg_t
 
     if eff_mode == "Top-M Ranked Pairs":
         res = render_top_m_pairs(session, wt_model, parsed, target_chain=state.get("target_chain", ""))
