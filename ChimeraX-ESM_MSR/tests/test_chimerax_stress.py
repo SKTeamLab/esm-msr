@@ -1013,5 +1013,56 @@ def test_direct_url_repo_scraping_backend_detection_and_setup_script(tmp_path):
     assert port_done is not None and port_done["ok"] is True and port_done.get("portable_python") is True
 
 
+def test_apply_swapaa_fast_bulk_criteria_and_default_thresholds(monkeypatch):
+    """Regression test for Bug #1: bulk swapaa uses criteria p + ignoreOtherModels true, and default thresholds avoid 100% swaps."""
+    import importlib.util
+    import sys
+    import types
+    from pathlib import Path
+
+    src_dir = Path(__file__).resolve().parents[1] / "src"
+    pkg_name = "_test_esm_msr_cmd_pkg"
+    pkg = types.ModuleType(pkg_name)
+    pkg.__path__ = [str(src_dir)]
+    monkeypatch.setitem(sys.modules, pkg_name, pkg)
+    spec = importlib.util.spec_from_file_location(f"{pkg_name}.commands", src_dir / "commands.py")
+    cmd_mod = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, f"{pkg_name}.commands", cmd_mod)
+    spec.loader.exec_module(cmd_mod)
+
+    recorded_cmds = []
+    monkeypatch.setattr(cmd_mod, "run", lambda _sess, cmd: recorded_cmds.append(cmd))
+
+    class _FakeRes:
+        def __init__(self, chain_id, number, insertion_code, name):
+            self.chain_id = chain_id
+            self.number = number
+            self.insertion_code = insertion_code
+            self.name = name
+
+    class _FakeModel:
+        def __init__(self, n):
+            self.residues = [_FakeRes("A", i + 1, "", "ALA") for i in range(n)]
+
+    # Small plan (<= 25 swaps): ignoreOtherModels true, no forced `criteria p`
+    small_plan = {("A", (i + 1, "")): "G" for i in range(5)}
+    matched_small = cmd_mod.apply_swapaa(None, "2", _FakeModel(10), small_plan)
+    assert matched_small == 5
+    assert len(recorded_cmds) == 5
+    assert all("ignoreOtherModels true" in c and "criteria p" not in c for c in recorded_cmds)
+
+    # Large plan (> 25 swaps): batches by (chain, target AA) with `criteria p ignoreOtherModels true`
+    recorded_cmds.clear()
+    large_plan = {("A", (i + 1, "")): ("G" if i < 15 else "V") for i in range(30)}
+    matched_large = cmd_mod.apply_swapaa(None, "2", _FakeModel(40), large_plan)
+    assert matched_large == 30
+    assert len(recorded_cmds) == 2
+    assert all("criteria p ignoreOtherModels true" in c for c in recorded_cmds)
+
+    # Headless default singles thresholds are no longer 0.0/0.0
+    assert cmd_mod.DEFAULT_SINGLES_POS_THRESHOLD == 0.5
+    assert cmd_mod.DEFAULT_SINGLES_NEG_THRESHOLD == -10.0
+
+
 if "session" in globals():
     run_chimerax_stress_suite(globals()["session"])

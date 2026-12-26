@@ -2029,7 +2029,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.pos_threshold_spinbox = QDoubleSpinBox()
         self.pos_threshold_spinbox.setRange(0.0, 1000.0)
         self.pos_threshold_spinbox.setSingleStep(0.05)
-        self.pos_threshold_spinbox.setValue(0.0)
+        self.pos_threshold_spinbox.setValue(0.5)
         self.pos_threshold_spinbox.setToolTip(
             "Display mutations/pairs with score >= Pos Threshold (kcal/mol; positive = stabilizing)."
         )
@@ -2040,7 +2040,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.neg_threshold_spinbox = QDoubleSpinBox()
         self.neg_threshold_spinbox.setRange(-1000.0, 0.0)
         self.neg_threshold_spinbox.setSingleStep(0.05)
-        self.neg_threshold_spinbox.setValue(0.0)
+        self.neg_threshold_spinbox.setValue(-10.0)
         self.neg_threshold_spinbox.setToolTip(
             "Display mutations/pairs with score <= Neg Threshold (kcal/mol; negative = destabilizing)."
         )
@@ -2076,7 +2076,7 @@ class ESM_MSR_Tool(ToolInstance):
         tcn_layout.addLayout(net_row)
 
         self.color_backbone_checkbox = QCheckBox("Color Backbone by Highest Additive ΔΔG")
-        self.color_backbone_checkbox.setChecked(False)
+        self.color_backbone_checkbox.setChecked(True)
         self.color_backbone_checkbox.setToolTip("Color the target chain ribbon by each residue's best single-mutant ΔΔG.")
         tcn_layout.addWidget(self.color_backbone_checkbox)
 
