@@ -35,7 +35,7 @@
 
 ## Requirements & Installation
 
-- **Interactive ChimeraX GUI (Recommended — Zero Terminal Required):** If you use [UCSF ChimeraX](https://www.cgl.ucsf.edu/chimerax/download.html) (`>= 1.3`, verified on `1.10–1.13`), you **do not** need to install Python or Conda separately or run `pip` from a terminal — just install the plugin inside ChimeraX (`devel install "/path/to/esm-msr/ChimeraX-ESM_MSR"`), open **`Tools -> Stability -> ESM_MSR`**, and click **`One-Click Setup...`** on first launch. The plugin automatically scrapes your `esm-msr` checkout path from the install location, creates an isolated Python 3.11 `msr_venv` (using ChimeraX's bundled Python 3.11 on ChimeraX `1.10–1.12`, or automatically downloading a ~25 MB standalone portable Python 3.11 on ChimeraX `1.13+` / Python 3.14), auto-detects NVIDIA GPU CUDA / Apple Silicon / CPU, and installs PyTorch + ESM-MSR with live progress. See [ChimeraX GUI Setup & Visualization](#chimerax-gui-setup--visualization) below.
+- **Interactive ChimeraX GUI (Recommended — Zero Terminal Required):** If you use [UCSF ChimeraX](https://www.cgl.ucsf.edu/chimerax/download.html) (`>= 1.3`; `1.10–1.13`, verified on `1.11.1`), you **do not** need to install Python or Conda separately or run `pip` from a terminal — just install the plugin inside ChimeraX (`devel install "/path/to/esm-msr/ChimeraX-ESM_MSR"`), open **`Tools -> Stability -> ESM_MSR`**, and click **`One-Click Setup...`** on first launch. The plugin automatically scrapes your `esm-msr` checkout path from the install location, creates an isolated Python 3.11 `msr_venv` (using ChimeraX's bundled Python 3.11 on ChimeraX `1.10–1.12`, or automatically downloading a ~25 MB standalone portable Python 3.11 on ChimeraX `1.13+` / Python 3.14), auto-detects NVIDIA GPU CUDA / Apple Silicon / CPU, and installs PyTorch + ESM-MSR with live progress. See [ChimeraX GUI Setup & Visualization](#chimerax-gui-setup--visualization) below.
 - **Standalone CLI / HPC / Training:**
   - **Python:** `3.11` or `3.12` (`requires-python = ">=3.11,<3.13"` in [`pyproject.toml`](pyproject.toml); pins `pandas<3.0.0` and `scipy>=1.13,<1.15`).
   - **Hardware:** NVIDIA GPU with 8 GB+ VRAM for inference (24+ GB for full training); CPU inference is also supported for single-mutant screens and small batches.
@@ -94,7 +94,7 @@ pip install -e .
 ### Model Weights
 
 - **ChimeraX GUI:** All base models ([`ESM3-small-open`](https://huggingface.co/biohub/esm3-sm-open-v1), `ESMC-600M`, `ESMC-6B` — all ungated) and ESM-MSR LoRA checkpoints can be downloaded in one click directly inside the GUI (`Download` / `HF LoRAs...`) or auto-downloaded on first run.
-- **CLI / HuggingFace:** Triplicate LoRA weights for each release model (**`ESM-MSR`**, **`ESM-MSR-small`** [`esm-msr-small/`, compact WT/MT rank-2 adapter], **`ESMC-600M-MSR`**, and **`ESMC-6B-MSR`** — 3 independent training seeds on the homology-restricted MegaScale dataset) are hosted at [`huggingface.co/sareeves96/esm-msr`](https://huggingface.co/sareeves96/esm-msr). Pass `hf://sareeves96/esm-msr/lora_seed1.safetensors` directly to `--checkpoint_path` (auto-downloaded on first run) or pre-fetch locally with `python -m esm_msr.downloads`.
+- **CLI / HuggingFace:** Triplicate LoRA weights for each release model (**`ESM-MSR`**, **`ESM-MSR-small`** [`esm-msr-small/`, compact WT/MT rank-2 adapter], **`ESMC-600M-MSR`**, and **`ESMC-6B-MSR`** — 3 independent training seeds on the homology-restricted MegaScale dataset) are hosted at [`huggingface.co/sareeves96/esm-msr`](https://huggingface.co/sareeves96/esm-msr). Pass `hf://sareeves96/esm-msr/lora_seed1.safetensors` directly to `--checkpoint_path` (auto-downloaded on first run) or pre-fetch locally with `python -m esm_msr.downloads lora --repo_id sareeves96/esm-msr --local_dir LoRA_models/esm-msr` (see [`LoRA_models/README.md`](LoRA_models/README.md)).
 
 ---
 
@@ -115,7 +115,7 @@ pip install -e .
 
 ## ChimeraX GUI Setup & Visualization
 
-For day-to-day protein engineering and structure inspection, use the **ChimeraX-ESM-MSR** plugin (**v0.5.1**, UCSF ChimeraX `>= 1.3`, verified on ChimeraX `1.11.1`). It handles subprocess inference, one-click model/LoRA downloads, automatic Python environment detection, two-stage whole-protein Top-<i>N</i> double-mutant discovery, interactive 3D rendering, and publication-grade 2D heatmap/pair-card exports directly inside ChimeraX.
+For day-to-day protein engineering and structure inspection, use the **ChimeraX-ESM-MSR** plugin (**v0.5.1**, UCSF ChimeraX `>= 1.3`; `1.10–1.13`, verified on `1.11.1`). It handles subprocess inference, one-click model/LoRA downloads, automatic Python environment detection, two-stage whole-protein Top-<i>N</i> double-mutant discovery, interactive 3D rendering, and publication-grade 2D heatmap/pair-card exports directly inside ChimeraX.
 
 ### 1. Install UCSF ChimeraX & the Plugin
 
@@ -212,7 +212,7 @@ For interactive work, use the [ChimeraX GUI](#chimerax-gui-setup--visualization)
 
 ![Peak VRAM and CPU RAM scaling, full single-mutant screen time, and double-mutant screen time versus protein length](_assets/readme_resource_scaling.png)
 
-**Computational scaling (RTX A4500 20 GB + 6-core CPU):** Peak allocated GPU VRAM (and 6-core CPU RAM for WT-view) at batch size <i>B</i> = 1 scales smoothly to <i>L</i><sub>max</sub> ≈ 1.56k–2.83k residues across 16–40 GB GPUs (panel a). Cached WT-view single-mutant saturation screening (19<i>L</i> variants) completes in under ~1 s on GPU (and ~1–50 s on 6 CPU cores) up to <i>L</i> = 1,024 (panel b). Exhaustive Dual-view double-mutant screening hits the 24 h cap above <i>L</i> ≈ 128–256, whereas per-variant Dual-view cost is 28.2 ms at <i>L</i> = 256 and 206 ms at <i>L</i> = 1,024 (panel c, right axis)—making `--distance_threshold` filtering or two-stage Top-<i>N</i> rescoring (~28 s for 1,000 doubles at <i>L</i> = 256) practical across typical proteins. Full timings are documented in [`docs/INFERENCE_RESOURCES.md`](docs/INFERENCE_RESOURCES.md).
+**Computational scaling (RTX A4500 20 GB + 6-core CPU):** Peak allocated GPU VRAM (and 6-core CPU RAM for WT-view) at batch size <i>B</i> = 1 scales smoothly to <i>L</i><sub>max</sub> ≈ 1.75k–2.94k residues across 16–40 GB GPUs (panel a). Cached WT-view single-mutant saturation screening (19<i>L</i> variants) completes in under ~1 s on GPU and ~1–20 s on 6 CPU cores up to <i>L</i> = 1,024 (~54 s at <i>L</i> = 2,048; panel b). Exhaustive Dual-view double-mutant screening hits the 24 h cap above <i>L</i> ≈ 128–256, whereas per-variant Dual-view cost is 28.2 ms at <i>L</i> = 256 and 206 ms at <i>L</i> = 1,024 (panel c, right axis)—making `--distance_threshold` filtering or two-stage Top-<i>N</i> rescoring (~28 s for 1,000 doubles at <i>L</i> = 256) practical across typical proteins. Full timings are documented in [`docs/INFERENCE_RESOURCES.md`](docs/INFERENCE_RESOURCES.md).
 
 ---
 
@@ -246,7 +246,7 @@ CUDA_VISIBLE_DEVICES="" python -m pytest
 
 # ChimeraX plugin headless tests (using ChimeraX's bundled Python)
 env -u DISPLAY -u WAYLAND_DISPLAY QT_QPA_PLATFORM=offscreen \
-  /usr/lib/ucsf-chimerax/bin/python3.11 -m pytest ChimeraX-ESM_MSR/tests/test_chimerax_esm_msr.py -v
+  /usr/lib/ucsf-chimerax/bin/python3.11 -m pytest ChimeraX-ESM_MSR/tests/ -v
 ```
 
 ### Citation

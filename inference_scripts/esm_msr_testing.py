@@ -738,6 +738,7 @@ def main_(args):
         backbone=eff_backbone,
         lora_alpha_wt=eff_alpha_wt,
         lora_alpha_mt=eff_alpha_mt,
+        mask_strategy=args.mask_strategy,
     ):
         print(f"[WARNING] {_wmsg}")
     # Resource tracking (on by default, --no_resource_tracking to skip): per-dataset and per-protein wall time, CPU, RAM,

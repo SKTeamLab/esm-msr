@@ -95,14 +95,27 @@ def test_config_backbone_flag_and_resolvers(tmp_path):
 
 
 def test_warn_sigma_zero_skips_plddt_warning_for_esmc():
+    # Under independent masking, ESM3 warns on plddt_mode='zero' while ESMC emits no warnings
     msgs_esm3 = inference.warn_sigma_zero_settings(
-        sigma=0.0, disable_calibration=True, plddt_mode='zero', has_checkpoint=False, backbone='esm3_sm_open_v0'
+        sigma=0.0, disable_calibration=True, plddt_mode='zero', has_checkpoint=False,
+        backbone='esm3_sm_open_v0', mask_strategy='independent',
     )
     msgs_esmc = inference.warn_sigma_zero_settings(
-        sigma=0.0, disable_calibration=True, plddt_mode='zero', has_checkpoint=False, backbone='esmc_600m'
+        sigma=0.0, disable_calibration=True, plddt_mode='zero', has_checkpoint=False,
+        backbone='esmc_600m', mask_strategy='independent',
     )
     assert len(msgs_esm3) == 1
+    assert 'plddt_mode' in msgs_esm3[0]
     assert msgs_esmc == []
+
+    # Unmasked ESMC still warns about self-copying (while still skipping the pLDDT warning)
+    msgs_esmc_unmasked = inference.warn_sigma_zero_settings(
+        sigma=0.0, disable_calibration=True, plddt_mode='zero', has_checkpoint=False,
+        backbone='esmc_600m', mask_strategy=None,
+    )
+    assert len(msgs_esmc_unmasked) == 1
+    assert 'mask_strategy' in msgs_esmc_unmasked[0]
+    assert 'plddt_mode' not in msgs_esmc_unmasked[0]
 
 
 @pytest.mark.parametrize('backbone,n_blocks,last_n,expected', [

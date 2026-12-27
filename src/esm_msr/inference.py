@@ -14,7 +14,7 @@ import pandas as pd
 import os
 import json
 import argparse
-from typing import Optional
+from typing import Optional, Union
 import shutil
 from tqdm import tqdm
 from pathlib import Path
@@ -313,6 +313,7 @@ def warn_sigma_zero_settings(
     backbone: str = DEFAULT_BACKBONE,
     lora_alpha_wt: Optional[float] = None,
     lora_alpha_mt: Optional[float] = None,
+    mask_strategy: Optional[Union[str, dict]] = None,
 ) -> list[str]:
     """Emit warnings when running zero-shot (sigma == 0 or alpha_wt == alpha_mt == 0) with non-standard settings."""
     msgs: list[str] = []
@@ -338,6 +339,37 @@ def warn_sigma_zero_settings(
             "sigma=0 with plddt_mode='zero' passes per_res_plddt=None (all zeros), which does not match "
             "standard ESM3 zero-shot inference (per_res_plddt=1.0 on finite coordinates) and can decrease "
             "zero-shot performance. Pass --plddt_mode one (or --plddt_mode infer) for typical zero-shot scoring."
+        )
+        logging.warning(msg)
+        msgs.append(msg)
+
+    def _norm_mask(val) -> Optional[str]:
+        if val is None:
+            return None
+        s = str(val).strip().lower()
+        if s in ('', 'none'):
+            return None
+        if s == 'chain':
+            return 'independent'
+        return s
+
+    if isinstance(mask_strategy, dict):
+        m_wt = _norm_mask(mask_strategy.get('wt'))
+        m_mt = _norm_mask(mask_strategy.get('mt'))
+        is_independent_mask = (m_wt == 'independent' and m_mt == 'independent')
+        mask_desc = f"WT={m_wt or 'none'}, MT={m_mt or 'none'}"
+    else:
+        m_eff = _norm_mask(mask_strategy)
+        is_independent_mask = (m_eff == 'independent')
+        mask_desc = m_eff or 'none (unmasked)'
+
+    if not is_independent_mask:
+        msg = (
+            f"sigma=0 with mask_strategy={mask_desc!r} scores pretrained backbone logits without "
+            "independent per-site masking; unmasked positions suffer from self-copying (the model sees "
+            "the input amino acid at the mutated site, distorting zero-shot log-odds), and non-independent "
+            "masking differs from standard masked zero-shot scoring. Pass --mask_strategy independent "
+            "(or --zero_shot) for true zero-shot log-odds."
         )
         logging.warning(msg)
         msgs.append(msg)
@@ -1151,6 +1183,7 @@ if __name__ == "__main__":
         backbone=eff_backbone,
         lora_alpha_wt=eff_alpha_wt,
         lora_alpha_mt=eff_alpha_mt,
+        mask_strategy=eff_mask_strategy,
     )
     logging.info(f"Initializing MSRModel ({eff_backbone}) on {device} (dtype: {model_dtype}, adapter: {adapter_mode}, lora: {lora_mode}, "
                  f"alpha_wt: {eff_alpha_wt}, alpha_mt: {eff_alpha_mt}, "

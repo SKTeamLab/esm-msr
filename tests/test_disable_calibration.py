@@ -113,29 +113,77 @@ def test_warn_sigma_zero_settings_cases(caplog):
         # 1. sigma=1 -> no warnings regardless of flags
         assert warn_sigma_zero_settings(sigma=1.0, disable_calibration=False, plddt_mode='zero') == []
 
-        # 2. sigma=0 with calibration active and plddt_mode='zero' -> BOTH warnings
+        # 2. Naive sigma=0 on ESM3 with calibration active, plddt_mode='zero', and unmasked -> ALL 3 warnings
         caplog.clear()
         msgs = warn_sigma_zero_settings(sigma=0.0, disable_calibration=False, plddt_mode='zero', has_checkpoint=True)
-        assert len(msgs) == 2
+        assert len(msgs) == 3
         assert any('disable_calibration' in m for m in msgs)
         assert any('plddt_mode' in m for m in msgs)
+        assert any('mask_strategy' in m and 'self-copying' in m and '--mask_strategy independent' in m for m in msgs)
+        assert len(caplog.records) == 3
+
+        # 2b. sigma=0 with calibration active and plddt_mode='zero', but independent masking -> 2 warnings
+        caplog.clear()
+        msgs_masked = warn_sigma_zero_settings(
+            sigma=0.0, disable_calibration=False, plddt_mode='zero', has_checkpoint=True, mask_strategy='independent'
+        )
+        assert len(msgs_masked) == 2
+        assert any('disable_calibration' in m for m in msgs_masked)
+        assert any('plddt_mode' in m for m in msgs_masked)
         assert len(caplog.records) == 2
 
-        # 3. sigma=0 with disable_calibration=True and plddt_mode='one' -> NO warnings
+        # 3. Clean true zero-shot ESM3 (disable_calibration=True, plddt_mode='one', mask_strategy='independent') -> NO warnings
         caplog.clear()
-        msgs_clean = warn_sigma_zero_settings(sigma=0.0, disable_calibration=True, plddt_mode='one', has_checkpoint=True)
+        msgs_clean = warn_sigma_zero_settings(
+            sigma=0.0, disable_calibration=True, plddt_mode='one', has_checkpoint=True, mask_strategy='independent'
+        )
         assert msgs_clean == []
         assert len(caplog.records) == 0
+        assert warn_sigma_zero_settings(
+            sigma=0.0, disable_calibration=True, plddt_mode='one', has_checkpoint=True,
+            mask_strategy={'wt': 'independent', 'mt': 'independent'},
+        ) == []
 
-        # 4. sigma=0 with no checkpoint and plddt_mode='zero' -> only plddt warning
+        # 3b. Unmasked ESM3 even with --disable_calibration --plddt_mode one -> self-copying mask_strategy warning
+        for bad_mask in (None, 'none', 'marginal', {'wt': None, 'mt': 'independent'}):
+            caplog.clear()
+            msgs_unmasked_esm3 = warn_sigma_zero_settings(
+                sigma=0.0, disable_calibration=True, plddt_mode='one', has_checkpoint=True, mask_strategy=bad_mask
+            )
+            assert len(msgs_unmasked_esm3) == 1
+            assert 'mask_strategy' in msgs_unmasked_esm3[0]
+            assert 'self-copying' in msgs_unmasked_esm3[0]
+            assert '--mask_strategy independent' in msgs_unmasked_esm3[0]
+            assert len(caplog.records) == 1
+
+        # 4. sigma=0 with no checkpoint, plddt_mode='zero', independent masking -> only plddt warning
         caplog.clear()
-        msgs_nockpt = warn_sigma_zero_settings(sigma=0.0, disable_calibration=False, plddt_mode='zero', has_checkpoint=False)
+        msgs_nockpt = warn_sigma_zero_settings(
+            sigma=0.0, disable_calibration=False, plddt_mode='zero', has_checkpoint=False, mask_strategy='independent'
+        )
         assert len(msgs_nockpt) == 1
         assert 'plddt_mode' in msgs_nockpt[0]
 
-        # 5. sigma=0 with sequence_only=True and disable_calibration=True -> no plddt warning
-        msgs_seq = warn_sigma_zero_settings(sigma=0.0, disable_calibration=True, plddt_mode='zero', sequence_only=True)
+        # 5. sigma=0 with sequence_only=True, disable_calibration=True, independent masking -> no warnings
+        msgs_seq = warn_sigma_zero_settings(
+            sigma=0.0, disable_calibration=True, plddt_mode='zero', sequence_only=True, mask_strategy='independent'
+        )
         assert msgs_seq == []
+
+        # 6. Unmasked ESMC with sigma=0 -> warns on unmasked self-copying (skips pLDDT); independent -> clean
+        caplog.clear()
+        msgs_esmc_unmasked = warn_sigma_zero_settings(
+            sigma=0.0, disable_calibration=True, plddt_mode='zero', has_checkpoint=False,
+            backbone='esmc_600m', mask_strategy=None,
+        )
+        assert len(msgs_esmc_unmasked) == 1
+        assert 'mask_strategy' in msgs_esmc_unmasked[0]
+        assert 'self-copying' in msgs_esmc_unmasked[0]
+        assert 'plddt_mode' not in msgs_esmc_unmasked[0]
+        assert warn_sigma_zero_settings(
+            sigma=0.0, disable_calibration=True, plddt_mode='zero', has_checkpoint=False,
+            backbone='esmc_600m', mask_strategy='independent',
+        ) == []
 
 
 def test_config_disable_calibration_flag():

@@ -4,6 +4,7 @@ from __future__ import annotations
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
 
 import numpy as np
 import pandas as pd
@@ -278,26 +279,93 @@ def test_release_metadata_and_no_hardcoded_home_paths():
         assert '/home/sareeves' not in txt, f'Found /home/sareeves in {fp}'
         assert '/home/sreeves' not in txt, f'Found /home/sreeves in {fp}'
 
-    # Repo-wide guard over code/scripts against hardcoded personal paths
+    # Repo-wide guard over tracked/non-gitignored code/scripts against hardcoded personal paths
     skip_rel = {
         'analysis/tests/test_zenodo_portability.py',
         'inference_scripts/convert_lora_checkpoint.py',
         'analysis/scripts/export_source_data.py',
     }
     forbidden = ('/home/sareeves', '/home/sreeves', 'esm-msr-devel', '/mnt/g/')
-    for root_name in ('src', 'analysis', 'inference_scripts', 'training_scripts', 'preprocessing', 'scripts', '_assets', 'ChimeraX-ESM_MSR'):
-        root_dir = REPO_ROOT / root_name
+    code_roots = (
+        'src', 'analysis', 'inference_scripts', 'training_scripts',
+        'preprocessing', 'scripts', '_assets', 'ChimeraX-ESM_MSR',
+    )
+    candidate_files = _iter_portability_code_files(REPO_ROOT, code_roots)
+    assert candidate_files, 'Expected at least one code/script file to audit'
+    for fp in candidate_files:
+        rel = fp.relative_to(REPO_ROOT).as_posix()
+        if rel in skip_rel or rel.startswith('analysis/results/'):
+            continue
+        txt = fp.read_text(encoding='utf-8', errors='ignore')
+        for needle in forbidden:
+            assert needle not in txt, f'Found hardcoded {needle!r} in {rel}'
+
+
+def _iter_portability_code_files(repo_root: Path, code_roots: tuple[str, ...]) -> list[Path]:
+    """Enumerate .py/.sh files for portability auditing, skipping gitignored paths and analysis/results/.
+
+    Uses ``git ls-files --cached --others --exclude-standard`` when ``.git`` is present (respecting
+    ``.gitignore`` in primary checkouts that hold local reviewer scratch scripts) and falls back to
+    filesystem traversal skipping ``analysis/results/`` in non-git unpacks (e.g. Zenodo archives).
+    """
+    if (repo_root / '.git').exists():
+        try:
+            proc = subprocess.run(
+                ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '--', *code_roots],
+                cwd=repo_root,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            files: list[Path] = []
+            for rel in proc.stdout.splitlines():
+                if not rel or rel.startswith('analysis/results/'):
+                    continue
+                fp = repo_root / rel
+                if fp.is_file() and fp.suffix in ('.py', '.sh'):
+                    files.append(fp)
+            return sorted(set(files))
+        except (OSError, subprocess.SubprocessError):
+            pass
+
+    files = []
+    for root_name in code_roots:
+        root_dir = repo_root / root_name
         if not root_dir.is_dir():
             continue
         for fp in sorted(root_dir.rglob('*')):
             if not fp.is_file() or fp.suffix not in ('.py', '.sh'):
                 continue
-            rel = fp.relative_to(REPO_ROOT).as_posix()
-            if rel in skip_rel:
+            rel = fp.relative_to(repo_root).as_posix()
+            if rel.startswith('analysis/results/'):
                 continue
-            txt = fp.read_text(encoding='utf-8', errors='ignore')
-            for needle in forbidden:
-                assert needle not in txt, f'Found hardcoded {needle!r} in {rel}'
+            files.append(fp)
+    return files
+
+
+def test_portability_guard_skips_analysis_results_and_gitignored(tmp_path):
+    # Non-git fallback (Zenodo unpack): skips analysis/results/ while auditing tracked code dirs
+    (tmp_path / 'src').mkdir()
+    (tmp_path / 'src' / 'clean.py').write_text('x = 1\n')
+    scratch = tmp_path / 'analysis' / 'results' / '00_for_reviewers' / 'scratch.py'
+    scratch.parent.mkdir(parents=True)
+    scratch.write_text('path = "/home/sareeves/tmp"\n')
+
+    found = _iter_portability_code_files(tmp_path, ('src', 'analysis'))
+    assert [p.relative_to(tmp_path).as_posix() for p in found] == ['src/clean.py']
+
+    # Git checkout: respects .gitignore (skipping ignored scratch scripts) while keeping tracked files
+    subprocess.run(['git', 'init', '-q'], cwd=tmp_path, check=True)
+    (tmp_path / '.gitignore').write_text('/analysis/results/00_for_reviewers/\n/scripts/local_scratch.py\n')
+    ignored_script = tmp_path / 'scripts' / 'local_scratch.py'
+    ignored_script.parent.mkdir(parents=True)
+    ignored_script.write_text('path = "/home/sareeves/local"\n')
+    tracked_script = tmp_path / 'scripts' / 'tracked.py'
+    tracked_script.write_text('y = 2\n')
+    subprocess.run(['git', 'add', 'src/clean.py', 'scripts/tracked.py', '.gitignore'], cwd=tmp_path, check=True)
+
+    found_git = _iter_portability_code_files(tmp_path, ('src', 'analysis', 'scripts'))
+    assert [p.relative_to(tmp_path).as_posix() for p in found_git] == ['scripts/tracked.py', 'src/clean.py']
 
 
 def test_optional_dms3_absent_guards_in_p01_p05_p06_and_external(tmp_path, monkeypatch):

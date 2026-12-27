@@ -41,7 +41,7 @@ If your changes touch [`ChimeraX-ESM_MSR/`](ChimeraX-ESM_MSR/), run the headless
 
 ```bash
 env -u DISPLAY -u WAYLAND_DISPLAY QT_QPA_PLATFORM=offscreen \
-  /usr/lib/ucsf-chimerax/bin/python3.11 -m pytest ChimeraX-ESM_MSR/tests/test_chimerax_esm_msr.py -v
+  /usr/lib/ucsf-chimerax/bin/python3.11 -m pytest ChimeraX-ESM_MSR/tests/ -v
 ```
 
 ### CPU Training Smoke Test

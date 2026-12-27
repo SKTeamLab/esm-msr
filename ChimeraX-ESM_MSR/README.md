@@ -130,7 +130,7 @@ No GPU or PyTorch setup is needed to test visualization and 2D export with the b
 5. Inspect the top summary banner and the interactive **`Ranked Results`** table — click any row to select and focus the camera on that mutation.
 6. Refine the view under **`Color Scale & Export`** and **`Global Thresholds and Networks`**:
    - Choose a **`Palette:`** (e.g., `Purple–White–Green (PRGn, Colorblind-Safe)` or `Blue–White–Red (Classic)`).
-   - Set **`Pos Threshold:`** to `0.5` and **`Neg Threshold:`** to `-10.0` to show only stabilizing mutations (ΔΔG ≥ +0.5 kcal/mol), check **`No Mut Cys`**, and check **`Color Backbone by Highest Additive ΔΔG`**.
+   - Keep the Singles defaults (**`Pos Threshold:`** `0.5`, **`Neg Threshold:`** `-10.0`) to show only stabilizing mutations (ΔΔG ≥ +0.5 kcal/mol), check **`No Mut Cys`**, and check **`Color Backbone by Highest Additive ΔΔG`**.
    - Click **`Update Visualization`** to re-render, or click **`Export 2D Heatmap...`** to save a publication-ready 20 × $L$ landscape figure.
 7. Click **`Reset / Clear Viz`** (or run `esm_msr reset`) to remove generated clones, pseudobond groups, and 2D legend labels and restore a clean white ribbon.
 
@@ -380,7 +380,7 @@ The plugin window (**ESM-MSR Predictor & Visualizer**) is organized into two ver
   - **`MT LoRA predictions (not recommended)`** (`mt_lora_pred`)
   - When a CSV generated with `--skip_reverse` is loaded, `combined_pred` and `mt_lora_pred` are automatically disabled and `WT LoRA predictions (additive)` is auto-selected. On unified two-stage fast-doubles CSVs, Stage-1 singles automatically use `wt_lora_pred` while Stage-2 doubles use `combined_pred`.
 - **`Global Thresholds and Networks (kcal/mol, positive = stabilizing)`**:
-  - **`Pos Threshold:`** (`0.0–1000.0`, default `0.0`) & **`Neg Threshold:`** (`-1000.0–0.0`, default `0.0`) — displays mutations/pairs satisfying `score >= Pos Threshold` **or** `score <= Neg Threshold`. (To view only stabilizing variants, set `Neg Threshold` to a large negative number such as `-10.0`; to view only destabilizing variants, set `Pos Threshold` to `10.0`.)
+  - **`Pos Threshold:`** (`0.0–1000.0`, default `0.5` in `Singles` mode; `0.0` in epistasis modes) & **`Neg Threshold:`** (`-1000.0–0.0`, default `-10.0` in `Singles` mode; `0.0` in epistasis modes) — displays mutations/pairs satisfying `score >= Pos Threshold` **or** `score <= Neg Threshold`. (The `Singles` defaults `0.5 / -10.0` show stabilizing variants with ΔΔG ≥ +0.5 kcal/mol; raise `Neg Threshold` toward `0.0` to include destabilizing variants, or set `Pos Threshold` to `10.0` to view only destabilizing variants.)
   - **`Non-Target Chain Transp %:`** (`0–100`, default `90`) & **`Hide Fully`** — dims or hides chains other than `Chain:` in the active model.
   - **`Max Interactions / Pos:`** (`1–20`, default `1`, epistasis modes only) — caps the number of epistasis pseudobonds incident on any single residue position; undirected residue pairs are deduplicated.
   - **`Color Backbone by Highest Additive ΔΔG`** *(enabled in `Singles` and `WT epistasis`)* — colors the target chain ribbon by each residue's best single-mutant ΔΔG using `color byattribute r:esm_msr_score` with the active palette.
@@ -445,7 +445,7 @@ esm_msr visualize [mode <str>] [palette <str>] [minScore <float>] [maxScore <flo
 - `mode`: `Singles`, `WT epistasis`, `MT epistasis`, or `Top-M Ranked Pairs`.
 - `palette`: `blue_white_red`, `purple_white_green` (or `PRGn`), `brown_white_teal` (or `BrBG`), `viridis`, or `cividis`.
 - `minScore`, `maxScore`: Manual colormap bounds (omit both for automatic 98th-percentile scaling).
-- `posThreshold`, `negThreshold`: Score display thresholds in kcal/mol (default `0.0`).
+- `posThreshold`, `negThreshold`: Score display thresholds in kcal/mol (defaults `0.5` / `-10.0` in `Singles` mode; `0.0` / `0.0` in epistasis modes).
 
 #### 4. `esm_msr pairs`
 Render publication-grade **Top-M Ranked Pairs** with Okabe–Ito categorical pair coloring, subtle connectors, 3D labels, and 2D legend.
@@ -607,6 +607,7 @@ ChimeraX-ESM_MSR/
 │   ├── fast_doubles.py      # Two-stage Fast Double Mutant Selection engine (library + standalone CLI)
 │   ├── heatmap.py           # Headless matplotlib 2D mutational heatmap & Top-M pair legend card exporters
 │   ├── commands.py          # Shared headless-safe 3D renderer & 6 native ChimeraX CLI commands
+│   ├── setup_env.py         # Pure-stdlib one-click Python 3.11 msr_venv & PyTorch/ESM-MSR installer
 │   └── tool.py              # PyQt6 GUI, QProcess runner, Ranked Results table & ChimeraX visualization
 └── tests/                   # Automated unit, offscreen PyQt6 & ChimeraX integration tests
 ```

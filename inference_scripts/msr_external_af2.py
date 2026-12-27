@@ -146,6 +146,7 @@ def main() -> None:
         plddt_mode=a.plddt_mode,
         has_checkpoint=True,
         backbone=backbone,
+        mask_strategy=mask_strategy,
     ):
         print(f'[WARNING] {_wmsg}', flush=True)
 

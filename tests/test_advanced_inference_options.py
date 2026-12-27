@@ -176,12 +176,28 @@ def test_resolve_effective_mask_strategy_precedence():
 
 
 def test_warn_sigma_zero_settings_with_per_head_alphas():
-    # Both alphas explicitly 0 triggers both warnings even if sigma=1.0
+    # Both alphas explicitly 0 triggers all 3 warnings when unmasked (calibration + plddt + mask_strategy)
     msgs = warn_sigma_zero_settings(
         sigma=1.0, disable_calibration=False, plddt_mode='zero',
         has_checkpoint=True, lora_alpha_wt=0.0, lora_alpha_mt=0.0,
     )
-    assert len(msgs) == 2
+    assert len(msgs) == 3
+
+    # With independent masking, only calibration + plddt warnings fire
+    msgs_indep = warn_sigma_zero_settings(
+        sigma=1.0, disable_calibration=False, plddt_mode='zero',
+        has_checkpoint=True, lora_alpha_wt=0.0, lora_alpha_mt=0.0, mask_strategy='independent',
+    )
+    assert len(msgs_indep) == 2
+
+    # Per-head asymmetric masking with one unmasked head still warns
+    msgs_asym = warn_sigma_zero_settings(
+        sigma=1.0, disable_calibration=True, plddt_mode='one',
+        has_checkpoint=True, lora_alpha_wt=0.0, lora_alpha_mt=0.0,
+        mask_strategy={'wt': None, 'mt': 'independent'},
+    )
+    assert len(msgs_asym) == 1
+    assert 'mask_strategy' in msgs_asym[0]
 
     # Only one head 0 -> not a full zero-shot run -> no warning
     msgs_one = warn_sigma_zero_settings(
