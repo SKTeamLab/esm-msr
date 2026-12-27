@@ -744,6 +744,12 @@ def configure_base_model_location(loc_str: Optional[str], backbone: Optional[str
 
 
 if __name__ == "__main__":
+    import sys as _sys
+    for _stream in (_sys.stdout, _sys.stderr):
+        try:
+            _stream.reconfigure(errors="replace")
+        except Exception:
+            pass
     try:
         from esm_msr.models import MSRModel
     except ImportError:

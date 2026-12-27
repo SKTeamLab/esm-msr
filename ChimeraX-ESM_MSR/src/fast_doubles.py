@@ -444,7 +444,7 @@ def merge_stage1_and_stage2(
 
 def _run_inference_stage(cmd: Sequence[str], cwd: str, env: Dict[str, str], stage_label: str) -> None:
     """Run an inference.py subprocess while streaming stdout/stderr unbuffered."""
-    print(f"{stage_label} Command: {' '.join(cmd)}", flush=True)
+    _safe_print(f"{stage_label} Command: {' '.join(cmd)}")
     proc = subprocess.Popen(
         list(cmd),
         cwd=cwd,
@@ -452,12 +452,13 @@ def _run_inference_stage(cmd: Sequence[str], cwd: str, env: Dict[str, str], stag
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         bufsize=1,
     )
     assert proc.stdout is not None
     for line in proc.stdout:
-        sys.stdout.write(line)
-        sys.stdout.flush()
+        _safe_print(line.rstrip("\r\n"))
     rc = proc.wait()
     if rc != 0:
         raise RuntimeError(f"{stage_label} failed with exit code {rc}.")
@@ -593,6 +594,11 @@ def _common_model_args(args: argparse.Namespace) -> List[str]:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(errors="replace")
+        except Exception:
+            pass
     parser = _build_arg_parser()
     args = parser.parse_args(argv)
 
@@ -679,7 +685,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         stage2_csv = os.path.join(work_dir, "stage2_doubles.csv")
 
         # -------- Stage 1: Fast WT-pass all-singles scan --------
-        print(f"[Stage 1/2] Running fast WT-pass single-mutant scan on {os.path.basename(pdb_abs)} (chain {args.chain})...", flush=True)
+        _safe_print(f"[Stage 1/2] Running fast WT-pass single-mutant scan on {os.path.basename(pdb_abs)} (chain {args.chain})...")
         stage1_cmd = [
             sys.executable, "-u", inference_py,
             "--pdb_file", stage_pdb,
@@ -703,7 +709,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         _run_inference_stage(stage1_cmd, cwd=work_dir, env=env, stage_label="[Stage 1/2]")
         if not os.path.isfile(stage1_csv):
             raise RuntimeError(f"Stage 1 completed but did not write expected CSV: '{stage1_csv}'.")
-        print(f"[Stage 1/2] Completed in {time.perf_counter() - t1:.1f}s.", flush=True)
+        _safe_print(f"[Stage 1/2] Completed in {time.perf_counter() - t1:.1f}s.")
 
         # -------- Selection: Exact Top-N additive double mutants --------
         singles_df = pd.read_csv(stage1_csv, dtype={"chain": str})
@@ -719,10 +725,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             allowed_pairs = compute_allowed_pos_pairs_within_distance(
                 stage1_pdb_used, stage_chain, args.distance_threshold
             )
-            print(
+            _safe_print(
                 f"[Selection] Applied heavy-atom distance threshold <= {args.distance_threshold:.2f} A "
-                f"({len(allowed_pairs) if allowed_pairs is not None else 0} eligible residue pairs).",
-                flush=True,
+                f"({len(allowed_pairs) if allowed_pairs is not None else 0} eligible residue pairs)."
             )
 
         t_sel = time.perf_counter()
@@ -759,9 +764,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         s2_in.to_csv(stage2_input_csv, index=False)
 
         # -------- Stage 2: Dual-view WT+MT rescoring --------
-        print(
-            f"[Stage 2/2] Running dual-view (WT+MT) rescoring on {len(selected_df):,} selected double mutants...",
-            flush=True,
+        _safe_print(
+            f"[Stage 2/2] Running dual-view (WT+MT) rescoring on {len(selected_df):,} selected double mutants..."
         )
         stage2_cmd = [
             sys.executable, "-u", inference_py,
@@ -776,7 +780,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         _run_inference_stage(stage2_cmd, cwd=work_dir, env=env, stage_label="[Stage 2/2]")
         if not os.path.isfile(stage2_csv):
             raise RuntimeError(f"Stage 2 completed but did not write expected CSV: '{stage2_csv}'.")
-        print(f"[Stage 2/2] Completed in {time.perf_counter() - t2:.1f}s.", flush=True)
+        _safe_print(f"[Stage 2/2] Completed in {time.perf_counter() - t2:.1f}s.")
 
         # -------- Merge, Re-rank, and Save Unified CSV --------
         stage2_df = pd.read_csv(stage2_csv, dtype={"chain": str})
@@ -792,10 +796,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 reranked_doubles["chain"] = str(args.chain)
         unified_df.to_csv(output_csv, index=False)
 
-        print(
+        _safe_print(
             f"[Done] Wrote unified CSV ({len(singles_df):,} singles + {len(reranked_doubles):,} re-ranked doubles) "
-            f"to '{output_csv}' in {time.perf_counter() - t_total:.1f}s total.",
-            flush=True,
+            f"to '{output_csv}' in {time.perf_counter() - t_total:.1f}s total."
         )
         _print_top_summary(reranked_doubles, max_rows=10)
         return 0
