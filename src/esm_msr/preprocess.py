@@ -221,8 +221,41 @@ def _is_noncanonical_polymer_residue(residue) -> bool:
     return {"N", "CA", "C"}.issubset(atom_names)
 
 
+def _extract_pdb_experimental_headers(pdb_file: str) -> str:
+    """Return leading EXPDTA/CRYST1 header lines from a PDB file so rewrites preserve experimental detection."""
+    kept = []
+    try:
+        with open(pdb_file, "r", encoding="utf-8", errors="ignore") as fh:
+            for line in fh:
+                rec = line[:6].strip()
+                if rec in ("ATOM", "HETATM"):
+                    break
+                if rec in ("EXPDTA", "CRYST1"):
+                    kept.append(line if line.endswith("\n") else line + "\n")
+    except OSError:
+        return ""
+    return "".join(kept)
+
+
+def _prepend_pdb_headers(pdb_file: str, header_text: str) -> None:
+    """Prepend saved EXPDTA/CRYST1 header lines to ``pdb_file`` when not already present."""
+    if not header_text:
+        return
+    with open(pdb_file, "r", encoding="utf-8", errors="ignore") as fh:
+        body = fh.read()
+    lines_to_add = []
+    for hdr_line in header_text.splitlines(keepends=True):
+        rec = hdr_line[:6].strip()
+        if not any(b.startswith(rec) for b in body.splitlines()[:20]):
+            lines_to_add.append(hdr_line)
+    if lines_to_add:
+        with open(pdb_file, "w", encoding="utf-8") as fh:
+            fh.write("".join(lines_to_add) + body)
+
+
 def _fix_noncanonical_biopython_fallback(input_pdb, output_pdb, verbose=False):
     """Pure-BioPython fallback converting common modified residues (e.g. MSE -> MET) when PDBFixer/OpenMM cannot be loaded."""
+    saved_headers = _extract_pdb_experimental_headers(input_pdb)
     parser = PDBParser(QUIET=True)
     structure = parser.get_structure("fallback", input_pdb)
     converted = []
@@ -274,6 +307,7 @@ def _fix_noncanonical_biopython_fallback(input_pdb, output_pdb, verbose=False):
     io = PDBIO()
     io.set_structure(structure)
     io.save(output_pdb)
+    _prepend_pdb_headers(output_pdb, saved_headers)
     return output_pdb
 
 
@@ -401,6 +435,7 @@ def convert_mmcif_to_pdb(cif_file, output_pdb, target_chain=None):
 
 def fix_noncanonical_residues(input_pdb, output_pdb, verbose=False):
     """Replace non-canonical residues with canonical equivalents via PDBFixer while preserving chain IDs and PDB numbering."""
+    saved_headers = _extract_pdb_experimental_headers(input_pdb)
     parser = PDBParser(QUIET=True)
     original_model = parser.get_structure('original', input_pdb)[0]
     
@@ -453,62 +488,94 @@ def fix_noncanonical_residues(input_pdb, output_pdb, verbose=False):
     
     fixer.replaceNonstandardResidues()
 
+    used_keep_ids = False
     with tempfile.NamedTemporaryFile(mode='w', suffix='.pdb', delete=False) as tf:
         temp_output = tf.name
-        PDBFile.writeFile(fixer.topology, fixer.positions, tf)
+        try:
+            # keepIds=True preserves original chain IDs across internal TER breaks
+            # (e.g. GFP/1EMA chromophore CRO) as well as negative residue numbers & insertion codes.
+            PDBFile.writeFile(fixer.topology, fixer.positions, tf, keepIds=True)
+            used_keep_ids = True
+        except ValueError:
+            tf.seek(0)
+            tf.truncate()
+            PDBFile.writeFile(fixer.topology, fixer.positions, tf, keepIds=False)
 
     try:
         fixed = parser.get_structure('fixed', temp_output)
     finally:
         if os.path.exists(temp_output):
             os.remove(temp_output)
-    
-    fixed_chains = []
-    for model in fixed:
-        for chain in model:
-            if chain.id not in [c[0] for c in fixed_chains]:
-                num_residues = len(list(chain.get_residues()))
-                fixed_chains.append((chain.id, num_residues))
-    
-    chain_id_map = {}
-    original_idx = 0
-    for fixed_idx, (fixed_id, fixed_res_count) in enumerate(fixed_chains):
-        while original_idx < len(original_chains) and original_chains[original_idx][1] == 0:
-            original_idx += 1
-            
-        if original_idx < len(original_chains):
-            orig_id = original_chains[original_idx][0]
-            chain_id_map[fixed_id] = orig_id
-            original_idx += 1
-    
-    for model in fixed:
-        for chain in model:
-            if chain.id in chain_id_map:
-                chain.id = chain_id_map[chain.id]
 
-    # Restore Original PDB Numbering
-    topo_residues = list(fixer.topology.residues())
-    fixed_residues = list(fixed.get_residues())
-    
-    if len(topo_residues) == len(fixed_residues):
-        target_ids = []
-        for t_res, f_res in zip(topo_residues, fixed_residues):
-            # OpenMM Topology stores the PDB residue number in t_res.id (including negatives like '-2')
-            # and any insertion code in t_res.insertionCode (e.g. 'A').
-            raw_id = str(t_res.id).strip()
-            match = re.match(r"^(-?\d+)([a-zA-Z]?)$", raw_id)
-            if match:
-                res_seq = int(match.group(1))
-                ic_attr = str(getattr(t_res, "insertionCode", "") or "").strip()
-                icode = (match.group(2) or ic_attr or " ")[0]
-                target_ids.append((f_res, (f_res.id[0], res_seq, icode)))
-        # Two-pass ID reassignment avoids BioPython sibling-ID collisions when restoring original numbering.
-        for idx_tmp, (f_res, _) in enumerate(target_ids, start=1):
-            f_res.id = (f_res.id[0], 100000 + idx_tmp, " ")
-        for f_res, orig_id in target_ids:
-            f_res.id = orig_id
-    elif verbose:
-        print("Warning: PDBFixer dropped residues; could not perfectly map original PDB indices back to intermediate file.")
+    chain_id_map = {}
+    if used_keep_ids:
+        for model in fixed:
+            for chain in model:
+                chain_id_map[chain.id] = chain.id
+    else:
+        # Fallback when keepIds=True failed (e.g. >9999 resnum): map segments using OpenMM's
+        # actual topology chain IDs (not unique original_chains, which breaks on internal TER splits).
+        topo_chain_ids = [ch.id for ch in fixer.topology.chains()]
+        fixed_chains = []
+        for model in fixed:
+            for chain in model:
+                if chain.id not in [c[0] for c in fixed_chains]:
+                    num_residues = len(list(chain.get_residues()))
+                    fixed_chains.append((chain.id, num_residues))
+
+        if len(topo_chain_ids) == len(fixed_chains):
+            for (fixed_id, _), orig_id in zip(fixed_chains, topo_chain_ids):
+                chain_id_map[fixed_id] = orig_id
+        else:
+            original_idx = 0
+            for fixed_id, _ in fixed_chains:
+                while original_idx < len(original_chains) and original_chains[original_idx][1] == 0:
+                    original_idx += 1
+                if original_idx < len(original_chains):
+                    chain_id_map[fixed_id] = original_chains[original_idx][0]
+                    original_idx += 1
+
+        for model in fixed:
+            # Merge any chains whose restored orig_id collides (e.g. internal TER split of chain A).
+            merged_targets = {}
+            for chain in list(model):
+                target_id = chain_id_map.get(chain.id, chain.id)
+                if target_id not in merged_targets:
+                    merged_targets[target_id] = chain
+                else:
+                    dest_chain = merged_targets[target_id]
+                    for res in list(chain):
+                        chain.detach_child(res.id)
+                        dest_chain.add(res)
+                    model.detach_child(chain.id)
+            for idx_tmp, ch in enumerate(merged_targets.values()):
+                ch.id = f"__tmp_{idx_tmp}__"
+            for target_id, ch in merged_targets.items():
+                ch.id = target_id
+
+        # Restore Original PDB Numbering
+        topo_residues = list(fixer.topology.residues())
+        fixed_residues = list(fixed.get_residues())
+
+        if len(topo_residues) == len(fixed_residues):
+            target_ids = []
+            for t_res, f_res in zip(topo_residues, fixed_residues):
+                # OpenMM Topology stores the PDB residue number in t_res.id (including negatives like '-2')
+                # and any insertion code in t_res.insertionCode (e.g. 'A').
+                raw_id = str(t_res.id).strip()
+                match = re.match(r"^(-?\d+)([a-zA-Z]?)$", raw_id)
+                if match:
+                    res_seq = int(match.group(1))
+                    ic_attr = str(getattr(t_res, "insertionCode", "") or "").strip()
+                    icode = (match.group(2) or ic_attr or " ")[0]
+                    target_ids.append((f_res, (f_res.id[0], res_seq, icode)))
+            # Two-pass ID reassignment avoids BioPython sibling-ID collisions when restoring original numbering.
+            for idx_tmp, (f_res, _) in enumerate(target_ids, start=1):
+                f_res.id = (f_res.id[0], 100000 + idx_tmp, " ")
+            for f_res, orig_id in target_ids:
+                f_res.id = orig_id
+        elif verbose:
+            print("Warning: PDBFixer dropped residues; could not perfectly map original PDB indices back to intermediate file.")
     # -----------------------------------------------
 
     if verbose:
@@ -572,6 +639,7 @@ def fix_noncanonical_residues(input_pdb, output_pdb, verbose=False):
     io = PDBIO()
     io.set_structure(fixed)
     io.save(output_pdb)
+    _prepend_pdb_headers(output_pdb, saved_headers)
 
     return output_pdb
 
