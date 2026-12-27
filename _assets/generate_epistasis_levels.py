@@ -2705,7 +2705,7 @@ def make_epistasis_levels_unified_4plus1() -> str:
 
     <!-- RIGHT COLUMN: Note + Spearman + Variance explained (x=1036..1366, w=330) -->
     <rect x="{xr}" y="74" width="{wr}" height="56" class="step-box" fill="#ecfdf5" stroke="#6ee7b7"/>
-    <text x="{xc_r}" y="110" text-anchor="middle" font-size="21.0" font-weight="700" fill="#065f46">Row &amp; col offsets (2-way OLS)</text>
+    <text x="{xc_r}" y="110" text-anchor="middle" font-size="21.0" font-weight="700" fill="#065f46">Centered row &amp; col means</text>
     <g transform="translate({xr}, 168)">
       <rect x="0" y="0" width="{wr}" height="78" class="rho-box"/>
       <text x="{wr/2:.1f}" y="32" text-anchor="middle" class="rho-top">Within each domain, avg:</text>

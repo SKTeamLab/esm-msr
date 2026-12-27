@@ -332,14 +332,12 @@ def _overlap_short_labels(*, pooled_mgnify: bool = False) -> dict[tuple[str, str
     mg_ds = 'mgnify_hr_heldout' if pooled_mgnify else 'mgnify_hr_heldout_ge10'
     mg_geo = _row_pcts('GeoDDG-3D', mg_ds)
     out[('x0', 'GeoDDG-3D')] = f'H {_fmt_pct(mg_geo["H"])}' if mg_geo else ('H 14%' if pooled_mgnify else 'H 25%')
-    if pooled_mgnify:
-        mg_e3 = _row_pcts('ESM3dG', 'mgnify_hr_heldout')
-        out[('x0', 'ESM3ΔG')] = (
-            f'M {_fmt_pct(mg_e3["M"])},\nP {_fmt_pct(mg_e3["P"])}' if mg_e3 else 'M 54%,\nP 46%'
-        )
+    mg_e3 = _row_pcts('ESM3dG', mg_ds)
+    if mg_e3:
+        m_lbl = f'{mg_e3["M"]:.1f}%' if (not pooled_mgnify and mg_e3['M'] < 10.0) else _fmt_pct(mg_e3['M'])
+        out[('x0', 'ESM3ΔG')] = f'M {m_lbl},\nP {_fmt_pct(mg_e3["P"])}'
     else:
-        # 2.50% exact mutant seqs (M 3%), 99.67% exact WT seqs (P 100%) on the 5,505 >=10-variant WTs
-        out[('x0', 'ESM3ΔG')] = 'M 3%,\nP 100%'
+        out[('x0', 'ESM3ΔG')] = 'M 54%,\nP 46%' if pooled_mgnify else 'M 2.5%,\nP 97%'
 
     # - Rocklin Designs (x1; rocklin_hr_heldout): GeoDDG-3D H 6%, ESM3ΔG H 1%
     rk_geo = _row_pcts('GeoDDG-3D', 'rocklin_hr_heldout')
@@ -347,8 +345,11 @@ def _overlap_short_labels(*, pooled_mgnify: bool = False) -> dict[tuple[str, str
     out[('x1', 'GeoDDG-3D')] = f'H {_fmt_pct(rk_geo["H"])}' if rk_geo else 'H 6%'
     out[('x1', 'ESM3ΔG')] = f'H {_fmt_pct(rk_e3["H"])}' if rk_e3 else 'H 1%'
 
-    # - ProteinGym (PG avg): GeoDDG-3D GeoFitness encoder pretrained on 74 DMS assays (Table S5); ESM3ΔG H 2%
+    # - ProteinGym (PG avg; 176 HR held-out assays, proteingym_hr_heldout):
+    #   GeoDDG-3D GeoFitness encoder pretrained on 74 DMS assays (Table S5); ESM3ΔG H 0.8%
     out[('PG avg', 'GeoDDG-3D')] = 'P (GeoFit.)'
+    pg_e3 = _row_pcts('ESM3dG', 'proteingym_hr_heldout')
+    out[('PG avg', 'ESM3ΔG')] = f'H {_fmt_pct(pg_e3["H"])}' if pg_e3 else 'H 0.8%'
 
     # - Domainome (domainome_low_id / 436 held-out domains): GeoDDG-3D P 6%, H 31%; ESM3ΔG P 0.6%, H 14%
     for raw_m, disp_m, fb in (
@@ -1156,7 +1157,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
 
     _draw_pg_left(
         axb, pg_main, ylim=(0.04, 1.32),
-        leg_loc='upper center', leg_anchor=(0.50, 0.996), ncol_leg=3, leg_fs=11.0,
+        leg_loc='upper center', leg_anchor=(0.50, 0.996), ncol_leg=3, leg_fs=12.2,
     )
     axb.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
     # Compact p_IUT (< 0.05) callouts on Panel b benchmarks where ESM-MSR beats all clean comparators simultaneously
@@ -1242,7 +1243,7 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
             t.set_fontsize(12.2)
 
     axc.yaxis.label.set_fontsize(15.6)
-    axc.xaxis.label.set_fontsize(11.6)
+    axc.xaxis.label.set_fontsize(12.1)
     axc.xaxis.labelpad = 12
     axc.tick_params(axis='y', labelsize=14.4)
     axc.tick_params(axis='x', labelsize=12.2)
@@ -1264,10 +1265,10 @@ def run_summary_and_figure3(B: int) -> pd.DataFrame:
         elif 'p_{\\mathrm{IUT}}' in txt_s or 'vs. transfer' in txt_s:
             t.set_fontsize(12.6)
         else:
-            t.set_fontsize(11.8)
+            t.set_fontsize(12.2)
     if axd.get_legend() is not None:
         for t in axd.get_legend().get_texts():
-            t.set_fontsize(11.4)
+            t.set_fontsize(12.1)
 
     fig3.canvas.draw()
     for ax_x, lt, dx, dy in (
