@@ -1135,7 +1135,7 @@ Edge widths scale linearly with log(pair_count) between each panel's minimum and
         f"paired with linear-count distance histograms (bottom), for a uniform random sample of 20 double mutants per residue pair across all 2,485 non-adjacent residue pairs of held-out domain 2D1U (n = {int(st_4a['n']):,}). "
         "Hexbin shading encodes log bin count; solid black curves show running medians, dashed black curves show 10th and 90th percentiles, horizontal dashed grey lines mark δΔΔG = 0, "
         "vertical green dotted lines mark the 8 Å contact threshold, and inset boxes report summary statistics. "
-        "a, ESM-MSR (3-seed mean, kcal/mol). "
+        "a, ESM-MSR (3-seed mean, latent kcal/mol). "
         "b, ESM3-small-open (independent-masked zero-shot, log-odds).\n"
     )
     atomic_write_text(ann_dir / "extended_data_fig2.txt", ann4)

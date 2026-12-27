@@ -78,6 +78,7 @@ from pareto_3obj_thermo_dom_func3 import (
     _staircase_coords,
     canonical_thermo_id,
 )
+from pairwise_ensemble_heatmap import _weighted_spearman_fast
 from pareto_thermo_vs_nonstab_pgym import (
     _eval_pair_weights,
     _extract_model_seeds,
@@ -251,6 +252,74 @@ def _ci95(x: np.ndarray) -> tuple[float, float]:
 _ST: dict = {}
 
 
+def _th_boot_worker(b_idx: int) -> tuple[int, np.ndarray]:
+    """One joint [444-cluster x multinomial-seed] bootstrap draw for singles and 50/50 pairs."""
+    y_th = _ST['th_y']
+    cl_codes = _ST['th_cl_codes']
+    cl_mult_b = _ST['th_cl_mult'][b_idx]
+    th_preds = _ST['th_preds']
+    sw_th = _ST['th_sw']
+    ij_pairs = _ST['th_ij_pairs']
+    n = len(th_preds)
+
+    row_w = cl_mult_b[cl_codes].astype(np.float64)
+    pos = row_w > 0
+    yp = y_th[pos]
+    wp = row_w[pos]
+    ord_y = np.argsort(yp, kind='mergesort')
+    sy = yp[ord_y]
+    sw = wp[ord_y]
+    n_p = len(sy)
+    chg = np.empty(n_p, dtype=bool)
+    chg[0] = True
+    if n_p > 1:
+        chg[1:] = sy[1:] != sy[:-1]
+    starts = np.flatnonzero(chg)
+    ends = np.r_[starts[1:], n_p]
+    csum = np.r_[0.0, np.cumsum(sw)]
+    ry_p = np.empty(n_p, dtype=np.float64)
+    ry_p[ord_y] = np.repeat(0.5 * (csum[starts] + csum[ends]), ends - starts)
+
+    draw = np.full((n, n), np.nan, dtype=np.float64)
+    active_seeds = []
+    active_preds = []
+    for i in range(n):
+        wi = sw_th[i][b_idx]
+        nz = np.flatnonzero(wi > 0)
+        active_seeds.append((nz, wi))
+        pi_pos = {int(s): th_preds[i][s, pos] for s in nz}
+        active_preds.append(pi_pos)
+        num = 0.0
+        den = 0.0
+        for s in nz:
+            r = _weighted_spearman_fast(pi_pos[int(s)], ry_p, yp, wp)
+            if np.isfinite(r):
+                num += wi[s] * r
+                den += wi[s]
+        draw[i, i] = (num / den) if den > 0.0 else np.nan
+
+    for (i, j) in ij_pairs:
+        nz_i, wi = active_seeds[i]
+        nz_j, wj = active_seeds[j]
+        pi_pos = active_preds[i]
+        pj_pos = active_preds[j]
+        num = 0.0
+        den = 0.0
+        for si in nz_i:
+            p_is = pi_pos[int(si)]
+            w_is = wi[si]
+            for sj in nz_j:
+                r = _weighted_spearman_fast(0.5 * (p_is + pj_pos[int(sj)]), ry_p, yp, wp)
+                if np.isfinite(r):
+                    w_ij = w_is * wj[sj]
+                    num += w_ij * r
+                    den += w_ij
+        val = (num / den) if den > 0.0 else np.nan
+        draw[i, j] = draw[j, i] = val
+
+    return b_idx, draw
+
+
 def _dom_pair_worker(pair_ij: tuple[int, int]) -> tuple[tuple[int, int], np.ndarray, np.ndarray]:
     """Return (pair_ij, curve_vals, per_domain_50_50_mat)."""
     i, j = pair_ij
@@ -320,7 +389,7 @@ def compute_bundle(B: int, seed: int, workers: int, cache_path: Path, refresh: b
     if cache_path.exists() and not refresh:
         with open(cache_path, 'rb') as fh:
             b = pickle.load(fh)
-        if b.get('models') == ALL12_MODELS and int(b.get('B', -1)) == int(B):
+        if b.get('models') == ALL12_MODELS and int(b.get('B', -1)) == int(B) and b.get('boot_schema') == '444cl_per_seed_v2':
             print(f'Loaded cached 12-model 3-obj bundle (B={B}) from {cache_path}')
             return b
 
@@ -346,7 +415,7 @@ def compute_bundle(B: int, seed: int, workers: int, cache_path: Path, refresh: b
         fr = frames[ds]
         sp = fr.spine
         use = sp['use'].to_numpy(bool) & np.isfinite(sp['y'].to_numpy(np.float64))
-        cl_ds = ds + '|' + sp['cluster'].astype(str).to_numpy()[use]
+        cl_ds = sp['cluster'].astype(str).to_numpy()[use]
         meta_parts.append(pd.DataFrame({
             'id': canonical_thermo_id(sp['code'].to_numpy()[use], sp['mut'].to_numpy()[use]),
             'y': sp['y'].to_numpy(np.float64)[use],
@@ -386,11 +455,11 @@ def compute_bundle(B: int, seed: int, workers: int, cache_path: Path, refresh: b
         (i, j): _eval_pair_weights(th_preds[i], th_preds[j], ry_th, rn_th, y_th, fin_th, w_grid, min_n=5, s_rho_i=th_s_rho[i], s_rho_j=th_s_rho[j])
         for (i, j) in ij_pairs
     }
-    # Fast B=100 cluster x seed bootstrap on single models & 50/50 anchors
+    # Canonical [444-cluster x multinomial-seed] bootstrap on single models & 50/50 anchors
+    # (computes per-seed and per-seed-pair Spearman averaged across resampled seeds, matching point estimates)
     rng_th = np.random.default_rng(seed)
     cl_mult = rng_th.multinomial(n_cl, np.full(n_cl, 1.0 / n_cl), size=B).astype(np.int32)
     sw_th = {i: (rng_th.multinomial(ns, np.full(ns, 1.0 / ns), size=B).astype(np.float64) / float(ns) if ns > 1 else np.ones((B, 1))) for i, ns in enumerate(n_seeds)}
-    # Precompute 50/50 predictions per pair (seed-averaged inside bootstrap via picked seed indices)
     th_pt = np.full((n, n), np.nan)
     th_lo = np.full((n, n), np.nan)
     th_hi = np.full((n, n), np.nan)
@@ -399,22 +468,19 @@ def compute_bundle(B: int, seed: int, workers: int, cache_path: Path, refresh: b
     for (i, j) in ij_pairs:
         v = float(th_curves[(i, j)][int(np.argmin(np.abs(w_grid - 0.5)))])
         th_pt[i, j] = th_pt[j, i] = v
-    # Vectorized bootstrap using row weights per cluster draw (fast at B=100!)
-    cl_idx_rows = [np.flatnonzero(cl_codes == c) for c in range(n_cl)]
-    for b_i in range(B):
-        idx_b = np.concatenate([np.repeat(cl_idx_rows[c], int(cl_mult[b_i, c])) for c in range(n_cl) if cl_mult[b_i, c] > 0])
-        if b_i == 0:
-            th_draws = np.full((B, n, n), np.nan)
-        yb = y_th[idx_b]
-        ryb, rnb, afb = _prep_y_ranks(yb)
-        p_b = []
-        for i in range(n):
-            wi = sw_th[i][b_i]
-            p_b.append(wi @ th_preds[i][:, idx_b])
-            th_draws[b_i, i, i] = _fast_spearman_ry(p_b[i], ryb, rnb, yb, afb, 5)
-        for (i, j) in ij_pairs:
-            r = _fast_spearman_ry(0.5 * p_b[i] + 0.5 * p_b[j], ryb, rnb, yb, afb, 5)
-            th_draws[b_i, i, j] = th_draws[b_i, j, i] = r
+    _ST.update(
+        th_y=y_th, th_cl_codes=cl_codes, th_cl_mult=cl_mult,
+        th_preds=th_preds, th_sw=sw_th, th_ij_pairs=ij_pairs,
+    )
+    th_draws = np.full((B, n, n), np.nan, dtype=np.float64)
+    if workers > 1:
+        with ProcessPoolExecutor(max_workers=workers) as ex:
+            for b_i, draw_b in ex.map(_th_boot_worker, range(B), chunksize=max(1, B // (workers * 4))):
+                th_draws[b_i] = draw_b
+    else:
+        for b_i in range(B):
+            _, draw_b = _th_boot_worker(b_i)
+            th_draws[b_i] = draw_b
     for i in range(n):
         th_lo[i, i], th_hi[i, i] = _ci95(th_draws[:, i, i])
         for j in range(i + 1, n):
@@ -691,6 +757,7 @@ def compute_bundle(B: int, seed: int, workers: int, cache_path: Path, refresh: b
     bundle = dict(
         models=ALL12_MODELS, sdf=sdf, pdf=pdf, curves=curves, B=int(B),
         n_variants_th=int(len(y_th)), n_clusters_th=int(n_cl), n_domains=int(nd),
+        boot_schema='444cl_per_seed_v2',
     )
     atomic_pickle_dump(bundle, cache_path)
     print(f'Saved 12-model 3-obj bundle to {cache_path}')
