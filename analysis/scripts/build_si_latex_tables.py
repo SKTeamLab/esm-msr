@@ -1801,29 +1801,94 @@ def build_table_s2b_hr_and_canonical(
     )
     _apply_tobit_overrides(pan_add, msr_hr, tobit_df, 'megascale_s2b', 'MegaScale_capped_test_doubles', 'per_domain_mean_spearman_additive', dataset_key='tsu_capped_test', multi=True)
 
-    # Extract within-model epi > add Holm-corrected p-values from _core_models_seed_sds.csv (27 models, B=1,000) + figure1d
+    models_hr = _filter_sort_models(set(pan_epi) | set(pan_add), has_singles=False, has_multis=True, allow_unlinked=True, msr_first=msr_hr)
+
+    def _holm_stepdown(pvals: list[float]) -> list[float]:
+        m = len(pvals)
+        if m == 0:
+            return []
+        order = sorted(range(m), key=lambda i: pvals[i])
+        adj = [1.0] * m
+        running = 0.0
+        for rank, idx in enumerate(order):
+            val = min(1.0, (m - rank) * float(pvals[idx]))
+            running = max(running, val)
+            adj[idx] = running
+        return adj
+
+    # Extract within-model epi > add Holm-corrected p-values:
+    # 1) Prioritize figure1d_doubles_add_vs_epi_pvalues.csv (9 main-text models, B=10,000, Holm m=9)
+    #    so Table S8 matches Main Fig. 1d verbatim (e.g., ESM-MSR 0.0009, Rosetta 0.430, Mutate Everything 0.455).
     p_within_hr: dict[str, tuple[float, int]] = {}
-    if len(sd_lk.df) and 'section' in sd_lk.df.columns:
-        for _, r in sd_lk.df[sd_lk.df['section'] == 'megascale_doubles_epi_vs_add'].iterrows():
-            mk = _canon_model(str(r['model']), multi=True)
-            pv = _first_finite(r, ('p_extra', 'p_one_sided'))
-            p_within_hr[mk] = (pv, _first_int(r, ('B',), B_REPORTED))
     wm = df_hr[df_hr['test_type'] == 'within_model_epistatic_vs_additive']
+    n_main_holm = 0
+    B_main_within = B_hr
     for _, r in wm.iterrows():
         raw_m = re.sub(r'\s*\(epistatic\)\s*$', '', str(r['msr_model'])).strip()
         mk = _canon_model(raw_m, multi=True)
-        if mk not in p_within_hr:
-            pv = _first_finite(r, ('p_one_sided_holm', 'p_one_sided_uncorrected'))
-            p_within_hr[mk] = (pv, _first_int(r, ('B',), B_hr))
+        pv = _first_finite(r, ('p_one_sided_holm', 'p_one_sided_uncorrected'))
+        if math.isfinite(pv):
+            b_val = _first_int(r, ('B',), B_hr)
+            p_within_hr[mk] = (pv, b_val)
+            B_main_within = b_val
+            n_main_holm += 1
+    # Within-domain Spearman's rho is invariant to the monotonic Tobit link, and figure1d row 23
+    # directly tests unlinked ESM-MSR ranks; share ESM-MSR's exact B=10,000 test on ESM-MSR (unlinked).
+    if msr_hr in p_within_hr and 'ESM-MSR (unlinked)' in models_hr:
+        p_within_hr['ESM-MSR (unlinked)'] = p_within_hr[msr_hr]
+
+    # 2) For the additional supplementary models displayed in Table S8, load raw one-sided p-values
+    #    from _core_models_seed_sds.csv (B=1,000) and apply step-down Holm across that exact displayed
+    #    supplementary family (m=16) so main-text and supplementary Holm families are disjoint & documented.
+    supp_raw_map: dict[str, tuple[float, int]] = {}
+    if len(sd_lk.df) and 'section' in sd_lk.df.columns:
+        for _, r in sd_lk.df[sd_lk.df['section'] == 'megascale_doubles_epi_vs_add'].iterrows():
+            mk = _canon_model(str(r['model']), multi=True)
+            if mk in models_hr and mk not in p_within_hr:
+                pv_raw = _first_finite(r, ('p_one_sided',))
+                if math.isfinite(pv_raw):
+                    supp_raw_map[mk] = (pv_raw, _first_int(r, ('B',), B_REPORTED))
+    supp_keys = [m for m in models_hr if m in supp_raw_map]
+    if supp_keys:
+        supp_holm = _holm_stepdown([supp_raw_map[m][0] for m in supp_keys])
+        for mk, ph in zip(supp_keys, supp_holm):
+            p_within_hr[mk] = (ph, supp_raw_map[mk][1])
+    n_supp_holm = len(supp_keys)
     for m, d in pan_epi.items():
         if m not in p_within_hr and math.isfinite(_fval(d.get('p_epi_gt_add'))):
             p_within_hr[m] = (float(d['p_epi_gt_add']), B_REPORTED)
 
-    models_hr = _filter_sort_models(set(pan_epi) | set(pan_add), has_singles=False, has_multis=True, allow_unlinked=True, msr_first=msr_hr)
+    # Extract Berger's one-sided p_IUT over the 8 clean Main Fig. 1d comparators
+    iut_epi_rows = df_hr[
+        (df_hr['test_type'] == 'iut_beats_all_clean')
+        & (df_hr['subset_or_metric'] == 'per_domain_mean_spearman_epistatic')
+    ]
+    iut_add_rows = df_hr[
+        (df_hr['test_type'] == 'iut_beats_all_clean')
+        & (df_hr['subset_or_metric'] == 'per_domain_mean_spearman_additive')
+    ]
+    iut_note = ''
+    if len(iut_epi_rows):
+        re_iut = iut_epi_rows.iloc[0]
+        p_iut_e = float(re_iut['p_one_sided_uncorrected'])
+        d_iut_e = float(re_iut['delta_favoring_msr'])
+        p_iut_e_str = f'{p_iut_e:.4f}' if p_iut_e < 0.01 else f'{p_iut_e:.3f}'
+        add_clause = ''
+        if len(iut_add_rows):
+            ra_iut = iut_add_rows.iloc[0]
+            p_iut_a = float(ra_iut['p_one_sided_uncorrected'])
+            add_clause = rf'; Additive Readout $p_{{\mathrm{{IUT}}}} = {p_iut_a:.3f}$ vs.\ ThermoMPNN-D'
+        iut_note = (
+            rf" Across the 8 clean Main Fig.~1d comparators under Epistatic Readout, Berger's one-sided intersection--union test yields "
+            rf"$p_{{\mathrm{{IUT}}}} = {p_iut_e_str}$ ($B={_b_tex(B_main_within)}$; binding comparator SPURS-multi, "
+            rf"$\Delta\rho = +{d_iut_e:.3f}${add_clause})."
+        )
 
-    def _fmt_within(p_map: dict[str, tuple[float, int]], pan_e: dict, pan_a: dict):
+    def _fmt_within(p_map: dict[str, tuple[float, int]], pan_e: dict, pan_a: dict, *, uncapped_B: bool = False):
         def _fn(m: str) -> str:
             if m in p_map and math.isfinite(p_map[m][0]):
+                if uncapped_B:
+                    return C.fmt_p(p_map[m][0], p_map[m][1])
                 return _fmt_p_cap(p_map[m][0], p_map[m][1])
             de, da = pan_e.get(m), pan_a.get(m)
             if de and da and math.isfinite(de['val']) and math.isfinite(da['val']):
@@ -1835,7 +1900,14 @@ def build_table_s2b_hr_and_canonical(
 
     cap_hr = C.build_standard_caption(
         r"Mean per-domain Spearman's $\rho$, Pearson's $r$, and raw RMSE (kcal/mol) across the 13 Homology-Restricted MegaScale double-mutant test domains ($n=13{,}319$ doubles) under Epistatic vs.\ Additive readouts.",
-        readout_note=r"Tobit-trained models apply the observation link; ESM-MSR (unlinked) reports raw latent predictions. Rightmost column ($p_{\mathrm{epi>add}}$) reports Holm-corrected within-model one-sided tests of Epistatic $>$ Additive (Main Fig.~1d; --- where readouts are identical).",
+        readout_note=(
+            r"Tobit-trained models apply the observation link; ESM-MSR (unlinked) reports raw latent predictions. "
+            rf"Rightmost column ($p_{{\mathrm{{epi>add}}}}$) reports Holm--Bonferroni-adjusted within-model one-sided tests of Epistatic $>$ Additive: "
+            rf"the {n_main_holm} Main Fig.~1d models use paired domain-cluster $\times$ seed bootstraps at $B={_b_tex(B_main_within)}$ "
+            rf"($m={n_main_holm}$; ESM-MSR $p_{{\mathrm{{Holm}}}} = 0.0009$, shared by rank-identical ESM-MSR [unlinked] because within-domain Spearman's $\rho$ is invariant to the monotonic Tobit link), "
+            rf"while the {n_supp_holm} additional supplementary models are Holm-adjusted within the supplementary family ($m={n_supp_holm}$, $B={_b_tex(B_REPORTED)}$)."
+            + iut_note
+        ),
         bootstrap_note=rf"Between-model 95\% CI ($\Delta\rho$) columns report two-sided paired 95\% bootstrap confidence intervals on $\Delta\rho = \rho_{{\text{{ESM-MSR}}}} - \rho_{{\text{{model}}}}$ within each readout block via paired domain-cluster $\times$ seed bootstrap ($B={_b_tex(B_REPORTED)}$; positive values favor ESM-MSR, intervals excluding zero indicate two-sided nominal separation at $\alpha=0.05$, and --- marks the ESM-MSR reference or identical-view self-comparisons).",
     )
     out_paths.append(write_tex('table_S2b_megascale_doubles_hr.tex', _render_two_panel_4col_table(
@@ -1844,7 +1916,7 @@ def build_table_s2b_hr_and_canonical(
         caption_title='All-Model Comparison on Homology-Restricted MegaScale Test Double Mutants',
         caption_body=cap_hr, label='tab:si_megascale_doubles',
         extra_col_header=r'$p_{\mathrm{epi>add}}$',
-        extra_col_fn=_fmt_within(p_within_hr, pan_epi, pan_add),
+        extra_col_fn=_fmt_within(p_within_hr, pan_epi, pan_add, uncapped_B=True),
         use_delta_ci=True,
     )))
 
@@ -2352,7 +2424,7 @@ def build_table_s4_thermostability(
             readout_note=r"Single-mutant heads are evaluated on singles (ESM-MSR WT-view default vs.\ Dual-view always; Mutate Everything Stage 1, ThermoMPNN, SPURS) and multi-mutant heads on multi-mutants (ESM-MSR Dual-view default vs.\ WT-view only; Mutate Everything Stage 2, ThermoMPNN-D, SPURS-multi). Orange superscripts flag partial variant coverage (GeoDDG-3D$^*$ omits C$\alpha$-only structures on S8754 and M1261/M1261C).",
             metrics_note=r'Values report mean $\pm$ SD across independent training seeds ($n=3$ for all transfer-learned models; $n=3$ replicates for ProteinMPNN and Rosetta; single runs otherwise).',
             bootstrap_note=rf"Column 95\% CI ($\Delta\rho$) reports two-sided paired 95\% bootstrap confidence intervals on $\Delta\rho = \rho_{{\text{{ESM-MSR}}}} - \rho_{{\text{{model}}}}$ via paired mutation $\times$ seed bootstrap ($B={_b_tex(B_REPORTED)}$; positive values favor ESM-MSR, intervals excluding zero indicate two-sided nominal separation at $\alpha=0.05$, and --- marks the ESM-MSR reference).",
-            leak_note=r"Homology / Overlap codes follow Table~\ref{tab:si_leakage_code_definitions} (M = exact mutation, m = constituent single, P = same protein, H = close homolog, h = distant homolog, V = validation/calibration, D = reverse mutations, \# = test equals train; --- = no detected overlap). Best clean value per column is bolded; pairs with summed M/M?/m/P/H $\ge 0.5\%$, D, or \# are marked $^*$ and excluded from bolding.",
+            leak_note=r"Homology / Overlap codes follow Table~\ref{tab:si_leakage_code_definitions} (M = exact mutation, m = constituent single, P = same protein, H = close homolog, h = distant homolog, V = validation/calibration, D = documented derivation, \# = test equals train; --- = no detected overlap). Best clean value per column is bolded; pairs with summed M/M?/m/P/H $\ge 0.5\%$, D, or \# are marked $^*$ and excluded from bolding.",
         ),
         label='tab:si_thermostability_all_hr',
         col_spec='@{}lccccl@{}',
@@ -2394,7 +2466,7 @@ def build_table_s4_thermostability(
                     readout_note=r"Single-mutant heads are evaluated on singles and multi-mutant heads on multi-mutants (matching Table~\ref{tab:si_thermostability_all_hr}). Canonical-split models (including UniStab and published ThermoMPNN[-D] / SPURS[-multi]) carry documented homology overlap with several external thermostability sets (reported per dataset in the Homology / Overlap column).",
                     metrics_note=CANONICAL_METRICS_NOTE,
                     bootstrap_note=rf"Column 95\% CI ($\Delta\rho$) reports two-sided paired 95\% bootstrap confidence intervals on $\Delta\rho = \rho_{{\text{{ESM-MSR}}}} - \rho_{{\text{{model}}}}$ via paired mutation $\times$ seed bootstrap ($B={_b_tex(B_ct)}$; positive values favor ESM-MSR, intervals excluding zero indicate two-sided nominal separation at $\alpha=0.05$, and --- marks the ESM-MSR reference).",
-                    leak_note=r"Homology / Overlap codes follow Table~\ref{tab:si_leakage_code_definitions} (M = exact mutation, m = constituent single, P = same protein, H = close homolog, h = distant homolog, V = validation/calibration, D = reverse mutations, \# = test equals train; --- = no detected overlap). Best clean value per column is bolded; pairs with summed M/M?/m/P/H $\ge 0.5\%$, D, or \# are marked $^*$ and excluded from bolding.",
+                    leak_note=r"Homology / Overlap codes follow Table~\ref{tab:si_leakage_code_definitions} (M = exact mutation, m = constituent single, P = same protein, H = close homolog, h = distant homolog, V = validation/calibration, D = documented derivation, \# = test equals train; --- = no detected overlap). Best clean value per column is bolded; pairs with summed M/M?/m/P/H $\ge 0.5\%$, D, or \# are marked $^*$ and excluded from bolding.",
                 ),
                 label='tab:si_thermostability_all_canonical',
                 col_spec='@{}lccccl@{}',
@@ -3029,6 +3101,7 @@ def build_table_s6_screening_and_ndcg(
             r"Mean per-domain rectified NDCG@96 (relevance $\max(\Delta\Delta G, 0)$) across the 33 HR MegaScale test domains (8 domains with $\ge 1$ stabilizing double for Doubles).",
             readout_note=r"Within-domain top-96 ranking is invariant to the monotonic Tobit observation link (ESM-MSR [unlinked] is identical and omitted).",
             bootstrap_note=rf"One-sided $p$-values test $H_1\colon \text{{NDCG@96}}_{{\text{{ESM-MSR}}}} > \text{{NDCG@96}}_{{\text{{model}}}}$ via paired domain-cluster $\times$ seed bootstrap ($B={_b_tex(B_REPORTED)}$; uncorrected).",
+            leak_note=C.LEAK_NOTE_MAIN_ONLY,
         ),
         label='tab:si_megascale_ndcg96',
     )))
@@ -3090,6 +3163,7 @@ def build_table_s6_screening_and_ndcg(
             readout_note=(r"Parenthesized percentages report the fraction of top-96 picks falling in each quadrant. " if has_picks_hr else "")
             + r"Top-96 ranking is invariant to the monotonic Tobit link; Oracle (top 96 per domain) is an upper-bound reference excluded from bolding.",
             bootstrap_note=rf"One-sided $p$-values test $H_1\colon \text{{Gain}}_{{\text{{ESM-MSR}}}} > \text{{Gain}}_{{\text{{model}}}}$ via paired domain-cluster $\times$ seed bootstrap ($B={_b_tex(B_REPORTED)}$; uncorrected).",
+            leak_note=C.LEAK_NOTE_MAIN_ONLY,
         ),
         label='tab:si_property_gain', show_picks_pct=has_picks_hr,
     )))
@@ -3186,6 +3260,7 @@ def build_table_s6_screening_and_ndcg(
                 desc,
                 readout_note=r"Top-$K$ screening rates evaluate single-mutant WT-view predictions (top-$K$ ranking is invariant to the monotonic Tobit link).",
                 bootstrap_note=rf"One-sided $p$-values test ESM-MSR superiority via {boot_unit} ($B={_b_tex(B_REPORTED)}$; uncorrected).",
+                leak_note=C.LEAK_NOTE_MAIN_ONLY,
             ),
             label=lbl,
         )))

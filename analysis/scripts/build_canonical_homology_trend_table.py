@@ -327,7 +327,7 @@ def _render_trend_tex(
         scope,
         metrics_note=(can_metrics if is_canonical else hr_metrics),
         bootstrap_note=boot_note,
-        leak_note=r'Best clean Mean $\rho$ is bolded; externally leaked models ($\ge 0.5\%$ training overlap, Table~\ref{tab:si_leakage_audit_main}) are marked $^*$ and excluded from bolding.',
+        leak_note=r'Best clean Mean $\rho$ is bolded; externally leaked models ($\ge 0.5\%$ training overlap, Tables~\ref{tab:si_leakage_audit_main}--\ref{tab:si_leakage_audit_supp}) are marked $^*$ and excluded from bolding.',
         missing_note=(r'Orange \textsuperscript{\textcolor{orange!85!black}{\textbf{2/3}}} denotes partial seed coverage where present.' if (is_canonical and has_6b_partial) else None),
     )
     tex = C.render_table(

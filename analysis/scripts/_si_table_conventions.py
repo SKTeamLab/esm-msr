@@ -819,13 +819,23 @@ def bold_best_clean(
 # --------------------------------------------------------------------------------------
 # Concise Standardized Caption Builders & Table Renderers (Contract #4, #5, #6, #7)
 # --------------------------------------------------------------------------------------
+LEAK_NOTE_MAIN_ONLY = (
+    r'Best clean value per column is bolded; models with documented training overlap '
+    r'($\ge 0.5\%$, Table~\ref{tab:si_leakage_audit_main}) are marked $^*$ and excluded from bolding.'
+)
+LEAK_NOTE_MAIN_AND_SUPP = (
+    r'Best clean value per column is bolded; models with documented training overlap '
+    r'($\ge 0.5\%$, Tables~\ref{tab:si_leakage_audit_main}--\ref{tab:si_leakage_audit_supp}) are marked $^*$ and excluded from bolding.'
+)
+
+
 def build_standard_caption(
     scope_sentence: str,
     *,
     metrics_note: str = r'Values report mean $\pm$ SD across independent training seeds ($n=3$ for transfer-learned models; $n=3$ replicates for ProteinMPNN and Rosetta; single runs otherwise).',
     bootstrap_note: str | None = r'One-sided $p$-values test $H_1\colon \rho_{\text{ESM-MSR}} > \rho_{\text{model}}$ via paired joint unit $\times$ seed bootstrap ($B=1{,}000$; uncorrected).',
     readout_note: str | None = None,
-    leak_note: str = r'Best clean value per column is bolded; models with documented training overlap ($\ge 0.5\%$, Table~\ref{tab:si_leakage_audit_main}) are marked $^*$ and excluded from bolding.',
+    leak_note: str = LEAK_NOTE_MAIN_AND_SUPP,
     missing_note: str | None = None,
 ) -> str:
     """Assemble a concise, contradiction-free 80-150 word caption body."""
