@@ -423,7 +423,7 @@ def build_figure2(*, split: str = 'capped', B: int = 10_000, cycles_scale: float
         'figure2_panel_g.txt': (
             "Figure 2, Panel g — Level 3: Partner-identity epistasis decomposition and benchmark\n"
             "===================================================================================\n\n"
-            f"Left: schematic of extracting average partner-identity offsets over mutant rows and columns via exact 2-way OLS on site-pair-centered matrices from panel f. Middle: mean per-domain Spearman's rho across site-pair-centered partner-identity row and column main-effect offsets (>= 3 measured doubles per row/column inside site-pair matrices >= 20 doubles; B = {B_val:,}; vertical black ticks: ΔG_add > 0 subset) computed on per-domain floor-corrected residuals (r, r'). Right: 2-way OLS summary and 15.5% total variance share.\n"
+            f"Left: schematic of extracting average partner-identity offsets over mutant rows and columns as centered marginal row and column mean shifts on site-pair-centered matrices from panel f. Middle: mean per-domain Spearman's rho across site-pair-centered partner-identity row and column main-effect offsets (>= 3 measured doubles per row/column inside site-pair matrices >= 20 doubles; B = {B_val:,}; vertical black ticks: ΔG_add > 0 subset) computed on per-domain floor-corrected residuals (r, r'). Right: centered row/column mean-shift summary and 15.5% nested 2-way OLS total variance share.\n"
         ),
         'figure2_panel_h.txt': (
             "Figure 2, Panel h — Level 4: Mutant-pair interaction epistasis decomposition and benchmark (finest; noisy)\n"

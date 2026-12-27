@@ -720,7 +720,7 @@ Hypotheses & Multiple-Testing Adjustment:
             fwer_family=f'Figure1d_{sub_name}_{len(comps)}_comparators',
         )
 
-    # Within-model epistatic > additive tests (one-sided uncorrected matches Figure 1d brackets; two-sided + Holm + Bonf also reported)
+    # Within-model epistatic > additive tests (one-sided Holm-adjusted matches Figure 1d brackets; uncorrected, two-sided, and Bonf also reported)
     non_add_models = [m for m in models_c if ('additive', m) in pt_c and ('epistatic', m) in pt_c]
     m_within = len(non_add_models)
     within_rows = []
@@ -761,7 +761,7 @@ Hypotheses & Multiple-Testing Adjustment:
             p_one_sided_bonf=np.nan,
             p_two_sided_bonf=np.nan,
             fwer_family='excluded_from_clean_family',
-            notes='One-sided uncorrected paired bootstrap matches Figure 1d brackets (testing directional expectation that epistatic view improves over additive sum); two-sided, Holm-Bonferroni, and Bonferroni also reported.',
+            notes=f'One-sided Holm-adjusted (m={m_within}) paired bootstrap matches Figure 1d brackets (testing directional expectation that epistatic view improves over additive sum); uncorrected, two-sided, and Bonferroni also reported.',
         ))
     apply_holm_to_rows(within_rows, family_name=f'Figure1d_within_model_{m_within}_models')
     p_rows_c.extend(within_rows)
