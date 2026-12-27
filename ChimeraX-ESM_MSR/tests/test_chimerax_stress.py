@@ -1212,6 +1212,29 @@ def test_mmcif_export_for_multichar_chains_and_fast_doubles_chain_restore(tmp_pa
     assert set(df_out["pdb_file"].tolist()) == {str(cif_file.resolve())}
     assert "A1V:G2A" in set(df_out["mut_type_pdb"].tolist())
 
+    # Bug #8: non-ASCII Unicode paths (e.g. C:\Users\Müller\ or Test (α β)) must not crash under Windows cp1252 stdout
+    uni_dir = tmp_path / "Test (\u03b1 \u03b2)"
+    uni_dir.mkdir(parents=True, exist_ok=True)
+    uni_csv = uni_dir / "out_\u03b1.csv"
+    sub_env = os.environ.copy()
+    sub_env["PYTHONPATH"] = os.pathsep.join(p for p in sys.path if p)
+    p_uni = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys; sys.stdout.reconfigure(encoding='cp1252', errors='strict'); "
+            f"import importlib.util; spec = importlib.util.spec_from_file_location('fd', r'{_SRC_DIR / 'fast_doubles.py'}'); "
+            "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); "
+            f"m._safe_print(r'[Done] Wrote unified CSV to {uni_csv} (\u0394\u0394G, \u00c5)');",
+        ],
+        env=sub_env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert p_uni.returncode == 0, f"cp1252 Unicode path print failed:\n{p_uni.stderr}\n{p_uni.stdout}"
+    assert "Wrote unified CSV" in p_uni.stdout
+
 
 if "session" in globals():
     run_chimerax_stress_suite(globals()["session"])
