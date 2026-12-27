@@ -661,6 +661,10 @@ class ESM_MSR_Tool(ToolInstance):
         self._has_doubles = None
         self._has_any_doubles = None
         self._active_run_output_csv = ""
+        self._active_run_model_id = ""
+        self._active_run_chain = ""
+        self._last_run_model_id = ""
+        self._last_run_chain = ""
         self._last_run_was_fast_doubles = False
         self._auto_select_top_m_on_load = False
         self._current_stage_prefix = ""
@@ -4456,6 +4460,8 @@ class ESM_MSR_Tool(ToolInstance):
         full_args = list(base_args) + script_args
 
         self._active_run_output_csv = resolved_out_csv
+        self._active_run_model_id = current_model.id_string if (needs_pdb_export and current_model is not None) else ""
+        self._active_run_chain = target_chain if needs_pdb_export else ""
         self._last_run_was_fast_doubles = is_fast_doubles
         self._auto_select_top_m_on_load = False
         self._current_stage_prefix = "[Stage 1/2] " if is_fast_doubles else ""
@@ -4653,6 +4659,8 @@ class ESM_MSR_Tool(ToolInstance):
                     self.script_output_csv_path_edit.text().strip(), self.base_repo_path
                 )
                 self.predicted_output_path = out_path
+                self._last_run_model_id = self._active_run_model_id
+                self._last_run_chain = self._active_run_chain
                 self._auto_select_top_m_on_load = bool(self._last_run_was_fast_doubles)
                 self._refresh_load_last_output_button()
                 self._refresh_base_model_status()
@@ -4939,6 +4947,15 @@ class ESM_MSR_Tool(ToolInstance):
             )
             return
         self.tabs.setCurrentIndex(1)
+        # Re-select the model & chain that produced this output when multiple structures are open
+        if self._last_run_model_id and hasattr(self, "viz_model_combobox"):
+            midx = self.viz_model_combobox.findData(self._last_run_model_id)
+            if midx >= 0 and self.viz_model_combobox.currentIndex() != midx:
+                self.viz_model_combobox.setCurrentIndex(midx)
+            if self._last_run_chain and hasattr(self, "viz_chain_id_combobox"):
+                cidx = self.viz_chain_id_combobox.findText(self._last_run_chain)
+                if cidx >= 0 and self.viz_chain_id_combobox.currentIndex() != cidx:
+                    self.viz_chain_id_combobox.setCurrentIndex(cidx)
         if self._auto_select_top_m_on_load:
             self._auto_select_top_m_on_load = False
             self._set_combobox_item_enabled(self.display_mode_combo, 3, True)

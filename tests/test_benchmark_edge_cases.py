@@ -145,6 +145,60 @@ def test_fix_noncanonical_residues_preserves_negative_and_icode_without_collisio
     ]
 
 
+def test_fix_noncanonical_preserves_chain_across_internal_ter_and_expdta(tmp_path):
+    """Bug #7: internal TER breaks (e.g. GFP/1EMA CRO chromophore) must not split/truncate chain A or clobber chain B."""
+    from esm.utils.structure.protein_chain import ProteinChain
+    from esm_msr.plddt import is_experimental_pdb
+    from esm_msr.preprocess import fix_noncanonical_residues
+
+    src_pdb = tmp_path / "gfp_like_dimer.pdb"
+    src_pdb.write_text(
+        "EXPDTA    X-RAY DIFFRACTION\n"
+        "ATOM      1  N   ALA A   1       0.000   0.000   0.000  1.00 20.00           N  \n"
+        "ATOM      2  CA  ALA A   1       1.458   0.000   0.000  1.00 20.00           C  \n"
+        "ATOM      3  C   ALA A   1       2.009   1.420   0.000  1.00 20.00           C  \n"
+        "ATOM      4  O   ALA A   1       1.251   2.390   0.000  1.00 20.00           O  \n"
+        "ATOM      5  N   PHE A   2       3.326   1.552   0.000  1.00 20.00           N  \n"
+        "ATOM      6  CA  PHE A   2       3.960   2.868   0.000  1.00 20.00           C  \n"
+        "ATOM      7  C   PHE A   2       5.475   2.785   0.000  1.00 20.00           C  \n"
+        "ATOM      8  O   PHE A   2       6.068   1.709   0.000  1.00 20.00           O  \n"
+        "TER       9      PHE A   2                                                      \n"
+        "HETATM   10  N1  CRO A   3       7.000   3.000   0.000  1.00 20.00           N  \n"
+        "HETATM   11  CA1 CRO A   3       8.400   3.000   0.000  1.00 20.00           C  \n"
+        "HETATM   12  C1  CRO A   3       9.000   4.400   0.000  1.00 20.00           C  \n"
+        "TER      13      CRO A   3                                                      \n"
+        "ATOM     14  N   VAL A   4      10.500   4.400   0.000  1.00 20.00           N  \n"
+        "ATOM     15  CA  VAL A   4      11.958   4.400   0.000  1.00 20.00           C  \n"
+        "ATOM     16  C   VAL A   4      12.509   5.820   0.000  1.00 20.00           C  \n"
+        "ATOM     17  O   VAL A   4      11.751   6.790   0.000  1.00 20.00           O  \n"
+        "ATOM     18  N   SER A   5      13.826   5.952   0.000  1.00 20.00           N  \n"
+        "ATOM     19  CA  SER A   5      14.460   7.268   0.000  1.00 20.00           C  \n"
+        "ATOM     20  C   SER A   5      15.975   7.185   0.000  1.00 20.00           C  \n"
+        "ATOM     21  O   SER A   5      16.568   6.109   0.000  1.00 20.00           O  \n"
+        "TER      22      SER A   5                                                      \n"
+        "ATOM     23  N   GLY B  10      30.000   0.000   0.000  1.00 20.00           N  \n"
+        "ATOM     24  CA  GLY B  10      31.458   0.000   0.000  1.00 20.00           C  \n"
+        "ATOM     25  C   GLY B  10      32.009   1.420   0.000  1.00 20.00           C  \n"
+        "ATOM     26  O   GLY B  10      31.251   2.390   0.000  1.00 20.00           O  \n"
+        "ATOM     27  N   LEU B  11      33.326   1.552   0.000  1.00 20.00           N  \n"
+        "ATOM     28  CA  LEU B  11      33.960   2.868   0.000  1.00 20.00           C  \n"
+        "ATOM     29  C   LEU B  11      35.475   2.785   0.000  1.00 20.00           C  \n"
+        "ATOM     30  O   LEU B  11      36.068   1.709   0.000  1.00 20.00           O  \n"
+        "END\n",
+        encoding="utf-8",
+    )
+    out_pdb = tmp_path / "gfp_like_dimer_fixed.pdb"
+    fix_noncanonical_residues(str(src_pdb), str(out_pdb), verbose=False)
+
+    assert is_experimental_pdb(out_pdb) is True
+    pc_a = ProteinChain.from_pdb(str(out_pdb), "A")
+    pc_b = ProteinChain.from_pdb(str(out_pdb), "B")
+    assert pc_a.sequence == "AFVS"
+    assert list(pc_a.residue_index) == [1, 2, 4, 5]
+    assert pc_b.sequence == "GL"
+    assert list(pc_b.residue_index) == [10, 11]
+
+
 def test_fix_noncanonical_short_circuits_clean_pdb_without_pdbfixer(tmp_path, monkeypatch):
     """Canonical-only PDBs (plus optional waters) must skip importing pdbfixer/openmm."""
     import sys
