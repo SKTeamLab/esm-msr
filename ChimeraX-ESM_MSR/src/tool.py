@@ -46,6 +46,7 @@ from .commands import (
     hide_nmr_sibling_submodels,
     interpolate_palette_rgba,
     isolate_ranked_pair,
+    model_needs_mmcif_export,
     render_top_m_pairs,
     restore_nmr_sibling_submodels,
     set_residue_scores,
@@ -4284,10 +4285,12 @@ class ESM_MSR_Tool(ToolInstance):
             self.script_input_structure_path = ""
             if needs_pdb_export and current_model is not None:
                 safe_id = current_model.id_string.replace(":", "_").replace("/", "_")
-                temp_model_filename = f"current_model_input_{safe_id}.pdb"
-                temp_pdb_path = os.path.join(self._temp_dir_to_cleanup, temp_model_filename)
-                run(self.session, f'save "{chimerax_path(temp_pdb_path)}" models #{current_model.id_string} format pdb')
-                self.script_input_structure_path = temp_pdb_path
+                use_mmcif = model_needs_mmcif_export(current_model, target_chain=target_chain)
+                ext, fmt = (".cif", "mmcif") if use_mmcif else (".pdb", "pdb")
+                temp_model_filename = f"current_model_input_{safe_id}{ext}"
+                temp_struct_path = os.path.join(self._temp_dir_to_cleanup, temp_model_filename)
+                run(self.session, f'save "{chimerax_path(temp_struct_path)}" models #{current_model.id_string} format {fmt}')
+                self.script_input_structure_path = temp_struct_path
         except Exception as e:
             self._cleanup_temp_dir()
             self._report_error("PDB Export Failed", f"Failed to export temporary PDB: {e}", popup=True)

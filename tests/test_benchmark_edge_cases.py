@@ -237,6 +237,111 @@ def test_generate_screening_df_direct_mutations_sanitization_and_rejection(tmp_p
     with pytest.raises(AssertionError, match="Invalid mutant amino acid"):
         _run("A-2X")
 
+    # Bug #3: duplicate positions in multi-mutant strings must be rejected (conflicting or identical)
+    with pytest.raises(AssertionError, match="Duplicate mutation position"):
+        _run("A-2V:A-2G")
+
+    with pytest.raises(AssertionError, match="Duplicate mutation position"):
+        _run("A-2V:A-2V")
+
+    with pytest.raises(AssertionError, match="Duplicate mutation position"):
+        _run("E15AK:E15AG")
+
+
+def test_standardize_input_df_rejects_duplicate_positions_in_multimutants(tmp_path):
+    """Bug #3: standardize_input_df must reject duplicate residue positions in multi-mutants."""
+    from esm_msr.preprocess import standardize_input_df
+
+    pdb = _write_minimal_pdb(
+        tmp_path / "dup.pdb",
+        chain="A",
+        residues=[
+            ("ATOM", "ALA", 1, ""),
+            ("ATOM", "VAL", 2, ""),
+            ("ATOM", "GLY", 3, ""),
+        ],
+    )
+    for col, bad_mut in [
+        ("mut_type_pdb", "A1G:A1V"),
+        ("mut_type_pdb", "A1G:A1G"),
+        ("mut_type_renumbered", "A1G:A1V"),
+        ("mut_type", "A1G:A1V"),
+    ]:
+        df = pd.DataFrame({"pdb_file": [str(pdb)], "code": ["DUP"], "chain": ["A"], col: [bad_mut]})
+        with pytest.raises(AssertionError, match="duplicate"):
+            standardize_input_df(df, quiet=True)
+
+
+def test_unk_residue_atom_and_hetatm_do_not_mismatch_esm3(tmp_path, monkeypatch):
+    """Bug #5: PDBs with ATOM or HETATM UNK residues must not raise ESM3-vs-BioPython sequence mismatch."""
+    import sys
+    from esm.utils.structure.protein_chain import ProteinChain
+    from esm_msr.preprocess import (
+        fix_noncanonical_residues,
+        generate_screening_df,
+        get_pdb_to_seq_mapping,
+        standardize_input_df,
+    )
+
+    for rec_type in ("ATOM", "HETATM"):
+        pdb = _write_minimal_pdb(
+            tmp_path / f"unk_{rec_type.lower()}.pdb",
+            chain="A",
+            residues=[
+                ("ATOM", "ALA", 1, ""),
+                (rec_type, "UNK", 2, ""),
+                ("ATOM", "SER", 3, ""),
+            ],
+        )
+
+        # 1. Raw (e.g. --skip_fix_noncanonical): mapping matches ProteinChain and screening skips UNK cleanly
+        pc = ProteinChain.from_pdb(str(pdb), "A")
+        s2p, p2s = get_pdb_to_seq_mapping(str(pdb), "A", pc.sequence)
+        assert len(s2p) == len(pc.sequence)
+        assert "1" in p2s and "3" in p2s
+
+        args = SimpleNamespace(
+            pdb_file=str(pdb),
+            code="UNK_TEST",
+            chain="A",
+            mode="singles",
+            screen_residues=None,
+            screen_residues_except=None,
+            mutations=None,
+            distance_threshold=-1.0,
+        )
+        df_singles = generate_screening_df(args)
+        assert len(df_singles) == 38  # 19 for A1* + 19 for S3*, skipping UNK 2
+        assert all(not m.startswith("X") for m in df_singles["mut_type_pdb"])
+
+        # Explicit mutation at canonical site works; explicit mutation at UNK is rejected
+        args_mut = SimpleNamespace(**{**vars(args), "mutations": "A1G,S3A"})
+        df_mut = generate_screening_df(args_mut)
+        assert df_mut["mut_type_pdb"].tolist() == ["A1G", "S3A"]
+
+        # 2. After fix_noncanonical_residues(verbose=False) with PDBFixer (when available)
+        fixed_pdb = tmp_path / f"unk_{rec_type.lower()}_fixed.pdb"
+        fix_noncanonical_residues(str(pdb), str(fixed_pdb), verbose=False)
+        args_fixed = SimpleNamespace(**{**vars(args), "pdb_file": str(fixed_pdb)})
+        df_fixed = generate_screening_df(args_fixed)
+        assert len(df_fixed) == 38
+
+        # 3. After BioPython fallback (no OpenMM/PDBFixer, matching pip-only fresh installs)
+        fb_pdb = tmp_path / f"unk_{rec_type.lower()}_fb.pdb"
+        with monkeypatch.context() as mp:
+            mp.setitem(sys.modules, "pdbfixer", None)
+            mp.setitem(sys.modules, "openmm", None)
+            mp.setitem(sys.modules, "openmm.app", None)
+            fix_noncanonical_residues(str(pdb), str(fb_pdb), verbose=False)
+        args_fb = SimpleNamespace(**{**vars(args), "pdb_file": str(fb_pdb)})
+        df_fb = generate_screening_df(args_fb)
+        assert len(df_fb) == 38
+        std_df = standardize_input_df(
+            pd.DataFrame({"pdb_file": [str(fb_pdb)], "code": ["UNK"], "chain": ["A"], "mut_type_pdb": ["A1G:S3A"]}),
+            quiet=True,
+        )
+        assert len(std_df) == 1
+
 
 def test_inference_cli_uppercase_pdb_and_cpu_dtype_guards(tmp_path):
     """CLI rejects unsupported CPU dtypes early with actionable errors and never hits SameFileError on .PDB."""
@@ -302,6 +407,151 @@ def test_inference_cli_uppercase_pdb_and_cpu_dtype_guards(tmp_path):
     assert os.path.abspath(prep_pdb) != os.path.abspath(str(pdb_upper))
     shutil.copy(str(pdb_upper), prep_pdb)
     assert Path(prep_pdb).is_file()
+
+
+def test_mmcif_conversion_multichar_chain_expdta_and_cli_preprocess(tmp_path):
+    """Bug #4 & #6: convert_mmcif_to_pdb isolates target chains, remaps 2-char IDs, preserves EXPDTA, and skips 5-char HETATM."""
+    from esm.utils.structure.protein_chain import ProteinChain
+    from esm_msr.plddt import is_experimental_pdb
+    from esm_msr.preprocess import convert_mmcif_to_pdb, generate_screening_df, is_mmcif_path
+
+    exp_cif = tmp_path / "exp_multi.cif"
+    exp_cif.write_text(
+        "data_exp_multi\n"
+        "_exptl.method 'SOLUTION NMR'\n"
+        "loop_\n"
+        "_atom_site.group_PDB\n"
+        "_atom_site.id\n"
+        "_atom_site.type_symbol\n"
+        "_atom_site.label_atom_id\n"
+        "_atom_site.label_alt_id\n"
+        "_atom_site.label_comp_id\n"
+        "_atom_site.label_asym_id\n"
+        "_atom_site.label_entity_id\n"
+        "_atom_site.label_seq_id\n"
+        "_atom_site.pdbx_PDB_ins_code\n"
+        "_atom_site.Cartn_x\n"
+        "_atom_site.Cartn_y\n"
+        "_atom_site.Cartn_z\n"
+        "_atom_site.occupancy\n"
+        "_atom_site.B_iso_or_equiv\n"
+        "_atom_site.auth_seq_id\n"
+        "_atom_site.auth_asym_id\n"
+        "_atom_site.pdbx_PDB_model_num\n"
+        "ATOM 1 N N . ALA A 1 1 ? 0.000 0.000 0.000 1.00 20.00 1 A 1\n"
+        "ATOM 2 C CA . ALA A 1 1 ? 1.458 0.000 0.000 1.00 20.00 1 A 1\n"
+        "ATOM 3 C C . ALA A 1 1 ? 2.009 1.420 0.000 1.00 20.00 1 A 1\n"
+        "ATOM 4 O O . ALA A 1 1 ? 1.251 2.389 0.000 1.00 20.00 1 A 1\n"
+        "ATOM 5 N N . GLY B 2 1 ? 10.000 0.000 0.000 1.00 25.00 -2 AA 1\n"
+        "ATOM 6 C CA . GLY B 2 1 ? 11.458 0.000 0.000 1.00 25.00 -2 AA 1\n"
+        "ATOM 7 C C . GLY B 2 1 ? 12.009 1.420 0.000 1.00 25.00 -2 AA 1\n"
+        "ATOM 8 O O . GLY B 2 1 ? 11.251 2.389 0.000 1.00 25.00 -2 AA 1\n"
+        "ATOM 9 N N . SER B 2 2 A 13.326 1.552 0.000 1.00 25.00 10 AA 1\n"
+        "ATOM 10 C CA . SER B 2 2 A 13.960 2.868 0.000 1.00 25.00 10 AA 1\n"
+        "ATOM 11 C C . SER B 2 2 A 15.475 2.785 0.000 1.00 25.00 10 AA 1\n"
+        "ATOM 12 O O . SER B 2 2 A 16.068 1.709 0.000 1.00 25.00 10 AA 1\n"
+        "HETATM 13 C C1 . LIG01 B 3 . ? 20.000 0.000 0.000 1.00 25.00 101 AA 1\n"
+        "ATOM 14 N N . VAL B 2 1 ? 50.000 0.000 0.000 1.00 25.00 -2 AA 2\n"
+        "ATOM 15 C CA . VAL B 2 1 ? 51.458 0.000 0.000 1.00 25.00 -2 AA 2\n"
+        "#\n",
+        encoding="utf-8",
+    )
+    assert is_mmcif_path(exp_cif) is True
+    assert is_mmcif_path(tmp_path / "model.pdb") is False
+
+    out_pdb_aa = tmp_path / "aa.pdb"
+    pdb_path, mapped_ch = convert_mmcif_to_pdb(str(exp_cif), str(out_pdb_aa), target_chain="AA")
+    assert mapped_ch == "A"
+    assert is_experimental_pdb(pdb_path) is True
+    assert "LIG01" not in Path(pdb_path).read_text(encoding="utf-8")
+
+    pc = ProteinChain.from_pdb(pdb_path, mapped_ch)
+    assert pc.sequence == "GS"  # Model 1 only (not Model 2 VAL), isolated chain AA
+    assert list(pc.residue_index) == [-2, 10]
+    assert [str(ic).strip() for ic in pc.insertion_code] == ["", "A"]
+
+    df_aa = generate_screening_df(
+        SimpleNamespace(
+            pdb_file=pdb_path,
+            code="EXP",
+            chain=mapped_ch,
+            mode="singles",
+            screen_residues=None,
+            screen_residues_except=None,
+            mutations=None,
+            distance_threshold=-1.0,
+        )
+    )
+    assert len(df_aa) == 38
+    assert "G-2A" in set(df_aa["mut_type_pdb"])
+    assert "S10AA" in set(df_aa["mut_type_pdb"])
+
+    # Missing chain raises clear AssertionError listing available chains
+    with pytest.raises(AssertionError, match="Available chains"):
+        convert_mmcif_to_pdb(str(exp_cif), str(tmp_path / "missing.pdb"), target_chain="ZZ")
+
+    # Predicted AF3/Boltz-style mmCIF without _exptl.method stays non-experimental (preserves pLDDT)
+    pred_cif = tmp_path / "af3_pred.mmcif"
+    pred_cif.write_text(
+        "data_af3\n"
+        "loop_\n"
+        "_atom_site.group_PDB\n"
+        "_atom_site.id\n"
+        "_atom_site.type_symbol\n"
+        "_atom_site.label_atom_id\n"
+        "_atom_site.label_alt_id\n"
+        "_atom_site.label_comp_id\n"
+        "_atom_site.label_asym_id\n"
+        "_atom_site.label_entity_id\n"
+        "_atom_site.label_seq_id\n"
+        "_atom_site.pdbx_PDB_ins_code\n"
+        "_atom_site.Cartn_x\n"
+        "_atom_site.Cartn_y\n"
+        "_atom_site.Cartn_z\n"
+        "_atom_site.occupancy\n"
+        "_atom_site.B_iso_or_equiv\n"
+        "_atom_site.auth_seq_id\n"
+        "_atom_site.auth_asym_id\n"
+        "_atom_site.pdbx_PDB_model_num\n"
+        "ATOM 1 N N . ALA A 1 1 ? 0.000 0.000 0.000 1.00 94.50 1 A 1\n"
+        "ATOM 2 C CA . ALA A 1 1 ? 1.458 0.000 0.000 1.00 94.50 1 A 1\n"
+        "ATOM 3 C C . ALA A 1 1 ? 2.009 1.420 0.000 1.00 94.50 1 A 1\n"
+        "ATOM 4 O O . ALA A 1 1 ? 1.251 2.389 0.000 1.00 94.50 1 A 1\n"
+        "#\n",
+        encoding="utf-8",
+    )
+    out_pred = tmp_path / "af3.pdb"
+    pred_pdb, pred_ch = convert_mmcif_to_pdb(str(pred_cif), str(out_pred), target_chain="A")
+    assert pred_ch == "A"
+    assert is_experimental_pdb(pred_pdb) is False
+    pc_pred = ProteinChain.from_pdb(pred_pdb, "A", is_predicted=True)
+    assert float(pc_pred.confidence[0]) == pytest.approx(94.5, abs=0.1)
+
+    # CLI end-to-end preprocessing path on .cif with 2-char chain AA reaches dtype guard cleanly (no KeyError: 0!)
+    env = os.environ.copy()
+    env["CUDA_VISIBLE_DEVICES"] = ""
+    env["PYTHONPATH"] = str(REPO_ROOT / "src") + os.pathsep + env.get("PYTHONPATH", "")
+    p_cif = subprocess.run(
+        [
+            sys.executable,
+            str(REPO_ROOT / "src" / "esm_msr" / "inference.py"),
+            "--pdb_file", str(exp_cif),
+            "--code", "EXP",
+            "--chain", "AA",
+            "--mode", "singles",
+            "--zero_shot",
+            "--device", "cpu",
+            "--model_dtype", "float16",
+            "--output_csv", str(tmp_path / "out_cif.csv"),
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    combined_cif = p_cif.stdout + "\n" + p_cif.stderr
+    assert "KeyError" not in combined_cif
+    assert "float32" in combined_cif.lower()
 
 
 def test_canonical_benchmark_unusual_rows_remain_intact():

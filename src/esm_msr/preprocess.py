@@ -24,7 +24,7 @@ from esm.utils.structure.protein_chain import ProteinChain
 
 from Bio import pairwise2
 from Bio import PDB
-from Bio.PDB import PDBParser, PDBIO
+from Bio.PDB import MMCIFParser, PDBParser, PDBIO
 from Bio.PDB.PDBIO import Select
 
 from pathlib import Path
@@ -275,6 +275,128 @@ def _fix_noncanonical_biopython_fallback(input_pdb, output_pdb, verbose=False):
     io.set_structure(structure)
     io.save(output_pdb)
     return output_pdb
+
+
+_PDB_SINGLE_CHAR_CHAINS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz"
+
+
+def is_mmcif_path(path) -> bool:
+    """Return True when ``path`` refers to an mmCIF structure file (``.cif`` / ``.mmcif``)."""
+    if not path:
+        return False
+    return Path(str(path)).suffix.lower() in (".cif", ".mmcif")
+
+
+def convert_mmcif_to_pdb(cif_file, output_pdb, target_chain=None):
+    """Convert model 0 of an mmCIF file to a PDB file suitable for ESM3 / PDBFixer.
+
+    - Preserves ``_exptl.method`` as an ``EXPDTA`` header line so experimental vs.
+      predicted (AlphaFold3/Boltz) pLDDT detection stays accurate.
+    - When ``target_chain`` is specified (single chain or comma-separated chains),
+      isolates only those chain(s) so large multi-subunit complexes never exceed
+      PDB's 99,999-atom limit or collide multi-character chain IDs.
+    - Remaps any multi-character mmCIF chain ID (e.g. ``'AA'``) to an unused
+      1-character PDB chain ID (e.g. ``'A'``) and returns ``(output_pdb, effective_chain)``.
+    - Skips non-polymer ``HETATM`` ligands with >3-character CCD names so ``PDBIO``
+      never writes column-shifted PDB lines.
+    """
+    if not os.path.isfile(cif_file):
+        raise AssertionError(f"mmCIF file not found at: {cif_file}")
+
+    parser = MMCIFParser(QUIET=True)
+    structure = parser.get_structure("mmcif_in", cif_file)
+    models = list(structure.get_models())
+    if not models:
+        raise AssertionError(f"mmCIF file '{cif_file}' contains no structural models.")
+    model = models[0]
+
+    # Preserve experimental method header for downstream is_experimental_pdb() detection.
+    expdta_header = ""
+    mmcif_dict = getattr(parser, "_mmcif_dict", None) or {}
+    raw_methods = mmcif_dict.get("_exptl.method")
+    if raw_methods:
+        if isinstance(raw_methods, str):
+            raw_methods = [raw_methods]
+        methods = [str(m).strip() for m in raw_methods if str(m).strip() not in ("", "?", ".")]
+        if methods:
+            expdta_header = f"EXPDTA    {'; '.join(methods)}\n"
+
+    available_chains = [c.id for c in model]
+    effective_chain = None
+
+    if target_chain is not None and str(target_chain).strip():
+        req_chains = [c.strip() for c in str(target_chain).split(",") if c.strip()]
+        for ch_id in req_chains:
+            if ch_id not in model:
+                raise AssertionError(
+                    f"Chain '{ch_id}' not found in mmCIF '{cif_file}'. Available chains: {available_chains}"
+                )
+        req_set = set(req_chains)
+        for ch in list(model):
+            if ch.id not in req_set:
+                model.detach_child(ch.id)
+
+        used_single = {cid for cid in req_chains if len(cid) == 1}
+        remap = {}
+        for cid in req_chains:
+            if len(cid) == 1:
+                remap[cid] = cid
+            else:
+                new_id = next((c for c in _PDB_SINGLE_CHAR_CHAINS if c not in used_single), None)
+                if new_id is None:
+                    raise AssertionError(
+                        f"Could not allocate a 1-character PDB chain ID for mmCIF chain '{cid}'."
+                    )
+                used_single.add(new_id)
+                remap[cid] = new_id
+
+        # Two-pass chain rename avoids sibling-ID collisions inside BioPython's Model.
+        chains_to_rename = [model[cid] for cid in req_chains if remap[cid] != cid]
+        for idx_tmp, ch in enumerate(chains_to_rename):
+            ch.id = f"__tmp_{idx_tmp}__"
+        for ch, orig_id in zip(chains_to_rename, [cid for cid in req_chains if remap[cid] != cid]):
+            ch.id = remap[orig_id]
+
+        effective_chain = ",".join(remap[cid] for cid in req_chains)
+    else:
+        all_ids = [c.id for c in model]
+        used_single = {cid for cid in all_ids if len(cid) == 1}
+        to_rename = []
+        for cid in all_ids:
+            if len(cid) != 1:
+                new_id = next((c for c in _PDB_SINGLE_CHAR_CHAINS if c not in used_single), None)
+                if new_id is None:
+                    raise AssertionError(
+                        f"mmCIF '{cif_file}' has too many chains to convert all chains to PDB; specify --chain."
+                    )
+                used_single.add(new_id)
+                to_rename.append((model[cid], new_id))
+        for idx_tmp, (ch, _) in enumerate(to_rename):
+            ch.id = f"__tmp_{idx_tmp}__"
+        for ch, new_id in to_rename:
+            ch.id = new_id
+
+    class _PDBSafeSelect(Select):
+        def accept_residue(self, residue):
+            if residue.id[0] != " " and len(residue.get_resname().strip()) > 3:
+                return False
+            return True
+
+    out_parent = os.path.dirname(os.path.abspath(output_pdb))
+    if out_parent:
+        os.makedirs(out_parent, exist_ok=True)
+
+    io = PDBIO()
+    io.set_structure(model)
+    io.save(output_pdb, select=_PDBSafeSelect())
+
+    if expdta_header:
+        with open(output_pdb, "r", encoding="utf-8", errors="ignore") as fh:
+            body = fh.read()
+        with open(output_pdb, "w", encoding="utf-8") as fh:
+            fh.write(expdta_header + body)
+
+    return output_pdb, effective_chain
 
 
 def fix_noncanonical_residues(input_pdb, output_pdb, verbose=False):
@@ -1024,48 +1146,44 @@ def compute_pairwise_heavy_atom_dist_matrix(coords: torch.Tensor, exclude_backbo
         
     return dist_matrix
 
-def get_pdb_to_seq_mapping(pdb_file, chain_id, original_seq):
+def get_pdb_to_seq_mapping(pdb_file, chain_id, original_seq, chain_obj=None):
     """
-    Parses the PDB to construct a mapping between 1-based sequence indices and PDB indices.
-    Robustness added for non-canonical mapping.
+    Construct a mapping between 1-based sequence indices and PDB residue indices.
+
+    Derives residue indices and insertion codes directly from ESM3's
+    :class:`ProteinChain` parser so BioPython and ESM3 filtering rules
+    (e.g. ``HETATM`` records, ``UNK`` residues, and modified amino acids)
+    cannot diverge.
     """
-    parser = PDBParser(QUIET=True)
-    structure = parser.get_structure("struct", pdb_file)
-    chain = structure[0][chain_id]
+    if chain_obj is None:
+        chain_obj = ProteinChain.from_pdb(pdb_file, chain_id)
 
-    pdb_residues = []
-    pdb_seq_list = []
+    parsed_seq = chain_obj.sequence
+    if not parsed_seq:
+        raise AssertionError(
+            f"Chain '{chain_id}' was not found or contains no amino-acid residues in '{pdb_file}'."
+        )
 
-    # Expanded robust standard and common non-canonical map
-    RESIDUE_MAP = {'ALA': 'A', 'CYS': 'C', 'ASP': 'D', 'GLU': 'E', 'PHE': 'F', 'GLY': 'G', 'HIS': 'H', 'ILE': 'I', 'LYS': 'K', 'LEU': 'L', 'MET': 'M', 'ASN': 'N', 'PRO': 'P', 'GLN': 'Q', 'ARG': 'R', 'SER': 'S', 'THR': 'T', 'VAL': 'V', 'TRP': 'W', 'TYR': 'Y', 'MSE': 'M', 'SEC': 'U', 'PYL': 'O'}
+    if original_seq != parsed_seq:
+        raise AssertionError(
+            f"Sequence mismatch! Provided sequence (len {len(original_seq)}): {original_seq}\n"
+            f"ESM3 ProteinChain sequence (len {len(parsed_seq)}): {parsed_seq}\n"
+            f"Ensure the sequence matches chain '{chain_id}' in '{pdb_file}'."
+        )
 
-    for residue in chain.get_residues():
-        if residue.id[0] == ' ' or residue.id[0].startswith('H_'):
-            resname = residue.get_resname()
-            if resname in RESIDUE_MAP:
-                mapped_char = RESIDUE_MAP[resname]
-            else:
-                if 'CA' in residue:
-                    mapped_char = 'X'
-                else:
-                    continue # Strict ligand/water skip
-                    
-            res_id = residue.get_id()
-            res_num = res_id[1]
-            insertion_code = res_id[2].strip() 
-            
-            pdb_index = f"{res_num}{insertion_code}"
-            pdb_residues.append(pdb_index)
-            pdb_seq_list.append(mapped_char)
+    pdb_residues = [
+        f"{int(res_num)}{str(ic).strip()}"
+        for res_num, ic in zip(chain_obj.residue_index, chain_obj.insertion_code)
+    ]
+    if len(pdb_residues) != len(original_seq):
+        raise AssertionError(
+            f"Residue index length mismatch ({len(pdb_residues)} vs sequence len {len(original_seq)}) "
+            f"for chain '{chain_id}' in '{pdb_file}'."
+        )
 
-    pdb_sequence_from_parser = "".join(pdb_seq_list)
-
-    if original_seq != pdb_sequence_from_parser:
-        raise AssertionError(f"Sequence mismatch! ESM3 Sequence (len {len(original_seq)}): {original_seq}\nBioPython Sequence (len {len(pdb_sequence_from_parser)}): {pdb_sequence_from_parser}\nThis is a critical flaw caused by unaligned parsing rules between ESM3 and BioPython. Ensure the structure has no missing residues or unrecognized records.")
-
-    seq_to_pdb = {i+1: pdb_residues[i] for i in range(len(original_seq))}
+    seq_to_pdb = {i + 1: pdb_residues[i] for i in range(len(original_seq))}
     pdb_to_seq = {v: k for k, v in seq_to_pdb.items()}
-    
+
     return seq_to_pdb, pdb_to_seq
 
 
@@ -1085,7 +1203,9 @@ def generate_screening_df(args) -> pd.DataFrame:
         raise AssertionError(f"Failed to load chain {args.chain} from {args.pdb_file}: {e}")
         
     original_seq = chain_obj.sequence
-    seq_to_pdb, pdb_to_seq = get_pdb_to_seq_mapping(args.pdb_file, args.chain, original_seq)
+    if not original_seq:
+        raise AssertionError(f"Chain '{args.chain}' was not found or contains no amino-acid residues in '{args.pdb_file}'.")
+    seq_to_pdb, pdb_to_seq = get_pdb_to_seq_mapping(args.pdb_file, args.chain, original_seq, chain_obj=chain_obj)
 
     target_positions = []
     
@@ -1115,7 +1235,22 @@ def generate_screening_df(args) -> pd.DataFrame:
     mut_list_pdb = []
     
     AAs = list('ACDEFGHIKLMNPQRSTVWY')
+    AA_SET = set(AAs)
     modes = ['singles', 'doubles'] if args.mode == 'singles+doubles' else [args.mode]
+
+    if not args.mutations:
+        skipped_nonstd = [
+            f"{original_seq[pos - 1]}{seq_to_pdb[pos]}"
+            for pos in target_positions
+            if original_seq[pos - 1] not in AA_SET
+        ]
+        if skipped_nonstd:
+            logging.warning(
+                "Skipping %d non-standard/unknown residue position(s) (e.g. UNK/'X') during mutation generation: %s",
+                len(skipped_nonstd),
+                ", ".join(skipped_nonstd[:10]) + (" ..." if len(skipped_nonstd) > 10 else ""),
+            )
+            target_positions = [pos for pos in target_positions if original_seq[pos - 1] in AA_SET]
 
     if 'singles' in modes and not args.mutations:
         for pos in target_positions:
@@ -1166,6 +1301,7 @@ def generate_screening_df(args) -> pd.DataFrame:
         for m_str in raw_mutations:
             seq_parts = []
             pdb_parts = []
+            seen_seq_positions = {}
             for raw_single in m_str.split(':'):
                 single_m = raw_single.strip()
                 if len(single_m) < 3:
@@ -1175,7 +1311,7 @@ def generate_screening_df(args) -> pd.DataFrame:
                 pdb_pos_str = single_m[1:-1].strip().upper()
                 if wt == mt:
                     raise AssertionError(f"Synonymous mutation '{single_m}' has identical wild-type and mutant amino acid '{wt}'.")
-                if mt not in AAs:
+                if mt not in AA_SET:
                     raise AssertionError(f"Invalid mutant amino acid '{mt}' in '{single_m}'. Expected one of the 20 standard amino acids.")
 
                 if pdb_pos_str not in pdb_to_seq:
@@ -1183,8 +1319,19 @@ def generate_screening_df(args) -> pd.DataFrame:
 
                 seq_pos = pdb_to_seq[pdb_pos_str]
                 actual_wt = original_seq[seq_pos - 1]
+                if actual_wt not in AA_SET:
+                    raise AssertionError(
+                        f"Wild-type residue at PDB position {pdb_pos_str} is non-standard ('{actual_wt}', e.g. UNK) and cannot be mutated."
+                    )
                 if wt != actual_wt:
                     raise AssertionError(f"Mismatched wild-type residue for PDB position {pdb_pos_str}. Input says {wt}, but structure has {actual_wt}.")
+                if seq_pos in seen_seq_positions:
+                    raise AssertionError(
+                        f"Duplicate mutation position {pdb_pos_str} (sequence index {seq_pos}) in multi-mutant "
+                        f"'{m_str}' (conflicts with '{seen_seq_positions[seq_pos]}'). "
+                        "Each residue position may appear at most once per multi-mutant."
+                    )
+                seen_seq_positions[seq_pos] = single_m
 
                 seq_parts.append(f"{wt}{seq_pos}{mt}")
                 pdb_parts.append(f"{wt}{pdb_pos_str}{mt}")
@@ -1210,33 +1357,39 @@ def _parse_and_validate_mut_string(m_str, seq, seq_to_pdb, pdb_to_seq, assume_mo
     """Validate a colon-delimited mutation string under 'renumbered' or 'pdb' indexing and return both forms."""
     renumbered_parts = []
     pdb_parts = []
-    
-    for single_m in m_str.split(':'):
+    seen_seq_positions = set()
+
+    for raw_single in m_str.split(':'):
+        single_m = raw_single.strip()
         if len(single_m) < 3: return False, None, None
         wt, mt = single_m[0], single_m[-1]
         pos_str = single_m[1:-1]
-        
+
         if assume_mode == 'renumbered':
             try:
                 pos = int(pos_str)
                 if pos < 1 or pos > len(seq) or seq[pos-1] != wt:
                     return False, None, None
-                if pos not in seq_to_pdb:
+                if pos not in seq_to_pdb or pos in seen_seq_positions:
                     return False, None, None
+                seen_seq_positions.add(pos)
                 renumbered_parts.append(single_m)
                 pdb_parts.append(f"{wt}{seq_to_pdb[pos]}{mt}")
             except ValueError:
                 return False, None, None
-                
+
         elif assume_mode == 'pdb':
             if pos_str not in pdb_to_seq:
                 return False, None, None
             seq_pos = pdb_to_seq[pos_str]
             if seq_pos < 1 or seq_pos > len(seq) or seq[seq_pos-1] != wt:
                 return False, None, None
+            if seq_pos in seen_seq_positions:
+                return False, None, None
+            seen_seq_positions.add(seq_pos)
             pdb_parts.append(single_m)
             renumbered_parts.append(f"{wt}{seq_pos}{mt}")
-            
+
     return True, ":".join(renumbered_parts), ":".join(pdb_parts)
 
 def standardize_input_df(df: pd.DataFrame, backbone_mutation: str = None, quiet: bool = False) -> pd.DataFrame:
@@ -1271,7 +1424,9 @@ def standardize_input_df(df: pd.DataFrame, backbone_mutation: str = None, quiet:
     try:
         chain_obj = ProteinChain.from_pdb(pdb, chain)
         original_seq = chain_obj.sequence
-        seq_to_pdb, pdb_to_seq = get_pdb_to_seq_mapping(pdb, chain, original_seq)
+        if not original_seq:
+            raise AssertionError(f"Chain '{chain}' was not found or contains no amino-acid residues in '{pdb}'.")
+        seq_to_pdb, pdb_to_seq = get_pdb_to_seq_mapping(pdb, chain, original_seq, chain_obj=chain_obj)
     except Exception as e:
         raise AssertionError(f"Failed to load structure {pdb} chain {chain} to standardize mutations: {e}")
         
@@ -1299,7 +1454,7 @@ def standardize_input_df(df: pd.DataFrame, backbone_mutation: str = None, quiet:
 
         if has_renum and pd.notna(row.get('mut_type_renumbered')):
             valid, r, p = _parse_and_validate_mut_string(str(row['mut_type_renumbered']), current_seq, seq_to_pdb, pdb_to_seq, assume_mode='renumbered')
-            if not valid: raise AssertionError(f"Row {idx}: Invalid renumbered mutation '{row['mut_type_renumbered']}' against background.")
+            if not valid: raise AssertionError(f"Row {idx}: Invalid renumbered mutation '{row['mut_type_renumbered']}' against background (check wild-types and ensure no duplicate residue positions).")
             r_str, p_str = r, p
 
         elif has_generic and pd.notna(row.get('mut_type')):
@@ -1314,14 +1469,14 @@ def standardize_input_df(df: pd.DataFrame, backbone_mutation: str = None, quiet:
             elif has_pdb and pd.notna(row.get('mut_type_pdb')):
                 valid, r, p = _parse_and_validate_mut_string(str(row['mut_type_pdb']), current_seq, seq_to_pdb, pdb_to_seq, assume_mode='pdb')
                 if not valid:
-                    raise AssertionError(f"Row {idx}: Mutation '{m_str}' and '{row['mut_type_pdb']}' do not match structure.")
+                    raise AssertionError(f"Row {idx}: Mutation '{m_str}' and '{row['mut_type_pdb']}' do not match structure (check wild-types and ensure no duplicate residue positions).")
                 r_str, p_str = r, p
             else:
-                raise AssertionError(f"Row {idx}: Mutation '{m_str}' matches neither sequence nor PDB numbering. Check wild-types.")
+                raise AssertionError(f"Row {idx}: Mutation '{m_str}' matches neither sequence nor PDB numbering (check wild-types and ensure no duplicate residue positions).")
 
         elif has_pdb and pd.notna(row.get('mut_type_pdb')):
             valid, r, p = _parse_and_validate_mut_string(str(row['mut_type_pdb']), current_seq, seq_to_pdb, pdb_to_seq, assume_mode='pdb')
-            if not valid: raise AssertionError(f"Row {idx}: Invalid PDB mutation '{row['mut_type_pdb']}' against background.")
+            if not valid: raise AssertionError(f"Row {idx}: Invalid PDB mutation '{row['mut_type_pdb']}' against background (check wild-types and ensure no duplicate residue positions).")
             r_str, p_str = r, p
 
         else:
