@@ -179,7 +179,6 @@ def build_ed6(B: int = 1000, seed: int = 42, out_dir: Path | None = None, refres
         df_pairs = pd.read_csv(tw_dir / 'pgym_all107_2way_exact.csv')
         B_pairs = int(df_pairs['B'].iloc[0]) if 'B' in df_pairs.columns and len(df_pairs) else B
     comp_b = load_wt_vs_combined_companions()
-    atomic_to_csv(df_pairs, sd_dir / 'extended_data_fig6_2way_pairs.csv', index=False, float_format='%.6g')
 
     # ------------------------------------------------------------------
     # Build crisp side-by-side 2-panel Extended Data Fig. 6
@@ -408,6 +407,7 @@ def build_ed6(B: int = 1000, seed: int = 42, out_dir: Path | None = None, refres
         & (~df_pairs['model_a'].isin(_overlap_exclude))
         & (~df_pairs['model_b'].isin(_overlap_exclude))
     ].copy()
+    atomic_to_csv(p_clean, sd_dir / 'extended_data_fig6_2way_pairs.csv', index=False, float_format='%.6g')
 
     mod_specs = [
         ('Sequence-only', '#c5ccd3', 'o', 24, 0.55),
@@ -583,7 +583,7 @@ def build_ed6(B: int = 1000, seed: int = 42, out_dir: Path | None = None, refres
         "Evaluation across 176 held-out ProteinGym v1.3 assays (162 unique UniProt-selection-type units passing the four-part sequence and structure homology filter), "
         "comparing Biophysical macro-average Spearman's ρ (Stability, n = 37; Expression, n = 18) against Functional macro-average Spearman's ρ "
         "(Activity, n = 38; Binding, n = 13; Organismal fitness, n = 70) under the official ProteinGym hierarchy. "
-        "Models with training overlap (ESM3ΔG, ESMtherm, GeoDDG-3D) are excluded. "
+        "Models with documented ProteinGym training overlap (ESM3ΔG, ESMtherm, GeoDDG-3D) are excluded. "
         f"a, Single-model trade-off across {n_full_clean} clean full-coverage models (95 published ProteinGym v1.3 zero-shot models colored by modality "
         "[including ESM3-small-open and ESMC-600M], four clean stability baselines [Mutate Everything, ThermoMPNN, SPURS, and Rosetta], "
         "ESM-MSR at σ = 0.5 and 1.0, ESMC-600M-MSR at σ = 0.5 and 1.0, and ESMC-6B zero-shot and MSR at σ = 0.5 and 1.0), "
@@ -592,9 +592,10 @@ def build_ed6(B: int = 1000, seed: int = 42, out_dir: Path | None = None, refres
         f"[unit × seed] bootstrap confidence intervals (B = 10,000 for ESM-MSR; B = {B:,} for ESMC-MSR); the solid staircase traces the global two-dimensional single-model Pareto frontier ({len(pf_sorted)} of {n_total_models}). "
         "Axes are cropped at (0.40, 0.30), below which Rosetta lies. "
         f"b, Unsupervised equal-weight two-way within-assay z-score ensembles (0.5 * (z_i + z_j); {n_clean_p:,} pairs across {n_clean_m} clean models: "
-        "95 published ProteinGym v1.3 models, four clean stability baselines, ESM-MSR and ESMC-6B-MSR at σ = 0.5 and 1.0, and hosted ESM3-medium and ESM3-large [173/176 assays]). "
+        "95 published ProteinGym v1.3 models, four clean stability baselines, ESM-MSR and ESMC-6B-MSR at σ = 0.5 and 1.0, and hosted ESM3-medium and ESM3-large [173/176 assays]; "
+        "3-seed averaged predictions used for multi-seed MSR models in z-score ensembling). "
         "Light background symbols show candidate two-way pairs (squares, alignment-free; triangles, MSA-dependent) overlaid on individual models from a; "
-        "the dashed staircase reproduces the single-model Pareto frontier, the crimson solid line traces the global two-way Pareto frontier "
+        f"the dashed staircase reproduces the single-model Pareto frontier ({len(pf_s)} of {n_clean_m}), the crimson solid line traces the global two-way Pareto frontier "
         "(triangles, MSA-dependent; squares, alignment-free), and the blue solid line traces the alignment-free two-way Pareto frontier.\n"
     )
     atomic_write_text(ann_dir / 'extended_data_fig6.txt', ann)

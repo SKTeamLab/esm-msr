@@ -8,7 +8,8 @@ External Thermostability vs. Non-Stability ProteinGym Pareto frontier.
     doubles-on-multi readout matching Main Fig. 3d).
   - Y-axis: Non-stability ProteinGym 4-category macro-average Spearman's ρ across 139 unseen assays
     (125 unique (UniProt, category) units: Expression [18], Activity [38], Binding [13], Organismal
-    fitness [70]; WT-view across all ablations and reference ESM-MSR for apples-to-apples comparison).
+    fitness [70]; WT-view across all models except frozen ESM3 + antisym. MLP, which uses its
+    dual-pass readout on both axes).
   - Panel a: Full Main Figure 3d Pareto frontier context showing the large architectural collapses
     (frozen ESM3 + antisym. MLP, frozen ESM3 + MLP, MLP readout head) alongside clean baselines.
   - Panel b: Zoomed ESM-MSR neighborhood with shaded upper-right dominance quadrant and paired
@@ -641,13 +642,27 @@ def build_ablation_pareto_fig3d(
     with open(bundle_p, 'rb') as fh:
         b3d = pickle.load(fh)
 
+    # Load cached WT-view non-stability ProteinGym coordinates so every Panel a comparator
+    # and dotted trajectory shares the exact same (X = deployed thermo, Y = WT-view non-stab PGym) axes.
+    add_cands = [
+        p_dir / 'single_additive_and_prosst_dual_valsd_v2.pkl',
+        _REPO_ROOT / 'analysis/results/99_misc/pareto_thermo_nonstab/single_additive_and_prosst_dual_valsd_v2.pkl',
+        MSR_ROOT / 'analysis/results/99_misc/pareto_thermo_nonstab/single_additive_and_prosst_dual_valsd_v2.pkl',
+        MSR_ROOT / 'external_results/99_misc/pareto_thermo_nonstab/single_additive_and_prosst_dual_valsd_v2.pkl',
+    ]
+    add_p = next((p for p in add_cands if p.exists()), None)
+    if add_p is None:
+        raise FileNotFoundError(f'Missing WT-view comparator cache single_additive_and_prosst_dual_valsd_v2.pkl in {add_cands}')
+    with open(add_p, 'rb') as fh:
+        add_wt_y = {m: float(xy[1]) for m, xy in pickle.load(fh)['additive'].items()}
+
     th_b, pg_b = b3d['thermo'], b3d['pgym']
     models_b = th_b['models']
     pt_x = {m: float(th_b['pt'][i, i]) for i, m in enumerate(models_b)}
-    pt_y = {m: float(pg_b['pt'][i, i]) for i, m in enumerate(models_b)}
+    pt_y = {m: add_wt_y.get(m, float(pg_b['pt'][i, i])) for i, m in enumerate(models_b)}
     for k, nm in enumerate(th_b['extra_models']):
         pt_x[nm] = float(th_b['extra_pt'][k])
-        pt_y[nm] = float(pg_b['extra_pt'][k])
+        pt_y[nm] = add_wt_y.get(nm, float(pg_b['extra_pt'][k]))
 
     def _sig_tag(r) -> str:
         if r['family'] == 'FINAL_p0':
@@ -817,6 +832,9 @@ def build_ablation_pareto_fig3d(
         'MutateEverything': ('Mutate Everything', (8, -4), 'left', 'top'),
         'Rosetta': ('Rosetta', (8, -6), 'left', 'top'),
     }
+    missing_wt_y = [m for m in base_offsets if m not in add_wt_y]
+    if missing_wt_y:
+        raise KeyError(f'Missing WT-view nonstab_add entries for Panel a comparators: {missing_wt_y}')
     for m, (lbl, offs, ha_v, va_v) in base_offsets.items():
         if m not in pt_x:
             continue
@@ -880,7 +898,7 @@ def build_ablation_pareto_fig3d(
     axa.set_ylim(0.255, 0.492)
     axa.tick_params(labelsize=10.2)
     axa.set_xlabel("External thermostability: pooled Spearman's ρ (12 sets, n = 10,123)", fontsize=11.4)
-    axa.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ\n(Expr. [18], Act. [38], Bind. [13], Org. fit. [70])", fontsize=11.2)
+    axa.set_ylabel("Non-stability ProteinGym: macro Spearman's ρ (WT-view)\n(Expr. [18], Act. [38], Bind. [13], Org. fit. [70])", fontsize=11.2)
 
     leg_a = [
         Line2D([0], [0], marker='s', ms=7.2, mfc='#000000', mec='white', ls='none', label='ESM-MSR (reference)'),
@@ -979,10 +997,11 @@ def build_ablation_pareto_fig3d(
     out_stem = out_dir / 'extended_data_fig3'
     style.save(fig, out_stem, enforce_main_text=True)
 
+    n_lbl_ns = int((sub_b[sub_b['family'].isin(panel_b_specs)]['sig'] == 'ns').sum())
     # Companion strictly descriptive Nature Methods legend
     note = (
         'Extended Data Fig. 3 — ESM-MSR ablations on the external thermostability versus non-stability ProteinGym trade-off.\n\n'
-        f'Comparison of {n_abl} completed 3-seed Homology-Restricted ESM-MSR ablations overlaid on the Main Fig. 3d trade-off axes: '
+        f'Comparison of {n_abl} completed 3-seed Homology-Restricted ablations (34 ESM-MSR ablations plus sequence-only ESMC-600M-MSR and ESMC-6B-MSR backbone controls; excluding the Canonical MegaScale split evaluated separately) overlaid on the Main Fig. 3d trade-off axes: '
         "external thermostability pooled deduplicated Spearman's ρ across 12 experimental ΔΔG datasets "
         '(Ssym, S461, S669, K2369, K3822, S783, S2648, Q3421, S8754, PTMUL, PTMUL-D, M1261; n = 10,123 unique mutations across 444 protein clusters; '
         'deployed WT-view on single-mutant datasets and Dual-view on multi-mutant datasets) versus non-stability ProteinGym 4-category macro-average Spearman\'s ρ '
@@ -995,7 +1014,7 @@ def build_ablation_pareto_fig3d(
         f'b, Magnified view around reference ESM-MSR (x ∈ [{zx0:.3f}, {zx1:.3f}], y ∈ [{zy0:.3f}, {zy1:.3f}]) with dashed reference lines through ESM-MSR '
         'and green shading marking the upper-right quadrant exceeding ESM-MSR on both axes. '
         f'Black marker borders and annotation tags (*x, *y, *xy lower; +y higher) denote two-sided paired [cluster/unit × seed] bootstrap P < 0.05 (B = {B:,}, unadjusted) versus ESM-MSR; '
-        'faded unlabelled points denote ablations not significantly different from ESM-MSR on either axis.\n'
+        f'muted grey labels highlight {n_lbl_ns} representative non-significant ablations, while the remaining {n_unlab} non-significant ablations are shown as faded unlabelled points.\n'
     )
     atomic_write_text(ann_dir / 'extended_data_fig3.txt', note)
     print(f'[ablation_pareto] Saved {out_stem}.{{png,pdf}} and {ann_dir / "extended_data_fig3.txt"}')
