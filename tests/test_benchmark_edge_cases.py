@@ -627,3 +627,54 @@ def test_canonical_benchmark_unusual_rows_remain_intact():
     m1261c = pd.read_csv(preproc / "m1261c_mapped.csv", dtype={"chain": str})
     arr_high = m1261c[(m1261c["code"] == "1ARR") & (m1261c["n_mut"] >= 15)]
     assert len(arr_high) >= 1
+
+
+def test_screen_residues_case_normalization_and_input_csv_invalid_aa_rejection(tmp_path):
+    """--screen_residues normalizes lowercase icodes & sorts deterministically; --input_csv rejects invalid mutant AA."""
+    from types import SimpleNamespace
+    from esm_msr.preprocess import generate_screening_df, standardize_input_df
+
+    pdb = _write_minimal_pdb(
+        tmp_path / "icode_case.pdb",
+        chain="A",
+        residues=[("ATOM", "ALA", 1, ""), ("ATOM", "SER", 10, "A"), ("ATOM", "GLY", 11, "")],
+    )
+
+    # 1. Lowercase insertion code in --screen_residues (unordered + duplicate) succeeds & sorts deterministically
+    args = SimpleNamespace(
+        pdb_file=str(pdb),
+        code="IC",
+        chain="A",
+        mode="singles+doubles",
+        screen_residues="11, 10a, 10A, 1",
+        screen_residues_except=None,
+        mutations=None,
+        distance_threshold=-1.0,
+    )
+    df = generate_screening_df(args)
+    singles = df[~df["mut_type_pdb"].str.contains(":")]
+    assert len(singles) == 57
+    # First residue in sorted sequence order must be position 1 (ALA)
+    assert singles["mut_type_pdb"].iloc[0].startswith("A1")
+
+    # 2. Lowercase insertion code in --screen_residues_except works identically
+    args_exc = SimpleNamespace(**{**vars(args), "mode": "singles", "screen_residues": None, "screen_residues_except": "10a,11"})
+    df_exc = generate_screening_df(args_exc)
+    assert len(df_exc) == 19
+    assert all(m.startswith("A1") for m in df_exc["mut_type_pdb"])
+
+    # 3. standardize_input_df rejects invalid mutant AAs ('X', '*') while retaining canonical synonymous rows
+    for bad_mut in ("A1X", "A1*", "A1G:S10AZ"):
+        df_bad = pd.DataFrame(
+            {"pdb_file": [str(pdb)], "code": ["IC"], "chain": ["A"], "mut_type_pdb": [bad_mut]}
+        )
+        with pytest.raises(AssertionError):
+            standardize_input_df(df_bad, quiet=True)
+
+    # Canonical synonymous row (present in k3822/q3421) remains supported
+    df_syn = pd.DataFrame(
+        {"pdb_file": [str(pdb)], "code": ["IC"], "chain": ["A"], "mut_type_pdb": ["A1A"]}
+    )
+    std_syn = standardize_input_df(df_syn, quiet=True)
+    assert std_syn["mut_type_pdb"].tolist() == ["A1A"]
+    assert std_syn["mut_type_renumbered"].tolist() == ["A1A"]

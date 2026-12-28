@@ -679,6 +679,80 @@ def run_chimerax_stress_suite(session) -> None:
         assert tool._load_csv_file(str(dbl_only))
         assert "Epistasis visualization complete" in tool.status_label.text()
 
+        # 15. Closing models in ChimeraX (`close all`) must prune mutated_model_id_strings so reused IDs aren't hidden!
+        assert len(tool.mutated_model_id_strings) >= 1
+        run(session, "close all")
+        assert tool.mutated_model_id_strings == [], f"Stale clone IDs remained after close all: {tool.mutated_model_id_strings}"
+        run(session, f"open {fx['pdb']}")  # #1
+        run(session, f"open {fx['pdb']}")  # #2 (reuses former clone ID!)
+        open_ids = [tool.pred_model_combobox.itemData(i) for i in range(tool.pred_model_combobox.count())]
+        assert "1" in open_ids and "2" in open_ids, f"Reused model ID #2 was hidden after close all: {open_ids}"
+
+        # 16. Load Last Output must refuse to silently overlay onto another open model when source model was closed or replaced!
+        live_m2 = next(m for m in session.models.list(type=Structure) if m.id_string == "2")
+        tool.predicted_output_path = str(dbl_only)
+        tool._last_run_model_id = "2"
+        tool._last_run_model_name = live_m2.name
+        tool._last_run_model_obj = live_m2
+        tool._last_run_chain = "A"
+        run(session, "close #2")
+        before_cnt = len(session.models.list(type=Structure))
+        tool._handle_load_last_output()
+        assert len(session.models.list(type=Structure)) == before_cnt, "Load Last Output overlaid deleted #2 onto #1!"
+        assert "no longer open" in tool.status_label.text().lower(), f"Unexpected status: {tool.status_label.text()}"
+
+        # Even if a NEW structure is opened and reuses #2, _last_run_model_obj identity guard must still block silent overlay!
+        run(session, f"open {fx['pdb']}")  # brand new #2
+        before_cnt2 = len(session.models.list(type=Structure))
+        tool._handle_load_last_output()
+        assert len(session.models.list(type=Structure)) == before_cnt2, "Load Last Output overlaid dead #2 onto newly opened #2!"
+        assert "no longer open" in tool.status_label.text().lower()
+
+        # 17. Grab Selection filters non-polymer HOH/ligands (PT_NONE) and accepts NMR sibling conformers (#1.2 -> #1.1)!
+        nmr_solv_pdb = work / "nmr_with_water_ligand.pdb"
+        nmr_solv_pdb.write_text(
+            "MODEL        1\n"
+            "ATOM      1  N   ALA A   1       0.000   0.000   0.000  1.00 20.00           N\n"
+            "ATOM      2  CA  ALA A   1       1.458   0.000   0.000  1.00 20.00           C\n"
+            "ATOM      3  C   ALA A   1       2.009   1.420   0.000  1.00 20.00           C\n"
+            "ATOM      4  O   ALA A   1       1.251   2.390   0.000  1.00 20.00           O\n"
+            "ATOM      5  N   GLY A  10A      3.300   1.550   0.000  1.00 20.00           N\n"
+            "ATOM      6  CA  GLY A  10A      4.000   2.830   0.000  1.00 20.00           C\n"
+            "ATOM      7  C   GLY A  10A      5.500   2.600   0.000  1.00 20.00           C\n"
+            "ATOM      8  O   GLY A  10A      6.000   1.500   0.000  1.00 20.00           O\n"
+            "HETATM    9  S1  SO4 A 203       8.000   8.000   8.000  1.00 20.00           S\n"
+            "HETATM   10  O   HOH A 301      10.000  10.000  10.000  1.00 20.00           O\n"
+            "ENDMDL\n"
+            "MODEL        2\n"
+            "ATOM     11  N   ALA A   1       0.100   0.000   0.000  1.00 20.00           N\n"
+            "ATOM     12  CA  ALA A   1       1.558   0.000   0.000  1.00 20.00           C\n"
+            "ATOM     13  C   ALA A   1       2.109   1.420   0.000  1.00 20.00           C\n"
+            "ATOM     14  O   ALA A   1       1.351   2.390   0.000  1.00 20.00           O\n"
+            "ATOM     15  N   GLY A  10A      3.400   1.550   0.000  1.00 20.00           N\n"
+            "ATOM     16  CA  GLY A  10A      4.100   2.830   0.000  1.00 20.00           C\n"
+            "ATOM     17  C   GLY A  10A      5.600   2.600   0.000  1.00 20.00           C\n"
+            "ATOM     18  O   GLY A  10A      6.100   1.500   0.000  1.00 20.00           O\n"
+            "HETATM   19  S1  SO4 A 203       8.100   8.000   8.000  1.00 20.00           S\n"
+            "HETATM   20  O   HOH A 301      10.100  10.000  10.000  1.00 20.00           O\n"
+            "ENDMDL\n"
+            "END\n",
+            encoding="utf-8",
+        )
+        run(session, "close all")
+        run(session, f"open {nmr_solv_pdb}")  # #1.1 and #1.2
+        run(session, f"open {fx['pdb']}")  # #2 unrelated structure
+        idx_11 = tool.pred_model_combobox.findData("1.1")
+        assert idx_11 >= 0
+        tool.pred_model_combobox.setCurrentIndex(idx_11)
+        # Select ONLY NMR sibling #1.2 amino residues + SO4 203 + HOH 301 + unrelated #2!
+        run(session, "select #1.2/A:1,10A,203,301 | #2/A")
+        tool._grab_selection()
+        assert tool.selected_residues_edit.text().strip() == "1,10A", (
+            f"Expected '1,10A' (skipping SO4 203, HOH 301, and #2 while accepting NMR sibling #1.2), "
+            f"got {tool.selected_residues_edit.text()!r} (status={tool.status_label.text()!r})"
+        )
+        assert "solvent/ligand" in tool.status_label.text().lower()
+
         tool.delete()
         print("CHIMERAX_STRESS_SUITE_OK")
     finally:

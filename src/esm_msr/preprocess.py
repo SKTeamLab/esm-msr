@@ -1278,23 +1278,24 @@ def generate_screening_df(args) -> pd.DataFrame:
     target_positions = []
     
     if args.screen_residues:
-        req_res = [r.strip() for r in args.screen_residues.split(',') if r.strip()]
+        req_res = [r.strip().upper() for r in args.screen_residues.split(',') if r.strip()]
         for r in req_res:
             if r in pdb_to_seq:
                 target_positions.append(pdb_to_seq[r])
             else:
                 raise AssertionError(f"Residue '{r}' requested in --screen_residues was not found in PDB chain '{args.chain}'.")
-        target_positions = list(set(target_positions))
+        target_positions = sorted(set(target_positions))
         
     elif args.screen_residues_except:
-        exc_res = [r.strip() for r in args.screen_residues_except.split(',') if r.strip()]
+        exc_res = [r.strip().upper() for r in args.screen_residues_except.split(',') if r.strip()]
         exc_pos = []
         for r in exc_res:
             if r in pdb_to_seq:
                 exc_pos.append(pdb_to_seq[r])
             else:
                 raise AssertionError(f"Residue '{r}' requested in --screen_residues_except was not found in PDB chain '{args.chain}'.")
-        target_positions = [i+1 for i in range(len(original_seq)) if (i+1) not in exc_pos]
+        exc_set = set(exc_pos)
+        target_positions = [i+1 for i in range(len(original_seq)) if (i+1) not in exc_set]
         
     else:
         target_positions = [i+1 for i in range(len(original_seq))]
@@ -1426,12 +1427,15 @@ def _parse_and_validate_mut_string(m_str, seq, seq_to_pdb, pdb_to_seq, assume_mo
     renumbered_parts = []
     pdb_parts = []
     seen_seq_positions = set()
+    valid_aas = set('ACDEFGHIKLMNPQRSTVWY')
 
     for raw_single in m_str.split(':'):
         single_m = raw_single.strip()
         if len(single_m) < 3: return False, None, None
-        wt, mt = single_m[0], single_m[-1]
-        pos_str = single_m[1:-1]
+        wt, mt = single_m[0].upper(), single_m[-1].upper()
+        if wt not in valid_aas or mt not in valid_aas:
+            return False, None, None
+        pos_str = single_m[1:-1].strip().upper()
 
         if assume_mode == 'renumbered':
             try:
@@ -1441,7 +1445,7 @@ def _parse_and_validate_mut_string(m_str, seq, seq_to_pdb, pdb_to_seq, assume_mo
                 if pos not in seq_to_pdb or pos in seen_seq_positions:
                     return False, None, None
                 seen_seq_positions.add(pos)
-                renumbered_parts.append(single_m)
+                renumbered_parts.append(f"{wt}{pos}{mt}")
                 pdb_parts.append(f"{wt}{seq_to_pdb[pos]}{mt}")
             except ValueError:
                 return False, None, None
@@ -1455,7 +1459,7 @@ def _parse_and_validate_mut_string(m_str, seq, seq_to_pdb, pdb_to_seq, assume_mo
             if seq_pos in seen_seq_positions:
                 return False, None, None
             seen_seq_positions.add(seq_pos)
-            pdb_parts.append(single_m)
+            pdb_parts.append(f"{wt}{pos_str}{mt}")
             renumbered_parts.append(f"{wt}{seq_pos}{mt}")
 
     return True, ":".join(renumbered_parts), ":".join(pdb_parts)

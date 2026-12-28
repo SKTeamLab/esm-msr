@@ -652,6 +652,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.loaded_csv_path = ""
         self.predicted_output_path = ""
         self.mutated_model_id_strings = []
+        self._generated_clone_models = set()
         self.proc = None
 
         # CSV capability & two-stage run tracking
@@ -662,8 +663,12 @@ class ESM_MSR_Tool(ToolInstance):
         self._has_any_doubles = None
         self._active_run_output_csv = ""
         self._active_run_model_id = ""
+        self._active_run_model_name = ""
+        self._active_run_model_obj = None
         self._active_run_chain = ""
         self._last_run_model_id = ""
+        self._last_run_model_name = ""
+        self._last_run_model_obj = None
         self._last_run_chain = ""
         self._last_run_was_fast_doubles = False
         self._auto_select_top_m_on_load = False
@@ -796,7 +801,14 @@ class ESM_MSR_Tool(ToolInstance):
             QMessageBox.warning(parent, title, message)
 
     def _report_error(self, title, message, popup=False):
-        self.session.logger.error(f"{title}: {message}")
+        ui = getattr(self.session, "ui", None)
+        is_interactive_gui = bool(getattr(ui, "is_gui", False)) and os.environ.get("QT_QPA_PLATFORM") != "offscreen"
+        if popup and is_interactive_gui:
+            # In interactive ChimeraX GUI, session.logger.error() opens ChimeraX's own modal dialog,
+            # which would stack a duplicate popup behind QMessageBox.warning(). Log as warning instead.
+            self.session.logger.warning(f"{title}: {message}")
+        else:
+            self.session.logger.error(f"{title}: {message}")
         self._set_status(f"Error: {message}", level="error")
         if popup:
             self._show_warning_dialog(title, message)
@@ -2967,26 +2979,81 @@ class ESM_MSR_Tool(ToolInstance):
 
             target_model_id = self.pred_model_combobox.currentData()
             target_chain = self.pred_chain_id_combobox.currentText().strip()
+            pt_amino = getattr(Residue, "PT_AMINO", 1)
+
+            # Deduplicate selected residues (atoms.residues has one entry per atom in ChimeraX!)
+            unique_res = getattr(atoms, "unique_residues", None)
+            if unique_res is None:
+                seen_ids = set()
+                unique_res = []
+                for res in atoms.residues:
+                    rid = id(res)
+                    if rid not in seen_ids:
+                        seen_ids.add(rid)
+                        unique_res.append(res)
+
+            # For multi-model NMR ensembles (e.g. target '#1.1' with siblings '#1.2'.. '#1.20' stacked in 3D),
+            # rubberband drag / click selection often hits sibling conformers. Accept sibling conformers
+            # from the same parent NMR ensemble when their (number, icode) exists on the target model & chain.
+            nmr_parent_prefix = None
+            target_valid_pos = None
+            if target_model_id and "." in str(target_model_id):
+                nmr_parent_prefix = str(target_model_id).split(".")[0] + "."
+                target_struct = next(
+                    (m for m in self.session.models.list(type=Structure) if m.id_string == target_model_id),
+                    None,
+                )
+                if target_struct is not None:
+                    target_valid_pos = {
+                        (r.number, normalize_icode(getattr(r, "insertion_code", "")))
+                        for r in target_struct.residues
+                        if (not target_chain or r.chain_id == target_chain)
+                        and getattr(r, "polymer_type", pt_amino) == pt_amino
+                    }
 
             pos_keys = set()
             other_count = 0
-            for res in atoms.residues:
+            non_protein_count = 0
+            matched_via_nmr_sibling = False
+            for res in unique_res:
                 struct_id = getattr(getattr(res, "structure", None), "id_string", None)
-                if target_model_id and struct_id and struct_id != target_model_id:
+                is_exact_model = (not target_model_id or not struct_id or struct_id == target_model_id)
+                is_nmr_sibling = (
+                    not is_exact_model
+                    and nmr_parent_prefix is not None
+                    and struct_id is not None
+                    and struct_id.startswith(nmr_parent_prefix)
+                )
+                if not is_exact_model and not is_nmr_sibling:
                     other_count += 1
                     continue
                 if target_chain and res.chain_id != target_chain:
                     other_count += 1
                     continue
-                pos_keys.add((res.number, normalize_icode(getattr(res, "insertion_code", ""))))
+                if getattr(res, "polymer_type", pt_amino) != pt_amino:
+                    non_protein_count += 1
+                    continue
+                pk = (res.number, normalize_icode(getattr(res, "insertion_code", "")))
+                if is_nmr_sibling:
+                    if target_valid_pos is not None and pk not in target_valid_pos:
+                        other_count += 1
+                        continue
+                    matched_via_nmr_sibling = True
+                pos_keys.add(pk)
 
             if not pos_keys:
                 self.selected_residues_edit.setText("")
                 scope_desc = f"model #{target_model_id}" if target_model_id else "target model"
                 if target_chain:
                     scope_desc += f" chain {target_chain}"
+                extra_bits = []
+                if non_protein_count:
+                    extra_bits.append(f"{non_protein_count} solvent/ligand residue(s) skipped")
+                if other_count:
+                    extra_bits.append(f"{other_count} residue(s) selected in other model/chain")
+                suffix = f" ({'; '.join(extra_bits)})" if extra_bits else ""
                 self._set_status(
-                    f"No selected residues in {scope_desc} ({other_count} residue(s) selected in other model/chain).",
+                    f"No selected protein residues in {scope_desc}{suffix}.",
                     level="warning",
                 )
                 return
@@ -2994,13 +3061,60 @@ class ESM_MSR_Tool(ToolInstance):
             ordered = sorted(pos_keys, key=lambda pk: (pk[0], pk[1]))
             formatted = [format_res_pos(pk) for pk in ordered]
             self.selected_residues_edit.setText(",".join(formatted))
-            extra = f" (ignored {other_count} outside target model/chain)" if other_count else ""
+            notes = []
+            if matched_via_nmr_sibling and nmr_parent_prefix:
+                notes.append(f"via NMR ensemble #{nmr_parent_prefix[:-1]}")
+            if non_protein_count:
+                notes.append(f"ignored {non_protein_count} solvent/ligand")
+            if other_count:
+                notes.append(f"ignored {other_count} outside target model/chain")
+            extra = f" ({'; '.join(notes)})" if notes else ""
             self._set_status(f"Grabbed {len(formatted)} unique residue position(s){extra}.", level="success")
         except Exception as e:
             self.session.logger.warning(f"Could not grab selection: {e}")
             self._set_status("Failed to grab selection.", level="error")
 
+    def _prune_closed_clone_ids(self, removed_models=None):
+        """Remove closed ChimeraX models from generated-clone tracking so reused model IDs are never hidden."""
+        if removed_models:
+            removed_ids = set()
+            for rm in removed_models:
+                self._generated_clone_models.discard(rm)
+                rid = getattr(rm, "id_string", None)
+                if rid:
+                    removed_ids.add(rid)
+                    removed_ids.add(rid.split(".")[0])
+            if removed_ids and self.mutated_model_id_strings:
+                self.mutated_model_id_strings = [
+                    mid for mid in self.mutated_model_id_strings
+                    if mid not in removed_ids and mid.split(".")[0] not in removed_ids
+                ]
+
+        # Also drop any tracked clone IDs or objects that no longer exist in session.models
+        try:
+            live_models = list(self.session.models.list())
+            live_set = set(live_models)
+            self._generated_clone_models = {
+                m for m in self._generated_clone_models
+                if m in live_set and not getattr(m, "deleted", False)
+            }
+            if self.mutated_model_id_strings:
+                live_ids = set()
+                for m in live_models:
+                    mid = getattr(m, "id_string", None)
+                    if mid:
+                        live_ids.add(mid)
+                        live_ids.add(mid.split(".")[0])
+                self.mutated_model_id_strings = [
+                    mid for mid in self.mutated_model_id_strings
+                    if mid in live_ids or mid.split(".")[0] in live_ids
+                ]
+        except Exception:
+            pass
+
     def _is_generated_clone(self, model):
+        if model in self._generated_clone_models:
+            return True
         if not self.mutated_model_id_strings:
             return False
         mid = model.id_string
@@ -3010,6 +3124,11 @@ class ESM_MSR_Tool(ToolInstance):
     def _refresh_models(self, trigger_name=None, trigger_data=None):
         if self._closing or self._suppress_model_refresh:
             return
+
+        if trigger_name == "remove models":
+            self._prune_closed_clone_ids(removed_models=trigger_data)
+        else:
+            self._prune_closed_clone_ids()
 
         try:
             current_model_id = self.pred_model_combobox.currentData()
@@ -4471,6 +4590,8 @@ class ESM_MSR_Tool(ToolInstance):
 
         self._active_run_output_csv = resolved_out_csv
         self._active_run_model_id = current_model.id_string if (needs_pdb_export and current_model is not None) else ""
+        self._active_run_model_name = getattr(current_model, "name", "") if (needs_pdb_export and current_model is not None) else ""
+        self._active_run_model_obj = current_model if (needs_pdb_export and current_model is not None) else None
         self._active_run_chain = target_chain if needs_pdb_export else ""
         self._last_run_was_fast_doubles = is_fast_doubles
         self._auto_select_top_m_on_load = False
@@ -4559,6 +4680,8 @@ class ESM_MSR_Tool(ToolInstance):
             self.session.logger.error(f"Error reading process output: {e}")
 
     def _on_proc_error(self, err):
+        if self._closing:
+            return
         if self._user_stopped:
             # User clicked STOP -> process kill emits ProcessError.Crashed; do not overwrite warning with red error.
             return
@@ -4583,6 +4706,9 @@ class ESM_MSR_Tool(ToolInstance):
                 self.proc = None
 
     def _on_proc_finished(self, exitCode, exitStatus):
+        if self._closing:
+            self._cleanup_temp_dir()
+            return
         # Drain any trailing stdout/stderr buffered in QProcess before evaluating errors/results.
         self._on_proc_output()
         task_kind = self._active_task_kind or "inference"
@@ -4670,6 +4796,8 @@ class ESM_MSR_Tool(ToolInstance):
                 )
                 self.predicted_output_path = out_path
                 self._last_run_model_id = self._active_run_model_id
+                self._last_run_model_name = self._active_run_model_name
+                self._last_run_model_obj = self._active_run_model_obj
                 self._last_run_chain = self._active_run_chain
                 self._auto_select_top_m_on_load = bool(self._last_run_was_fast_doubles)
                 self._refresh_load_last_output_button()
@@ -4957,10 +5085,34 @@ class ESM_MSR_Tool(ToolInstance):
             )
             return
         self.tabs.setCurrentIndex(1)
-        # Re-select the model & chain that produced this output when multiple structures are open
+        # Re-select the model & chain that produced this output when multiple structures are open.
+        # If the source model was closed (or replaced by a different structure reusing its ID), refuse
+        # to silently overlay predictions onto an unrelated open structure.
         if self._last_run_model_id and hasattr(self, "viz_model_combobox"):
+            self._refresh_models()
             midx = self.viz_model_combobox.findData(self._last_run_model_id)
-            if midx >= 0 and self.viz_model_combobox.currentIndex() != midx:
+            source_obj = self._last_run_model_obj
+            source_closed = (midx < 0)
+            if not source_closed and source_obj is not None:
+                if getattr(source_obj, "deleted", False):
+                    source_closed = True
+                else:
+                    live_at_id = next(
+                        (m for m in self.session.models.list(type=Structure) if m.id_string == self._last_run_model_id),
+                        None,
+                    )
+                    if live_at_id is not None and live_at_id is not source_obj:
+                        source_closed = True
+            if source_closed:
+                name_hint = f" ({self._last_run_model_name})" if self._last_run_model_name else ""
+                self._report_error(
+                    "Target Structure Closed",
+                    f"The structure #{self._last_run_model_id}{name_hint} used for this prediction is no longer open. "
+                    "Reopen it or click 'Load CSV' to visualize this file on another structure.",
+                    popup=False,
+                )
+                return
+            if self.viz_model_combobox.currentIndex() != midx:
                 self.viz_model_combobox.setCurrentIndex(midx)
             if self._last_run_chain and hasattr(self, "viz_chain_id_combobox"):
                 cidx = self.viz_chain_id_combobox.findText(self._last_run_chain)
@@ -5057,6 +5209,7 @@ class ESM_MSR_Tool(ToolInstance):
                 except Exception as e:
                     self.session.logger.warning(f"Could not close generated model #{mid}: {e}")
         self.mutated_model_id_strings = []
+        self._generated_clone_models.clear()
 
     def _hide_active_hydrogens(self, wt_model):
         """Scope hydrogen hiding strictly to the active target model and ESM-MSR clones."""
@@ -5141,6 +5294,7 @@ class ESM_MSR_Tool(ToolInstance):
         if mut_model is None:
             return None
 
+        self._generated_clone_models.add(mut_model)
         mut_id = mut_model.id_string.split(".")[0]
         run(self.session, f"color #{mut_id} white")
         run(self.session, f"transparency #{mut_id} 100 target a")
@@ -5394,6 +5548,7 @@ class ESM_MSR_Tool(ToolInstance):
 
             prev_clones = list(self.mutated_model_id_strings)
             self.mutated_model_id_strings = []
+            self._generated_clone_models.clear()
 
             def _before():
                 self._suppress_model_refresh = True
@@ -5404,6 +5559,10 @@ class ESM_MSR_Tool(ToolInstance):
 
             def _after():
                 self._suppress_model_refresh = False
+                for m in self.session.models.list(type=Structure):
+                    mid = m.id_string
+                    if mid in self.mutated_model_id_strings or mid.split(".")[0] in self.mutated_model_id_strings:
+                        self._generated_clone_models.add(m)
 
             res = render_top_m_pairs(
                 session=self.session,
