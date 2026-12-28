@@ -733,6 +733,7 @@ def run_chimerax_integration_suite(session) -> None:
         assert isinstance(tool.tabs.widget(1), QScrollArea)
         assert tool.model_dtype_combobox.count() == 3
         assert [tool.model_dtype_combobox.itemText(i) for i in range(3)] == ["float32", "bfloat16", "float16"]
+        assert tool.batch_size_spinbox.value() == 1
         assert tool.mask_strategy_combobox.itemText(0) == "Checkpoint default"
         assert tool.display_mode_combo.findText("Top-M Ranked Pairs") >= 0
         assert tool.palette_combobox.count() == 5

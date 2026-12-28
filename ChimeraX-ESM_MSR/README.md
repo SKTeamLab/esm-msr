@@ -280,7 +280,7 @@ The plugin window (**ESM-MSR Predictor & Visualizer**) is organized into two ver
 |---|---|---|
 | **`Device:`** | `cuda`, `cuda:0`, `cuda:1`, `mps`, `cpu` | `--device`. Defaults to `cuda` when an NVIDIA GPU is detected, and `cpu` on macOS/CPU-only hosts (`mps` is opt-in/experimental for ESM3). |
 | **`Model Precision (dtype):`** | `float32` *(default)*, `bfloat16`, `float16` | `--model_dtype`. `float32` works on CPU & GPU; `bfloat16` is faster and uses less VRAM on Ampere+ CUDA GPUs; `float16` suits older GPUs. |
-| **`Batch Size:`** | `1–512` *(default `16`)* | `--batch_size`. Reduce if you hit CUDA out-of-memory errors. |
+| **`Batch Size:`** | `1–512` *(default `1`)* | `--batch_size`. Defaults to `1` for memory safety on CPU/laptops (no slowdown on WT-view singles); raise to `16–32` on CUDA GPUs for faster double-mutant or zero-shot runs. |
 
 #### Model Configuration Files
 
@@ -564,7 +564,7 @@ The CSV summary banner lists the chain ID(s) present in the file and retains the
 
 ### 4. CUDA Out-of-Memory (OOM) errors during inference
 - Switch **`Model Precision (dtype):`** from `float32` to **`bfloat16`** (Ampere+ GPUs) or **`float16`**.
-- Lower **`Batch Size:`** (e.g., from `16` to `4` or `1`).
+- Keep **`Batch Size:`** at `1` (default), or lower it if you increased it for GPU batching.
 - For whole-protein double-mutant discovery, use **`4. Fast Top-N Doubles (2-Stage):`** instead of exhaustive `singles+doubles`.
 - For exhaustive `singles+doubles` screens, enable **`Filter doubles by WT heavy-atom distance (Å):`** (e.g. `6.0` Å) or target specific residues with **`Grab Selection`**.
 - Default **`Full Screen: singles`** already runs a single cached WT-view forward pass (`--skip_reverse`); for double-mutant CSVs on large proteins, you can also select **`Force WT-view only (--skip_reverse)`** under **`▸ Advanced Model Options`**.
