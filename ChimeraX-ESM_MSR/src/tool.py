@@ -1092,8 +1092,11 @@ class ESM_MSR_Tool(ToolInstance):
         device_grid.addWidget(QLabel("Batch Size:"), 1, 0)
         self.batch_size_spinbox = QSpinBox()
         self.batch_size_spinbox.setRange(1, 512)
-        self.batch_size_spinbox.setValue(16)
-        self.batch_size_spinbox.setToolTip("Inference batch size (--batch_size). Lower this if you encounter CUDA out-of-memory errors.")
+        self.batch_size_spinbox.setValue(1)
+        self.batch_size_spinbox.setToolTip(
+            "Inference batch size (--batch_size; default 1 for memory safety on CPU/laptops and zero slowdown on WT-view singles). "
+            "Increase to 16–32 on CUDA GPUs for faster double-mutant or zero-shot screening; lower if you encounter out-of-memory errors."
+        )
         device_grid.addWidget(self.batch_size_spinbox, 1, 1)
         device_grid.setColumnStretch(1, 1)
         device_grid.setColumnStretch(3, 1)
