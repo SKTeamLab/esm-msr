@@ -66,12 +66,11 @@ conda activate msr_venv
 
 pip install torch
 pip install -e .
-
-# Optional: install OpenMM/PDBFixer from conda-forge if you use --model_missing_regions loop repair
-conda install -c conda-forge openmm pdbfixer -y
 ```
 
-> **macOS notes:** Drag `ChimeraX.app` into `/Applications` before launching (running from `Downloads` triggers macOS App Translocation). On Intel Macs (`x86_64`), PyTorch caps at `2.2.2`, so `pyproject.toml` automatically pins `numpy<2.0` and skips the PyPI `pdbfixer` wheel; single-mutant and small-batch screening runs on CPU (`--device cpu --model_dtype float32`).
+> **macOS notes:** Drag `ChimeraX.app` into `/Applications` before launching (running from `Downloads` triggers macOS App Translocation). On Apple Silicon (`arm64`), `pip install -e .` installs working `arm64` OpenMM/PDBFixer wheels automatically. On Intel (`x86_64`) or Rosetta `x86_64` Conda installs, PyTorch caps at `2.2.2` and PyPI `openmm==8.6.1` ships an arm64-only `libOpenMM.dylib`, so `pyproject.toml` automatically pins `numpy<2.0` and skips `pdbfixer` (non-canonical residues like `MSE -> MET` are handled automatically via BioPython; if you specifically need `--model_missing_regions` loop repair on `x86_64`, stay pure-pip with `pip install "openmm==8.6.0" pdbfixer`, or install `conda install -c conda-forge openmm pdbfixer "numpy<2" -y` into a fresh conda env **before** running `pip install`).
+
+> **Upgrading from an earlier ESM-MSR environment?** Always **delete and recreate** any previous `msr_venv` (`conda deactivate && conda env remove -n msr_venv -y`, or check **"Recreate environment from scratch"** in ChimeraX `Setup...`) rather than mixing `conda install` and `pip install` upgrades inside an existing environment — mixing `conda` and `pip` versions of `scipy`, `numpy`, or `openmm` can leave conflicting `.py`/`.so` files (e.g., SciPy `_promote` or OpenMM `dlopen` import errors). The ChimeraX plugin automatically detects contaminated environments and offers a one-click **`Repair / Clean Setup...`** banner.
 
 ### Windows
 

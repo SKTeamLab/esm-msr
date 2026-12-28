@@ -678,3 +678,22 @@ def test_screen_residues_case_normalization_and_input_csv_invalid_aa_rejection(t
     std_syn = standardize_input_df(df_syn, quiet=True)
     assert std_syn["mut_type_pdb"].tolist() == ["A1A"]
     assert std_syn["mut_type_renumbered"].tolist() == ["A1A"]
+
+
+def test_repair_pdb_pdbfixer_actionable_error_when_openmm_broken(tmp_path, monkeypatch):
+    """_repair_pdb_pdbfixer raises a clear remediation hint if OpenMM/PDBFixer fails to import."""
+    from esm_msr.preprocess import _repair_pdb_pdbfixer
+
+    pdb = _write_minimal_pdb(
+        tmp_path / "min.pdb",
+        chain="A",
+        residues=[("ATOM", "ALA", 1, ""), ("ATOM", "GLY", 2, "")],
+    )
+    monkeypatch.setitem(sys.modules, "pdbfixer", None)
+    monkeypatch.setitem(sys.modules, "openmm", None)
+    monkeypatch.setitem(sys.modules, "openmm.app", None)
+    with pytest.raises(ImportError) as exc_info:
+        _repair_pdb_pdbfixer(str(pdb), str(pdb), str(tmp_path / "out.pdb"), chain_id="A")
+    msg = str(exc_info.value)
+    assert "openmm==8.6.0" in msg
+    assert "conda-forge" in msg

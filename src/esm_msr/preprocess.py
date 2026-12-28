@@ -918,8 +918,16 @@ def _repair_pdb_pdbfixer(
     return_all_chains: bool = True,
 ) -> bool:
     """Repair missing residues (from ``sequence_file`` or SEQRES) and heavy atoms using PDBFixer."""
-    from pdbfixer import PDBFixer
-    from openmm.app import PDBFile
+    try:
+        from pdbfixer import PDBFixer
+        from openmm.app import PDBFile
+    except (ImportError, OSError) as exc:
+        raise ImportError(
+            f"PDBFixer/OpenMM could not be imported ({exc}). --model_missing_regions requires a working "
+            "OpenMM + PDBFixer install. On x86_64 macOS (Intel or Rosetta), PyPI openmm==8.6.1 has a broken "
+            "wheel; run `pip install 'openmm==8.6.0' pdbfixer` (or create a fresh conda env and install "
+            "`conda install -c conda-forge openmm pdbfixer` BEFORE running `pip install -e .`)."
+        ) from exc
 
     pdb_seq = get_seq(isolated_pdb, chain_id)
     complete_seq = pdb_seq

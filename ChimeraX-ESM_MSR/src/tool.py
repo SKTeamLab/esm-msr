@@ -62,6 +62,7 @@ from .parsing import (
     PORTABLE_PYTHON_VERSION,
     PYTORCH_BACKENDS,
     _find_python_in_env_dir,
+    classify_env_import_error,
     detect_chimerax_python,
     detect_installed_base_repo,
     detect_local_base_model_cache,
@@ -73,7 +74,9 @@ from .parsing import (
     get_color_palette,
     get_portable_python_asset,
     infer_backbone_from_hf_uri,
+    inspect_python_env_health,
     inspect_python_env_packages,
+    is_conda_env_dir,
     is_esmc_backbone_name,
     is_valid_esm_msr_repo,
     normalize_backbone_name,
@@ -363,11 +366,14 @@ class _EnvSetupDialog(QDialog):
         initial_env_dir: str = "",
         backend_recommendation: dict = None,
         base_pythons: list = None,
+        auto_recreate: bool = False,
+        issue_banner: str = "",
     ):
         super().__init__(parent)
         self.setWindowTitle("Set Up ESM-MSR Python Environment")
         self.setMinimumWidth(570)
         self._env_dir_edited = False
+        self._issue_banner = (issue_banner or "").strip()
 
         rec = backend_recommendation if backend_recommendation is not None else detect_pytorch_backend_recommendation()
         self._backend_rec = rec
@@ -397,6 +403,16 @@ class _EnvSetupDialog(QDialog):
         intro.setStyleSheet("color: #444444; font-size: 11px;")
         self.intro_label = intro
         layout.addWidget(intro)
+
+        if self._issue_banner:
+            warn_lbl = QLabel(self._issue_banner)
+            warn_lbl.setWordWrap(True)
+            warn_lbl.setStyleSheet(
+                "background-color: #fff8e1; border: 1px solid #f0c36d; border-radius: 4px; "
+                "color: #7c5200; font-size: 11px; padding: 6px 8px;"
+            )
+            self.issue_banner_label = warn_lbl
+            layout.addWidget(warn_lbl)
 
         form = QFormLayout()
         form.setSpacing(6)
@@ -463,7 +479,7 @@ class _EnvSetupDialog(QDialog):
         form.addRow("", self.skip_venv_checkbox)
 
         self.recreate_checkbox = QCheckBox("Recreate environment from scratch if folder already exists")
-        self.recreate_checkbox.setChecked(False)
+        self.recreate_checkbox.setChecked(bool(auto_recreate))
         self.recreate_checkbox.toggled.connect(self._on_recreate_toggled)
         form.addRow("", self.recreate_checkbox)
 
@@ -572,8 +588,40 @@ class _EnvSetupDialog(QDialog):
             self.status_label.setStyleSheet("color: #c62828; font-size: 11px;")
             self.install_button.setEnabled(False)
         else:
-            existing_py = _find_python_in_env_dir(os.path.expanduser(env_dir)) if os.path.isdir(os.path.expanduser(env_dir)) else None
-            if existing_py and not self.recreate_checkbox.isChecked():
+            exp_env_dir = os.path.expanduser(env_dir)
+            existing_py = _find_python_in_env_dir(exp_env_dir) if os.path.isdir(exp_env_dir) else None
+            is_conda_target = is_conda_env_dir(exp_env_dir) if os.path.isdir(exp_env_dir) else False
+            if is_conda_target:
+                if self.recreate_checkbox.isChecked():
+                    self.recreate_checkbox.blockSignals(True)
+                    self.recreate_checkbox.setChecked(False)
+                    self.recreate_checkbox.blockSignals(False)
+                self.recreate_checkbox.setEnabled(False)
+            elif not self.skip_venv_checkbox.isChecked():
+                self.recreate_checkbox.setEnabled(True)
+
+            target_health = inspect_python_env_health(existing_py) if existing_py else None
+            if is_conda_target:
+                rec_venv = self._default_env_dir(repo)
+                extra = f" ({target_health['summary']})" if target_health and not target_health["healthy"] else ""
+                self.status_label.setText(
+                    f"Warning: '{env_dir}' is a Conda environment{extra}. Mixing pip into an existing Conda env "
+                    f"can corrupt SciPy/OpenMM; prefer an isolated venv folder such as '{rec_venv}'."
+                )
+                self.status_label.setStyleSheet("color: #9c5700; font-size: 11px;")
+            elif existing_py and target_health and not target_health["healthy"]:
+                if not self.recreate_checkbox.isChecked() and not self.skip_venv_checkbox.isChecked():
+                    self.status_label.setText(
+                        f"Contaminated/outdated venv detected at '{env_dir}': {target_health['summary']}. "
+                        "Check 'Recreate environment from scratch' above to wipe and rebuild cleanly."
+                    )
+                    self.status_label.setStyleSheet("color: #9c5700; font-size: 11px;")
+                else:
+                    self.status_label.setText(
+                        f"Will remove contaminated venv '{env_dir}' ({target_health['summary']}) and recreate cleanly."
+                    )
+                    self.status_label.setStyleSheet("color: #1b7a3d; font-size: 11px;")
+            elif existing_py and not self.recreate_checkbox.isChecked():
                 self.status_label.setText(
                     f"Existing environment detected at '{env_dir}' — will install/upgrade packages into it."
                 )
@@ -643,6 +691,10 @@ class ESM_MSR_Tool(ToolInstance):
         self._last_setup_result = None
         self._active_setup_env_dir = ""
         self._last_error_summary = ""
+        self._last_error_lines = []
+        self._active_run_python = ""
+        self._runtime_broken_env = ""
+        self._runtime_broken_reason = ""
 
         self.residue_scores_data = {}
         self.all_singles_scores = {}
@@ -2309,17 +2361,33 @@ class ESM_MSR_Tool(ToolInstance):
             self._set_status(f"Selected Python env: {self.detected_env_combo.currentText()}", level="info")
 
     def _auto_select_ready_python_env_on_init(self):
-        """On first launch, silently pick an already-installed ready ESM-MSR env if present on disk."""
+        """On first launch, silently pick an already-installed healthy ESM-MSR env if present on disk."""
         base_repo = self._current_base_repo()
         cur_env = self.python_env_edit.text().strip() if hasattr(self, "python_env_edit") else self.python_env
+        cur_is_ready = False
+        cur_is_healthy = False
         if cur_env:
             prog, _bargs, err = resolve_python_command(cur_env, base_repo)
             if prog and not err and os.path.isfile(prog):
-                _has_msr, has_esm, has_torch = inspect_python_env_packages(prog)
-                if has_esm and has_torch:
+                health = inspect_python_env_health(prog)
+                cur_is_ready = bool(health["has_esm"] and health["has_torch"])
+                cur_is_healthy = bool(health["healthy"])
+                if cur_is_ready and cur_is_healthy:
                     return
         envs = discover_python_environments(base_repo_path=base_repo or None)
         self._discovered_envs = envs
+        healthy_ready = [e for e in envs if e.healthy and e.has_esm and e.has_torch]
+        if healthy_ready:
+            top = healthy_ready[0]
+            self.python_env = top.python_path
+            if hasattr(self, "python_env_edit"):
+                self.python_env_edit.setText(top.python_path)
+            self.settings.setValue("python_env", top.python_path)
+            self.session.logger.info(f"Auto-selected ready Python environment on startup: {top.label}")
+            return
+        if cur_is_ready:
+            # Keep user's configured (unhealthy) env visible so _refresh_python_env_status shows Repair banner
+            return
         ready = [e for e in envs if e.has_esm and e.has_torch]
         if ready:
             top = ready[0]
@@ -2327,7 +2395,7 @@ class ESM_MSR_Tool(ToolInstance):
             if hasattr(self, "python_env_edit"):
                 self.python_env_edit.setText(top.python_path)
             self.settings.setValue("python_env", top.python_path)
-            self.session.logger.info(f"Auto-selected ready Python environment on startup: {top.label}")
+            self.session.logger.info(f"Auto-selected Python environment on startup (needs repair): {top.label}")
 
     def _refresh_python_env_status(self, *_args):
         """Update the inline environment readiness badge / first-run one-click setup banner."""
@@ -2344,24 +2412,50 @@ class ESM_MSR_Tool(ToolInstance):
                 "No ESM-MSR Python environment detected yet — live predictions need a one-time setup "
                 "(Tab 2 visualization works immediately)."
             )
+            self.env_banner_setup_btn.setText("One-Click Setup...")
             self.env_banner_setup_btn.setVisible(True)
             return
         prog, base_args, err = resolve_python_command(raw_env, base_repo)
 
         is_conda_name = bool(prog and not err and base_args and "run" in base_args and "-n" in base_args)
         if prog and not err and os.path.isfile(prog) and not is_conda_name:
-            has_msr, has_esm, has_torch = inspect_python_env_packages(prog)
+            norm_prog = os.path.normpath(os.path.abspath(prog))
+            if self._runtime_broken_env and self._runtime_broken_env != norm_prog:
+                self._runtime_broken_env = ""
+                self._runtime_broken_reason = ""
+            health = inspect_python_env_health(prog)
+            has_msr = bool(health["has_esm_msr"])
+            has_esm = bool(health["has_esm"])
+            has_torch = bool(health["has_torch"])
+            env_parent = os.path.dirname(prog)
+            env_name = (
+                os.path.basename(os.path.dirname(env_parent))
+                if os.path.basename(env_parent).lower() in ("bin", "scripts")
+                else os.path.basename(env_parent)
+            )
             if has_esm and has_torch:
+                issue_txt = ""
+                if not health["healthy"]:
+                    issue_txt = health["summary"]
+                elif self._runtime_broken_env == norm_prog and self._runtime_broken_reason:
+                    issue_txt = self._runtime_broken_reason
+                if issue_txt:
+                    self.env_status_frame.setStyleSheet(
+                        "QFrame#esmMsrEnvBanner { background-color: #fff8e1; border: 1px solid #f0c36d; border-radius: 4px; }"
+                    )
+                    self.env_status_label.setStyleSheet("color: #7c5200; font-size: 11px; border: none; background: transparent;")
+                    self.env_status_label.setText(
+                        f"Environment '{env_name}' may be contaminated/outdated: {issue_txt}. "
+                        "Click Repair / Clean Setup to build a fresh isolated msr_venv."
+                    )
+                    self.env_banner_setup_btn.setText("Repair / Clean Setup...")
+                    self.env_banner_setup_btn.setVisible(True)
+                    return
                 pkgs = [p for p, ok in (("esm_msr", has_msr), ("esm", has_esm), ("torch", has_torch)) if ok]
-                env_parent = os.path.dirname(prog)
-                env_name = (
-                    os.path.basename(os.path.dirname(env_parent))
-                    if os.path.basename(env_parent).lower() in ("bin", "scripts")
-                    else os.path.basename(env_parent)
-                )
                 self.env_status_frame.setStyleSheet("QFrame#esmMsrEnvBanner { background: transparent; border: none; }")
                 self.env_status_label.setStyleSheet("color: #1b7a3d; font-size: 11px; border: none; background: transparent;")
                 self.env_status_label.setText(f"✓ Python env ready ({env_name}: {', '.join(pkgs)})")
+                self.env_banner_setup_btn.setText("One-Click Setup...")
                 self.env_banner_setup_btn.setVisible(False)
                 return
             missing = [p for p, ok in (("torch", has_torch), ("esm", has_esm)) if not ok]
@@ -2373,6 +2467,7 @@ class ESM_MSR_Tool(ToolInstance):
                 f"Selected Python env is missing {', '.join(missing)}. "
                 "Click One-Click Setup to install (or Auto-Detect an existing env)."
             )
+            self.env_banner_setup_btn.setText("One-Click Setup...")
             self.env_banner_setup_btn.setVisible(True)
             return
 
@@ -2380,6 +2475,7 @@ class ESM_MSR_Tool(ToolInstance):
             self.env_status_frame.setStyleSheet("QFrame#esmMsrEnvBanner { background: transparent; border: none; }")
             self.env_status_label.setStyleSheet("color: #555555; font-size: 11px; border: none; background: transparent;")
             self.env_status_label.setText(f"Using conda environment '{raw_env}' via conda run.")
+            self.env_banner_setup_btn.setText("One-Click Setup...")
             self.env_banner_setup_btn.setVisible(False)
             return
 
@@ -2392,6 +2488,7 @@ class ESM_MSR_Tool(ToolInstance):
             "No ESM-MSR Python environment detected yet — live predictions need a one-time setup "
             "(Tab 2 visualization works immediately)."
         )
+        self.env_banner_setup_btn.setText("One-Click Setup...")
         self.env_banner_setup_btn.setVisible(True)
 
     def _offer_env_setup_if_missing(self, reason: str) -> bool:
@@ -3809,6 +3906,8 @@ class ESM_MSR_Tool(ToolInstance):
         self._last_download_result = None
         self._last_setup_result = None
         self._last_error_summary = ""
+        self._last_error_lines = []
+        self._active_run_python = os.path.normpath(os.path.abspath(program)) if program and os.path.isfile(program) else ""
         self._user_stopped = False
 
         self.proc = QProcess()
@@ -3954,7 +4053,7 @@ class ESM_MSR_Tool(ToolInstance):
         )
         return True
 
-    def _handle_open_env_setup_dialog(self):
+    def _handle_open_env_setup_dialog(self, _checked=False, *, force_clean_venv: bool = False, issue_hint: str = ""):
         if self.proc and self.proc.state() != _PROC_NOT_RUNNING:
             self._set_status("Another task is already running.", level="warning")
             return
@@ -3964,21 +4063,70 @@ class ESM_MSR_Tool(ToolInstance):
             if detected_repo:
                 raw_repo = detected_repo
         cur_env = self.python_env_edit.text().strip() if hasattr(self, "python_env_edit") else ""
+        if cur_env and self._runtime_broken_env:
+            norm_cur = os.path.normpath(os.path.abspath(os.path.expanduser(cur_env)))
+            if norm_cur == self._runtime_broken_env:
+                force_clean_venv = True
+                if not issue_hint and self._runtime_broken_reason:
+                    issue_hint = f"Previous run failed: {self._runtime_broken_reason}."
         initial_env_dir = ""
+        auto_recreate = False
+        banner_parts = []
+        if issue_hint:
+            banner_parts.append(issue_hint)
+
         if cur_env:
             exp = os.path.normpath(os.path.expanduser(cur_env))
+            cand_dir = ""
             if os.path.isfile(exp):
                 parent = os.path.dirname(exp)
-                initial_env_dir = (
+                cand_dir = (
                     os.path.dirname(parent)
                     if os.path.basename(parent).lower() in ("bin", "scripts")
                     else parent
                 )
             elif os.sep in exp or (os.altsep and os.altsep in exp):
-                initial_env_dir = exp
+                cand_dir = exp
+            if cand_dir:
+                health = inspect_python_env_health(cur_env)
+                if health["is_conda"] or is_conda_env_dir(cand_dir):
+                    # Never overwrite/recreate inside a Conda env; direct users to a clean isolated venv instead.
+                    initial_env_dir = _EnvSetupDialog._default_env_dir(raw_repo)
+                    if not health["healthy"]:
+                        banner_parts.append(
+                            f"Current Conda env ({cand_dir}) has issues: {health['summary']}. "
+                            f"Creating a fresh isolated venv at '{initial_env_dir}' avoids conda/pip conflicts."
+                        )
+                    else:
+                        banner_parts.append(
+                            f"Current Python Env points to a Conda env ({cand_dir}). "
+                            f"Installing to an isolated venv at '{initial_env_dir}' leaves your Conda env untouched."
+                        )
+                else:
+                    initial_env_dir = cand_dir
+                    if (not health["healthy"]) or force_clean_venv:
+                        auto_recreate = True
+                        if not health["healthy"]:
+                            banner_parts.append(
+                                f"Detected contaminated/outdated venv ({health['summary']}). "
+                                "'Recreate environment from scratch' has been pre-selected."
+                            )
+
+        # If target isolated venv already exists and is unhealthy (or repair requested), pre-select recreate
+        check_target = initial_env_dir or _EnvSetupDialog._default_env_dir(raw_repo)
+        if check_target and os.path.isdir(check_target) and not is_conda_env_dir(check_target):
+            t_health = inspect_python_env_health(check_target)
+            if (not t_health["healthy"]) or force_clean_venv:
+                auto_recreate = True
 
         parent = getattr(getattr(self.session, "ui", None), "main_window", None)
-        dlg = _EnvSetupDialog(parent=parent, base_repo_path=raw_repo, initial_env_dir=initial_env_dir)
+        dlg = _EnvSetupDialog(
+            parent=parent,
+            base_repo_path=raw_repo,
+            initial_env_dir=initial_env_dir,
+            auto_recreate=auto_recreate,
+            issue_banner=" ".join(banner_parts),
+        )
         if dlg.exec() != _DIALOG_ACCEPTED:
             return
         req = dlg.get_request()
@@ -4633,10 +4781,14 @@ class ESM_MSR_Tool(ToolInstance):
                 if re.search(
                     r"(?:ModuleNotFoundError|ImportError|FileNotFoundError|PermissionError|AssertionError|"
                     r"RuntimeError|ValueError|OSError|KeyError|TypeError|SyntaxError|MemoryError|"
-                    r"OutOfMemoryError)\s*:|(?:^|\s)(?:error|ERROR)\s*:",
+                    r"OutOfMemoryError)\s*:|(?:^|\s)(?:error|ERROR)\s*:|symbol not found|dlopen\(|"
+                    r"numpy\.dtype size changed|_ARRAY_API|undefined symbol:|DLL load failed",
                     clean_chunk,
                 ):
                     self._last_error_summary = clean_chunk[:180]
+                    self._last_error_lines.append(clean_chunk[:240])
+                    if len(self._last_error_lines) > 20:
+                        self._last_error_lines = self._last_error_lines[-20:]
 
                 done_payload = parse_download_done_line(clean_chunk)
                 if done_payload is not None:
@@ -4725,6 +4877,8 @@ class ESM_MSR_Tool(ToolInstance):
             self.progress_bar.setValue(100)
             self.progress_bar.setVisible(True)
             if task_kind == "setup_env":
+                self._runtime_broken_env = ""
+                self._runtime_broken_reason = ""
                 py_path = (setup_res or {}).get("python_path", "")
                 if (not py_path or not os.path.isfile(py_path)) and self._active_setup_env_dir:
                     py_path = _find_python_in_env_dir(self._active_setup_env_dir) or ""
@@ -4839,6 +4993,38 @@ class ESM_MSR_Tool(ToolInstance):
                 self._refresh_base_model_status()
                 self._set_status(f"Download failed (exit={exitCode}){err_hint}", level="error")
             self._append_log(f"[Failed] Exit code {exitCode}")
+
+            # Detect contaminated/broken Python environments on import/binary crashes and offer clean setup
+            if task_kind in ("inference", "download_base", "download_lora"):
+                err_blob = "\n".join(self._last_error_lines or ([self._last_error_summary] if self._last_error_summary else []))
+                env_crash_reason = classify_env_import_error(err_blob)
+                if env_crash_reason:
+                    if self._active_run_python:
+                        self._runtime_broken_env = self._active_run_python
+                        self._runtime_broken_reason = env_crash_reason
+                    self._refresh_python_env_status()
+                    self._append_log(
+                        f"[Hint] {env_crash_reason}. Older or mixed conda/pip environments can cause this — "
+                        "click 'Repair / Clean Setup...' above to create a fresh isolated msr_venv."
+                    )
+                    ui = getattr(self.session, "ui", None)
+                    is_gui = bool(getattr(ui, "is_gui", False))
+                    if is_gui and os.environ.get("QT_QPA_PLATFORM") != "offscreen":
+                        parent = getattr(ui, "main_window", None)
+                        reply = QMessageBox.question(
+                            parent,
+                            "Repair ESM-MSR Python Environment?",
+                            f"{env_crash_reason}.\n\n"
+                            "This typically happens when upgrading an older environment or mixing conda and pip packages.\n\n"
+                            "Would you like to create a clean isolated msr_venv now?",
+                            _MSGBOX_YES | _MSGBOX_NO,
+                            _MSGBOX_YES,
+                        )
+                        if reply == _MSGBOX_YES:
+                            self._handle_open_env_setup_dialog(
+                                force_clean_venv=True,
+                                issue_hint=f"Previous run failed: {env_crash_reason}.",
+                            )
         self._user_stopped = False
         self._current_stage_prefix = ""
 
