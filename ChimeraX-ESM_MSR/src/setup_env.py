@@ -158,9 +158,18 @@ def _run_stream(cmd: List[str], *, cwd: Optional[Path] = None, env: Optional[Dic
 def _verify_environment(venv_python: Path, env: Dict[str, str]) -> Dict[str, object]:
     probe_code = (
         "import json, sys; "
+        "import numpy; "
+        "import pandas; "
+        "import scipy; "
+        "from scipy.spatial.transform import Rotation; "
         "import torch; "
+        "import peft; "
+        "from Bio import PDB; "
         "import esm; "
+        "from esm.utils.structure.protein_chain import ProteinChain; "
         "import esm_msr; "
+        "import esm_msr.preprocess; "
+        "import esm_msr.inference; "
         "cuda_ok = bool(torch.cuda.is_available()); "
         "bf16_ok = bool(cuda_ok and getattr(torch.cuda, 'is_bf16_supported', lambda: False)()); "
         "mps_ok = bool(getattr(getattr(torch, 'backends', None), 'mps', None) and torch.backends.mps.is_available()); "
@@ -168,6 +177,9 @@ def _verify_environment(venv_python: Path, env: Dict[str, str]) -> Dict[str, obj
         "out = {"
         "'python_version': f'{sys.version_info[0]}.{sys.version_info[1]}.{sys.version_info[2]}', "
         "'torch_version': getattr(torch, '__version__', ''), "
+        "'scipy_version': getattr(scipy, '__version__', ''), "
+        "'pandas_version': getattr(pandas, '__version__', ''), "
+        "'numpy_version': getattr(numpy, '__version__', ''), "
         "'esm_version': getattr(esm, '__version__', ''), "
         "'cuda_available': cuda_ok, "
         "'bf16_supported': bf16_ok, "
@@ -456,9 +468,16 @@ def main(argv: Optional[List[str]] = None) -> int:
         _safe_print("[ERROR] Cannot combine --recreate with --skip_venv_create.")
         return 2
 
-    # Guard against accidentally wiping the repository root or home directory if --recreate is passed
+    # Guard against accidentally wiping the repository root, home directory, or a Conda installation if --recreate is passed
     if args.recreate and env_dir in (repo_dir, Path.home().resolve(), Path(env_dir.anchor)):
         _safe_print(f"[ERROR] Refusing to recreate unsafe target path: '{env_dir}'.")
+        return 2
+    if args.recreate and (env_dir / "conda-meta").is_dir():
+        _safe_print(
+            f"[ERROR] Refusing to delete Conda environment '{env_dir}' with --recreate. "
+            "Pick an isolated venv folder (e.g. <repo>/msr_venv or ~/.esm_msr/msr_venv) instead, "
+            "or remove the Conda env via 'conda env remove -n <name>' first."
+        )
         return 2
 
     clean_env = _clean_subprocess_env()
@@ -560,6 +579,12 @@ def main(argv: Optional[List[str]] = None) -> int:
                 _safe_print(f"[ERROR] Virtual environment created, but Python executable not found under '{env_dir}'.")
                 return 4
         else:
+            if (env_dir / "conda-meta").is_dir():
+                _safe_print(
+                    f"[WARNING] Target '{env_dir}' is an existing Conda environment. "
+                    "Installing pip packages into an existing Conda env can cause conda/pip conflicts "
+                    "(e.g. SciPy/OpenMM ABI mismatches). Prefer a clean isolated venv folder."
+                )
             _emit_progress(16, f"Reusing existing virtual environment at {env_dir}...")
 
     # Verify pip exists inside the venv (bootstrap via ensurepip if needed)

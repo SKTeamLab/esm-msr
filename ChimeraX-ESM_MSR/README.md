@@ -93,7 +93,7 @@ chimerax --nogui --cmd "toolshed install /path/to/esm-msr/ChimeraX-ESM_MSR/dist/
 
 ### Upgrading, Uninstalling, and Cleaning Build Artifacts
 
-- **Upgrade**: Re-run `devel install /path/to/esm-msr/ChimeraX-ESM_MSR` (or uninstall first, then reinstall).
+- **Upgrade**: Re-run `devel install "/path/to/esm-msr/ChimeraX-ESM_MSR"` (or uninstall first, then reinstall). If you created an older `msr_venv` from a previous version of `esm-msr`, delete and recreate it cleanly (`conda env remove -n msr_venv -y`, or click **`Setup...`** and check **`Recreate environment from scratch`**) so stale or mixed `conda`/`pip` dependencies cannot contaminate the updated environment.
 - **Uninstall**:
   ```
   toolshed uninstall ChimeraX-ESM-MSR
@@ -590,6 +590,18 @@ Expand **`▸ Show Log Console`** at the bottom of Tab 1 (with **`Clear`** and *
 - **CPU & macOS precision**: macOS (both Apple Silicon and Intel) defaults to **`cpu`** + **`float32`** because upstream ESM3 autocast and geometric attention can fail on Apple Metal (`mps`). On `cpu`, use **`float32`** (`bfloat16` on ESM3 CPU and `float16` on CPU are unsupported — Tab 1 displays a live warning if an incompatible device/dtype combination is chosen). On NVIDIA CUDA GPUs, `bfloat16` is recommended (and strongly recommended for `ESMC-6B`).
 - **NMR ensembles (`#1.1`..`#1.N`) & multiple open models**: Selecting `#1.1` automatically hides sibling NMR submodels `#1.2..#1.N` during visualization (and restores them on **`Reset / Clear Viz`**) while leaving any separate user structures (`#2`, `#3`) untouched.
 - **0 matched residues warning**: If you load a CSV onto a different structure or wrong chain, the status footer displays an amber mismatch warning rather than silently reporting success. Check **`Target Model:`** and **`Chain:`** and click **`Update Visualization`**.
+
+### 10. Upgrading an older `msr_venv` or seeing `ImportError` (`scipy` `_promote`, `openmm` `dlopen`, NumPy ABI)
+Reusing an older `msr_venv` or running `conda install` on top of `pip install` can leave mixed compiled binaries and `.py` files (for example, `cannot import name '_promote' from 'scipy.spatial.transform._rotation'` from mixed SciPy versions, or `symbol not found in flat namespace '__ZN6OpenMM10Integrator11setStepSizeEd'` from PyPI's `openmm 8.6.1` wheel under `x86_64`/Rosetta macOS).
+- **In ChimeraX GUI:** The plugin scans for mixed/incompatible packages and runtime import errors automatically, displaying an amber **`Repair / Clean Setup...`** banner on Tab 1. Click it to create a clean isolated `msr_venv` (leaving any existing Conda environment untouched, or recreating a contaminated venv from scratch).
+- **In terminal (Conda):** Delete the old environment cleanly and reinstall pure-pip inside a bare Python 3.11 env:
+  ```bash
+  conda deactivate
+  conda env remove -n msr_venv -y
+  conda create -n msr_venv python=3.11 -y
+  conda activate msr_venv
+  pip install torch && pip install -e .
+  ```
 
 ---
 

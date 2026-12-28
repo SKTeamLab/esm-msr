@@ -753,6 +753,46 @@ def run_chimerax_stress_suite(session) -> None:
         )
         assert "solvent/ligand" in tool.status_label.text().lower()
 
+        # Check #18: Contaminated env triggers amber Repair banner & runtime ImportError switches green env to Repair
+        tool.tabs.setCurrentIndex(0)
+        contam_dir = work / "contam_conda_env"
+        contam_py = contam_dir / "bin" / "python"
+        contam_py.parent.mkdir(parents=True)
+        contam_py.write_text("#!/bin/sh\n", encoding="utf-8")
+        contam_sp = contam_dir / "lib" / "python3.11" / "site-packages"
+        for p in ("torch", "esm", "esm_msr"):
+            (contam_sp / p).mkdir(parents=True)
+        (contam_dir / "conda-meta").mkdir(parents=True)
+        (contam_dir / "conda-meta" / "scipy-1.16.0-py311.json").write_text(
+            '{"name": "scipy", "version": "1.16.0"}', encoding="utf-8"
+        )
+        sc_di = contam_sp / "scipy-1.14.1.dist-info"
+        sc_di.mkdir(parents=True)
+        (sc_di / "METADATA").write_text("Name: scipy\nVersion: 1.14.1\n", encoding="utf-8")
+        tool.python_env_edit.setText(str(contam_py))
+        app.processEvents()
+        assert "contaminated" in tool.env_status_label.text().lower()
+        assert tool.env_banner_setup_btn.isVisible()
+        assert "Repair" in tool.env_banner_setup_btn.text()
+
+        # Switching to clean ready env restores green Ready badge
+        tool.python_env_edit.setText(str(fake_py))
+        app.processEvents()
+        assert "ready" in tool.env_status_label.text().lower()
+        assert not tool.env_banner_setup_btn.isVisible()
+
+        # Runtime SciPy ImportError crash triggers Repair / Clean Setup... banner even on previously-green env
+        tool._active_task_kind = "inference"
+        tool._active_run_python = os.path.normpath(os.path.abspath(str(fake_py)))
+        tool._last_error_lines = [
+            "ImportError: cannot import name '_promote' from 'scipy.spatial.transform._rotation'"
+        ]
+        tool._last_error_summary = tool._last_error_lines[0]
+        tool._on_proc_finished(1, tool_mod._PROC_NORMAL_EXIT)
+        app.processEvents()
+        assert tool.env_banner_setup_btn.isVisible()
+        assert "Repair" in tool.env_banner_setup_btn.text()
+
         tool.delete()
         print("CHIMERAX_STRESS_SUITE_OK")
     finally:
@@ -1308,6 +1348,184 @@ def test_mmcif_export_for_multichar_chains_and_fast_doubles_chain_restore(tmp_pa
     )
     assert p_uni.returncode == 0, f"cp1252 Unicode path print failed:\n{p_uni.stderr}\n{p_uni.stdout}"
     assert "Wrote unified CSV" in p_uni.stdout
+
+
+def test_env_contamination_detection_and_clean_recreate_guards(tmp_path, monkeypatch):
+    """Detect mixed conda/pip contamination, pin violations, broken macOS x86_64 OpenMM wheels, and runtime crashes."""
+    import json as _json
+    import struct as _struct
+
+    parsing, _, _ = _load_pure_modules()
+
+    def _make_macho_thin(path: Path, cputype: int) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # 64-bit little-endian Mach-O header (0xfeedfacf, cputype, cpusubtype, filetype, ncmds, sizeofcmds, flags, res)
+        path.write_bytes(_struct.pack("<IIIIIIII", 0xFEEDFACF, cputype, 3, 2, 0, 0, 0, 0))
+
+    def _make_env(name: str, *, py_minor: str = "3.11", is_conda: bool = False, pkgs: dict = None) -> tuple[Path, Path, Path]:
+        env_dir = tmp_path / name
+        py_exe = env_dir / "bin" / "python"
+        py_exe.parent.mkdir(parents=True, exist_ok=True)
+        py_exe.write_text("#!/bin/sh\n", encoding="utf-8")
+        py_exe.chmod(0o755)
+        sp = env_dir / "lib" / f"python{py_minor}" / "site-packages"
+        for core in ("torch", "esm", "esm_msr"):
+            (sp / core).mkdir(parents=True, exist_ok=True)
+        if is_conda:
+            (env_dir / "conda-meta").mkdir(parents=True, exist_ok=True)
+        else:
+            (env_dir / "pyvenv.cfg").write_text(f"version = {py_minor}.11\n", encoding="utf-8")
+        for pkg, ver in (pkgs or {}).items():
+            di = sp / f"{pkg}-{ver}.dist-info"
+            di.mkdir(parents=True, exist_ok=True)
+            (di / "METADATA").write_text(f"Metadata-Version: 2.1\nName: {pkg}\nVersion: {ver}\n", encoding="utf-8")
+        return env_dir, py_exe, sp
+
+    # 1. Clean Python 3.11 venv with valid pins -> healthy
+    _, clean_py, _ = _make_env(
+        "clean_venv",
+        pkgs={"scipy": "1.14.1", "pandas": "2.2.3", "peft": "0.14.0", "numpy": "1.26.4", "torch": "2.2.2"},
+    )
+    h_clean = parsing.inspect_python_env_health(str(clean_py))
+    assert h_clean["healthy"] is True, h_clean
+    assert h_clean["issues"] == []
+    assert h_clean["is_venv"] is True and h_clean["is_conda"] is False
+
+    # 2. Exact supervisor crash #2: mixed conda scipy 1.16.0 + pip scipy 1.14.1 + leftover _rigid_transform.py
+    mixed_dir, mixed_py, mixed_sp = _make_env("mixed_conda_scipy", is_conda=True, pkgs={"scipy": "1.14.1"})
+    (mixed_dir / "conda-meta" / "scipy-1.16.0-py311.json").write_text(
+        _json.dumps({"name": "scipy", "version": "1.16.0"}), encoding="utf-8"
+    )
+    rigid_py = mixed_sp / "scipy" / "spatial" / "transform" / "_rigid_transform.py"
+    rigid_py.parent.mkdir(parents=True, exist_ok=True)
+    rigid_py.write_text("from scipy.spatial.transform._rotation import _promote\n", encoding="utf-8")
+    h_mixed = parsing.inspect_python_env_health(str(mixed_py))
+    assert h_mixed["healthy"] is False
+    assert h_mixed["is_conda"] is True
+    assert any("_rigid_transform.py" in i for i in h_mixed["issues"])
+    assert any("Mixed conda" in i and "scipy" in i for i in h_mixed["issues"])
+
+    # 3. Duplicate dist-info + pin violations (scipy 1.16, pandas 3.0, peft 1.0, numpy 2 + torch 2.2.2, Python 3.13)
+    _, bad_pins_py, bad_sp = _make_env(
+        "bad_pins",
+        py_minor="3.13",
+        pkgs={"scipy": "1.16.0", "pandas": "3.0.1", "peft": "1.0.0", "numpy": "2.1.0", "torch": "2.2.2"},
+    )
+    dup_di = bad_sp / "scipy-1.14.1.dist-info"
+    dup_di.mkdir(parents=True, exist_ok=True)
+    (dup_di / "METADATA").write_text("Name: scipy\nVersion: 1.14.1\n", encoding="utf-8")
+    h_pins = parsing.inspect_python_env_health(str(bad_pins_py))
+    assert h_pins["healthy"] is False
+    joined_pins = " | ".join(h_pins["issues"])
+    assert "Python 3.13" in joined_pins
+    assert "Duplicate 'scipy'" in joined_pins
+    assert "Incompatible scipy" in joined_pins
+    assert "Incompatible pandas" in joined_pins
+    assert "Incompatible peft" in joined_pins
+    assert "Incompatible numpy" in joined_pins
+
+    # 4. Exact supervisor crash #1: broken PyPI openmm 8.6.1 universal2 wheel (thin arm64 libOpenMM.dylib under x86_64 Python)
+    _, x86_py, x86_sp = _make_env("x86_openmm", is_conda=True, pkgs={"scipy": "1.14.1"})
+    _make_macho_thin(x86_py, 0x01000007)  # x86_64
+    (x86_sp / "openmm").mkdir(parents=True, exist_ok=True)
+    (x86_sp / "openmm" / "_openmm.cpython-311-darwin.so").write_bytes(b"\x00" * 16)
+    _make_macho_thin(x86_sp / "OpenMM.libs" / "lib" / "libOpenMM.dylib", 0x0100000C)  # thin arm64!
+    h_x86_omm = parsing.inspect_python_env_health(str(x86_py), system_name="Darwin", machine_name="x86_64")
+    assert h_x86_omm["healthy"] is False
+    assert any("OpenMM" in i and "x86_64" in i for i in h_x86_omm["issues"])
+
+    # Native arm64 Python with thin arm64 libOpenMM.dylib is completely healthy
+    _, arm_py, arm_sp = _make_env("arm_openmm", pkgs={"scipy": "1.14.1"})
+    _make_macho_thin(arm_py, 0x0100000C)  # arm64
+    (arm_sp / "openmm").mkdir(parents=True, exist_ok=True)
+    (arm_sp / "openmm" / "_openmm.cpython-311-darwin.so").write_bytes(b"\x00" * 16)
+    _make_macho_thin(arm_sp / "OpenMM.libs" / "lib" / "libOpenMM.dylib", 0x0100000C)  # arm64
+    h_arm_omm = parsing.inspect_python_env_health(str(arm_py), system_name="Darwin", machine_name="arm64")
+    assert h_arm_omm["healthy"] is True, h_arm_omm
+
+    # 5. discover_python_environments ranks healthy ready venv above contaminated conda env and tags [needs repair]
+    fake_home = tmp_path / "fake_home"
+    (fake_home / ".conda").mkdir(parents=True, exist_ok=True)
+    (fake_home / ".conda" / "environments.txt").write_text(
+        f"{mixed_dir}\n{clean_py.parent.parent}\n", encoding="utf-8"
+    )
+    monkeypatch.setenv("HOME", str(fake_home))
+    monkeypatch.delenv("CONDA_PREFIX", raising=False)
+    monkeypatch.delenv("VIRTUAL_ENV", raising=False)
+    found = parsing.discover_python_environments(base_repo_path=None)
+    found_by_dir = {Path(e.env_dir).resolve(): e for e in found}
+    assert mixed_dir.resolve() in found_by_dir
+    assert clean_py.parent.parent.resolve() in found_by_dir
+    assert found_by_dir[mixed_dir.resolve()].healthy is False
+    assert "needs repair" in found_by_dir[mixed_dir.resolve()].label
+    assert found_by_dir[clean_py.parent.parent.resolve()].healthy is True
+    # Clean env must appear strictly before the contaminated conda env
+    idx_clean = next(i for i, e in enumerate(found) if Path(e.env_dir).resolve() == clean_py.parent.parent.resolve())
+    idx_mixed = next(i for i, e in enumerate(found) if Path(e.env_dir).resolve() == mixed_dir.resolve())
+    assert idx_clean < idx_mixed
+
+    # 6. classify_env_import_error catches both real macOS crash tracebacks & ignores normal errors
+    assert parsing.classify_env_import_error(
+        "ImportError: dlopen(/opt/anaconda3/envs/msr_venv/lib/python3.11/site-packages/openmm/_openmm.cpython-311-darwin.so, 0x0002): "
+        "symbol not found in flat namespace '__ZN6OpenMM10Integrator11setStepSizeEd'"
+    ) is not None
+    assert parsing.classify_env_import_error(
+        "ImportError: cannot import name '_promote' from 'scipy.spatial.transform._rotation'"
+    ) is not None
+    assert parsing.classify_env_import_error("ValueError: numpy.dtype size changed, may indicate binary incompatibility") is not None
+    assert parsing.classify_env_import_error("FileNotFoundError: No such file or directory: 'foo.pdb'") is None
+    assert parsing.classify_env_import_error("torch.cuda.OutOfMemoryError: CUDA out of memory.") is None
+
+    # 7. setup_env.py --recreate refuses to delete a Conda environment (protects conda-meta/)
+    setup_script = _BUNDLE_ROOT / "src" / "setup_env.py"
+    p_refuse = subprocess.run(
+        [
+            sys.executable,
+            str(setup_script),
+            "--repo_dir", str(_REPO_ROOT),
+            "--env_dir", str(mixed_dir),
+            "--backend", "cpu",
+            "--recreate",
+            "--dry_run",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert p_refuse.returncode == 2
+    assert "Refusing to delete Conda environment" in (p_refuse.stdout + p_refuse.stderr)
+    assert mixed_dir.is_dir() and (mixed_dir / "conda-meta").is_dir()
+
+    # 8. Offscreen PyQt6 GUI checks: _EnvSetupDialog Conda & contaminated isolated-venv safeguards
+    if os.environ.get("QT_QPA_PLATFORM") == "offscreen" or not os.environ.get("DISPLAY"):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from Qt.QtWidgets import QApplication
+    _app = QApplication.instance() or QApplication([])
+    _, _, _, tool_mod = _load_bundle_modules()
+
+    fake_base_py = [{"path": str(clean_py), "version": (3, 11, 11), "version_str": "3.11.11", "label": "Py311"}]
+    dlg_conda = tool_mod._EnvSetupDialog(
+        base_repo_path=str(_REPO_ROOT),
+        initial_env_dir=str(mixed_dir),
+        base_pythons=fake_base_py,
+    )
+    assert not dlg_conda.recreate_checkbox.isEnabled()
+    assert not dlg_conda.recreate_checkbox.isChecked()
+    assert "Conda environment" in dlg_conda.status_label.text()
+    dlg_conda.close()
+
+    # Contaminated isolated venv -> dialog warns and allows auto_recreate
+    bad_venv_dir, _, _ = _make_env("bad_isolated_venv", pkgs={"scipy": "1.16.0"})
+    dlg_bad_venv = tool_mod._EnvSetupDialog(
+        base_repo_path=str(_REPO_ROOT),
+        initial_env_dir=str(bad_venv_dir),
+        base_pythons=fake_base_py,
+        auto_recreate=True,
+    )
+    assert dlg_bad_venv.recreate_checkbox.isEnabled()
+    assert dlg_bad_venv.recreate_checkbox.isChecked()
+    assert "contaminated venv" in dlg_bad_venv.status_label.text().lower()
+    dlg_bad_venv.close()
 
 
 if "session" in globals():

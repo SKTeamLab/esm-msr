@@ -11,6 +11,7 @@ import os
 import platform
 import re
 import shutil
+import struct
 import subprocess
 import sys
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
@@ -393,6 +394,8 @@ class DiscoveredEnv:
     has_esm: bool
     has_torch: bool
     label: str
+    healthy: bool = True
+    health_issues: Tuple[str, ...] = ()
 
 
 def _find_python_in_env_dir(env_dir: str) -> Optional[str]:
@@ -408,17 +411,356 @@ def _find_python_in_env_dir(env_dir: str) -> Optional[str]:
     return None
 
 
-def _inspect_env_packages(env_dir: str) -> Tuple[bool, bool, bool]:
-    """Detect (has_esm_msr, has_esm, has_torch) via fast site-packages directory scan."""
+def _find_site_packages_dirs(env_dir: str) -> List[str]:
     sp_dirs: List[str] = []
     lib_dir = os.path.join(env_dir, "lib")
     if os.path.isdir(lib_dir):
-        for sp in glob.glob(os.path.join(lib_dir, "python*", "site-packages")):
+        for sp in sorted(glob.glob(os.path.join(lib_dir, "python*", "site-packages"))):
             if os.path.isdir(sp):
                 sp_dirs.append(sp)
     win_sp = os.path.join(env_dir, "Lib", "site-packages")
     if os.path.isdir(win_sp):
         sp_dirs.append(win_sp)
+    return sp_dirs
+
+
+def is_conda_env_dir(env_dir: str) -> bool:
+    """Return True if ``env_dir`` is a Conda/Mamba environment (contains ``conda-meta/``)."""
+    cleaned = (env_dir or "").strip()
+    if not cleaned:
+        return False
+    expanded = os.path.normpath(os.path.abspath(os.path.expanduser(cleaned)))
+    if os.path.isfile(expanded):
+        parent = os.path.dirname(expanded)
+        expanded = os.path.dirname(parent) if os.path.basename(parent).lower() in ("bin", "scripts") else parent
+    return os.path.isdir(os.path.join(expanded, "conda-meta"))
+
+
+def _parse_version_tuple(version_str: str) -> Optional[Tuple[int, ...]]:
+    """Extract numeric leading release tuple (e.g. ``'1.14.1.post1' -> (1, 14, 1)``)."""
+    m = re.match(r"^\s*(\d+(?:\.\d+)*)", str(version_str or ""))
+    if not m:
+        return None
+    try:
+        return tuple(int(p) for p in m.group(1).split("."))
+    except ValueError:
+        return None
+
+
+def _read_macho_arches(path: str) -> Optional[Set[str]]:
+    """Return Mach-O CPU architectures (``{'x86_64'}``, ``{'arm64'}``, or both) for a macOS binary, else ``None``."""
+    try:
+        with open(path, "rb") as fh:
+            hdr = fh.read(512)
+    except OSError:
+        return None
+    if len(hdr) < 8:
+        return None
+    magic_be = struct.unpack(">I", hdr[:4])[0]
+    arch_map = {0x01000007: "x86_64", 0x0100000C: "arm64"}
+    if magic_be == 0xCAFEBABE:
+        nfat = struct.unpack(">I", hdr[4:8])[0]
+        # Guard against Java .class files (which share 0xCAFEBABE magic but have large minor/major versions)
+        if not (1 <= nfat <= 16) or len(hdr) < 8 + 20 * nfat:
+            return None
+        arches: Set[str] = set()
+        for i in range(nfat):
+            cputype = struct.unpack(">I", hdr[8 + 20 * i : 12 + 20 * i])[0]
+            if cputype in arch_map:
+                arches.add(arch_map[cputype])
+        return arches or None
+    magic_le = struct.unpack("<I", hdr[:4])[0]
+    if magic_le == 0xFEEDFACF:
+        cputype = struct.unpack("<I", hdr[4:8])[0]
+        return {arch_map[cputype]} if cputype in arch_map else None
+    return None
+
+
+def _read_dist_info_versions(sp_dir: str, pkg_names: Sequence[str]) -> Dict[str, List[str]]:
+    """Collect installed distribution version strings for ``pkg_names`` from ``*.dist-info`` / ``*.egg-info``."""
+    wanted = {p.lower().replace("-", "_") for p in pkg_names}
+    found: Dict[str, List[str]] = defaultdict(list)
+    try:
+        entries = sorted(os.listdir(sp_dir))
+    except OSError:
+        return {}
+    for entry in entries:
+        low = entry.lower()
+        if not (low.endswith(".dist-info") or low.endswith(".egg-info")):
+            continue
+        stem = entry[:-10] if low.endswith(".dist-info") else entry[:-9]
+        parts = stem.split("-", 1)
+        norm_name = parts[0].lower().replace("-", "_")
+        if norm_name not in wanted:
+            continue
+        ver_str = parts[1] if len(parts) > 1 else ""
+        # Prefer explicit Version: line from METADATA or PKG-INFO when present
+        full = os.path.join(sp_dir, entry)
+        meta_path = os.path.join(full, "METADATA") if low.endswith(".dist-info") else os.path.join(full, "PKG-INFO")
+        if os.path.isfile(meta_path):
+            try:
+                with open(meta_path, "r", encoding="utf-8", errors="ignore") as fh:
+                    for _ in range(40):
+                        line = fh.readline()
+                        if not line or line in ("\n", "\r\n"):
+                            break
+                        if line.lower().startswith("version:"):
+                            v = line.split(":", 1)[1].strip()
+                            if v:
+                                ver_str = v
+                            break
+            except OSError:
+                pass
+        if ver_str and ver_str not in found[norm_name]:
+            found[norm_name].append(ver_str)
+    return dict(found)
+
+
+def _read_conda_meta_versions(env_dir: str, pkg_names: Sequence[str]) -> Dict[str, List[str]]:
+    """Collect conda-tracked package versions from ``<env_dir>/conda-meta/*.json``."""
+    meta_dir = os.path.join(env_dir, "conda-meta")
+    if not os.path.isdir(meta_dir):
+        return {}
+    wanted = {p.lower().replace("-", "_") for p in pkg_names}
+    found: Dict[str, List[str]] = defaultdict(list)
+    try:
+        entries = sorted(os.listdir(meta_dir))
+    except OSError:
+        return {}
+    for entry in entries:
+        if not entry.endswith(".json"):
+            continue
+        # Quick filename prefix pre-filter before parsing JSON
+        prefix = entry.split("-", 1)[0].lower().replace("-", "_")
+        if prefix not in wanted:
+            continue
+        try:
+            with open(os.path.join(meta_dir, entry), "r", encoding="utf-8", errors="ignore") as fh:
+                data = json.load(fh)
+        except Exception:
+            continue
+        if not isinstance(data, dict):
+            continue
+        name = str(data.get("name") or "").lower().replace("-", "_")
+        ver = str(data.get("version") or "").strip()
+        if name in wanted and ver and ver not in found[name]:
+            found[name].append(ver)
+    return dict(found)
+
+
+def _detect_env_python_minor(env_dir: str, sp_dirs: Sequence[str]) -> Optional[Tuple[int, int]]:
+    """Best-effort disk-only Python (major, minor) detection from ``pyvenv.cfg``, ``site-packages``, or ``conda-meta``."""
+    pyvenv = os.path.join(env_dir, "pyvenv.cfg")
+    if os.path.isfile(pyvenv):
+        try:
+            with open(pyvenv, "r", encoding="utf-8", errors="ignore") as fh:
+                for line in fh:
+                    if line.lower().startswith("version"):
+                        m = re.search(r"(\d+)\.(\d+)", line)
+                        if m:
+                            return int(m.group(1)), int(m.group(2))
+        except OSError:
+            pass
+    for sp in sp_dirs:
+        m = re.search(r"python(\d+)\.(\d+)", sp.replace("\\", "/").lower())
+        if m:
+            return int(m.group(1)), int(m.group(2))
+    conda_py = _read_conda_meta_versions(env_dir, ("python",)).get("python") or []
+    for v in conda_py:
+        vt = _parse_version_tuple(v)
+        if vt and len(vt) >= 2:
+            return vt[0], vt[1]
+    return None
+
+
+def inspect_python_env_health(
+    python_path: str,
+    *,
+    system_name: Optional[str] = None,
+    machine_name: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Zero-subprocess (<10 ms) disk health audit for a Python/conda/venv environment.
+
+    Detects known environment contamination and pin violations that commonly occur when upgrading
+    an older ``msr_venv`` or mixing ``conda install`` and ``pip install`` in place:
+      - Unsupported Python version outside ``3.11–3.12``
+      - Duplicate ``*.dist-info`` / ``*.egg-info`` metadata for core packages
+      - Version disagreement between ``conda-meta/*.json`` and ``site-packages/*.dist-info``
+      - Mixed SciPy 1.16+ ghost file (``scipy/spatial/transform/_rigid_transform.py``) with SciPy <1.15
+      - Core ``pyproject.toml`` pin violations (``scipy`` outside ``[1.13, 1.15)``, ``pandas>=3``,
+        ``peft>=1``, ``numpy>=2`` paired with ``torch<2.3``)
+      - Broken PyPI ``openmm`` macOS ``universal2`` wheel (thin ``arm64`` ``libOpenMM.dylib`` under ``x86_64`` Python)
+    """
+    cleaned = (python_path or "").strip()
+    base_result: Dict[str, Any] = {
+        "env_dir": "",
+        "python_path": "",
+        "is_conda": False,
+        "is_venv": False,
+        "has_esm_msr": False,
+        "has_esm": False,
+        "has_torch": False,
+        "python_version": None,
+        "issues": [],
+        "healthy": True,
+        "summary": "",
+    }
+    if not cleaned:
+        return base_result
+
+    expanded = os.path.normpath(os.path.abspath(os.path.expanduser(cleaned)))
+    env_dir = expanded
+    py_exe = ""
+    if os.path.isfile(expanded):
+        py_exe = expanded
+        parent = os.path.dirname(expanded)
+        parent_low = os.path.basename(parent).lower()
+        env_dir = os.path.dirname(parent) if parent_low in ("bin", "scripts") else parent
+    elif os.path.isdir(expanded):
+        py_exe = _find_python_in_env_dir(expanded) or ""
+    else:
+        return base_result
+
+    if not os.path.isdir(env_dir):
+        return base_result
+
+    sp_dirs = _find_site_packages_dirs(env_dir)
+    has_esm_msr, has_esm, has_torch = _inspect_env_packages(env_dir)
+    is_conda = os.path.isdir(os.path.join(env_dir, "conda-meta"))
+    is_venv = os.path.isfile(os.path.join(env_dir, "pyvenv.cfg"))
+    py_ver = _detect_env_python_minor(env_dir, sp_dirs)
+
+    issues: List[str] = []
+    if py_ver is not None and not (py_ver[0] == 3 and 11 <= py_ver[1] < 13):
+        issues.append(f"Unsupported Python {py_ver[0]}.{py_ver[1]} (requires Python 3.11–3.12)")
+
+    tracked_pkgs = ("scipy", "numpy", "pandas", "peft", "torch", "esm", "openmm")
+    conda_vers = _read_conda_meta_versions(env_dir, tracked_pkgs) if is_conda else {}
+
+    # Aggregate dist-info versions across site-packages
+    dist_vers: Dict[str, List[str]] = defaultdict(list)
+    for sp in sp_dirs:
+        per_sp = _read_dist_info_versions(sp, tracked_pkgs)
+        for pkg, vers in per_sp.items():
+            if len(vers) > 1:
+                issues.append(
+                    f"Duplicate '{pkg}' installs ({', '.join(vers)}) — mixed/contaminated site-packages"
+                )
+            for v in vers:
+                if v not in dist_vers[pkg]:
+                    dist_vers[pkg].append(v)
+
+        # Specific smoking-gun fingerprint: SciPy 1.16+ _rigid_transform.py left inside SciPy <1.15
+        rigid_tf = os.path.join(sp, "scipy", "spatial", "transform", "_rigid_transform.py")
+        if os.path.isfile(rigid_tf):
+            sp_scipy = per_sp.get("scipy") or []
+            for sv in sp_scipy:
+                svt = _parse_version_tuple(sv)
+                if svt is not None and svt < (1, 15):
+                    issues.append(
+                        f"Corrupted SciPy (SciPy 1.16+ _rigid_transform.py mixed with scipy {sv})"
+                    )
+                    break
+
+        # Broken PyPI openmm 8.6.1+ universal2 wheel on x86_64 macOS (thin arm64 libOpenMM.dylib)
+        lib_openmm = os.path.join(sp, "OpenMM.libs", "lib", "libOpenMM.dylib")
+        if os.path.isfile(lib_openmm) and glob.glob(os.path.join(sp, "openmm", "_openmm.cpython-*-darwin.so")):
+            dylib_arches = _read_macho_arches(lib_openmm)
+            py_arches = _read_macho_arches(py_exe) if py_exe and os.path.isfile(py_exe) else None
+            sys_name = system_name or platform.system()
+            mach = (machine_name or platform.machine() or "").strip().lower()
+            is_x86_py = False
+            if py_arches is not None:
+                is_x86_py = (py_arches == {"x86_64"}) or ("x86_64" in py_arches and mach in ("x86_64", "amd64"))
+            elif sys_name == "Darwin" and mach in ("x86_64", "amd64"):
+                is_x86_py = True
+            if is_x86_py and dylib_arches is not None and "x86_64" not in dylib_arches:
+                issues.append(
+                    "Broken macOS x86_64 OpenMM wheel (libOpenMM.dylib lacks x86_64 slice — causes dlopen crash)"
+                )
+
+    # Mixed conda + pip version disagreement for critical compiled libraries
+    if is_conda and conda_vers:
+        for pkg in ("scipy", "numpy", "pandas", "peft", "torch"):
+            c_list = conda_vers.get(pkg) or []
+            p_list = dist_vers.get(pkg) or []
+            if c_list and p_list:
+                c_norm = {_parse_version_tuple(v) for v in c_list}
+                p_norm = {_parse_version_tuple(v) for v in p_list}
+                if c_norm and p_norm and c_norm.isdisjoint(p_norm):
+                    issues.append(
+                        f"Mixed conda ({'/'.join(c_list)}) & pip ({'/'.join(p_list)}) '{pkg}' — contaminated env"
+                    )
+
+    # Hard pyproject.toml version pin checks
+    for sv in dist_vers.get("scipy", ()):
+        vt = _parse_version_tuple(sv)
+        if vt is not None and (vt < (1, 13) or vt >= (1, 15)):
+            issues.append(f"Incompatible scipy {sv} (requires scipy>=1.13,<1.15)")
+            break
+    for pv in dist_vers.get("pandas", ()):
+        vt = _parse_version_tuple(pv)
+        if vt is not None and vt >= (3, 0):
+            issues.append(f"Incompatible pandas {pv} (requires pandas<3.0)")
+            break
+    for qv in dist_vers.get("peft", ()):
+        vt = _parse_version_tuple(qv)
+        if vt is not None and vt >= (1, 0):
+            issues.append(f"Incompatible peft {qv} (requires peft<1.0)")
+            break
+
+    # NumPy 2.x + PyTorch < 2.3 ABI crash (e.g. Intel macOS PyTorch 2.2.2)
+    np_tuples = [_parse_version_tuple(v) for v in dist_vers.get("numpy", ())]
+    th_tuples = [_parse_version_tuple(v) for v in dist_vers.get("torch", ())]
+    if any(nt is not None and nt >= (2, 0) for nt in np_tuples) and any(
+        tt is not None and tt < (2, 3) for tt in th_tuples
+    ):
+        issues.append(
+            f"Incompatible numpy ({dist_vers['numpy'][0]}) with PyTorch ({dist_vers['torch'][0]}) — requires numpy<2.0"
+        )
+
+    # Deduplicate preserving order
+    uniq_issues = list(dict.fromkeys(issues))
+    return {
+        "env_dir": env_dir,
+        "python_path": py_exe,
+        "is_conda": is_conda,
+        "is_venv": is_venv,
+        "has_esm_msr": has_esm_msr,
+        "has_esm": has_esm,
+        "has_torch": has_torch,
+        "python_version": py_ver,
+        "issues": uniq_issues,
+        "healthy": len(uniq_issues) == 0,
+        "summary": "; ".join(uniq_issues[:2]),
+    }
+
+
+def classify_env_import_error(error_text: str) -> Optional[str]:
+    """Return a concise environment-contamination reason if subprocess stderr shows a broken Python/binary install."""
+    txt = str(error_text or "")
+    if not txt.strip():
+        return None
+    if re.search(r"symbol not found in flat namespace|dlopen\([^)]*\)", txt, re.IGNORECASE):
+        return "Broken native library / OpenMM wheel (macOS dlopen symbol mismatch)"
+    if re.search(
+        r"numpy\.dtype size changed|_ARRAY_API not found|compiled using NumPy 1\.x cannot be run in NumPy 2",
+        txt,
+        re.IGNORECASE,
+    ):
+        return "NumPy 1.x / 2.x binary ABI conflict in selected environment"
+    if re.search(r"cannot import name\s+['\"][^'\"]+['\"]\s+from\s+['\"](?:scipy|numpy|pandas|torch|peft|esm)", txt):
+        return "Mixed/corrupted scientific package install (conda/pip version mismatch)"
+    if re.search(r"undefined symbol:|DLL load failed|libstdc\+\+\.so|libc\+\+\.\d+\.dylib", txt, re.IGNORECASE):
+        return "Broken compiled C/C++ extension in selected environment"
+    if re.search(r"\b(?:ModuleNotFoundError|ImportError)\s*:", txt):
+        return "Python import/dependency error in selected environment"
+    return None
+
+
+def _inspect_env_packages(env_dir: str) -> Tuple[bool, bool, bool]:
+    """Detect (has_esm_msr, has_esm, has_torch) via fast site-packages directory scan."""
+    sp_dirs = _find_site_packages_dirs(env_dir)
 
     has_esm_msr = False
     has_esm = False
@@ -502,6 +844,8 @@ def discover_python_environments(base_repo_path: Optional[str] = None) -> List[D
         os.path.join(home, "opt", "miniconda3"),
         os.path.join(home, "opt", "anaconda3"),
         "/opt/conda",
+        "/opt/anaconda3",
+        "/opt/miniconda3",
         "/opt/homebrew/Caskroom/miniconda/base",
         "/opt/homebrew/Caskroom/miniforge/base",
     ]
@@ -562,7 +906,12 @@ def discover_python_environments(base_repo_path: Optional[str] = None) -> List[D
         seen_real_envs.add(real_env)
 
         name = os.path.basename(env_dir.rstrip(os.sep)) or env_dir
-        has_esm_msr, has_esm, has_torch = _inspect_env_packages(env_dir)
+        health = inspect_python_env_health(py_path)
+        has_esm_msr = bool(health["has_esm_msr"])
+        has_esm = bool(health["has_esm"])
+        has_torch = bool(health["has_torch"])
+        is_healthy = bool(health["healthy"])
+        health_issues = tuple(health["issues"])
         tags: List[str] = []
         if has_esm_msr:
             tags.append("esm_msr")
@@ -570,6 +919,8 @@ def discover_python_environments(base_repo_path: Optional[str] = None) -> List[D
             tags.append("esm")
         if has_torch:
             tags.append("torch")
+        if not is_healthy:
+            tags.append("needs repair")
         tag_str = f" [{', '.join(tags)}]" if tags else ""
         label = f"{name}{tag_str} \u2014 {py_path}"
 
@@ -582,15 +933,20 @@ def discover_python_environments(base_repo_path: Optional[str] = None) -> List[D
                 has_esm=has_esm,
                 has_torch=has_torch,
                 label=label,
+                healthy=is_healthy,
+                health_issues=health_issues,
             )
         )
 
     discovered.sort(
         key=lambda e: (
+            not (e.healthy and e.has_esm_msr and e.has_esm and e.has_torch),
+            not (e.healthy and e.has_torch and e.has_esm),
             not e.has_esm_msr,
             not (e.has_torch and e.has_esm),
             not e.has_torch,
             not e.has_esm,
+            not e.healthy,
             e.name.lower(),
             e.python_path,
         )
