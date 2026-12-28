@@ -793,6 +793,35 @@ def run_chimerax_stress_suite(session) -> None:
         assert tool.env_banner_setup_btn.isVisible()
         assert "Repair" in tool.env_banner_setup_btn.text()
 
+        # Check #19: Bulk apply_swapaa must NEVER trigger ChimeraX's interactive "Really swap side chains?" popup
+        import chimerax.ui.ask as _cx_ask
+        from chimerax.swap_res import cmd as _sr_cmd
+        orig_ask = _cx_ask.ask
+        orig_check_num = _sr_cmd._check_num_residues
+        try:
+            def _forbid_ask(*_a, **_kw):
+                raise AssertionError(f"Unexpected interactive confirm dialog during apply_swapaa: {_a} {_kw}")
+            _cx_ask.ask = _forbid_ask
+            _sr_cmd._check_num_residues = _forbid_ask
+            live_m2 = next(m for m in session.models.list(type=Structure) if m.id_string == "2")
+            clone_chk19 = commands.create_mutated_clone(session, live_m2, suffix="chk19_bulk_swap")
+            bulk_plan = {
+                ("A", (r.number, (r.insertion_code or "").strip())): "W"
+                for r in list(clone_chk19.residues)[:6]
+                if r.chain_id == "A" and r.name != "TRP"
+            }
+            assert len(bulk_plan) >= 4
+            swapped = commands.apply_swapaa(session, clone_chk19.id_string, clone_chk19, bulk_plan, fast_threshold=2)
+            assert swapped == len(bulk_plan)
+            # Confirm side chains were actually mutated to TRP
+            mutated_lookup = commands.build_residue_lookup(clone_chk19)
+            for key in bulk_plan:
+                assert mutated_lookup[key].name == "TRP"
+            session.models.close([clone_chk19])
+        finally:
+            _cx_ask.ask = orig_ask
+            _sr_cmd._check_num_residues = orig_check_num
+
         tool.delete()
         print("CHIMERAX_STRESS_SUITE_OK")
     finally:
@@ -1166,12 +1195,15 @@ def test_apply_swapaa_fast_bulk_criteria_and_default_thresholds(monkeypatch):
     assert all("ignoreOtherModels true" in c and "criteria p" not in c for c in recorded_cmds)
 
     # Large plan (> 25 swaps): batches by (chain, target AA) with `criteria p ignoreOtherModels true`
+    # and uses `seq:<AAA...>` when >2 residues share a target AA so ChimeraX never pops up "Confirm Swap"
     recorded_cmds.clear()
     large_plan = {("A", (i + 1, "")): ("G" if i < 15 else "V") for i in range(30)}
     matched_large = cmd_mod.apply_swapaa(None, "2", _FakeModel(40), large_plan)
     assert matched_large == 30
     assert len(recorded_cmds) == 2
     assert all("criteria p ignoreOtherModels true" in c for c in recorded_cmds)
+    assert any("seq:" + "G" * 15 in c for c in recorded_cmds)
+    assert any("seq:" + "V" * 15 in c for c in recorded_cmds)
 
     # Headless default singles thresholds are no longer 0.0/0.0
     assert cmd_mod.DEFAULT_SINGLES_POS_THRESHOLD == 0.5

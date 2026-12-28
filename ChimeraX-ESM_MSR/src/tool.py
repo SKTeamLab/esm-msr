@@ -4014,7 +4014,17 @@ class ESM_MSR_Tool(ToolInstance):
 
         setup_script = os.path.normpath(os.path.join(os.path.dirname(__file__), "setup_env.py"))
         if not os.path.isfile(setup_script):
-            self._report_error("Setup Script Missing", f"Could not find setup helper at '{setup_script}'.", popup=True)
+            # Fallback to Base Repo Dir if ChimeraX still has a pre-restart module loaded after `devel install editable true`.
+            repo_setup = os.path.normpath(os.path.join(clean_repo, "ChimeraX-ESM_MSR", "src", "setup_env.py"))
+            if os.path.isfile(repo_setup):
+                setup_script = repo_setup
+        if not os.path.isfile(setup_script):
+            self._report_error(
+                "Setup Script Missing",
+                f"Could not find setup helper at '{setup_script}'. "
+                "If you just ran 'devel install', quit (Cmd+Q / exit) and reopen ChimeraX.",
+                popup=True,
+            )
             return False
 
         # Sync Base Repo Dir immediately so paths stay aligned once setup completes
