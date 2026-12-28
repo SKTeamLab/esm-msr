@@ -473,6 +473,10 @@ def apply_swapaa(
     blocked by (or needlessly scanning) the overlapping wild-type model. When swapping more than
     ``fast_threshold`` residues in bulk, switches to probability-only rotamers (``criteria p``)
     to prevent multi-minute all-atom clash/H-bond stalls on large proteins.
+
+    Calls ``chimerax.swap_res.swap_aa`` directly whenever a live ChimeraX session is active (and
+    uses ``seq:...`` in the CLI fallback for >2 residues) so interactive GUI sessions never pop up
+    ChimeraX's modal ``Confirm Swap: Really swap side chains for N residues?`` dialog.
     """
     res_lookup = build_residue_lookup(mutated_model)
     planned_swaps = []
@@ -484,21 +488,77 @@ def apply_swapaa(
         matched += 1
         three_letter = ONE_TO_THREE_LETTER_AA.get(tgt_aa, "")
         if three_letter and three_letter != res_wt.name:
-            planned_swaps.append((chain_val, pos_key, three_letter))
+            planned_swaps.append((chain_val, pos_key, tgt_aa.upper(), three_letter, res_wt))
+
+    if not planned_swaps:
+        return matched
 
     use_fast_criteria = len(planned_swaps) > int(fast_threshold)
+
+    # Prefer ChimeraX's public Python backend directly when a live ChimeraX session is present:
+    # bypasses swap_res.cmd._check_num_residues' interactive "Really swap side chains for N residues?"
+    # confirmation dialog, avoids atom-spec re-parsing overhead, and keeps the Log clean.
+    direct_swap_aa = None
+    rot_lib_name = None
+    if session is not None and getattr(session, "rotamers", None) is not None:
+        try:
+            from chimerax.swap_res import swap_aa as _direct_swap_aa
+
+            rot_lib_name = session.rotamers.default_command_library_name
+            direct_swap_aa = _direct_swap_aa
+        except Exception:
+            direct_swap_aa = None
+
+    if direct_swap_aa is not None:
+        if use_fast_criteria:
+            grouped_objs: Dict[str, List[Any]] = defaultdict(list)
+            for _chain_val, _pos_key, _one, three_letter, res_wt in planned_swaps:
+                pt = getattr(res_wt, "polymer_type", None)
+                pt_amino = getattr(res_wt, "PT_AMINO", pt)
+                if pt is None or pt == pt_amino:
+                    grouped_objs[three_letter].append(res_wt)
+            for three_letter, res_objs in grouped_objs.items():
+                if res_objs:
+                    direct_swap_aa(
+                        session,
+                        res_objs,
+                        three_letter,
+                        criteria="p",
+                        ignore_other_models=True,
+                        rot_lib=rot_lib_name,
+                        log=False,
+                    )
+        else:
+            for _chain_val, _pos_key, _one, three_letter, res_wt in planned_swaps:
+                pt = getattr(res_wt, "polymer_type", None)
+                pt_amino = getattr(res_wt, "PT_AMINO", pt)
+                if pt is None or pt == pt_amino:
+                    direct_swap_aa(
+                        session,
+                        [res_wt],
+                        three_letter,
+                        clash_score_method="num",
+                        ignore_other_models=True,
+                        rot_lib=rot_lib_name,
+                        log=False,
+                    )
+        return matched
+
+    # CLI command fallback (e.g. mocked sessions / older ChimeraX builds): pass `seq:<AAA...>` when
+    # >2 residues share a target AA so ChimeraX's `_check_num_residues` (len(res_types) < 2) never prompts.
     if use_fast_criteria:
-        grouped: Dict[Tuple[str, str], List[str]] = defaultdict(list)
-        for chain_val, pos_key, three_letter in planned_swaps:
-            grouped[(chain_val, three_letter)].append(format_res_pos(pos_key))
-        for (chain_val, three_letter), pos_tokens in grouped.items():
+        grouped: Dict[Tuple[str, str, str], List[str]] = defaultdict(list)
+        for chain_val, pos_key, one_letter, three_letter, _res_wt in planned_swaps:
+            grouped[(chain_val, one_letter, three_letter)].append(format_res_pos(pos_key))
+        for (chain_val, one_letter, three_letter), pos_tokens in grouped.items():
             # Chunk long spec strings cleanly (<= 200 positions per command)
             for i in range(0, len(pos_tokens), 200):
-                chunk = ",".join(pos_tokens[i : i + 200])
-                spec = f"#{mutated_model_id}/{chain_val}:{chunk}"
-                run(session, f"swapaa {spec} {three_letter.lower()} criteria p ignoreOtherModels true log false")
+                chunk = pos_tokens[i : i + 200]
+                spec = f"#{mutated_model_id}/{chain_val}:{','.join(chunk)}"
+                res_type_arg = f"seq:{one_letter * len(chunk)}" if len(chunk) > 2 else three_letter.lower()
+                run(session, f"swapaa {spec} {res_type_arg} criteria p ignoreOtherModels true log false")
     else:
-        for chain_val, pos_key, three_letter in planned_swaps:
+        for chain_val, pos_key, _one_letter, three_letter, _res_wt in planned_swaps:
             spec = f"#{mutated_model_id}/{chain_val}:{format_res_pos(pos_key)}"
             run(session, f"swapaa {spec} {three_letter.lower()} ignoreOtherModels true log false")
     return matched
