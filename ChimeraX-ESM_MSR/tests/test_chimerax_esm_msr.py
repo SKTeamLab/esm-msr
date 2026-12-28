@@ -537,9 +537,12 @@ def test_heatmap_pair_card_palettes_and_env_discovery(tmp_path):
     fx = generate_synthetic_fixtures(tmp_path)
 
     # 1. All 5 COLOR_PALETTES use zero-network ChimeraX specs (explicit hex/color stops)
+    assert parsing.DEFAULT_PALETTE_KEY == "purple_white_green"
+    assert parsing.get_color_palette()["key"] == "purple_white_green"
+    assert parsing.get_color_palette("nonexistent_palette")["key"] == "purple_white_green"
     assert list(parsing.COLOR_PALETTES.keys()) == [
-        "blue_white_red",
         "purple_white_green",
+        "blue_white_red",
         "brown_white_teal",
         "viridis",
         "cividis",
@@ -733,6 +736,11 @@ def run_chimerax_integration_suite(session) -> None:
         assert tool.mask_strategy_combobox.itemText(0) == "Checkpoint default"
         assert tool.display_mode_combo.findText("Top-M Ranked Pairs") >= 0
         assert tool.palette_combobox.count() == 5
+        assert tool.palette_combobox.currentData() == "purple_white_green"
+        assert tool.exclude_mut_cys_checkbox.isChecked()
+        assert not tool.exclude_wt_cys_checkbox.isChecked()
+        assert not tool.exclude_wt_pro_checkbox.isChecked()
+        assert not tool.exclude_mut_pro_checkbox.isChecked()
 
         # Collapsible log console: collapsed by default, toggles cleanly, appends & clears
         assert not tool.toggle_log_button.isChecked()

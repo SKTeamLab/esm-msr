@@ -1867,6 +1867,9 @@ class ESM_MSR_Tool(ToolInstance):
         self.palette_combobox.setMinimumContentsLength(10)
         for key, spec in COLOR_PALETTES.items():
             self.palette_combobox.addItem(spec["label"], key)
+        default_pal_idx = self.palette_combobox.findData(DEFAULT_PALETTE_KEY)
+        if default_pal_idx >= 0:
+            self.palette_combobox.setCurrentIndex(default_pal_idx)
         self.palette_combobox.setToolTip("Color scale used for 3D structure coloring, colorbar key, and 2D heatmap export.")
         pal_row.addWidget(self.palette_combobox, stretch=1)
         scale_layout.addLayout(pal_row)
@@ -1985,7 +1988,11 @@ class ESM_MSR_Tool(ToolInstance):
         self.exclude_wt_pro_checkbox = QCheckBox("No WT Pro")
         self.exclude_wt_pro_checkbox.setToolTip("Exclude mutations whose wild-type residue is Proline (P).")
         self.exclude_mut_cys_checkbox = QCheckBox("No Mut Cys")
-        self.exclude_mut_cys_checkbox.setToolTip("Exclude mutations introducing Cysteine (C).")
+        self.exclude_mut_cys_checkbox.setChecked(True)
+        self.exclude_mut_cys_checkbox.setToolTip(
+            "Exclude mutations introducing Cysteine (C). Enabled by default to avoid "
+            "MegaScale protease-assay cysteine over-stabilization bias; uncheck to inspect or engineer cysteines."
+        )
         self.exclude_mut_pro_checkbox = QCheckBox("No Mut Pro")
         self.exclude_mut_pro_checkbox.setToolTip("Exclude mutations introducing Proline (P).")
 

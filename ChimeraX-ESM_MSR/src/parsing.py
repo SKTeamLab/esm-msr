@@ -35,17 +35,9 @@ ResKey = Tuple[str, PosKey]
 # Convention: low/negative (destabilizing) -> left stop; high/positive (stabilizing) -> right stop.
 # ---------------------------------------------------------------------------
 
-DEFAULT_PALETTE_KEY = "blue_white_red"
+DEFAULT_PALETTE_KEY = "purple_white_green"
 
 COLOR_PALETTES: Dict[str, Dict[str, Any]] = {
-    "blue_white_red": {
-        "key": "blue_white_red",
-        "label": "Blue\u2013White\u2013Red (Classic)",
-        "chimerax": "blue:white:red",
-        "mpl": "RdBu_r",
-        "diverging": True,
-        "stops": ("blue", "white", "red"),
-    },
     "purple_white_green": {
         "key": "purple_white_green",
         "label": "Purple\u2013White\u2013Green (PRGn, Colorblind-Safe)",
@@ -53,6 +45,14 @@ COLOR_PALETTES: Dict[str, Dict[str, Any]] = {
         "mpl": "PRGn",
         "diverging": True,
         "stops": ("#762a83", "#f7f7f7", "#1b7837"),
+    },
+    "blue_white_red": {
+        "key": "blue_white_red",
+        "label": "Blue\u2013White\u2013Red (Classic)",
+        "chimerax": "blue:white:red",
+        "mpl": "RdBu_r",
+        "diverging": True,
+        "stops": ("blue", "white", "red"),
     },
     "brown_white_teal": {
         "key": "brown_white_teal",
@@ -98,7 +98,7 @@ CATEGORICAL_PAIR_PALETTE: Tuple[str, ...] = (
 
 
 def get_color_palette(palette_key: Optional[str] = None) -> Dict[str, Any]:
-    """Return a palette spec dict from COLOR_PALETTES, falling back to blue_white_red."""
+    """Return a palette spec dict from COLOR_PALETTES, falling back to purple_white_green."""
     if not palette_key:
         return COLOR_PALETTES[DEFAULT_PALETTE_KEY]
     key = str(palette_key).strip().lower()

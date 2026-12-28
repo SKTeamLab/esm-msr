@@ -129,8 +129,8 @@ No GPU or PyTorch setup is needed to test visualization and 2D export with the b
 4. Click **`Load CSV`** in the global action bar and select `data/example/1ufm_example.csv` from your `esm-msr` checkout.
 5. Inspect the top summary banner and the interactive **`Ranked Results`** table — click any row to select and focus the camera on that mutation.
 6. Refine the view under **`Color Scale & Export`** and **`Global Thresholds and Networks`**:
-   - Choose a **`Palette:`** (e.g., `Purple–White–Green (PRGn, Colorblind-Safe)` or `Blue–White–Red (Classic)`).
-   - Keep the Singles defaults (**`Pos Threshold:`** `0.5`, **`Neg Threshold:`** `-10.0`) to show only stabilizing mutations (ΔΔG ≥ +0.5 kcal/mol), check **`No Mut Cys`**, and check **`Color Backbone by Highest Additive ΔΔG`**.
+   - Choose a **`Palette:`** (`Purple–White–Green (PRGn, Colorblind-Safe)` by default, or e.g. `Blue–White–Red (Classic)`).
+   - Keep the Singles defaults (**`Pos Threshold:`** `0.5`, **`Neg Threshold:`** `-10.0`, **`No Mut Cys`** checked) to show only stabilizing non-cysteine mutations (ΔΔG ≥ +0.5 kcal/mol), and check **`Color Backbone by Highest Additive ΔΔG`**.
    - Click **`Update Visualization`** to re-render, or click **`Export 2D Heatmap...`** to save a publication-ready 20 × $L$ landscape figure.
 7. Click **`Reset / Clear Viz`** (or run `esm_msr reset`) to remove generated clones, pseudobond groups, and 2D legend labels and restore a clean white ribbon.
 
@@ -179,7 +179,7 @@ Exhaustive dual-view double-mutant screening scales as $O(L^2)$ forward passes �
 Select **`4. Fast Top-N Doubles (2-Stage):`** under **Screening Config -> Mutation Scope**:
 - **`Top N:`** (`1–1,000,000`, default `1000`) — number of top additive pairs forwarded to Stage-2 dual-view rescoring.
 - **`Visualize Top M:`** (`1–12`, default `5`) — bidirectionally synced with Tab 2's **`Top M Pairs:`** spinbox; automatically applied when clicking **`Load Last Output`**.
-- **`Filter Cys/Pro before Stage 2`** *(unchecked by default)* — passes `--exclude_wt_cys --exclude_wt_pro --exclude_mut_cys --exclude_mut_pro` before pairing (any individual Tab 2 **`No WT/Mut Cys/Pro`** checkboxes are also forwarded).
+- **`Filter Cys/Pro before Stage 2`** *(unchecked by default)* — passes `--exclude_wt_cys --exclude_wt_pro --exclude_mut_cys --exclude_mut_pro` before pairing (any checked Tab 2 **`No WT/Mut Cys/Pro`** boxes are also forwarded, so `--exclude_mut_cys` is passed by default unless **`No Mut Cys`** is unchecked).
 - **`Dist <=`** (`0.0–100.0` Å, default `10.0 Å`, *unchecked by default*) — optionally limits pairing to residue pairs within the specified WT heavy-atom distance. Leave unchecked to discover non-proximal stabilizing pairs.
 - **`Positions:`** / **`Grab Selection`** / **`Invert (Except)`** from Mode 1 also apply to the Mode 4 Stage-1 scan. **`Inference View`** (in `Advanced Model Options`) is automatically disabled in Mode 4 because Stage 1 always uses WT-view and Stage 2 always runs the full dual-view pass.
 
@@ -355,8 +355,8 @@ The plugin window (**ESM-MSR Predictor & Visualizer**) is organized into two ver
 
     | Palette Label | CLI Key | Type | ChimeraX Stops (Destabilizing → Stabilizing) | Matplotlib Colormap |
     |---|---|---|---|---|
-    | `Blue–White–Red (Classic)` *(default)* | `blue_white_red` | Diverging | `blue:white:red` | `RdBu_r` |
-    | `Purple–White–Green (PRGn, Colorblind-Safe)` | `purple_white_green` | Diverging | `#762a83:#f7f7f7:#1b7837` | `PRGn` |
+    | `Purple–White–Green (PRGn, Colorblind-Safe)` *(default)* | `purple_white_green` | Diverging | `#762a83:#f7f7f7:#1b7837` | `PRGn` |
+    | `Blue–White–Red (Classic)` | `blue_white_red` | Diverging | `blue:white:red` | `RdBu_r` |
     | `Brown–White–Teal (BrBG, Colorblind-Safe)` | `brown_white_teal` | Diverging | `#8c510a:#f5f5f5:#01665e` | `BrBG` |
     | `Viridis (Perceptually Uniform)` | `viridis` | Sequential | `#440154:#3b528b:#21918c:#5ec962:#fde725` | `viridis` |
     | `Cividis (Colorblind-Safe Sequential)` | `cividis` | Sequential | `#00204c:#414d6b:#7c7b78:#bcaf6f:#ffea46` | `cividis` |
@@ -373,7 +373,7 @@ The plugin window (**ESM-MSR Predictor & Visualizer**) is organized into two ver
     - *All Singles columns*: `Rank`, `Mutation`, `Pos`, `ΔΔG`, `WT`, `MT`.
     - All numeric columns sort numerically (missing values sorted last). Clicking any row selects the residue(s) on the target model and focuses the ChimeraX camera (`view #<id>/<chain>:<pos> pad 0.35`).
 - **`Global Filters`**:
-  - **`No WT Cys`**, **`No WT Pro`**, **`No Mut Cys`**, **`No Mut Pro`** — exclude mutations with wild-type or mutant Cysteine (`C`) or Proline (`P`). Checking `No Mut Cys` helps filter out false positives associated with protease-assay disulfide artifacts.
+  - **`No WT Cys`**, **`No WT Pro`**, **`No Mut Cys`** *(checked by default)*, **`No Mut Pro`** — exclude mutations with wild-type or mutant Cysteine (`C`) or Proline (`P`). `No Mut Cys` is enabled by default to filter out false positives from MegaScale protease-assay cysteine over-stabilization bias (uncheck to inspect or engineer cysteines).
 - **`Score Selection (Additive Base)`**:
   - **`Dual-view predictions (recommended; required for epistasis)`** (`combined_pred`)
   - **`WT LoRA predictions (additive)`** (`wt_lora_pred`)
@@ -443,7 +443,7 @@ Re-render the currently loaded CSV with a custom mode, color palette, score boun
 esm_msr visualize [mode <str>] [palette <str>] [minScore <float>] [maxScore <float>] [posThreshold <float>] [negThreshold <float>]
 ```
 - `mode`: `Singles`, `WT epistasis`, `MT epistasis`, or `Top-M Ranked Pairs`.
-- `palette`: `blue_white_red`, `purple_white_green` (or `PRGn`), `brown_white_teal` (or `BrBG`), `viridis`, or `cividis`.
+- `palette`: `purple_white_green` (or `PRGn`, default), `blue_white_red` (or `RdBu_r`), `brown_white_teal` (or `BrBG`), `viridis`, or `cividis`.
 - `minScore`, `maxScore`: Manual colormap bounds (omit both for automatic 98th-percentile scaling).
 - `posThreshold`, `negThreshold`: Score display thresholds in kcal/mol (defaults `0.5` / `-10.0` in `Singles` mode; `0.0` / `0.0` in epistasis modes).
 
@@ -472,7 +472,7 @@ esm_msr heatmap <csv_path> <output_path> [chain <str>] [palette <str>] [minScore
 - `csv_path` *(required, file path)*: ESM-MSR CSV containing single-mutant predictions.
 - `output_path` *(required, save path)*: Output `.png`, `.pdf`, or `.svg` file.
 - `chain` *(optional)*: Chain ID to plot (defaults to first chain present).
-- `palette` *(optional, default `blue_white_red`)*: Any of the 5 palette keys or matplotlib names (`PRGn`, `BrBG`, `viridis`, `cividis`).
+- `palette` *(optional, default `purple_white_green`)*: Any of the 5 palette keys or matplotlib names (`PRGn`, `RdBu_r`, `BrBG`, `viridis`, `cividis`).
 - `minScore`, `maxScore` *(optional floats)*: Manual colorbar limits.
 - `title` *(optional string)*: Custom figure title.
 

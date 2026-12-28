@@ -84,7 +84,7 @@ def export_mutational_heatmap(
     parsed_csv : ParsedCSVData or path to ESM-MSR CSV file
     output_path : destination image path (.png, .pdf, .svg)
     title : optional figure title
-    palette_key : one of COLOR_PALETTES keys (default 'blue_white_red')
+    palette_key : one of COLOR_PALETTES keys (default 'purple_white_green')
     vmin, vmax : optional colormap bounds (auto-symmetric around 0 for diverging palettes)
     chain : optional chain ID filter (defaults to parsed_csv.selected_chain or first chain present)
     dpi : export resolution in dots per inch (default 200)
