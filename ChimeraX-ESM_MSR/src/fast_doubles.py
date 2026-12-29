@@ -22,7 +22,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from typing import Dict, List, Optional, Sequence, Set, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 import numpy as np
 import pandas as pd
@@ -1013,7 +1013,11 @@ def _common_model_args(args: argparse.Namespace) -> List[str]:
     return margs
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(
+    argv: Optional[Sequence[str]] = None,
+    *,
+    run_inference_fn: Optional[Callable[[Sequence[str], str, Dict[str, str], str], None]] = None,
+) -> int:
     for _stream in (sys.stdout, sys.stderr):
         try:
             _stream.reconfigure(errors="replace")
@@ -1215,7 +1219,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 stage1_cmd.append("--skip_fix_noncanonical")
 
         t1 = time.perf_counter()
-        _run_inference_stage(stage1_cmd, cwd=work_dir, env=env, stage_label="[Stage 1/2]")
+        if run_inference_fn is not None:
+            run_inference_fn(stage1_cmd, work_dir, env, "[Stage 1/2]")
+        else:
+            _run_inference_stage(stage1_cmd, cwd=work_dir, env=env, stage_label="[Stage 1/2]")
         if not os.path.isfile(stage1_csv):
             raise RuntimeError(f"Stage 1 completed but did not write expected CSV: '{stage1_csv}'.")
         _safe_print(f"[Stage 1/2] Completed in {time.perf_counter() - t1:.1f}s.")
@@ -1338,7 +1345,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             stage2_cmd.extend(["--backbone_mutation", resolved_bb.seq_str])
 
         t2 = time.perf_counter()
-        _run_inference_stage(stage2_cmd, cwd=work_dir, env=env, stage_label="[Stage 2/2]")
+        if run_inference_fn is not None:
+            run_inference_fn(stage2_cmd, work_dir, env, "[Stage 2/2]")
+        else:
+            _run_inference_stage(stage2_cmd, cwd=work_dir, env=env, stage_label="[Stage 2/2]")
         if not os.path.isfile(stage2_csv):
             raise RuntimeError(f"Stage 2 completed but did not write expected CSV: '{stage2_csv}'.")
         _safe_print(f"[Stage 2/2] Completed in {time.perf_counter() - t2:.1f}s.")

@@ -1481,12 +1481,554 @@ def test_backbone_hparams_cache_detection_and_hf_catalog_helpers(tmp_path):
     assert parsing.parse_download_done_line("ordinary log line") is None
 
 
+def test_model_cache_worker_protocol_session_and_runners(tmp_path):
+    """Test persistent model_worker protocol, cache keys, CPU offload, struct/WT LRU, and all 4 runners."""
+    import io
+    import json
+    import types
+    import pandas as pd
+
+    parsing = _load_submodule("parsing")
+    mw = _load_submodule("model_worker")
+    bb_mod = _load_submodule("backbone_screen")
+    fd_mod = _load_submodule("fast_doubles")
+    comb_mod = _load_submodule("combinatorial_screen")
+
+    # 1. Worker event line parser
+    ev = parsing.parse_worker_event_line('[ESM_MSR_WORKER_EVENT] {"event":"ready","pid":1234}')
+    assert ev == {"event": "ready", "pid": 1234}
+    assert parsing.parse_worker_event_line("plain log line") is None
+    assert parsing.parse_worker_event_line("[ESM_MSR_WORKER_EVENT] {not json") is None
+
+    # 2. Strict model cache key invariants (including on-disk file mtime/size fingerprinting)
+    ckpt_a = tmp_path / "lora_seed1.safetensors"
+    hp_a = tmp_path / "hparams.yaml"
+    ckpt_a.write_bytes(b"ckpt-v1")
+    hp_a.write_text("backbone: esm3_sm_open_v0\nlora_alpha_wt: 4\nlora_alpha_mt: 16\n", encoding="utf-8")
+
+    base_kw = dict(
+        eff_backbone="esm3_sm_open_v0",
+        resolved_ckpt=str(ckpt_a),
+        resolved_cfg=str(hp_a),
+        cfg_inline_hash=None,
+        resolved_base_loc=None,
+        zero_shot=False,
+        device="cuda",
+        model_dtype="bfloat16",
+        eff_sigma=1.0,
+        lora_alpha_wt=4.0,
+        lora_alpha_mt=16.0,
+        eff_plddt_mode="zero",
+        eff_disable_calibration=False,
+        cal_scale_wt=None,
+        cal_bias_wt=None,
+        cal_scale_mt=None,
+        cal_bias_mt=None,
+    )
+    k1 = mw.build_model_cache_key(**base_kw)
+    k2 = mw.build_model_cache_key(**base_kw)
+    assert k1 == k2
+    assert mw.build_model_cache_key(**{**base_kw, "eff_sigma": 0.5}) != k1
+    assert mw.build_model_cache_key(**{**base_kw, "device": "cpu"}) != k1
+    assert mw.build_model_cache_key(**{**base_kw, "model_dtype": "float32"}) != k1
+    assert mw.build_model_cache_key(**{**base_kw, "eff_disable_calibration": True}) != k1
+    assert mw.build_model_cache_key(**{**base_kw, "cal_scale_wt": 0.5}) != k1
+    # Modifying checkpoint file bytes on disk invalidates key via size/mtime fingerprint
+    ckpt_a.write_bytes(b"ckpt-v2-different-size")
+    assert mw.build_model_cache_key(**base_kw) != k1
+
+    # 3. Lightweight fake torch + esm_msr modules to test ModelCacheSession end-to-end without GPU
+    class _FakeTensor:
+        def __init__(self, data, device="cpu"):
+            self._arr = np.asarray(data)
+            self.device = device
+            self.shape = self._arr.shape
+
+        def detach(self):
+            return self
+
+        def cpu(self):
+            return _FakeTensor(self._arr.copy(), device="cpu")
+
+        def float(self):
+            return _FakeTensor(self._arr.astype(np.float32), device=self.device)
+
+        def to(self, dev):
+            return _FakeTensor(self._arr.copy(), device=str(dev))
+
+        def clone(self):
+            return _FakeTensor(self._arr.copy(), device=self.device)
+
+        def numpy(self):
+            return self._arr.copy()
+
+        def tolist(self):
+            return self._arr.tolist()
+
+    class _FakeDevice:
+        def __init__(self, spec):
+            s = str(spec)
+            self.raw = s
+            self.type = s.split(":", 1)[0]
+
+        def __str__(self):
+            return self.raw
+
+    cuda_empty_calls = []
+
+    class _FakeNoGrad:
+        def __call__(self, fn=None):
+            return fn if fn is not None else self
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    fake_torch = types.ModuleType("torch")
+    fake_torch.float32 = "float32"
+    fake_torch.bfloat16 = "bfloat16"
+    fake_torch.float16 = "float16"
+    fake_torch.device = _FakeDevice
+    fake_torch.no_grad = _FakeNoGrad
+    fake_torch.cuda = types.SimpleNamespace(
+        is_available=lambda: True,
+        empty_cache=lambda: cuda_empty_calls.append(1),
+    )
+    fake_torch.backends = types.SimpleNamespace(mps=types.SimpleNamespace(is_available=lambda: False))
+
+    model_init_calls = []
+    preprocess_calls = []
+    wt_forward_calls = []
+
+    class _FakeMSRModel:
+        def __init__(self, **kwargs):
+            model_init_calls.append(dict(kwargs))
+            self.device = "cpu"
+            self.dtype = kwargs.get("model_dtype", "float32")
+            self.mask_native_cond_struct = False
+            self.to_history = []
+            self.vocab = {aa: idx + 1 for idx, aa in enumerate("ACDEFGHIKLMNPQRSTVWY")}
+
+        def load_lora_weights(self, checkpoint_path=None, load_wt_only=False):
+            self.loaded_ckpt = checkpoint_path
+
+        def apply_calibration_overrides(self, **kwargs):
+            self.cal_overrides = kwargs
+
+        def to(self, dev):
+            self.device = str(dev)
+            self.to_history.append(self.device)
+            return self
+
+        def eval(self):
+            return self
+
+        def _get_esm3_outputs(self, seq_toks, coords, struct_toks, plddt, active_model=None):
+            wt_forward_calls.append((seq_toks.shape, active_model))
+            return types.SimpleNamespace(
+                sequence_logits=_FakeTensor(np.zeros((1, 8, 24), dtype=np.float32), device=self.device),
+                embeddings=_FakeTensor(np.zeros((1, 8, 4), dtype=np.float32), device=self.device),
+            )
+
+        def _logits_from_esm3_output(self, out, pass_type):
+            return out.sequence_logits
+
+        def score_screening_batch(self, *, mut_pos, skip_reverse=False, cached_wt_esm3=None, **kwargs):
+            n = int(mut_pos.shape[0])
+            wt = _FakeTensor(np.full((n,), 0.4, dtype=np.float32), device=self.device)
+            mt = _FakeTensor(np.full((n,), np.nan if skip_reverse else 0.8, dtype=np.float32), device=self.device)
+            comb = _FakeTensor(np.full((n,), np.nan if skip_reverse else 0.6, dtype=np.float32), device=self.device)
+            return {"wt_lora_pred": wt, "mt_lora_pred": mt, "combined_pred": comb}
+
+    def _fake_preprocess_structure(model, pdb_path, chain, dev, backbone_mutation, assert_wt=False, assert_mut=False, mask_ctx=False, mask_struct_only=False):
+        preprocess_calls.append((pdb_path, chain, backbone_mutation))
+        return (
+            _FakeTensor([[1, 2, 3, 4, 5, 6]], device=str(dev)),
+            _FakeTensor(np.zeros((1, 6, 37, 3), dtype=np.float32), device=str(dev)),
+            _FakeTensor(np.ones((1, 6), dtype=np.float32), device=str(dev)),
+            _FakeTensor(np.zeros((1, 6), dtype=np.int64), device=str(dev)),
+            "ALVEGW",
+        )
+
+    def _fake_infer_mutants(model, df, batch_size=16, device=None, backbone_mutation=None, optimize_wt_pass=True, quiet=False, skip_additive=True, skip_reverse=False, mask_strategy=None, calculate_distances=False, gate_singles_epistasis=False):
+        inf_m = sys.modules["esm_msr.inference"]
+        seq_t, coords_t, plddt_t, struct_t, _wt_s = inf_m.preprocess_structure(
+            model, df["pdb_file"].iloc[0], df["chain"].iloc[0], device, backbone_mutation, assert_wt=True
+        )
+        wt_mask = mask_strategy.get("wt") if isinstance(mask_strategy, dict) else mask_strategy
+        if optimize_wt_pass and wt_mask is None:
+            out = model._get_esm3_outputs(seq_t, coords_t, struct_t, plddt_t)
+            _ = model._logits_from_esm3_output(out, "wt")
+        rows = []
+        for row in df.itertuples(index=False):
+            n_m = len(str(row.mut_type_pdb).split(":"))
+            rows.append(
+                {
+                    "pdb_file": row.pdb_file,
+                    "code": row.code,
+                    "chain": row.chain,
+                    "mut_type_renumbered": row.mut_type_renumbered,
+                    "mut_type_pdb": row.mut_type_pdb,
+                    "wt_lora_pred": 0.4 * n_m,
+                    "mt_lora_pred": np.nan if skip_reverse else (0.8 * n_m),
+                    "combined_pred": np.nan if skip_reverse else (0.6 * n_m),
+                    "epi_pred": np.nan if skip_reverse else (0.0 if n_m == 1 else 0.2),
+                    **({"dist": 4.5} if (calculate_distances and n_m == 2) else {}),
+                }
+            )
+        return pd.DataFrame(rows).dropna(how="all", axis=1)
+
+    fake_esm_msr = types.ModuleType("esm_msr")
+    fake_cfg = types.ModuleType("esm_msr.config")
+    fake_cfg.DEFAULT_BACKBONE = "esm3_sm_open_v0"
+    fake_cfg.is_esmc_backbone = lambda bb: str(bb).startswith("esmc_")
+    fake_cfg.resolve_backbone = lambda bb: str(bb or "esm3_sm_open_v0")
+
+    fake_dl = types.ModuleType("esm_msr.downloads")
+    fake_dl.resolve_checkpoint_spec = lambda spec: str(ckpt_a)
+
+    fake_models = types.ModuleType("esm_msr.models")
+    fake_models.MSRModel = _FakeMSRModel
+
+    fake_pre = types.ModuleType("esm_msr.preprocess")
+    fake_pre.is_mmcif_path = lambda p: str(p).lower().endswith((".cif", ".mmcif"))
+    fake_pre.convert_mmcif_to_pdb = lambda src, dst, target_chain="A": (dst, target_chain)
+    fake_pre.fix_noncanonical_residues = lambda src, dst, verbose=False: None
+    fake_pre.repair_pdb = lambda src, dst, chain_id="A": True
+    fake_pre.renumber_pdb = lambda src, dst: None
+    fake_pre.download_pdb = lambda *a, **k: {}
+    fake_pre.standardize_input_df = lambda df, bb=None: df
+    fake_pre.compute_pairwise_heavy_atom_dist_matrix = lambda coords: _FakeTensor(np.full((6, 6), 5.0, dtype=np.float32))
+    fake_pre.get_pdb_to_seq_mapping = lambda pdb, ch, seq, chain_obj=None: (
+        {1: "-2", 2: "14", 3: "15", 4: "15A", 5: "16", 6: "17"},
+        {"-2": 1, "14": 2, "15": 3, "15A": 4, "16": 5, "17": 6},
+    )
+
+    def _fake_gen_screen_df(args):
+        if args.mutations:
+            muts = [m.strip() for m in str(args.mutations).split(",") if m.strip()]
+        else:
+            muts = ["A-2V", "L14I", "V15I", "E15AK", "G16A", "W17F"]
+        p2s = {"-2": 1, "14": 2, "15": 3, "15A": 4, "16": 5, "17": 6}
+        rows = []
+        for m_s in muts:
+            ren_parts = []
+            for tok in m_s.split(":"):
+                wt, pos, mt = tok[0], tok[1:-1], tok[-1]
+                ren_parts.append(f"{wt}{p2s.get(pos, 1)}{mt}")
+            rows.append(
+                {
+                    "pdb_file": args.pdb_file,
+                    "code": args.code,
+                    "chain": args.chain,
+                    "mut_type_renumbered": ":".join(ren_parts),
+                    "mut_type_pdb": m_s,
+                }
+            )
+        return pd.DataFrame(rows)
+
+    fake_pre.generate_screening_df = _fake_gen_screen_df
+
+    fake_inf = types.ModuleType("esm_msr.inference")
+    fake_inf.preprocess_structure = _fake_preprocess_structure
+    fake_inf.infer_mutants = _fake_infer_mutants
+    fake_inf._prepare_sparse_batch = lambda m, muts_list, dev: {"mut_pos": _FakeTensor(np.ones((len(muts_list), 1))), "wt_id": None, "mt_id": None, "mut_mask": None}
+    fake_inf._dtype_autocast = lambda m, dev: _FakeNoGrad()
+    fake_inf.apply_lora_alpha_overrides = lambda wt, mt, sigma=1.0, lora_alpha_wt=None, lora_alpha_mt=None: (
+        wt.__setitem__("lora_alpha", float(lora_alpha_wt) if lora_alpha_wt is not None else float(wt.get("lora_alpha", 4)) * float(sigma)),
+        mt.__setitem__("lora_alpha", float(lora_alpha_mt) if lora_alpha_mt is not None else float(mt.get("lora_alpha", 16)) * float(sigma)),
+    )
+    fake_inf.build_zeroshot_lora_config = lambda seed=42: {"wt_config": {"lora_alpha": 0.0}, "mt_config": {"lora_alpha": 0.0}}
+    fake_inf.calibration_from_hparams = lambda hp: {"tie_mt_scale": False, "per_mutation_bias": True}
+    fake_inf.configure_base_model_location = lambda loc, backbone=None: None
+    fake_inf.parse_hparams_to_lora_config = lambda hp, sigma=1.0, lora_alpha_wt=None, lora_alpha_mt=None: {
+        "wt_config": {"lora_alpha": 4.0 * sigma if lora_alpha_wt is None else float(lora_alpha_wt)},
+        "mt_config": {"lora_alpha": 16.0 * sigma if lora_alpha_mt is None else float(lora_alpha_mt)},
+        "backbone": "esm3_sm_open_v0",
+        "calibration": {"tie_mt_scale": False, "per_mutation_bias": True},
+        "mask_strategy": None,
+    }
+    fake_inf.plddt_mode_from_hparams = lambda hp: "zero"
+    fake_inf.resolve_calibration = lambda cal, t=None, p=None: {"tie_mt_scale": False, "per_mutation_bias": True}
+    fake_inf.resolve_effective_mask_strategy = lambda ckpt_m, mask_strategy=None, mask_strategy_wt=None, mask_strategy_mt=None, zero_shot=False: (
+        "independent" if zero_shot else (None if mask_strategy in (None, "none") else mask_strategy)
+    )
+    fake_inf.resolve_plddt_mode = lambda plddt_mode="zero": str(plddt_mode)
+    fake_inf.warn_sigma_zero_settings = lambda **kw: []
+
+    class _FakeProteinChain:
+        sequence = "ALVEGW"
+
+        @classmethod
+        def from_pdb(cls, pdb_path, chain):
+            return cls()
+
+        def to_structure_encoder_inputs(self):
+            return (_FakeTensor(np.zeros((1, 6, 37, 3), dtype=np.float32)), None, None)
+
+    fake_esm = types.ModuleType("esm")
+    fake_esm_u = types.ModuleType("esm.utils")
+    fake_esm_us = types.ModuleType("esm.utils.structure")
+    fake_esm_pc = types.ModuleType("esm.utils.structure.protein_chain")
+    fake_esm_pc.ProteinChain = _FakeProteinChain
+
+    fx = generate_synthetic_fixtures(tmp_path / "fx")
+    pdb_copy_2 = tmp_path / "different_temp_copy.pdb"
+    shutil.copy2(fx["pdb"], pdb_copy_2)
+
+    patched_mods = {
+        "torch": fake_torch,
+        "esm": fake_esm,
+        "esm.utils": fake_esm_u,
+        "esm.utils.structure": fake_esm_us,
+        "esm.utils.structure.protein_chain": fake_esm_pc,
+        "esm_msr": fake_esm_msr,
+        "esm_msr.config": fake_cfg,
+        "esm_msr.downloads": fake_dl,
+        "esm_msr.models": fake_models,
+        "esm_msr.preprocess": fake_pre,
+        "esm_msr.inference": fake_inf,
+        "backbone_screen": bb_mod,
+        "fast_doubles": fd_mod,
+        "combinatorial_screen": comb_mod,
+    }
+
+    with patch.dict(sys.modules, patched_mods):
+        sess = mw.ModelCacheSession(repo_dir=str(_REPO_ROOT), emit_events=False)
+        try:
+            # Run 1: direct mutation A-2V on fx["pdb"] -> cold load (1 model load, 1 preprocess, 1 WT pass)
+            out1 = tmp_path / "run1.csv"
+            r1 = sess.run_job(
+                "inference",
+                [
+                    "--pdb_file", str(fx["pdb"]),
+                    "--code", "edge",
+                    "--chain", "A",
+                    "--mutations", "A-2V",
+                    "--output_csv", str(out1),
+                    "--checkpoint_path", str(ckpt_a),
+                    "--device", "cuda",
+                    "--model_dtype", "bfloat16",
+                    "--sigma", "1.0",
+                ],
+                cwd=str(tmp_path),
+            )
+            assert r1["ok"] is True and r1["cache_hit"] is False
+            assert out1.is_file()
+            assert sess.stats["model_loads"] == 1
+            assert len(preprocess_calls) == 1
+            assert len(wt_forward_calls) == 1
+
+            # Run 2: different mutation L14I on a DIFFERENT temp path with IDENTICAL PDB content ->
+            # hits model cache, prep_pdb cache, struct cache, AND WT-pass cache!
+            out2 = tmp_path / "run2.csv"
+            r2 = sess.run_job(
+                "inference",
+                [
+                    "--pdb_file", str(pdb_copy_2),
+                    "--code", "edge",
+                    "--chain", "A",
+                    "--mutations", "L14I",
+                    "--output_csv", str(out2),
+                    "--checkpoint_path", str(ckpt_a),
+                    "--device", "cuda",
+                    "--model_dtype", "bfloat16",
+                    "--sigma", "1.0",
+                ],
+                cwd=str(tmp_path),
+            )
+            assert r2["ok"] is True and r2["cache_hit"] is True
+            assert sess.stats["model_loads"] == 1
+            assert sess.stats["model_hits"] == 1
+            assert sess.stats["prep_pdb_hits"] == 1
+            assert sess.stats["struct_hits"] == 1
+            assert sess.stats["wt_pass_hits"] == 1
+            assert len(preprocess_calls) == 1
+            assert len(wt_forward_calls) == 1
+
+            # Offload to CPU RAM frees VRAM and subsequent run restores to CUDA without reloading from disk
+            assert sess.offload_to_cpu() is True
+            assert sess._offloaded is True
+            assert sess._model.device == "cpu"
+            assert len(cuda_empty_calls) >= 1
+
+            # Run 3: Mode 1/2 backbone_screen reuses the SAME offloaded model (restores to cuda)
+            out3 = tmp_path / "run3_bb.csv"
+            r3 = sess.run_job(
+                "backbone_screen",
+                [
+                    "--repo_dir", str(_REPO_ROOT),
+                    "--pdb_file", str(fx["pdb"]),
+                    "--code", "edge",
+                    "--chain", "A",
+                    "--output_csv", str(out3),
+                    "--backbone_mutation", "A-2V",
+                    "--backbone_ref", "background",
+                    "--mutations", "L14I",
+                    "--checkpoint_path", str(ckpt_a),
+                    "--device", "cuda",
+                    "--model_dtype", "bfloat16",
+                    "--sigma", "1.0",
+                ],
+                cwd=str(tmp_path),
+            )
+            assert r3["ok"] is True and r3["cache_hit"] is True
+            assert sess.stats["model_loads"] == 1
+            assert sess.stats["ram_restores"] == 1
+            assert sess._model.device == "cuda"
+            df3 = pd.read_csv(out3)
+            assert df3["backbone_mutation"].iloc[0] == "A-2V"
+
+            # Run 4: Mode 3 fast_doubles executes BOTH Stage 1 & Stage 2 in-process on the SAME model!
+            out4 = tmp_path / "run4_fd.csv"
+            r4 = sess.run_job(
+                "fast_doubles",
+                [
+                    "--repo_dir", str(_REPO_ROOT),
+                    "--pdb_file", str(fx["pdb"]),
+                    "--code", "edge",
+                    "--chain", "A",
+                    "--output_csv", str(out4),
+                    "--top_n", "3",
+                    "--order", "2",
+                    "--checkpoint_path", str(ckpt_a),
+                    "--device", "cuda",
+                    "--model_dtype", "bfloat16",
+                    "--sigma", "1.0",
+                ],
+                cwd=str(tmp_path),
+            )
+            assert r4["ok"] is True and r4["cache_hit"] is True
+            assert sess.stats["model_loads"] == 1
+            assert out4.is_file()
+
+            # Run 5: Mode 4 combinatorial_screen reuses the SAME cached model via model_provider!
+            out5 = tmp_path / "run5_comb.csv"
+            r5 = sess.run_job(
+                "combinatorial_screen",
+                [
+                    "--repo_dir", str(_REPO_ROOT),
+                    "--pdb_file", str(fx["pdb"]),
+                    "--code", "edge",
+                    "--chain", "A",
+                    "--positions", "14,15",
+                    "--strategy", "mcmc",
+                    "--mcmc_steps", "2",
+                    "--mcmc_chains", "2",
+                    "--output_csv", str(out5),
+                    "--checkpoint_path", str(ckpt_a),
+                    "--device", "cuda",
+                    "--model_dtype", "bfloat16",
+                    "--sigma", "1.0",
+                ],
+                cwd=str(tmp_path),
+            )
+            assert r5["ok"] is True and r5["cache_hit"] is True
+            assert sess.stats["model_loads"] == 1
+            assert out5.is_file()
+
+            # Changing sigma invalidates model key -> clean reload (model_loads == 2)
+            out6 = tmp_path / "run6_sig05.csv"
+            r6 = sess.run_job(
+                "inference",
+                [
+                    "--pdb_file", str(fx["pdb"]),
+                    "--code", "edge",
+                    "--chain", "A",
+                    "--mutations", "A-2V",
+                    "--output_csv", str(out6),
+                    "--checkpoint_path", str(ckpt_a),
+                    "--device", "cuda",
+                    "--model_dtype", "bfloat16",
+                    "--sigma", "0.5",
+                ],
+                cwd=str(tmp_path),
+            )
+            assert r6["ok"] is True and r6["cache_hit"] is False
+            assert sess.stats["model_loads"] == 2
+
+            # Manual unload clears model and caches
+            assert sess.unload(reason="test") is True
+            assert sess._model is None
+            assert len(sess._struct_cache) == 0 and len(sess._wt_output_cache) == 0
+
+            # serve_loop JSON-lines protocol (ready, ping->pong, invalid JSON, unknown cmd, shutdown)
+            in_buf = io.StringIO(
+                json.dumps({"cmd": "ping"}) + "\n"
+                + "{bad json\n"
+                + json.dumps({"cmd": "bogus_cmd"}) + "\n"
+                + json.dumps({"cmd": "shutdown"}) + "\n"
+            )
+            out_buf = io.StringIO()
+            with patch.object(sys, "stdout", out_buf):
+                rc_srv = mw.serve_loop(str(_REPO_ROOT), in_stream=in_buf, session=sess)
+            assert rc_srv == 0
+            ev_lines = [
+                parsing.parse_worker_event_line(ln.strip())
+                for ln in out_buf.getvalue().splitlines()
+                if parsing.parse_worker_event_line(ln.strip()) is not None
+            ]
+            ev_kinds = [e["event"] for e in ev_lines]
+            assert "ready" in ev_kinds
+            assert "pong" in ev_kinds
+            assert ev_kinds.count("error") == 2
+            assert "shutdown_ack" in ev_kinds
+        finally:
+            sess.close()
+
+    # 4. Real subprocess smoke test of model_worker.py over stdin/stdout pipes
+    worker_py = _BUNDLE_ROOT / "src" / "model_worker.py"
+    p = subprocess.Popen(
+        [sys.executable, "-u", str(worker_py), "--repo_dir", str(_REPO_ROOT)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+    )
+    try:
+        assert p.stdin is not None and p.stdout is not None
+        ready_ev = None
+        for _ in range(20):
+            line = p.stdout.readline()
+            if not line:
+                break
+            parsed = parsing.parse_worker_event_line(line.strip())
+            if parsed and parsed.get("event") == "ready":
+                ready_ev = parsed
+                break
+        assert ready_ev is not None and int(ready_ev["pid"]) > 0
+
+        p.stdin.write(json.dumps({"cmd": "ping"}) + "\n")
+        p.stdin.write(json.dumps({"cmd": "unload"}) + "\n")
+        p.stdin.write(json.dumps({"cmd": "shutdown"}) + "\n")
+        p.stdin.flush()
+        remaining = p.stdout.read()
+        rc = p.wait(timeout=15)
+        assert rc == 0
+        parsed_events = [
+            parsing.parse_worker_event_line(ln.strip())
+            for ln in remaining.splitlines()
+            if parsing.parse_worker_event_line(ln.strip()) is not None
+        ]
+        ev_names = [e["event"] for e in parsed_events]
+        assert "pong" in ev_names
+        assert "shutdown_ack" in ev_names
+    finally:
+        if p.poll() is None:
+            p.kill()
+            p.wait(timeout=5)
+
+
 # ---------------------------------------------------------------------------
 # Part 2 & 3: Real ChimeraX --offscreen + PyQt6 offscreen integration suite
 # ---------------------------------------------------------------------------
 
 def run_chimerax_integration_suite(session) -> None:
     """Runs inside a real ChimeraX --offscreen session with QT_QPA_PLATFORM=offscreen."""
+    import json
     from PyQt6.QtWidgets import QApplication, QWidget, QScrollArea
     from PyQt6.QtCore import Qt
     from PyQt6.QtTest import QTest
@@ -2128,6 +2670,205 @@ def run_chimerax_integration_suite(session) -> None:
         app.processEvents()
         assert not tool.backbone_muts_status_label.isVisible()
 
+        # ---- Persistent Model Cache Worker UI & Lifecycle (default OFF!) ----
+        assert tool.keep_model_cached_checkbox.isChecked() is False
+        assert tool.cache_options_frame.isHidden() is True
+        assert tool.worker_proc is None
+
+        # Enable opt-in caching -> reveals collapsible controls (Offload to RAM default, 10 min timeout)
+        tool.device_combobox.setCurrentText("cuda")
+        tool.keep_model_cached_checkbox.setChecked(True)
+        app.processEvents()
+        assert tool.cache_options_frame.isHidden() is False
+        assert tool.cache_idle_policy_combobox.currentData() == "offload_ram"
+        assert tool.cache_timeout_spinbox.value() == 10
+        assert tool.unload_model_button.isEnabled() is False
+
+        worker_started = []
+        worker_written = []
+
+        class _FakeWorkerProc:
+            def __init__(self):
+                self._state = tool_mod._PROC_NOT_RUNNING
+                self._wd = ""
+                self._env = None
+                self._out_buf = b""
+                self._closed_write = False
+                self._out_cbs = []
+                self._err_cbs = []
+                self._fin_cbs = []
+                self.readyReadStandardOutput = type(
+                    "_Sig", (), {
+                        "connect": lambda s, fn: self._out_cbs.append(fn),
+                        "disconnect": lambda s: self._out_cbs.clear(),
+                    }
+                )()
+                self.errorOccurred = type(
+                    "_Sig", (), {
+                        "connect": lambda s, fn: self._err_cbs.append(fn),
+                        "disconnect": lambda s: self._err_cbs.clear(),
+                    }
+                )()
+                self.finished = type(
+                    "_Sig", (), {
+                        "connect": lambda s, fn: self._fin_cbs.append(fn),
+                        "disconnect": lambda s: self._fin_cbs.clear(),
+                    }
+                )()
+
+            def setProcessChannelMode(self, mode):
+                self._mode = mode
+
+            def setWorkingDirectory(self, wd):
+                self._wd = wd
+
+            def setProcessEnvironment(self, env):
+                self._env = env
+
+            def state(self):
+                return self._state
+
+            def processId(self):
+                return 0
+
+            def start(self, program, args):
+                self._state = 2
+                worker_started.append((program, list(args), self._wd))
+
+            def write(self, data):
+                raw = bytes(data)
+                worker_written.append(raw.decode("utf-8", errors="replace").strip())
+                return len(raw)
+
+            def closeWriteChannel(self):
+                self._closed_write = True
+
+            def readAllStandardOutput(self):
+                out = self._out_buf
+                self._out_buf = b""
+                return out
+
+            def feed_stdout(self, text):
+                self._out_buf += text.encode("utf-8")
+                for cb in list(self._out_cbs):
+                    cb()
+
+            def kill(self):
+                self._state = tool_mod._PROC_NOT_RUNNING
+
+            def waitForFinished(self, _ms):
+                self._state = tool_mod._PROC_NOT_RUNNING
+                return True
+
+            def deleteLater(self):
+                pass
+
+        with patch.object(tool_mod, "QProcess", _FakeWorkerProc):
+            # 1) First cached run (Mode 1) starts persistent worker and queues job until ready event arrives
+            tool.radio_full.setChecked(True)
+            tool.mode_combobox.setCurrentText("singles")
+            tool._initiate_run_prediction_script()
+            assert len(worker_started) == 1
+            assert worker_started[0][1][1].endswith("model_worker.py")
+            assert tool._worker_busy is True
+            assert tool._pending_worker_job is not None
+            assert tool._pending_worker_job["runner"] == "inference"
+            assert len(worker_written) == 0
+
+            # Deliver split-chunk ready + loaded status + job_done across multiple stdout pipe reads
+            wproc = tool.worker_proc
+            wproc.feed_stdout('[ESM_MSR_WORKER_EVENT] {"event":"rea')
+            assert len(worker_written) == 0
+            wproc.feed_stdout('dy","pid":999}\n')
+            assert len(worker_written) == 1
+            req1 = json.loads(worker_written[-1])
+            assert req1["cmd"] == "run" and req1["runner"] == "inference"
+            jid1 = req1["job_id"]
+
+            wproc.feed_stdout(
+                '[ESM_MSR_WORKER_EVENT] {"event":"status","state":"loaded_device","backbone":"esm3_sm_open_v0",'
+                '"device":"cuda","dtype":"bfloat16","checkpoint":"lora_seed1.safetensors","has_wt_cache":true}\n'
+            )
+            wproc.feed_stdout(
+                f'[ESM_MSR_WORKER_EVENT] {{"event":"job_done","job_id":"{jid1}","ok":true,"exit_code":0,'
+                f'"output_csv":"{out_csv_target}","cache_hit":false,"elapsed_s":1.2,"error":""}}\n'
+            )
+            app.processEvents()
+            assert tool._worker_busy is False
+            assert tool.unload_model_button.isEnabled() is True
+            assert tool._cache_idle_timer.isActive() is True
+            # Auto-offload command was sent automatically on CUDA under default 'offload_ram' policy!
+            assert json.loads(worker_written[-1]) == {"cmd": "offload"}
+
+            wproc.feed_stdout(
+                '[ESM_MSR_WORKER_EVENT] {"event":"status","state":"offloaded_cpu","backbone":"esm3_sm_open_v0",'
+                '"device":"cuda","dtype":"bfloat16","checkpoint":"lora_seed1.safetensors","offloaded":true}\n'
+            )
+            app.processEvents()
+            assert "VRAM freed" in tool.cache_status_label.text()
+
+            # 2) Second cached run (Mode 1 + Backbone Muts) reuses SAME worker (no new worker_started!)
+            tool.backbone_muts_edit.setText("A-2V")
+            tool.backbone_ref_combobox.setCurrentIndex(0)
+            app.processEvents()
+            tool._initiate_run_prediction_script()
+            assert len(worker_started) == 1  # Reused persistent worker!
+            req2 = json.loads(worker_written[-1])
+            assert req2["cmd"] == "run" and req2["runner"] == "backbone_screen"
+            wproc.feed_stdout(
+                f'[ESM_MSR_WORKER_EVENT] {{"event":"job_done","job_id":"{req2["job_id"]}","ok":true,"exit_code":0,'
+                f'"output_csv":"{out_csv_target}","cache_hit":true,"elapsed_s":0.3,"error":""}}\n'
+            )
+            app.processEvents()
+            assert "(cached model)" in tool.status_label.text()
+            tool.backbone_muts_edit.setText("")
+
+            # 3) Third cached run (Mode 3 Fast Top-N) & Fourth (Mode 4 Combinatorial) reuse SAME worker
+            tool.radio_fast_doubles.setChecked(True)
+            app.processEvents()
+            tool._initiate_run_prediction_script()
+            assert len(worker_started) == 1
+            req3 = json.loads(worker_written[-1])
+            assert req3["runner"] == "fast_doubles"
+            wproc.feed_stdout(
+                f'[ESM_MSR_WORKER_EVENT] {{"event":"job_done","job_id":"{req3["job_id"]}","ok":true,"exit_code":0,'
+                f'"output_csv":"{out_csv_target}","cache_hit":true,"elapsed_s":0.4,"error":""}}\n'
+            )
+
+            tool.radio_combinatorial.setChecked(True)
+            tool.comb_positions_edit.setText("14,15A")
+            app.processEvents()
+            tool._initiate_run_prediction_script()
+            assert len(worker_started) == 1
+            req4 = json.loads(worker_written[-1])
+            assert req4["runner"] == "combinatorial_screen"
+            # Test STOP button during active cached worker job
+            tool._stop_prediction_script(silent=True)
+            assert tool.worker_proc is None
+            assert tool._worker_busy is False
+            assert "stopped by user" in tool.cache_status_label.text().lower()
+
+            # 4) Idle auto-unload timer & manual Unload cleanly shut down idle worker
+            tool.radio_full.setChecked(True)
+            tool._initiate_run_prediction_script()
+            assert len(worker_started) == 2
+            wproc2 = tool.worker_proc
+            wproc2.feed_stdout('[ESM_MSR_WORKER_EVENT] {"event":"ready","pid":1000}\n')
+            req5 = json.loads(worker_written[-1])
+            wproc2.feed_stdout(
+                f'[ESM_MSR_WORKER_EVENT] {{"event":"job_done","job_id":"{req5["job_id"]}","ok":true,"exit_code":0,'
+                f'"output_csv":"{out_csv_target}","cache_hit":false,"elapsed_s":1.0,"error":""}}\n'
+            )
+            tool._on_cache_idle_timeout()
+            assert tool.worker_proc is None
+            assert "Auto-unloaded" in tool.cache_status_label.text()
+            assert json.loads(worker_written[-1]) == {"cmd": "shutdown"}
+
+        # Turn caching back OFF (default) before continuing
+        tool.keep_model_cached_checkbox.setChecked(False)
+        app.processEvents()
+        assert tool.cache_options_frame.isHidden() is True
+
         # Direct hf:// URI in Checkpoint field passes through cleanly without missing-file error
         tool.checkpoint_path_edit.setText("hf://sareeves96/esm-msr/lora_seed1.safetensors")
         app.processEvents()
@@ -2579,6 +3320,7 @@ def test_isolated_wheel_install_and_native_cli_commands(tmp_path):
         assert any(n.endswith("/fast_doubles.py") for n in wnames)
         assert any(n.endswith("/combinatorial_screen.py") for n in wnames)
         assert any(n.endswith("/backbone_screen.py") for n in wnames)
+        assert any(n.endswith("/model_worker.py") for n in wnames)
     for iso_sp in (iso_home / ".local" / "share" / "ChimeraX").glob("*/lib/python*/site-packages"):
         assert not list(iso_sp.glob("pandas*")), f"Unexpected pandas installed in {iso_sp}"
         assert not list(iso_sp.glob("numpy*")), f"Unexpected numpy installed in {iso_sp}"

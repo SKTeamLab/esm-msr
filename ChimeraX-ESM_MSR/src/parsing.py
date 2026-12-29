@@ -2292,6 +2292,7 @@ def parse_download_done_line(line: str) -> Optional[Dict[str, Any]]:
 
 SETUP_PROGRESS_PREFIX = "[ESM_MSR_SETUP_PROGRESS]"
 SETUP_DONE_PREFIX = "[ESM_MSR_SETUP_DONE]"
+WORKER_EVENT_PREFIX = "[ESM_MSR_WORKER_EVENT]"
 AUTO_PORTABLE_PYTHON_SENTINEL = "__AUTO_PORTABLE_PYTHON_311__"
 PORTABLE_PYTHON_RELEASE_TAG = "20261215"
 PORTABLE_PYTHON_VERSION = "3.11.18"
@@ -2983,6 +2984,18 @@ def parse_setup_done_line(line: str) -> Optional[Dict[str, Any]]:
     if not line or SETUP_DONE_PREFIX not in line:
         return None
     raw = line.split(SETUP_DONE_PREFIX, 1)[1].strip()
+    try:
+        data = json.loads(raw)
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
+def parse_worker_event_line(line: str) -> Optional[Dict[str, Any]]:
+    """Parse ``[ESM_MSR_WORKER_EVENT] {...}`` JSON event line emitted by ``model_worker.py``."""
+    if not line or WORKER_EVENT_PREFIX not in line:
+        return None
+    raw = line.split(WORKER_EVENT_PREFIX, 1)[1].strip()
     try:
         data = json.loads(raw)
         return data if isinstance(data, dict) else None

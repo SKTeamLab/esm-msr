@@ -1,4 +1,5 @@
 # vim: set expandtab shiftwidth=4 softtabstop=4:
+import json
 import os
 import platform
 import re
@@ -23,7 +24,7 @@ from Qt.QtWidgets import (
     QPlainTextEdit, QTableWidget, QTableWidgetItem, QAbstractItemView,
     QHeaderView, QApplication, QDialog,
 )
-from Qt.QtCore import Qt, QProcess, QSettings, QProcessEnvironment
+from Qt.QtCore import Qt, QProcess, QSettings, QProcessEnvironment, QTimer
 from Qt.QtGui import QColor, QIcon, QPixmap
 
 from .commands import (
@@ -91,6 +92,7 @@ from .parsing import (
     parse_setup_done_line,
     parse_setup_progress_line,
     parse_tqdm_progress,
+    parse_worker_event_line,
     read_hparams_backbone,
     read_hparams_lora_alphas,
     resolve_python_command,
@@ -723,6 +725,23 @@ class ESM_MSR_Tool(ToolInstance):
         self._generated_clone_models = set()
         self.proc = None
 
+        # Opt-in persistent model-cache worker state (default OFF)
+        self.worker_proc = None
+        self._worker_ready = False
+        self._worker_busy = False
+        self._worker_identity = None
+        self._worker_stdout_buf = ""
+        self._worker_job_seq = 0
+        self._worker_active_job_id = ""
+        self._pending_worker_job = None
+        self._worker_state = "empty"
+        self._worker_meta = {}
+        self._worker_user_stopped = False
+        self._worker_status_note = ""
+        self._cache_idle_timer = QTimer()
+        self._cache_idle_timer.setSingleShot(True)
+        self._cache_idle_timer.timeout.connect(self._on_cache_idle_timeout)
+
         # CSV capability & two-stage run tracking
         self._available_score_cols = None
         self._available_epi_cols = None
@@ -803,11 +822,19 @@ class ESM_MSR_Tool(ToolInstance):
                     pass
                 setattr(self, attr, None)
 
-        # Terminate any running subprocess safely
+        # Stop idle cache timer & terminate any running/cached subprocesses safely
+        try:
+            self._stop_cache_idle_timer()
+        except Exception:
+            pass
         try:
             self._stop_prediction_script(silent=True)
         except Exception as e:
             self.session.logger.warning(f"Error stopping prediction process during tool close: {e}")
+        try:
+            self._shutdown_worker(wait_ms=600, silent=True, reason="tool close")
+        except Exception as e:
+            self.session.logger.warning(f"Error shutting down cached model worker during tool close: {e}")
 
         # Clean up ESM-MSR dedicated pseudobond groups, 2D legend labels, and color key
         try:
@@ -1181,8 +1208,71 @@ class ESM_MSR_Tool(ToolInstance):
             "Increase to 16–32 on CUDA GPUs for faster double-mutant or zero-shot screening; lower if you encounter out-of-memory errors."
         )
         device_grid.addWidget(self.batch_size_spinbox, 1, 1)
+
+        self.keep_model_cached_checkbox = QCheckBox("Keep model cached")
+        self.keep_model_cached_checkbox.setChecked(False)
+        self.keep_model_cached_checkbox.setToolTip(
+            "Optional (default OFF): keep a background inference worker alive between runs so repeated screens "
+            "(e.g. evaluating one mutation at a time or iterating on fixed backbone mutations) skip reloading model weights from disk."
+        )
+        self.keep_model_cached_checkbox.toggled.connect(self._on_keep_model_cached_toggled)
+        device_grid.addWidget(self.keep_model_cached_checkbox, 1, 2, 1, 2)
+
         device_grid.setColumnStretch(1, 1)
         device_grid.setColumnStretch(3, 1)
+
+        self.cache_options_frame = QFrame()
+        self.cache_options_frame.setFrameShape(_qt_enum(QFrame, "Shape", "StyledPanel"))
+        self.cache_options_frame.setVisible(False)
+        cache_opts_layout = QVBoxLayout()
+        cache_opts_layout.setContentsMargins(6, 5, 6, 5)
+        cache_opts_layout.setSpacing(4)
+        self.cache_options_frame.setLayout(cache_opts_layout)
+
+        cache_ctrl_row = QHBoxLayout()
+        cache_ctrl_row.setSpacing(5)
+        cache_ctrl_row.addWidget(QLabel("Idle:"))
+        self.cache_idle_policy_combobox = QComboBox()
+        self.cache_idle_policy_combobox.setSizeAdjustPolicy(_qt_enum(QComboBox, "SizeAdjustPolicy", "AdjustToContents"))
+        self.cache_idle_policy_combobox.addItem("RAM offload (free VRAM)", "offload_ram")
+        self.cache_idle_policy_combobox.addItem("Keep on device", "keep_device")
+        self.cache_idle_policy_combobox.setToolTip(
+            "GPU/MPS idle memory behavior between runs:\n"
+            "• RAM offload (free VRAM) [default]: moves weights to host RAM after each run so GPU VRAM is freed immediately "
+            "while reload takes ~1–2 s instead of full disk load.\n"
+            "• Keep on device: keeps weights resident on GPU/MPS for instant back-to-back runs until Timeout or Unload."
+        )
+        self.cache_idle_policy_combobox.currentIndexChanged.connect(self._on_cache_policy_changed)
+        cache_ctrl_row.addWidget(self.cache_idle_policy_combobox, stretch=1)
+
+        cache_ctrl_row.addWidget(QLabel("Timeout:"))
+        self.cache_timeout_spinbox = QSpinBox()
+        self.cache_timeout_spinbox.setRange(0, 120)
+        self.cache_timeout_spinbox.setValue(10)
+        self.cache_timeout_spinbox.setSuffix(" min")
+        self.cache_timeout_spinbox.setSpecialValueText("Never")
+        self.cache_timeout_spinbox.setMaximumWidth(74)
+        self.cache_timeout_spinbox.setToolTip(
+            "Automatically unload cached weights and stop the background worker after this many idle minutes (0 = Never)."
+        )
+        self.cache_timeout_spinbox.valueChanged.connect(self._on_cache_timeout_changed)
+        cache_ctrl_row.addWidget(self.cache_timeout_spinbox)
+
+        self.unload_model_button = QPushButton("Unload")
+        self.unload_model_button.setEnabled(False)
+        self.unload_model_button.setStyleSheet("padding: 2px 8px;")
+        self.unload_model_button.setToolTip("Immediately unload cached model weights and free worker RAM/VRAM.")
+        self.unload_model_button.clicked.connect(self._handle_unload_cached_model)
+        cache_ctrl_row.addWidget(self.unload_model_button)
+        cache_opts_layout.addLayout(cache_ctrl_row)
+
+        self.cache_status_label = QLabel("")
+        self.cache_status_label.setWordWrap(True)
+        self.cache_status_label.setSizePolicy(_SIZE_EXPANDING, _qt_enum(QSizePolicy, "Policy", "Minimum"))
+        self.cache_status_label.setStyleSheet("color: #555555; font-size: 11px;")
+        cache_opts_layout.addWidget(self.cache_status_label)
+
+        device_grid.addWidget(self.cache_options_frame, 2, 0, 1, 4)
 
         self.compute_warning_label = QLabel("")
         self.compute_warning_label.setWordWrap(True)
@@ -1191,7 +1281,7 @@ class ESM_MSR_Tool(ToolInstance):
             "border-radius: 3px; padding: 3px 6px; font-size: 11px;"
         )
         self.compute_warning_label.setVisible(False)
-        device_grid.addWidget(self.compute_warning_label, 2, 0, 1, 4)
+        device_grid.addWidget(self.compute_warning_label, 3, 0, 1, 4)
 
         layout.addWidget(device_group)
 
@@ -2758,6 +2848,20 @@ class ESM_MSR_Tool(ToolInstance):
             return "cuda"
         return "cpu"
 
+    def _settings_bool(self, key: str, default: bool = False) -> bool:
+        raw = self.settings.value(key, default)
+        if isinstance(raw, bool):
+            return raw
+        if isinstance(raw, (int, float)):
+            return bool(raw)
+        if isinstance(raw, str):
+            low = raw.strip().lower()
+            if low in ("1", "true", "yes", "on"):
+                return True
+            if low in ("0", "false", "no", "off", ""):
+                return False
+        return bool(default)
+
     def _init_compute_defaults(self):
         if not hasattr(self, "device_combobox"):
             return
@@ -2782,6 +2886,30 @@ class ESM_MSR_Tool(ToolInstance):
                     self.batch_size_spinbox.setValue(bs_int)
             except (TypeError, ValueError):
                 pass
+        if hasattr(self, "keep_model_cached_checkbox"):
+            # Default strictly OFF unless explicitly enabled previously
+            cached_on = self._settings_bool("model_cache_enabled", False)
+            self.keep_model_cached_checkbox.blockSignals(True)
+            self.keep_model_cached_checkbox.setChecked(cached_on)
+            self.keep_model_cached_checkbox.blockSignals(False)
+        if hasattr(self, "cache_idle_policy_combobox"):
+            saved_pol = str(self.settings.value("model_cache_idle_policy", "offload_ram") or "offload_ram").strip()
+            pidx = self.cache_idle_policy_combobox.findData(saved_pol)
+            if pidx >= 0:
+                self.cache_idle_policy_combobox.blockSignals(True)
+                self.cache_idle_policy_combobox.setCurrentIndex(pidx)
+                self.cache_idle_policy_combobox.blockSignals(False)
+        if hasattr(self, "cache_timeout_spinbox"):
+            saved_to = self.settings.value("model_cache_timeout_min", 10)
+            try:
+                to_int = int(saved_to)
+                if 0 <= to_int <= 120:
+                    self.cache_timeout_spinbox.blockSignals(True)
+                    self.cache_timeout_spinbox.setValue(to_int)
+                    self.cache_timeout_spinbox.blockSignals(False)
+            except (TypeError, ValueError):
+                pass
+        self._refresh_cache_ui_state()
 
     def _update_compute_warning(self, *_args):
         if self._closing or not hasattr(self, "compute_warning_label"):
@@ -2807,6 +2935,7 @@ class ESM_MSR_Tool(ToolInstance):
             msg = "Note: No NVIDIA GPU driver detected on this machine; switch Device to 'cpu' if CUDA is unavailable."
         self.compute_warning_label.setText(msg)
         self.compute_warning_label.setVisible(bool(msg))
+        self._refresh_cache_ui_state()
 
     def _on_backbone_changed(self, _index=None):
         if self._closing or not hasattr(self, "backbone_combobox"):
@@ -2817,6 +2946,7 @@ class ESM_MSR_Tool(ToolInstance):
         self._update_compute_warning()
         self._update_model_option_states()
         self._validate_file_paths()
+        self._refresh_cache_ui_state()
 
     def _refresh_base_model_status(self, *_args):
         """Show fast disk-only local cache status and precision hints for the effective base model."""
@@ -4313,6 +4443,357 @@ class ESM_MSR_Tool(ToolInstance):
         return ok
 
     # ---------------- Subprocess Management & HuggingFace Downloads -----------------
+    def _worker_is_running(self) -> bool:
+        return bool(self.worker_proc is not None and self.worker_proc.state() != _PROC_NOT_RUNNING)
+
+    def _is_any_task_running(self) -> bool:
+        one_shot_active = bool(self.proc is not None and self.proc.state() != _PROC_NOT_RUNNING)
+        return one_shot_active or bool(self._worker_busy)
+
+    def _stop_cache_idle_timer(self):
+        timer = getattr(self, "_cache_idle_timer", None)
+        if timer is not None:
+            try:
+                timer.stop()
+            except Exception:
+                pass
+
+    def _arm_cache_idle_timer(self):
+        self._stop_cache_idle_timer()
+        if self._closing or not hasattr(self, "cache_timeout_spinbox"):
+            return
+        if not self._worker_is_running() or self._worker_busy:
+            return
+        mins = int(self.cache_timeout_spinbox.value())
+        if mins > 0:
+            self._cache_idle_timer.start(mins * 60 * 1000)
+
+    def _refresh_cache_ui_state(self):
+        if self._closing or not hasattr(self, "keep_model_cached_checkbox"):
+            return
+        enabled = self.keep_model_cached_checkbox.isChecked()
+        alive = self._worker_is_running()
+        show_frame = enabled or alive
+        self.cache_options_frame.setVisible(show_frame)
+
+        dev_txt = self.device_combobox.currentText() if hasattr(self, "device_combobox") else "cpu"
+        is_accel = dev_txt.startswith("cuda") or dev_txt == "mps"
+        self.cache_idle_policy_combobox.setEnabled(is_accel)
+        if not is_accel:
+            self.cache_idle_policy_combobox.setToolTip(
+                "RAM offload applies only when running on GPU/MPS; CPU models are already resident in host RAM."
+            )
+        else:
+            self.cache_idle_policy_combobox.setToolTip(
+                "GPU/MPS idle memory behavior between runs:\n"
+                "• RAM offload (free VRAM) [default]: frees GPU VRAM after each run while keeping fast CPU→GPU reload.\n"
+                "• Keep on device: keeps weights resident on GPU/MPS until Timeout or Unload."
+            )
+
+        self.unload_model_button.setEnabled(alive and not self._worker_busy)
+
+        state = self._worker_state
+        meta = self._worker_meta or {}
+        bb_key = meta.get("backbone") or ""
+        bb_short = BASE_MODEL_SPECS.get(bb_key, {}).get("short_name", bb_key) if bb_key else ""
+        dtype_s = meta.get("dtype") or ""
+        dev_s = meta.get("device") or ""
+        ckpt_s = meta.get("checkpoint") or ""
+        wt_note = " + WT cache" if meta.get("has_wt_cache") else ""
+
+        eff_bb = self._resolve_effective_backbone() if hasattr(self, "backbone_combobox") else "esm3_sm_open_v0"
+        big_note = ""
+        if eff_bb == "esmc_6b":
+            big_note = " (Note: ESMC-6B uses ~12+ GB RAM/VRAM when cached)"
+
+        style = "color: #555555; font-size: 11px;"
+        if state == "starting":
+            text = "Starting persistent model-cache worker..."
+            style = "color: #1565c0; font-size: 11px;"
+        elif state == "loading":
+            lbl = bb_short or "model"
+            text = f"Loading {lbl} ({dtype_s or dev_txt}) into persistent cache..."
+            style = "color: #1565c0; font-size: 11px;"
+        elif state == "loaded_device" and alive:
+            detail = f"{bb_short} ({dtype_s}" + (f", {ckpt_s}" if ckpt_s else "") + f"){wt_note}"
+            if self._worker_busy:
+                text = f"Running on {dev_s}: {detail}"
+                style = "color: #1565c0; font-size: 11px;"
+            else:
+                text = f"✓ Cached on {dev_s}: {detail} — ready for fast re-runs"
+                style = "color: #1b7a3d; font-size: 11px;"
+        elif state == "offloaded_cpu" and alive:
+            detail = f"{bb_short} ({dtype_s}" + (f", {ckpt_s}" if ckpt_s else "") + f"){wt_note}"
+            text = f"✓ Cached in CPU RAM: {detail} (VRAM freed) — fast reload on next Run"
+            style = "color: #1b7a3d; font-size: 11px;"
+        else:
+            if self._worker_status_note:
+                text = self._worker_status_note
+                style = "color: #9a6700; font-size: 11px;"
+            elif is_accel:
+                pol = self.cache_idle_policy_combobox.currentData() or "offload_ram"
+                pol_desc = "offloads to RAM to free VRAM between runs" if pol == "offload_ram" else "stays on device between runs"
+                text = f"Cache idle (loads on first Run; {pol_desc}){big_note}"
+            else:
+                text = f"Cache idle (loads into RAM on first Run; skips disk load on repeat screens){big_note}"
+
+        self.cache_status_label.setText(text)
+        self.cache_status_label.setStyleSheet(style)
+        if self.cache_options_frame.layout() is not None:
+            self.cache_options_frame.layout().activate()
+
+    def _on_keep_model_cached_toggled(self, checked):
+        if self._closing:
+            return
+        self.settings.setValue("model_cache_enabled", bool(checked))
+        if checked:
+            self._worker_status_note = ""
+        else:
+            self._stop_cache_idle_timer()
+            if self._worker_is_running() and not self._worker_busy:
+                self._shutdown_worker(wait_ms=1000, silent=False, reason="caching turned off")
+        self._refresh_cache_ui_state()
+
+    def _on_cache_policy_changed(self, _idx=None):
+        if self._closing or not hasattr(self, "cache_idle_policy_combobox"):
+            return
+        pol = str(self.cache_idle_policy_combobox.currentData() or "offload_ram")
+        self.settings.setValue("model_cache_idle_policy", pol)
+        if (
+            pol == "offload_ram"
+            and self._worker_is_running()
+            and self._worker_ready
+            and not self._worker_busy
+            and self._worker_state == "loaded_device"
+        ):
+            dev_s = str((self._worker_meta or {}).get("device", ""))
+            if dev_s.startswith("cuda") or dev_s == "mps":
+                self._send_worker_cmd({"cmd": "offload"})
+        self._refresh_cache_ui_state()
+
+    def _on_cache_timeout_changed(self, val=None):
+        if self._closing or not hasattr(self, "cache_timeout_spinbox"):
+            return
+        mins = int(self.cache_timeout_spinbox.value())
+        self.settings.setValue("model_cache_timeout_min", mins)
+        if self._worker_is_running() and not self._worker_busy:
+            if mins > 0:
+                self._arm_cache_idle_timer()
+            else:
+                self._stop_cache_idle_timer()
+        self._refresh_cache_ui_state()
+
+    def _on_cache_idle_timeout(self):
+        if self._closing or self._worker_busy or not self._worker_is_running():
+            return
+        mins = int(self.cache_timeout_spinbox.value()) if hasattr(self, "cache_timeout_spinbox") else 10
+        note = f"Auto-unloaded cached model after {mins} min idle."
+        self.session.logger.info(f"[ESM-MSR Cache] {note}")
+        self._append_log(f"[Cache] {note}")
+        self._worker_status_note = note
+        self._shutdown_worker(wait_ms=1000, silent=True, reason=f"idle timeout ({mins} min)")
+        self._refresh_cache_ui_state()
+
+    def _handle_unload_cached_model(self):
+        if self._worker_busy:
+            self._set_status("Cannot unload model while a prediction is running (click STOP to cancel).", level="warning")
+            return
+        if not self._worker_is_running():
+            self._worker_state = "empty"
+            self._worker_meta = {}
+            self._refresh_cache_ui_state()
+            return
+        self._worker_status_note = "Model unloaded (RAM/VRAM freed — reloads on next Run)."
+        self._shutdown_worker(wait_ms=1200, silent=False, reason="unloaded by user")
+        self._set_status("Unloaded cached model and freed RAM/VRAM.", level="info")
+        self._refresh_cache_ui_state()
+
+    def _kill_process_tree(self, proc):
+        """Terminate a QProcess and its child processes safely (never sending kill -9 0)."""
+        if proc is None:
+            return
+        try:
+            pid = proc.processId()
+            # CRITICAL P0 GUARD: never send kill -9 0 (which would SIGKILL ChimeraX's own process group!)
+            if pid and pid > 0:
+                if platform.system() == "Windows":
+                    subprocess.run(
+                        ["taskkill", "/F", "/T", "/PID", str(pid)],
+                        capture_output=True,
+                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                    )
+                else:
+                    subprocess.run(["pkill", "-9", "-P", str(pid)], capture_output=True)
+                    subprocess.run(["kill", "-9", str(pid)], capture_output=True)
+            proc.kill()
+            proc.waitForFinished(1000)
+        except Exception as e:
+            self.session.logger.error(f"Failed while terminating subprocess tree: {e}")
+
+    def _send_worker_cmd(self, payload: dict) -> bool:
+        if not self._worker_is_running():
+            return False
+        try:
+            raw = (json.dumps(payload, ensure_ascii=True, separators=(",", ":")) + "\n").encode("utf-8")
+            written = self.worker_proc.write(raw)
+            return written is not None and int(written) >= 0
+        except Exception as e:
+            self.session.logger.error(f"Failed writing command to cached worker: {e}")
+            return False
+
+    def _shutdown_worker(self, wait_ms: int = 1000, silent: bool = False, reason: str = ""):
+        self._stop_cache_idle_timer()
+        self._pending_worker_job = None
+        proc = self.worker_proc
+        self.worker_proc = None
+        self._worker_ready = False
+        self._worker_busy = False
+        self._worker_identity = None
+        self._worker_active_job_id = ""
+        self._worker_stdout_buf = ""
+        self._worker_state = "empty"
+        self._worker_meta = {}
+        if proc is not None:
+            for sig in (proc.readyReadStandardOutput, proc.errorOccurred, proc.finished):
+                try:
+                    sig.disconnect()
+                except Exception:
+                    pass
+            try:
+                if proc.state() != _PROC_NOT_RUNNING:
+                    try:
+                        raw = (json.dumps({"cmd": "shutdown"}) + "\n").encode("utf-8")
+                        proc.write(raw)
+                        proc.closeWriteChannel()
+                    except Exception:
+                        pass
+                    if not proc.waitForFinished(max(100, int(wait_ms))):
+                        self._kill_process_tree(proc)
+            finally:
+                try:
+                    proc.deleteLater()
+                except Exception:
+                    pass
+            if not silent:
+                note = f" ({reason})" if reason else ""
+                self._append_log(f"[Cache] Persistent worker stopped{note}.")
+        if not self._closing:
+            self._refresh_cache_ui_state()
+
+    def _ensure_worker_started(self, program: str, base_args, repo_dir: str) -> bool:
+        """Start (or reuse) the persistent ``model_worker.py`` subprocess for ``(program, base_args, repo_dir)``."""
+        identity = (str(program), tuple(str(a) for a in base_args), os.path.normpath(os.path.abspath(repo_dir)))
+        if self._worker_is_running() and self._worker_identity == identity:
+            return True
+
+        if self._worker_is_running():
+            self._append_log("[Cache] Python environment or Base Repo changed; restarting persistent worker...")
+            self._shutdown_worker(wait_ms=1000, silent=True, reason="env changed")
+
+        worker_py = os.path.normpath(os.path.join(os.path.dirname(__file__), "model_worker.py"))
+        worker_args = list(base_args) + [worker_py, "--repo_dir", identity[2]]
+
+        proc = QProcess()
+        proc.setProcessChannelMode(_PROC_MERGED)
+        proc.setWorkingDirectory(identity[2])
+
+        process_env = QProcessEnvironment.systemEnvironment()
+        src_path = os.path.normpath(os.path.join(identity[2], "src"))
+        current_pythonpath = process_env.value("PYTHONPATH", "")
+        new_pythonpath = f"{src_path}{os.pathsep}{current_pythonpath}" if current_pythonpath else src_path
+        process_env.insert("PYTHONPATH", new_pythonpath)
+        process_env.insert("PYTHONUNBUFFERED", "1")
+        process_env.insert("PYTHONUTF8", "1")
+        process_env.insert("PYTHONIOENCODING", "utf-8")
+        proc.setProcessEnvironment(process_env)
+
+        proc.readyReadStandardOutput.connect(self._on_worker_output)
+        proc.errorOccurred.connect(self._on_worker_error)
+        proc.finished.connect(self._on_worker_finished)
+
+        self.worker_proc = proc
+        self._worker_ready = False
+        self._worker_identity = identity
+        self._worker_stdout_buf = ""
+        self._worker_state = "starting"
+        self._worker_meta = {}
+        self._worker_status_note = ""
+        self._refresh_cache_ui_state()
+
+        self.session.logger.info(f"Starting persistent ESM-MSR model-cache worker: {program} {' '.join(worker_args)}")
+        self._append_log(f"[Cache] Starting persistent worker ({os.path.basename(program)})...")
+        proc.start(program, worker_args)
+        return True
+
+    def _launch_cached_worker_job(
+        self,
+        program: str,
+        base_args,
+        run_workdir: str,
+        *,
+        runner: str,
+        argv,
+        title_banner: str,
+        init_msg: str,
+        output_label_text: str = None,
+    ):
+        """Dispatch a screening job to the persistent model-cache worker."""
+        self._stop_cache_idle_timer()
+        self._worker_status_note = ""
+
+        self._append_log(f"=== {title_banner} [Cached Worker] ===")
+        self._append_log(f"CWD: {run_workdir}")
+        self._append_log(f"RUNNER: {runner} {' '.join(shlex.quote(str(x)) for x in argv)}")
+
+        self._active_task_kind = "inference"
+        self._last_download_result = None
+        self._last_setup_result = None
+        self._last_error_summary = ""
+        self._last_error_lines = []
+        self._active_run_python = os.path.normpath(os.path.abspath(program)) if program and os.path.isfile(program) else ""
+        self._user_stopped = False
+        self._worker_user_stopped = False
+
+        self._worker_job_seq += 1
+        job_id = f"job_{self._worker_job_seq}"
+        self._worker_active_job_id = job_id
+        self._worker_busy = True
+
+        self._set_status(init_msg, level="info")
+        self.run_prediction_button.setVisible(False)
+        self.stop_prediction_button.setVisible(True)
+        self.load_button.setEnabled(False)
+        self.load_last_output_button.setEnabled(False)
+        if hasattr(self, "download_base_model_button"):
+            self.download_base_model_button.setEnabled(False)
+        if hasattr(self, "download_hf_lora_button"):
+            self.download_hf_lora_button.setEnabled(False)
+        if hasattr(self, "setup_env_button"):
+            self.setup_env_button.setEnabled(False)
+        if hasattr(self, "env_banner_setup_btn"):
+            self.env_banner_setup_btn.setEnabled(False)
+        if output_label_text is not None:
+            self.prediction_output_label.setText(output_label_text)
+
+        self.progress_bar.setRange(0, 0)
+        self.progress_bar.setVisible(True)
+
+        job_payload = {
+            "cmd": "run",
+            "job_id": job_id,
+            "runner": str(runner),
+            "argv": [str(a) for a in argv],
+            "cwd": run_workdir,
+        }
+
+        self._ensure_worker_started(program, base_args, self.base_repo_path)
+        self._refresh_cache_ui_state()
+        if self._worker_ready:
+            self._pending_worker_job = None
+            self._send_worker_cmd(job_payload)
+        else:
+            self._pending_worker_job = job_payload
+
     def _reset_run_controls(self):
         if self._closing:
             return
@@ -4331,6 +4812,7 @@ class ESM_MSR_Tool(ToolInstance):
         if hasattr(self, "env_banner_setup_btn"):
             self.env_banner_setup_btn.setEnabled(True)
         self._refresh_load_last_output_button()
+        self._refresh_cache_ui_state()
         self.progress_bar.setVisible(False)
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(0)
@@ -4461,9 +4943,12 @@ class ESM_MSR_Tool(ToolInstance):
         dry_run: bool = False,
     ) -> bool:
         """Launch ``ChimeraX-ESM_MSR/src/setup_env.py`` asynchronously via QProcess."""
-        if self.proc and self.proc.state() != _PROC_NOT_RUNNING:
+        if self._is_any_task_running():
             self._set_status("Another task is already running.", level="warning")
             return False
+        # Release any idle persistent worker so modifying/recreating the venv never hits open file locks.
+        if self._worker_is_running():
+            self._shutdown_worker(wait_ms=1000, silent=True, reason="environment setup")
 
         clean_repo = os.path.normpath(os.path.abspath(os.path.expanduser(repo_dir or "")))
         clean_env = os.path.normpath(os.path.abspath(os.path.expanduser(env_dir or "")))
@@ -4542,7 +5027,7 @@ class ESM_MSR_Tool(ToolInstance):
         return True
 
     def _handle_open_env_setup_dialog(self, _checked=False, *, force_clean_venv: bool = False, issue_hint: str = ""):
-        if self.proc and self.proc.state() != _PROC_NOT_RUNNING:
+        if self._is_any_task_running():
             self._set_status("Another task is already running.", level="warning")
             return
         raw_repo = self._current_base_repo()
@@ -4629,7 +5114,7 @@ class ESM_MSR_Tool(ToolInstance):
 
     def start_base_model_download(self, backbone=None, local_dir=None, hf_token=None, force=False):
         """Launch ``python -m esm_msr.downloads base`` in the configured Python environment."""
-        if self.proc and self.proc.state() != _PROC_NOT_RUNNING:
+        if self._is_any_task_running():
             self._set_status("Another task is already running.", level="warning")
             return False
 
@@ -4696,7 +5181,7 @@ class ESM_MSR_Tool(ToolInstance):
         force: bool = False,
     ):
         """Launch ``python -m esm_msr.downloads lora`` in the configured Python environment."""
-        if self.proc and self.proc.state() != _PROC_NOT_RUNNING:
+        if self._is_any_task_running():
             self._set_status("Another task is already running.", level="warning")
             return False
 
@@ -4735,7 +5220,7 @@ class ESM_MSR_Tool(ToolInstance):
         return True
 
     def _handle_open_hf_lora_dialog(self):
-        if self.proc and self.proc.state() != _PROC_NOT_RUNNING:
+        if self._is_any_task_running():
             self._set_status("Another task is already running.", level="warning")
             return
         raw_repo = self.base_repo_path_edit.text().strip()
@@ -4768,6 +5253,44 @@ class ESM_MSR_Tool(ToolInstance):
         )
 
     def _stop_prediction_script(self, silent=False):
+        if self._worker_busy and self.worker_proc is not None:
+            self._user_stopped = True
+            self._worker_user_stopped = True
+            self._pending_worker_job = None
+            self._stop_cache_idle_timer()
+            if not silent:
+                self.session.logger.warning("Terminating cached model worker process tree...")
+                self._set_status("Terminating prediction process...", level="warning")
+                self._append_log("[STOP] Terminating cached model worker process tree...")
+            proc = self.worker_proc
+            self.worker_proc = None
+            for sig in (proc.readyReadStandardOutput, proc.errorOccurred, proc.finished):
+                try:
+                    sig.disconnect()
+                except Exception:
+                    pass
+            self._worker_ready = False
+            self._worker_busy = False
+            self._worker_identity = None
+            self._worker_active_job_id = ""
+            self._worker_stdout_buf = ""
+            self._worker_state = "empty"
+            self._worker_meta = {}
+            self._worker_status_note = "Cache cleared (stopped by user — reloads on next Run)."
+            try:
+                self._kill_process_tree(proc)
+            finally:
+                try:
+                    proc.deleteLater()
+                except Exception:
+                    pass
+                self._cleanup_temp_dir()
+                self._reset_run_controls()
+                if not silent:
+                    self.prediction_output_label.setText("Predicted output file: Terminated")
+                    self._set_status("Execution stopped by user (model cache cleared).", level="warning")
+            return
+
         if self.proc and self.proc.state() != _PROC_NOT_RUNNING:
             self._user_stopped = True
             if not silent:
@@ -4776,21 +5299,7 @@ class ESM_MSR_Tool(ToolInstance):
                 self._append_log("[STOP] Terminating prediction process tree...")
 
             try:
-                pid = self.proc.processId()
-                # CRITICAL P0 GUARD: never send kill -9 0 (which would SIGKILL ChimeraX's own process group!)
-                if pid and pid > 0:
-                    if platform.system() == "Windows":
-                        subprocess.run(
-                            ["taskkill", "/F", "/T", "/PID", str(pid)],
-                            capture_output=True,
-                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-                        )
-                    else:
-                        subprocess.run(["pkill", "-9", "-P", str(pid)], capture_output=True)
-                        subprocess.run(["kill", "-9", str(pid)], capture_output=True)
-
-                self.proc.kill()
-                self.proc.waitForFinished(1000)
+                self._kill_process_tree(self.proc)
             except Exception as e:
                 self.session.logger.error(f"Failed while stopping prediction process: {e}")
             finally:
@@ -4803,7 +5312,7 @@ class ESM_MSR_Tool(ToolInstance):
     def _initiate_run_prediction_script(self):
         self.session.logger.info("****** Running prediction ******")
 
-        if self.proc and self.proc.state() != _PROC_NOT_RUNNING:
+        if self._is_any_task_running():
             self._set_status("Prediction is already running.", level="warning")
             self.session.logger.warning("Prediction already running; ignoring new request.")
             return
@@ -4825,6 +5334,15 @@ class ESM_MSR_Tool(ToolInstance):
         self.settings.setValue("compute_device", self.device_combobox.currentText())
         self.settings.setValue("compute_dtype", self.model_dtype_combobox.currentText())
         self.settings.setValue("compute_batch_size", int(self.batch_size_spinbox.value()))
+        if hasattr(self, "keep_model_cached_checkbox"):
+            self.settings.setValue("model_cache_enabled", bool(self.keep_model_cached_checkbox.isChecked()))
+        if hasattr(self, "cache_idle_policy_combobox"):
+            self.settings.setValue(
+                "model_cache_idle_policy",
+                str(self.cache_idle_policy_combobox.currentData() or "offload_ram"),
+            )
+        if hasattr(self, "cache_timeout_spinbox"):
+            self.settings.setValue("model_cache_timeout_min", int(self.cache_timeout_spinbox.value()))
 
         is_fast_doubles = self.radio_fast_doubles.isChecked()
         is_combinatorial = hasattr(self, "radio_combinatorial") and self.radio_combinatorial.isChecked()
@@ -5408,17 +5926,383 @@ class ESM_MSR_Tool(ToolInstance):
             init_msg = f"Initializing {bb_short} and running inference..."
         if bb_canon:
             run_banner = f"{run_banner} | Fixed: {bb_canon} ({bb_ref})"
-        self._launch_subprocess(
-            program,
-            full_args,
-            run_workdir,
-            task_kind="inference",
-            title_banner=f"ESM-MSR Run ({run_banner} | {bb_short})",
-            init_msg=init_msg,
-            output_label_text="Predicted output file: Processing...",
-        )
 
-    # ---------------- QProcess Slots -----------------
+        use_cached_worker = bool(
+            hasattr(self, "keep_model_cached_checkbox") and self.keep_model_cached_checkbox.isChecked()
+        )
+        if use_cached_worker:
+            if is_fast_doubles:
+                worker_runner = "fast_doubles"
+            elif is_combinatorial:
+                worker_runner = "combinatorial_screen"
+            elif bb_canon:
+                worker_runner = "backbone_screen"
+            else:
+                worker_runner = "inference"
+            self._launch_cached_worker_job(
+                program,
+                base_args,
+                run_workdir,
+                runner=worker_runner,
+                argv=script_args[1:],
+                title_banner=f"ESM-MSR Run ({run_banner} | {bb_short})",
+                init_msg=init_msg,
+                output_label_text="Predicted output file: Processing...",
+            )
+        else:
+            self._launch_subprocess(
+                program,
+                full_args,
+                run_workdir,
+                task_kind="inference",
+                title_banner=f"ESM-MSR Run ({run_banner} | {bb_short})",
+                init_msg=init_msg,
+                output_label_text="Predicted output file: Processing...",
+            )
+
+    # ---------------- QProcess & Cached Worker Slots -----------------
+    def _process_output_line(self, clean_chunk: str):
+        """Parse one log/progress line from either a one-shot subprocess or the cached worker."""
+        self._append_log(clean_chunk)
+
+        # Capture concise Python exception or argparse error line for failure status banner
+        if re.search(
+            r"(?:ModuleNotFoundError|ImportError|FileNotFoundError|PermissionError|AssertionError|"
+            r"RuntimeError|ValueError|OSError|KeyError|TypeError|SyntaxError|MemoryError|"
+            r"OutOfMemoryError)\s*:|(?:^|\s)(?:error|ERROR)\s*:|symbol not found|dlopen\(|"
+            r"numpy\.dtype size changed|_ARRAY_API|undefined symbol:|DLL load failed",
+            clean_chunk,
+        ):
+            self._last_error_summary = clean_chunk[:180]
+            self._last_error_lines.append(clean_chunk[:240])
+            if len(self._last_error_lines) > 20:
+                self._last_error_lines = self._last_error_lines[-20:]
+
+        done_payload = parse_download_done_line(clean_chunk)
+        if done_payload is not None:
+            self._last_download_result = done_payload
+
+        setup_prog = parse_setup_progress_line(clean_chunk)
+        if setup_prog is not None:
+            spct, smsg = setup_prog
+            self.progress_bar.setRange(0, 100)
+            self.progress_bar.setValue(spct)
+            self._set_status(f"Setup ({spct}%): {smsg}", level="info")
+
+        setup_done = parse_setup_done_line(clean_chunk)
+        if setup_done is not None:
+            self._last_setup_result = setup_done
+
+        # Track multi-stage & cache banners cleanly
+        if "[Stage 1/2]" in clean_chunk:
+            self._current_stage_prefix = "[Stage 1/2] "
+            self._set_status(clean_chunk, level="info")
+        elif "[Selection]" in clean_chunk:
+            self._current_stage_prefix = "[Selection] "
+            self._set_status(clean_chunk, level="info")
+        elif "[Stage 2/2]" in clean_chunk:
+            self._current_stage_prefix = "[Stage 2/2] "
+            self.progress_bar.setRange(0, 100)
+            self.progress_bar.setValue(0)
+            self._set_status(clean_chunk, level="info")
+        elif "[Combinatorial]" in clean_chunk:
+            self._current_stage_prefix = "[Combinatorial] "
+            self._set_status(clean_chunk, level="info")
+        elif "[MCMC]" in clean_chunk:
+            self._current_stage_prefix = "[MCMC] "
+            self._set_status(clean_chunk, level="info")
+        elif "[Cache]" in clean_chunk and self._worker_busy:
+            self._set_status(clean_chunk, level="info")
+
+        pct = parse_tqdm_progress(clean_chunk)
+        if pct is not None:
+            if self.progress_bar.maximum() == 0:
+                self.progress_bar.setRange(0, 100)
+            self.progress_bar.setValue(pct)
+
+        if "|" in clean_chunk and ("it/s" in clean_chunk or "s/it" in clean_chunk or "%" in clean_chunk or "B/s" in clean_chunk):
+            self._set_status(f"{self._current_stage_prefix}{clean_chunk}", level="info")
+        else:
+            self.session.logger.info(clean_chunk)
+
+    def _finalize_inference_success(self, *, cache_hit: bool = False, elapsed_s=None):
+        out_path = self._active_run_output_csv or resolve_user_path(
+            self.script_output_csv_path_edit.text().strip(), self.base_repo_path
+        )
+        self.predicted_output_path = out_path
+        self._last_run_model_id = self._active_run_model_id
+        self._last_run_model_name = self._active_run_model_name
+        self._last_run_model_obj = self._active_run_model_obj
+        self._last_run_chain = self._active_run_chain
+        self._auto_select_top_m_on_load = bool(self._last_run_was_fast_doubles or self._last_run_was_combinatorial)
+        self._refresh_load_last_output_button()
+        self._refresh_base_model_status()
+        self.prediction_output_label.setText(f"Predicted output: {os.path.basename(out_path)}")
+        cache_tag = " (cached model)" if cache_hit else ""
+        if self._last_run_was_fast_doubles:
+            ord_k = int(getattr(self, "_last_run_multi_order", 2) or 2)
+            ord_title = (
+                "Doubles"
+                if ord_k == 2
+                else ("Triples" if ord_k == 3 else ("Quads" if ord_k == 4 else f"{ord_k}-Mutants"))
+            )
+            self._set_status(
+                f"Fast Top-N {ord_title} completed{cache_tag}. Click 'Load Last Output' to visualize Top-M Ranked Pairs.",
+                level="success",
+            )
+        elif self._last_run_was_combinatorial:
+            strat_title = "MCMC" if getattr(self, "_last_run_comb_strategy", "") == "mcmc" else "Deterministic"
+            self._set_status(
+                f"Combinatorial Screen ({strat_title}) completed{cache_tag}. Click 'Load Last Output' to visualize Top-M Ranked Pairs.",
+                level="success",
+            )
+        else:
+            self._set_status(
+                f"Prediction completed{cache_tag}. Click 'Load Last Output' or 'Load CSV' to visualize.",
+                level="success",
+            )
+        dt_note = f" in {float(elapsed_s):.1f}s" if elapsed_s is not None else ""
+        self._append_log(f"[Done] Exit code 0{cache_tag}{dt_note} -> {out_path}")
+
+    def _check_and_offer_env_repair_on_error(self):
+        err_blob = "\n".join(self._last_error_lines or ([self._last_error_summary] if self._last_error_summary else []))
+        env_crash_reason = classify_env_import_error(err_blob)
+        if not env_crash_reason:
+            return
+        if self._active_run_python:
+            self._runtime_broken_env = self._active_run_python
+            self._runtime_broken_reason = env_crash_reason
+        self._refresh_python_env_status()
+        self._append_log(
+            f"[Hint] {env_crash_reason}. Older or mixed conda/pip environments can cause this — "
+            "click 'Repair / Clean Setup...' above to create a fresh isolated msr_venv."
+        )
+        ui = getattr(self.session, "ui", None)
+        is_gui = bool(getattr(ui, "is_gui", False))
+        if is_gui and os.environ.get("QT_QPA_PLATFORM") != "offscreen":
+            parent = getattr(ui, "main_window", None)
+            reply = QMessageBox.question(
+                parent,
+                "Repair ESM-MSR Python Environment?",
+                f"{env_crash_reason}.\n\n"
+                "This typically happens when upgrading an older environment or mixing conda and pip packages.\n\n"
+                "Would you like to create a clean isolated msr_venv now?",
+                _MSGBOX_YES | _MSGBOX_NO,
+                _MSGBOX_YES,
+            )
+            if reply == _MSGBOX_YES:
+                self._handle_open_env_setup_dialog(
+                    force_clean_venv=True,
+                    issue_hint=f"Previous run failed: {env_crash_reason}.",
+                )
+
+    def _on_worker_output(self):
+        if self._closing or self.worker_proc is None:
+            return
+        try:
+            raw_bytes = bytes(self.worker_proc.readAllStandardOutput())
+            if not raw_bytes:
+                return
+            self._worker_stdout_buf += raw_bytes.decode("utf-8", errors="replace")
+            # Split on CR or LF while preserving any incomplete trailing fragment in the buffer
+            # so JSON worker events split across pipe reads are never truncated.
+            parts = re.split(r"[\r\n]+", self._worker_stdout_buf)
+            if self._worker_stdout_buf.endswith(("\n", "\r")):
+                self._worker_stdout_buf = ""
+                complete_lines = parts
+            else:
+                self._worker_stdout_buf = parts[-1]
+                complete_lines = parts[:-1]
+
+            for chunk in complete_lines:
+                clean_chunk = chunk.strip()
+                if not clean_chunk:
+                    continue
+                ev = parse_worker_event_line(clean_chunk)
+                if ev is not None:
+                    self._handle_worker_event(ev)
+                else:
+                    self._process_output_line(clean_chunk)
+        except Exception as e:
+            self.session.logger.error(f"Error reading cached worker output: {e}")
+
+    def _handle_worker_event(self, ev: dict):
+        if self._closing:
+            return
+        kind = str(ev.get("event", "")).strip().lower()
+        if kind == "ready":
+            self._worker_ready = True
+            if self._worker_state == "starting":
+                self._worker_state = "empty"
+            self._refresh_cache_ui_state()
+            if self._pending_worker_job is not None:
+                job = self._pending_worker_job
+                self._pending_worker_job = None
+                self._send_worker_cmd(job)
+        elif kind == "status":
+            self._worker_state = str(ev.get("state", "empty") or "empty")
+            self._worker_meta = {
+                "backbone": ev.get("backbone", ""),
+                "device": ev.get("device", ""),
+                "dtype": ev.get("dtype", ""),
+                "checkpoint": ev.get("checkpoint", ""),
+                "zero_shot": bool(ev.get("zero_shot", False)),
+                "offloaded": bool(ev.get("offloaded", False)),
+                "has_wt_cache": bool(ev.get("has_wt_cache", False)),
+                "message": ev.get("message", ""),
+            }
+            if self._worker_state in ("loaded_device", "offloaded_cpu", "loading"):
+                self._worker_status_note = ""
+            self._refresh_cache_ui_state()
+        elif kind == "job_done":
+            job_id = str(ev.get("job_id", ""))
+            if self._worker_active_job_id and job_id and job_id != self._worker_active_job_id:
+                return
+            self._worker_busy = False
+            self._worker_active_job_id = ""
+            self._active_task_kind = ""
+            self._cleanup_temp_dir()
+
+            ok = bool(ev.get("ok", False))
+            exit_code = int(ev.get("exit_code", 0 if ok else 1))
+            err_msg = str(ev.get("error", "") or "")
+            cache_hit = bool(ev.get("cache_hit", False))
+            elapsed_s = ev.get("elapsed_s")
+
+            if ok:
+                self._reset_run_controls()
+                self.progress_bar.setRange(0, 100)
+                self.progress_bar.setValue(100)
+                self.progress_bar.setVisible(True)
+                self._finalize_inference_success(cache_hit=cache_hit, elapsed_s=elapsed_s)
+            elif self._worker_user_stopped:
+                self._reset_run_controls()
+                self._refresh_base_model_status()
+                self.prediction_output_label.setText("Predicted output file: Terminated")
+                self._set_status("Execution stopped by user.", level="warning")
+            else:
+                if err_msg and not self._last_error_summary:
+                    self._last_error_summary = err_msg[:180]
+                self._reset_run_controls()
+                if hasattr(self, "toggle_log_button") and not self.toggle_log_button.isChecked():
+                    self.toggle_log_button.setChecked(True)
+                err_hint = f" — {self._last_error_summary}" if self._last_error_summary else " Check Log Console / ChimeraX Log."
+                self._refresh_base_model_status()
+                self.prediction_output_label.setText("Predicted output file: Failed/Terminated")
+                self._set_status(f"Script error (exit={exit_code}){err_hint}", level="error")
+                self._append_log(f"[Failed] Cached worker job error (exit={exit_code}): {err_msg or 'see log above'}")
+                self._check_and_offer_env_repair_on_error()
+
+            self._user_stopped = False
+            self._worker_user_stopped = False
+            self._current_stage_prefix = ""
+
+            # Post-job memory & idle lifecycle
+            if not self.keep_model_cached_checkbox.isChecked():
+                self._shutdown_worker(wait_ms=1000, silent=False, reason="caching disabled during run")
+            else:
+                pol = str(self.cache_idle_policy_combobox.currentData() or "offload_ram")
+                dev_s = str((self._worker_meta or {}).get("device", ""))
+                if (
+                    pol == "offload_ram"
+                    and self._worker_state == "loaded_device"
+                    and (dev_s.startswith("cuda") or dev_s == "mps")
+                ):
+                    self._send_worker_cmd({"cmd": "offload"})
+                self._arm_cache_idle_timer()
+            self._refresh_cache_ui_state()
+        elif kind == "error":
+            msg = str(ev.get("message", "Unknown worker error"))
+            self._append_log(f"[Cache Error] {msg}")
+            self.session.logger.warning(f"Cached worker error: {msg}")
+
+    def _on_worker_error(self, err):
+        if self._closing or self._worker_user_stopped:
+            return
+        was_busy = bool(self._worker_busy)
+        self.session.logger.error(f"Cached model worker QProcess error: {err}")
+        self._append_log(f"[ERROR] Cached model worker QProcess error: {err}")
+        self._stop_cache_idle_timer()
+        self._pending_worker_job = None
+        if was_busy:
+            self._worker_busy = False
+            self._worker_active_job_id = ""
+            self._active_task_kind = ""
+            if hasattr(self, "toggle_log_button") and not self.toggle_log_button.isChecked():
+                self.toggle_log_button.setChecked(True)
+            self._set_status(f"Worker Process Error ({err}). See expanded Log Console.", level="error")
+            self.prediction_output_label.setText("Predicted output file: Failed to start / error")
+            self._cleanup_temp_dir()
+            self._reset_run_controls()
+        if self.worker_proc is None or self.worker_proc.state() == _PROC_NOT_RUNNING:
+            self._worker_ready = False
+            self._worker_identity = None
+            self._worker_state = "empty"
+            self._worker_meta = {}
+            if self.worker_proc is not None:
+                try:
+                    self.worker_proc.deleteLater()
+                except Exception:
+                    pass
+                self.worker_proc = None
+            self._refresh_cache_ui_state()
+
+    def _on_worker_finished(self, exitCode, exitStatus):
+        if self._closing:
+            self._cleanup_temp_dir()
+            return
+        # Drain any trailing stdout before tearing down
+        self._on_worker_output()
+        if self._worker_stdout_buf.strip():
+            tail = self._worker_stdout_buf.strip()
+            self._worker_stdout_buf = ""
+            ev = parse_worker_event_line(tail)
+            if ev is not None:
+                self._handle_worker_event(ev)
+            else:
+                self._process_output_line(tail)
+
+        was_busy = bool(self._worker_busy)
+        user_stopped = bool(self._worker_user_stopped)
+        self._stop_cache_idle_timer()
+        self._pending_worker_job = None
+        self._worker_ready = False
+        self._worker_busy = False
+        self._worker_identity = None
+        self._worker_active_job_id = ""
+        self._worker_state = "empty"
+        self._worker_meta = {}
+
+        if self.worker_proc is not None:
+            try:
+                self.worker_proc.deleteLater()
+            except Exception:
+                pass
+            self.worker_proc = None
+
+        if was_busy:
+            self._active_task_kind = ""
+            self._cleanup_temp_dir()
+            self._reset_run_controls()
+            if user_stopped:
+                self.prediction_output_label.setText("Predicted output file: Terminated")
+                self._set_status("Execution stopped by user.", level="warning")
+            else:
+                if hasattr(self, "toggle_log_button") and not self.toggle_log_button.isChecked():
+                    self.toggle_log_button.setChecked(True)
+                err_hint = f" — {self._last_error_summary}" if self._last_error_summary else " Check Log Console / ChimeraX Log."
+                self._refresh_base_model_status()
+                self.prediction_output_label.setText("Predicted output file: Failed/Terminated")
+                self._set_status(f"Cached worker exited unexpectedly (exit={exitCode}){err_hint}", level="error")
+                self._append_log(f"[Failed] Cached worker exited unexpectedly (exit={exitCode})")
+                self._check_and_offer_env_repair_on_error()
+            self._user_stopped = False
+            self._worker_user_stopped = False
+            self._current_stage_prefix = ""
+        elif exitCode != 0 and not user_stopped:
+            self._worker_status_note = "Background worker exited unexpectedly (restarts on next Run)."
+        self._refresh_cache_ui_state()
+
     def _on_proc_output(self):
         if self._closing or self.proc is None:
             return
@@ -5431,66 +6315,7 @@ class ESM_MSR_Tool(ToolInstance):
                 clean_chunk = chunk.strip()
                 if not clean_chunk:
                     continue
-
-                self._append_log(clean_chunk)
-
-                # Capture concise Python exception or argparse error line for failure status banner
-                if re.search(
-                    r"(?:ModuleNotFoundError|ImportError|FileNotFoundError|PermissionError|AssertionError|"
-                    r"RuntimeError|ValueError|OSError|KeyError|TypeError|SyntaxError|MemoryError|"
-                    r"OutOfMemoryError)\s*:|(?:^|\s)(?:error|ERROR)\s*:|symbol not found|dlopen\(|"
-                    r"numpy\.dtype size changed|_ARRAY_API|undefined symbol:|DLL load failed",
-                    clean_chunk,
-                ):
-                    self._last_error_summary = clean_chunk[:180]
-                    self._last_error_lines.append(clean_chunk[:240])
-                    if len(self._last_error_lines) > 20:
-                        self._last_error_lines = self._last_error_lines[-20:]
-
-                done_payload = parse_download_done_line(clean_chunk)
-                if done_payload is not None:
-                    self._last_download_result = done_payload
-
-                setup_prog = parse_setup_progress_line(clean_chunk)
-                if setup_prog is not None:
-                    spct, smsg = setup_prog
-                    self.progress_bar.setRange(0, 100)
-                    self.progress_bar.setValue(spct)
-                    self._set_status(f"Setup ({spct}%): {smsg}", level="info")
-
-                setup_done = parse_setup_done_line(clean_chunk)
-                if setup_done is not None:
-                    self._last_setup_result = setup_done
-
-                # Track two-stage banners cleanly
-                if "[Stage 1/2]" in clean_chunk:
-                    self._current_stage_prefix = "[Stage 1/2] "
-                    self._set_status(clean_chunk, level="info")
-                elif "[Selection]" in clean_chunk:
-                    self._current_stage_prefix = "[Selection] "
-                    self._set_status(clean_chunk, level="info")
-                elif "[Stage 2/2]" in clean_chunk:
-                    self._current_stage_prefix = "[Stage 2/2] "
-                    self.progress_bar.setRange(0, 100)
-                    self.progress_bar.setValue(0)
-                    self._set_status(clean_chunk, level="info")
-                elif "[Combinatorial]" in clean_chunk:
-                    self._current_stage_prefix = "[Combinatorial] "
-                    self._set_status(clean_chunk, level="info")
-                elif "[MCMC]" in clean_chunk:
-                    self._current_stage_prefix = "[MCMC] "
-                    self._set_status(clean_chunk, level="info")
-
-                pct = parse_tqdm_progress(clean_chunk)
-                if pct is not None:
-                    if self.progress_bar.maximum() == 0:
-                        self.progress_bar.setRange(0, 100)
-                    self.progress_bar.setValue(pct)
-
-                if "|" in clean_chunk and ("it/s" in clean_chunk or "s/it" in clean_chunk or "%" in clean_chunk or "B/s" in clean_chunk):
-                    self._set_status(f"{self._current_stage_prefix}{clean_chunk}", level="info")
-                else:
-                    self.session.logger.info(clean_chunk)
+                self._process_output_line(clean_chunk)
         except Exception as e:
             self.session.logger.error(f"Error reading process output: {e}")
 
@@ -5608,38 +6433,7 @@ class ESM_MSR_Tool(ToolInstance):
                     self._set_status("HuggingFace LoRA download completed.", level="success")
                     self._append_log("[Done] HuggingFace LoRA download completed.")
             else:
-                out_path = self._active_run_output_csv or resolve_user_path(
-                    self.script_output_csv_path_edit.text().strip(), self.base_repo_path
-                )
-                self.predicted_output_path = out_path
-                self._last_run_model_id = self._active_run_model_id
-                self._last_run_model_name = self._active_run_model_name
-                self._last_run_model_obj = self._active_run_model_obj
-                self._last_run_chain = self._active_run_chain
-                self._auto_select_top_m_on_load = bool(self._last_run_was_fast_doubles or self._last_run_was_combinatorial)
-                self._refresh_load_last_output_button()
-                self._refresh_base_model_status()
-                self.prediction_output_label.setText(f"Predicted output: {os.path.basename(out_path)}")
-                if self._last_run_was_fast_doubles:
-                    ord_k = int(getattr(self, "_last_run_multi_order", 2) or 2)
-                    ord_title = (
-                        "Doubles"
-                        if ord_k == 2
-                        else ("Triples" if ord_k == 3 else ("Quads" if ord_k == 4 else f"{ord_k}-Mutants"))
-                    )
-                    self._set_status(
-                        f"Fast Top-N {ord_title} completed. Click 'Load Last Output' to visualize Top-M Ranked Pairs.",
-                        level="success",
-                    )
-                elif self._last_run_was_combinatorial:
-                    strat_title = "MCMC" if getattr(self, "_last_run_comb_strategy", "") == "mcmc" else "Deterministic"
-                    self._set_status(
-                        f"Combinatorial Screen ({strat_title}) completed. Click 'Load Last Output' to visualize Top-M Ranked Pairs.",
-                        level="success",
-                    )
-                else:
-                    self._set_status("Prediction completed. Click 'Load Last Output' or 'Load CSV' to visualize.", level="success")
-                self._append_log(f"[Done] Exit code 0 -> {out_path}")
+                self._finalize_inference_success(cache_hit=False)
         elif self._user_stopped:
             self._reset_run_controls()
             if task_kind == "inference":
@@ -5671,35 +6465,7 @@ class ESM_MSR_Tool(ToolInstance):
 
             # Detect contaminated/broken Python environments on import/binary crashes and offer clean setup
             if task_kind in ("inference", "download_base", "download_lora"):
-                err_blob = "\n".join(self._last_error_lines or ([self._last_error_summary] if self._last_error_summary else []))
-                env_crash_reason = classify_env_import_error(err_blob)
-                if env_crash_reason:
-                    if self._active_run_python:
-                        self._runtime_broken_env = self._active_run_python
-                        self._runtime_broken_reason = env_crash_reason
-                    self._refresh_python_env_status()
-                    self._append_log(
-                        f"[Hint] {env_crash_reason}. Older or mixed conda/pip environments can cause this — "
-                        "click 'Repair / Clean Setup...' above to create a fresh isolated msr_venv."
-                    )
-                    ui = getattr(self.session, "ui", None)
-                    is_gui = bool(getattr(ui, "is_gui", False))
-                    if is_gui and os.environ.get("QT_QPA_PLATFORM") != "offscreen":
-                        parent = getattr(ui, "main_window", None)
-                        reply = QMessageBox.question(
-                            parent,
-                            "Repair ESM-MSR Python Environment?",
-                            f"{env_crash_reason}.\n\n"
-                            "This typically happens when upgrading an older environment or mixing conda and pip packages.\n\n"
-                            "Would you like to create a clean isolated msr_venv now?",
-                            _MSGBOX_YES | _MSGBOX_NO,
-                            _MSGBOX_YES,
-                        )
-                        if reply == _MSGBOX_YES:
-                            self._handle_open_env_setup_dialog(
-                                force_clean_venv=True,
-                                issue_hint=f"Previous run failed: {env_crash_reason}.",
-                            )
+                self._check_and_offer_env_repair_on_error()
         self._user_stopped = False
         self._current_stage_prefix = ""
 

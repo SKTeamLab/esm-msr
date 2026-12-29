@@ -827,6 +827,8 @@ def _load_model_and_scorer(
     stage_pdb: str,
     stage_chain: str,
     repo_src: str,
+    *,
+    model_provider: Optional[Callable[[argparse.Namespace], Tuple[Any, Dict[str, Any]]]] = None,
 ) -> Dict[str, Any]:
     """Load MSRModel, preprocess structure, compute WT cache + distance matrix, and build batch scorer."""
     if repo_src not in sys.path:
@@ -854,178 +856,184 @@ def _load_model_and_scorer(
     from esm_msr.models import MSRModel
     from esm_msr.preprocess import compute_pairwise_heavy_atom_dist_matrix, get_pdb_to_seq_mapping
 
-    ckpt_path = args.checkpoint_path
-    if ckpt_path and str(ckpt_path).strip().lower().startswith("hf://"):
-        ckpt_path = resolve_checkpoint_spec(ckpt_path)
-    elif ckpt_path:
-        ckpt_path = os.path.abspath(os.path.expanduser(ckpt_path))
-
-    eff_sigma = 0.0 if args.zero_shot else float(args.sigma)
-    lora_config = None
-    adapter_mode = "dual"
-    lora_mode = "ensemble"
-    checkpoint_cal = None
-    ckpt_mask_strategy = None
-    native_cond_for_mt = False
-    mask_native_cond_struct = False
-    fused_antisymmetric = False
-    ckpt_plddt_mode = "one" if args.zero_shot else "zero"
-    ckpt_sequence_only = False
-    ckpt_disable_calibration = bool(args.zero_shot)
-    ckpt_backbone = DEFAULT_BACKBONE
-    ckpt_residual_mt_lora = False
-
-    if args.lora_config:
-        cfg_path = os.path.abspath(os.path.expanduser(args.lora_config))
-        with open(cfg_path, "r", encoding="utf-8") as fh:
-            lora_config = json.load(fh)
-        adapter_mode = lora_config.get("adapter_mode", "dual")
-        lora_mode = lora_config.get("lora_mode", "ensemble")
-        checkpoint_cal = calibration_from_hparams(lora_config)
-        ckpt_mask_strategy = lora_config.get("mask_strategy")
-        native_cond_for_mt = bool(lora_config.get("native_cond_for_mt", False))
-        mask_native_cond_struct = bool(lora_config.get("mask_native_cond_struct", False))
-        fused_antisymmetric = bool(lora_config.get("fused_antisymmetric", False))
-        ckpt_plddt_mode = "one" if args.zero_shot else plddt_mode_from_hparams(lora_config)
-        ckpt_sequence_only = bool(lora_config.get("sequence_only", False))
-        ckpt_disable_calibration = bool(args.zero_shot) or bool(lora_config.get("disable_calibration", False))
-        ckpt_backbone = resolve_backbone(lora_config.get("backbone", DEFAULT_BACKBONE))
-        ckpt_residual_mt_lora = bool(lora_config.get("residual_mt_lora", False))
-        apply_lora_alpha_overrides(
-            lora_config["wt_config"],
-            lora_config["mt_config"],
-            sigma=eff_sigma,
-            lora_alpha_wt=0.0 if args.zero_shot else args.lora_alpha_wt,
-            lora_alpha_mt=0.0 if args.zero_shot else args.lora_alpha_mt,
-        )
+    provider_info: Dict[str, Any] = {}
+    if model_provider is not None:
+        model, provider_info = model_provider(args)
+        device = torch.device(provider_info["device"])
+        eff_mask_strategy = provider_info["eff_mask_strategy"]
     else:
-        hp_path = os.path.abspath(os.path.expanduser(args.hparams_path)) if args.hparams_path else None
-        if not hp_path and ckpt_path:
-            sib = os.path.join(os.path.dirname(ckpt_path), "hparams.yaml")
-            if os.path.isfile(sib):
-                hp_path = sib
-        if hp_path:
-            parsed_cfg = parse_hparams_to_lora_config(
-                hp_path,
+        ckpt_path = args.checkpoint_path
+        if ckpt_path and str(ckpt_path).strip().lower().startswith("hf://"):
+            ckpt_path = resolve_checkpoint_spec(ckpt_path)
+        elif ckpt_path:
+            ckpt_path = os.path.abspath(os.path.expanduser(ckpt_path))
+
+        eff_sigma = 0.0 if args.zero_shot else float(args.sigma)
+        lora_config = None
+        adapter_mode = "dual"
+        lora_mode = "ensemble"
+        checkpoint_cal = None
+        ckpt_mask_strategy = None
+        native_cond_for_mt = False
+        mask_native_cond_struct = False
+        fused_antisymmetric = False
+        ckpt_plddt_mode = "one" if args.zero_shot else "zero"
+        ckpt_sequence_only = False
+        ckpt_disable_calibration = bool(args.zero_shot)
+        ckpt_backbone = DEFAULT_BACKBONE
+        ckpt_residual_mt_lora = False
+
+        if args.lora_config:
+            cfg_path = os.path.abspath(os.path.expanduser(args.lora_config))
+            with open(cfg_path, "r", encoding="utf-8") as fh:
+                lora_config = json.load(fh)
+            adapter_mode = lora_config.get("adapter_mode", "dual")
+            lora_mode = lora_config.get("lora_mode", "ensemble")
+            checkpoint_cal = calibration_from_hparams(lora_config)
+            ckpt_mask_strategy = lora_config.get("mask_strategy")
+            native_cond_for_mt = bool(lora_config.get("native_cond_for_mt", False))
+            mask_native_cond_struct = bool(lora_config.get("mask_native_cond_struct", False))
+            fused_antisymmetric = bool(lora_config.get("fused_antisymmetric", False))
+            ckpt_plddt_mode = "one" if args.zero_shot else plddt_mode_from_hparams(lora_config)
+            ckpt_sequence_only = bool(lora_config.get("sequence_only", False))
+            ckpt_disable_calibration = bool(args.zero_shot) or bool(lora_config.get("disable_calibration", False))
+            ckpt_backbone = resolve_backbone(lora_config.get("backbone", DEFAULT_BACKBONE))
+            ckpt_residual_mt_lora = bool(lora_config.get("residual_mt_lora", False))
+            apply_lora_alpha_overrides(
+                lora_config["wt_config"],
+                lora_config["mt_config"],
                 sigma=eff_sigma,
                 lora_alpha_wt=0.0 if args.zero_shot else args.lora_alpha_wt,
                 lora_alpha_mt=0.0 if args.zero_shot else args.lora_alpha_mt,
             )
-            adapter_mode = parsed_cfg.get("adapter_mode", "dual")
-            lora_mode = parsed_cfg.get("lora_mode", "ensemble")
-            checkpoint_cal = parsed_cfg.get("calibration")
-            ckpt_mask_strategy = parsed_cfg.get("mask_strategy")
-            native_cond_for_mt = bool(parsed_cfg.get("native_cond_for_mt", False))
-            mask_native_cond_struct = bool(parsed_cfg.get("mask_native_cond_struct", False))
-            fused_antisymmetric = bool(parsed_cfg.get("fused_antisymmetric", False))
-            ckpt_plddt_mode = "one" if args.zero_shot else plddt_mode_from_hparams(parsed_cfg)
-            ckpt_sequence_only = bool(parsed_cfg.get("sequence_only", False))
-            ckpt_disable_calibration = bool(args.zero_shot) or bool(parsed_cfg.get("disable_calibration", False))
-            ckpt_backbone = resolve_backbone(parsed_cfg.get("backbone", DEFAULT_BACKBONE))
-            ckpt_residual_mt_lora = bool(parsed_cfg.get("residual_mt_lora", False))
-            lora_config = {"wt_config": parsed_cfg["wt_config"], "mt_config": parsed_cfg["mt_config"]}
-        elif not ckpt_path and (
-            args.zero_shot
-            or eff_sigma == 0.0
-            or (
-                args.lora_alpha_wt is not None and float(args.lora_alpha_wt) == 0.0
-                and args.lora_alpha_mt is not None and float(args.lora_alpha_mt) == 0.0
-            )
-        ):
-            lora_config = build_zeroshot_lora_config()
         else:
+            hp_path = os.path.abspath(os.path.expanduser(args.hparams_path)) if args.hparams_path else None
+            if not hp_path and ckpt_path:
+                sib = os.path.join(os.path.dirname(ckpt_path), "hparams.yaml")
+                if os.path.isfile(sib):
+                    hp_path = sib
+            if hp_path:
+                parsed_cfg = parse_hparams_to_lora_config(
+                    hp_path,
+                    sigma=eff_sigma,
+                    lora_alpha_wt=0.0 if args.zero_shot else args.lora_alpha_wt,
+                    lora_alpha_mt=0.0 if args.zero_shot else args.lora_alpha_mt,
+                )
+                adapter_mode = parsed_cfg.get("adapter_mode", "dual")
+                lora_mode = parsed_cfg.get("lora_mode", "ensemble")
+                checkpoint_cal = parsed_cfg.get("calibration")
+                ckpt_mask_strategy = parsed_cfg.get("mask_strategy")
+                native_cond_for_mt = bool(parsed_cfg.get("native_cond_for_mt", False))
+                mask_native_cond_struct = bool(parsed_cfg.get("mask_native_cond_struct", False))
+                fused_antisymmetric = bool(parsed_cfg.get("fused_antisymmetric", False))
+                ckpt_plddt_mode = "one" if args.zero_shot else plddt_mode_from_hparams(parsed_cfg)
+                ckpt_sequence_only = bool(parsed_cfg.get("sequence_only", False))
+                ckpt_disable_calibration = bool(args.zero_shot) or bool(parsed_cfg.get("disable_calibration", False))
+                ckpt_backbone = resolve_backbone(parsed_cfg.get("backbone", DEFAULT_BACKBONE))
+                ckpt_residual_mt_lora = bool(parsed_cfg.get("residual_mt_lora", False))
+                lora_config = {"wt_config": parsed_cfg["wt_config"], "mt_config": parsed_cfg["mt_config"]}
+            elif not ckpt_path and (
+                args.zero_shot
+                or eff_sigma == 0.0
+                or (
+                    args.lora_alpha_wt is not None and float(args.lora_alpha_wt) == 0.0
+                    and args.lora_alpha_mt is not None and float(args.lora_alpha_mt) == 0.0
+                )
+            ):
+                lora_config = build_zeroshot_lora_config()
+            else:
+                raise RuntimeError(
+                    "Provide --checkpoint_path (with sibling hparams.yaml), --hparams_path/--lora_config, or --zero_shot."
+                )
+
+        eff_plddt_mode = resolve_plddt_mode(plddt_mode=args.plddt_mode) if args.plddt_mode is not None else ckpt_plddt_mode
+        eff_backbone = resolve_backbone(args.backbone if args.backbone is not None else ckpt_backbone)
+        if ckpt_path is not None and args.backbone is not None and eff_backbone != ckpt_backbone:
             raise RuntimeError(
-                "Provide --checkpoint_path (with sibling hparams.yaml), --hparams_path/--lora_config, or --zero_shot."
+                f"Requested --backbone '{eff_backbone}' does not match checkpoint hparams backbone '{ckpt_backbone}'."
+            )
+        eff_sequence_only = ckpt_sequence_only or is_esmc_backbone(eff_backbone)
+        eff_disable_calibration = bool(args.disable_calibration) or ckpt_disable_calibration
+        eff_mask_strategy = resolve_effective_mask_strategy(
+            ckpt_mask_strategy,
+            mask_strategy=args.mask_strategy,
+            mask_strategy_wt=args.mask_strategy_wt,
+            mask_strategy_mt=args.mask_strategy_mt,
+            zero_shot=bool(args.zero_shot),
+        )
+
+        dtype_map = {"float32": torch.float32, "bfloat16": torch.bfloat16, "float16": torch.float16}
+        model_dtype = dtype_map[args.model_dtype]
+        device = torch.device(args.device)
+        if device.type == "cuda" and not torch.cuda.is_available():
+            raise RuntimeError(
+                f"Requested --device '{args.device}', but CUDA is not available in this Python environment."
+            )
+        if device.type == "mps" and not (hasattr(torch.backends, "mps") and torch.backends.mps.is_available()):
+            raise RuntimeError("Requested --device 'mps', but Apple Metal (MPS) is not available.")
+        if device.type == "cpu" and (
+            model_dtype == torch.float16
+            or (model_dtype == torch.bfloat16 and not is_esmc_backbone(eff_backbone))
+        ):
+            raise RuntimeError(
+                f"--model_dtype '{args.model_dtype}' is not supported for {eff_backbone} on CPU. Use --model_dtype float32."
             )
 
-    eff_plddt_mode = resolve_plddt_mode(plddt_mode=args.plddt_mode) if args.plddt_mode is not None else ckpt_plddt_mode
-    eff_backbone = resolve_backbone(args.backbone if args.backbone is not None else ckpt_backbone)
-    if ckpt_path is not None and args.backbone is not None and eff_backbone != ckpt_backbone:
-        raise RuntimeError(
-            f"Requested --backbone '{eff_backbone}' does not match checkpoint hparams backbone '{ckpt_backbone}'."
-        )
-    eff_sequence_only = ckpt_sequence_only or is_esmc_backbone(eff_backbone)
-    eff_disable_calibration = bool(args.disable_calibration) or ckpt_disable_calibration
-    eff_mask_strategy = resolve_effective_mask_strategy(
-        ckpt_mask_strategy,
-        mask_strategy=args.mask_strategy,
-        mask_strategy_wt=args.mask_strategy_wt,
-        mask_strategy_mt=args.mask_strategy_mt,
-        zero_shot=bool(args.zero_shot),
-    )
-
-    dtype_map = {"float32": torch.float32, "bfloat16": torch.bfloat16, "float16": torch.float16}
-    model_dtype = dtype_map[args.model_dtype]
-    device = torch.device(args.device)
-    if device.type == "cuda" and not torch.cuda.is_available():
-        raise RuntimeError(
-            f"Requested --device '{args.device}', but CUDA is not available in this Python environment."
-        )
-    if device.type == "mps" and not (hasattr(torch.backends, "mps") and torch.backends.mps.is_available()):
-        raise RuntimeError("Requested --device 'mps', but Apple Metal (MPS) is not available.")
-    if device.type == "cpu" and (
-        model_dtype == torch.float16
-        or (model_dtype == torch.bfloat16 and not is_esmc_backbone(eff_backbone))
-    ):
-        raise RuntimeError(
-            f"--model_dtype '{args.model_dtype}' is not supported for {eff_backbone} on CPU. Use --model_dtype float32."
-        )
-
-    cal = resolve_calibration(checkpoint_cal, None, None)
-    eff_alpha_wt = lora_config["wt_config"].get("lora_alpha") if isinstance(lora_config.get("wt_config"), dict) else None
-    eff_alpha_mt = lora_config["mt_config"].get("lora_alpha") if isinstance(lora_config.get("mt_config"), dict) else None
-    warn_sigma_zero_settings(
-        sigma=eff_sigma,
-        disable_calibration=eff_disable_calibration,
-        plddt_mode=eff_plddt_mode,
-        has_checkpoint=(ckpt_path is not None),
-        sequence_only=eff_sequence_only,
-        backbone=eff_backbone,
-        lora_alpha_wt=eff_alpha_wt,
-        lora_alpha_mt=eff_alpha_mt,
-        mask_strategy=eff_mask_strategy,
-    )
-
-    _safe_print(
-        f"[Combinatorial] Loading {eff_backbone} on {device} (dtype={args.model_dtype}, "
-        f"view={'WT-only' if args.skip_reverse else 'Dual-view'})..."
-    )
-    saved_path = configure_base_model_location(args.base_model_loc, backbone=eff_backbone)
-    try:
-        model = MSRModel(
-            lora_config=lora_config,
-            shared_scale_init=1,
-            shared_bias_init=0,
-            inference_mode=True,
-            plddt_mode=eff_plddt_mode,
-            sequence_only=eff_sequence_only,
-            model_dtype=model_dtype,
-            adapter_mode=adapter_mode,
-            lora_mode=lora_mode,
-            tie_mt_scale=cal["tie_mt_scale"],
-            per_mutation_bias=cal["per_mutation_bias"],
-            native_cond_mt_input=native_cond_for_mt,
-            mask_native_cond_struct=mask_native_cond_struct,
-            fused_antisymmetric=fused_antisymmetric,
+        cal = resolve_calibration(checkpoint_cal, None, None)
+        eff_alpha_wt = lora_config["wt_config"].get("lora_alpha") if isinstance(lora_config.get("wt_config"), dict) else None
+        eff_alpha_mt = lora_config["mt_config"].get("lora_alpha") if isinstance(lora_config.get("mt_config"), dict) else None
+        warn_sigma_zero_settings(
+            sigma=eff_sigma,
             disable_calibration=eff_disable_calibration,
+            plddt_mode=eff_plddt_mode,
+            has_checkpoint=(ckpt_path is not None),
+            sequence_only=eff_sequence_only,
             backbone=eff_backbone,
-            residual_mt_lora=ckpt_residual_mt_lora,
+            lora_alpha_wt=eff_alpha_wt,
+            lora_alpha_mt=eff_alpha_mt,
+            mask_strategy=eff_mask_strategy,
         )
-    finally:
-        if saved_path is not None:
-            os.chdir(saved_path)
 
-    if ckpt_path is not None:
-        model.load_lora_weights(checkpoint_path=ckpt_path)
+        _safe_print(
+            f"[Combinatorial] Loading {eff_backbone} on {device} (dtype={args.model_dtype}, "
+            f"view={'WT-only' if args.skip_reverse else 'Dual-view'})..."
+        )
+        saved_path = configure_base_model_location(args.base_model_loc, backbone=eff_backbone)
+        try:
+            model = MSRModel(
+                lora_config=lora_config,
+                shared_scale_init=1,
+                shared_bias_init=0,
+                inference_mode=True,
+                plddt_mode=eff_plddt_mode,
+                sequence_only=eff_sequence_only,
+                model_dtype=model_dtype,
+                adapter_mode=adapter_mode,
+                lora_mode=lora_mode,
+                tie_mt_scale=cal["tie_mt_scale"],
+                per_mutation_bias=cal["per_mutation_bias"],
+                native_cond_mt_input=native_cond_for_mt,
+                mask_native_cond_struct=mask_native_cond_struct,
+                fused_antisymmetric=fused_antisymmetric,
+                disable_calibration=eff_disable_calibration,
+                backbone=eff_backbone,
+                residual_mt_lora=ckpt_residual_mt_lora,
+            )
+        finally:
+            if saved_path is not None:
+                os.chdir(saved_path)
 
-    model.apply_calibration_overrides(
-        scale_wt=args.cal_scale_wt,
-        bias_wt=args.cal_bias_wt,
-        scale_mt=args.cal_scale_mt,
-        bias_mt=args.cal_bias_mt,
-    )
-    model.to(device)
-    model.eval()
+        if ckpt_path is not None:
+            model.load_lora_weights(checkpoint_path=ckpt_path)
+
+        model.apply_calibration_overrides(
+            scale_wt=args.cal_scale_wt,
+            bias_wt=args.cal_bias_wt,
+            scale_mt=args.cal_scale_mt,
+            bias_mt=args.cal_bias_mt,
+        )
+        model.to(device)
+        model.eval()
 
     # Load chain & residue mapping + encoded structure inputs once
     chain_obj = ProteinChain.from_pdb(stage_pdb, stage_chain)
@@ -1046,7 +1054,8 @@ def _load_model_and_scorer(
 
     bb_seq_for_preprocess = resolved_bb.seq_str if (resolved_bb is not None and bb_ref == "background") else None
     is_native_cond = bool(bb_seq_for_preprocess)
-    seq_toks, coords, plddt, struct_toks, wt_seq_str = preprocess_structure(
+    preprocess_fn = provider_info.get("preprocess_structure_fn") or preprocess_structure
+    seq_toks, coords, plddt, struct_toks, wt_seq_str = preprocess_fn(
         model,
         stage_pdb,
         stage_chain,
@@ -1062,8 +1071,12 @@ def _load_model_and_scorer(
     cached_wt_esm3 = None
     wt_mask_strat = eff_mask_strategy.get("wt") if isinstance(eff_mask_strategy, dict) else eff_mask_strategy
     if wt_mask_strat is None:
+        wt_out_fn = provider_info.get("get_wt_output_fn")
         with torch.no_grad(), _dtype_autocast(model, device):
-            out = model._get_esm3_outputs(seq_toks, coords, struct_toks, plddt)
+            if wt_out_fn is not None:
+                out = wt_out_fn(model, seq_toks, coords, struct_toks, plddt)
+            else:
+                out = model._get_esm3_outputs(seq_toks, coords, struct_toks, plddt)
         cached_wt_esm3 = {
             "seq": seq_toks,
             "logits": model._logits_from_esm3_output(out, "wt"),
@@ -1158,7 +1171,11 @@ def _prepare_stage_structure(
     return stage_pdb, stage_chain
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(
+    argv: Optional[Sequence[str]] = None,
+    *,
+    model_provider: Optional[Callable[[argparse.Namespace], Tuple[Any, Dict[str, Any]]]] = None,
+) -> int:
     for _stream in (sys.stdout, sys.stderr):
         try:
             _stream.reconfigure(errors="replace")
@@ -1228,7 +1245,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         stage_pdb, stage_chain = _prepare_stage_structure(
             pdb_abs, args.chain, work_dir, repo_src, args.skip_fix_noncanonical
         )
-        ctx = _load_model_and_scorer(args, stage_pdb, stage_chain, repo_src)
+        ctx = _load_model_and_scorer(args, stage_pdb, stage_chain, repo_src, model_provider=model_provider)
         wt_seq: str = ctx["wt_seq"]
         seq_to_pdb: Dict[int, str] = ctx["seq_to_pdb"]
         pdb_to_seq: Dict[str, int] = ctx["pdb_to_seq"]

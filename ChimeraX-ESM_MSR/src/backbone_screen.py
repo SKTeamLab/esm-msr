@@ -30,7 +30,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from typing import Dict, FrozenSet, List, Optional, Sequence, Set, Tuple
+from typing import Callable, Dict, FrozenSet, List, Optional, Sequence, Set, Tuple
 
 import numpy as np
 import pandas as pd
@@ -568,7 +568,11 @@ def _prepare_structure_and_mapping(
     return stage_pdb, stage_chain, wt_seq, seq_to_pdb, pdb_to_seq, dist_mat
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(
+    argv: Optional[Sequence[str]] = None,
+    *,
+    run_inference_fn: Optional[Callable[[Sequence[str], str, Dict[str, str], str], None]] = None,
+) -> int:
     for _stream in (sys.stdout, sys.stderr):
         try:
             _stream.reconfigure(errors="replace")
@@ -681,7 +685,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if args.skip_reverse:
             cmd.append("--skip_reverse")
 
-        _run_subprocess_streaming(cmd, cwd=work_dir, env=env, label="[Backbone]")
+        if run_inference_fn is not None:
+            run_inference_fn(cmd, work_dir, env, "[Backbone]")
+        else:
+            _run_subprocess_streaming(cmd, cwd=work_dir, env=env, label="[Backbone]")
         if not os.path.isfile(raw_out_csv):
             raise RuntimeError(f"Inference completed but did not write expected CSV: '{raw_out_csv}'.")
 
