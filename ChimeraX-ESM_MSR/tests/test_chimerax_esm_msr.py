@@ -2507,15 +2507,32 @@ def run_chimerax_integration_suite(session) -> None:
         app.processEvents()
         assert "3,705" in tool.comb_warning_label.text()
 
-        # Deterministic with >4 positions: clicking No cancels; clicking Yes launches combinatorial_screen.py
+        # Deterministic with >4 positions in interactive GUI: clicking No cancels; clicking Yes launches combinatorial_screen.py
         no_btn = tool_mod._qt_enum(tool_mod.QMessageBox, "StandardButton", "No")
         yes_btn = tool_mod._qt_enum(tool_mod.QMessageBox, "StandardButton", "Yes")
-        with patch.object(tool_mod, "QProcess", _FakeProc), patch.object(tool_mod.QMessageBox, "warning", return_value=no_btn) as mock_warn:
+        interactive_ui = types.SimpleNamespace(
+            is_gui=True,
+            main_window=None,
+            thread_safe=getattr(session.ui, "thread_safe", lambda fn, *a, **k: fn(*a, **k)),
+        )
+        with (
+            patch.object(session, "ui", interactive_ui),
+            patch.dict(os.environ, {"QT_QPA_PLATFORM": "xcb"}),
+            patch.object(tool, "_offer_env_setup_if_missing", return_value=False),
+            patch.object(tool_mod, "QProcess", _FakeProc),
+            patch.object(tool_mod.QMessageBox, "warning", return_value=no_btn) as mock_warn,
+        ):
             before_c = len(started_calls)
             tool._initiate_run_prediction_script()
             assert mock_warn.called
             assert len(started_calls) == before_c
-        with patch.object(tool_mod, "QProcess", _FakeProc), patch.object(tool_mod.QMessageBox, "warning", return_value=yes_btn) as mock_warn:
+        with (
+            patch.object(session, "ui", interactive_ui),
+            patch.dict(os.environ, {"QT_QPA_PLATFORM": "xcb"}),
+            patch.object(tool, "_offer_env_setup_if_missing", return_value=False),
+            patch.object(tool_mod, "QProcess", _FakeProc),
+            patch.object(tool_mod.QMessageBox, "warning", return_value=yes_btn) as mock_warn,
+        ):
             tool._initiate_run_prediction_script()
             assert mock_warn.called
             _prog_cd, args_cd, _wd_cd, _py_cd = started_calls[-1]
@@ -2864,10 +2881,80 @@ def run_chimerax_integration_suite(session) -> None:
             assert "Auto-unloaded" in tool.cache_status_label.text()
             assert json.loads(worker_written[-1]) == {"cmd": "shutdown"}
 
+            # Regression test (BUG #2): switching Python Env while an idle worker is alive MUST NOT wipe
+            # _worker_busy or _worker_active_job_id during _launch_cached_worker_job!
+            alt_py = work_dir / "alt_python_fake"
+            alt_py.write_text("#!/bin/sh\n", encoding="utf-8")
+            fake_wroot = work_dir / "esm_msr_worker_cache_fake_kill"
+            fake_wroot.mkdir()
+            tool._initiate_run_prediction_script()
+            assert tool._worker_is_running() and tool._worker_busy
+            w_first = tool.worker_proc
+            w_first.feed_stdout(
+                f'[ESM_MSR_WORKER_EVENT] {{"event":"ready","pid":12345,"work_root":"{str(fake_wroot).replace(chr(92), "/")}"}}\n'
+            )
+            w_first.feed_stdout(
+                f'[ESM_MSR_WORKER_EVENT] {{"event":"job_done","job_id":"{tool._worker_active_job_id}","ok":true,"exit_code":0,'
+                f'"output_csv":"{out_csv_target}","cache_hit":false,"elapsed_s":0.5,"error":""}}\n'
+            )
+            assert not tool._worker_busy and tool._worker_is_running()
+            tool.python_env_edit.setText(str(alt_py))
+            tool._initiate_run_prediction_script()
+            assert tool._worker_busy is True, "Switching Python Env wiped _worker_busy!"
+            assert bool(tool._worker_active_job_id), "Switching Python Env wiped _worker_active_job_id!"
+            assert not fake_wroot.exists(), "Old worker work_root should be cleaned up on restart"
+            # Also verify STOP cleans up new worker work_root on hard kill
+            fake_wroot2 = work_dir / "esm_msr_worker_cache_fake_stop"
+            fake_wroot2.mkdir()
+            tool._worker_work_root = str(fake_wroot2)
+            tool._stop_prediction_script(silent=True)
+            assert not fake_wroot2.exists(), "STOP did not clean up worker work_root!"
+            tool.python_env_edit.setText(sys.executable)
+
         # Turn caching back OFF (default) before continuing
         tool.keep_model_cached_checkbox.setChecked(False)
         app.processEvents()
         assert tool.cache_options_frame.isHidden() is True
+
+        # Mode 4 >4-position Deterministic must NOT block on a modal QMessageBox in offscreen/headless mode
+        tool.radio_combinatorial.setChecked(True)
+        tool.comb_positions_edit.setText("-2,14,15,15A,16")
+        tool.comb_strategy_combobox.setCurrentIndex(tool.comb_strategy_combobox.findData("deterministic"))
+        tool.comb_max_muts_spinbox.setValue(1)
+        with patch.object(tool_mod, "QProcess", _FakeProc):
+            tool._initiate_run_prediction_script()
+            assert tool.proc is not None, "Mode 4 >4-pos deterministic failed to start offscreen"
+            tool._stop_prediction_script(silent=True)
+        tool.radio_full.setChecked(True)
+
+        # Subprocess env sanitizer strips PYTHONHOME & ChimeraX-app library entries while preserving CUDA paths
+        class _FakeProcEnv:
+            def __init__(self, d):
+                self.d = dict(d)
+            def value(self, k, default=""):
+                return self.d.get(k, default)
+            def insert(self, k, v):
+                self.d[k] = v
+            def remove(self, k):
+                self.d.pop(k, None)
+
+        fe = _FakeProcEnv({
+            "PYTHONHOME": "/Applications/ChimeraX.app/Contents/Library",
+            "LD_LIBRARY_PATH": f"/usr/lib/ucsf-chimerax/lib{os.pathsep}/usr/local/cuda/lib64",
+            "DYLD_LIBRARY_PATH": "/Applications/ChimeraX-1.13.app/Contents/lib",
+        })
+        tool_mod.ESM_MSR_Tool._sanitize_inference_subprocess_env(fe)
+        assert "PYTHONHOME" not in fe.d
+        assert fe.d.get("LD_LIBRARY_PATH") == "/usr/local/cuda/lib64"
+        assert "DYLD_LIBRARY_PATH" not in fe.d
+
+        # Bundle helper resolver finds packaged helpers and falls back to repo_dir/ChimeraX-ESM_MSR/src/
+        for helper_name in ("setup_env.py", "model_worker.py", "fast_doubles.py", "combinatorial_screen.py", "backbone_screen.py"):
+            resolved = tool._resolve_bundle_helper_script(helper_name, repo_dir=str(_REPO_ROOT))
+            assert resolved and os.path.isfile(resolved), f"Helper {helper_name} not resolved"
+        with patch.object(tool_mod.os.path, "dirname", return_value=str(work_dir / "nonexistent_pkg_dir")):
+            fb_resolved = tool._resolve_bundle_helper_script("model_worker.py", repo_dir=str(_REPO_ROOT))
+            assert fb_resolved == str(_REPO_ROOT / "ChimeraX-ESM_MSR" / "src" / "model_worker.py")
 
         # Direct hf:// URI in Checkpoint field passes through cleanly without missing-file error
         tool.checkpoint_path_edit.setText("hf://sareeves96/esm-msr/lora_seed1.safetensors")
@@ -3227,6 +3314,11 @@ def run_chimerax_integration_suite(session) -> None:
             sortBy="combined_pred", diverse=True, connectors="dashed", labels=True, legend=True, isolate=1,
         )
         assert len(cli_pairs) == 3
+        cli_triples = commands_mod.cmd_esm_msr_pairs(
+            session, str(fx["two_stage_triples"]), model=[wt_model], chain="A", topM=2,
+            sortBy="combined_pred", diverse=False, connectors="dashed", labels=True, legend=True,
+        )
+        assert len(cli_triples) == 2 and all(t.n_mut == 3 for t in cli_triples)
         cli_hm = work_dir / "cli_hm.png"
         assert Path(
             commands_mod.cmd_esm_msr_heatmap(session, str(fx["two_stage"]), str(cli_hm), chain="A", palette="cividis")
@@ -3348,6 +3440,129 @@ def test_isolated_wheel_install_and_native_cli_commands(tmp_path):
     assert "Unknown command" not in p_cli.stdout and "Unknown command" not in p_cli.stderr
     assert cli_hm.is_file() and cli_hm.stat().st_size > 2000
     assert cli_render.is_file() and cli_render.stat().st_size > 2000
+
+
+def test_retest_audit_regressions(tmp_path):
+    """Regression coverage for caching, parsing, heatmap, CLI, helper fallback, and Windows cp1252 fixes."""
+    import io
+    import json
+    from types import SimpleNamespace
+    import pytest
+
+    parsing, fast_doubles, heatmap = _load_pure_modules()
+    model_worker = _load_submodule("model_worker")
+    combinatorial_screen = _load_submodule("combinatorial_screen")
+    backbone_screen = _load_submodule("backbone_screen")
+
+    # 1. Original-WT compound two-stage CSV: projected singles must NOT trigger false NaN multi warnings
+    bb_wt_csv = tmp_path / "bb_wt_two_stage.csv"
+    bb_wt_csv.write_text(
+        "pdb_file,code,chain,mut_type_pdb,wt_lora_pred,mt_lora_pred,combined_pred,epi_pred,backbone_mutation,backbone_ref\n"
+        "p.pdb,1pga,A,M1A:T2A,-0.5,,,,M1A,wt\n"
+        "p.pdb,1pga,A,M1A:Y3F,-0.2,,,,M1A,wt\n"
+        "p.pdb,1pga,A,M1A:T2A:Y3F,-0.7,-0.3,-0.5,0.2,M1A,wt\n",
+        encoding="utf-8",
+    )
+    parsed_bb = parsing.parse_esm_msr_csv(str(bb_wt_csv), mode="Top-M Ranked Pairs", target_chain="A")
+    assert parsed_bb.ok
+    assert parsed_bb.singles_projected_from_compound is True
+    assert parsed_bb.n_singles == 2 and parsed_bb.n_multis == 1
+    assert not any("NaN/Inf" in w for w in parsed_bb.warnings), f"Unexpected NaN warning: {parsed_bb.warnings}"
+
+    # 2. Narrow targeted heatmap with Fixed backbone subtitle wraps without clipping error
+    hm_path = tmp_path / "narrow_bb_hm.png"
+    out_hm = heatmap.export_mutational_heatmap(parsed_bb, str(hm_path), chain="A")
+    assert Path(out_hm).is_file() and Path(out_hm).stat().st_size > 2000
+
+    # 3. model_worker caching regressions (structure_encoder in struct_key, _drop_model_only clears _struct_cache,
+    #    failed RAM restore / offload drops zombie model, serve_loop work_root & shutdown without duplicate status)
+    sess = model_worker.ModelCacheSession(str(_REPO_ROOT), emit_events=False)
+    try:
+        dummy_pdb = tmp_path / "mini.pdb"
+        dummy_pdb.write_text("ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00 20.00           C\nEND\n", encoding="utf-8")
+
+        class _FakeTensor:
+            def __init__(self, val):
+                self.val = val
+            def detach(self):
+                return self
+            def cpu(self):
+                return self
+            def to(self, _dev):
+                return self
+            def clone(self):
+                return _FakeTensor(self.val)
+
+        def _fake_prep(m, *_args, **_kw):
+            st = _FakeTensor("struct") if getattr(m, "structure_encoder", None) is not None else None
+            return _FakeTensor("seq"), _FakeTensor("coords"), _FakeTensor("plddt"), st, "A"
+
+        k1, r1 = sess._get_preprocessed_structure(
+            _fake_prep, SimpleNamespace(structure_encoder=None), str(dummy_pdb), "A", "cpu", None,
+            eff_backbone="esm3_sm_open_v0", dtype_str="float32",
+        )
+        k2, r2 = sess._get_preprocessed_structure(
+            _fake_prep, SimpleNamespace(structure_encoder=object()), str(dummy_pdb), "A", "cpu", None,
+            eff_backbone="esm3_sm_open_v0", dtype_str="float32",
+        )
+        assert k1 != k2 and r1[3] is None and r2[3] is not None
+        assert len(sess._struct_cache) == 2
+
+        # _drop_model_only must clear _struct_cache as well as _wt_output_cache
+        sess._model = object()
+        sess._drop_model_only()
+        assert len(sess._struct_cache) == 0
+
+        # Failed offload_to_cpu must drop model rather than leave split-device zombie
+        class _FailToCpu:
+            def to(self, dev):
+                raise RuntimeError(f"boom {dev}")
+
+        sess._model = _FailToCpu()
+        sess._model_key = ("k",)
+        sess._meta = {"backbone": "esm3_sm_open_v0", "device": "cuda", "device_type": "cuda"}
+        sess._offloaded = False
+        with pytest.raises(RuntimeError):
+            sess.offload_to_cpu()
+        assert sess._model is None and sess._model_key is None and sess._offloaded is False
+    finally:
+        sess.close()
+
+    # serve_loop emits work_root in ready and does NOT emit duplicate trailing status after shutdown_ack
+    fake_in = io.StringIO('{"cmd":"ping"}\r\n{"cmd":"shutdown"}\r\n')
+    cap = io.StringIO()
+    orig_stdout = sys.stdout
+    sys.stdout = cap
+    try:
+        rc = model_worker.serve_loop(str(_REPO_ROOT), in_stream=fake_in)
+    finally:
+        sys.stdout = orig_stdout
+    assert rc == 0
+    evs = [
+        json.loads(ln.split(model_worker.WORKER_EVENT_PREFIX, 1)[1].strip())
+        for ln in cap.getvalue().splitlines()
+        if model_worker.WORKER_EVENT_PREFIX in ln
+    ]
+    assert [e["event"] for e in evs] == ["ready", "pong", "status", "shutdown_ack"]
+    assert evs[0].get("work_root") and not os.path.exists(evs[0]["work_root"])
+
+    # 4. Windows cp1252 ASCII fallback in _safe_print across all 4 runner scripts
+    class _CP1252(io.StringIO):
+        encoding = "cp1252"
+        def write(self, s):
+            s.encode("cp1252")
+            return super().write(s)
+
+    msg = "ΔΔG +1.0 | ΔRank +2 | α=4.0 | Dist 3.5 Å | A → B ≤ 5 ≥ 1"
+    for mod in (fast_doubles, combinatorial_screen, backbone_screen, model_worker):
+        buf = _CP1252()
+        sys.stdout = buf
+        try:
+            mod._safe_print(msg)
+        finally:
+            sys.stdout = orig_stdout
+        out_txt = buf.getvalue()
+        assert "ddG" in out_txt and "dRank" in out_txt and "??" not in out_txt
 
 
 # Allow running directly via `chimerax --offscreen --exit --script test_chimerax_esm_msr.py`

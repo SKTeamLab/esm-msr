@@ -1538,6 +1538,7 @@ def parse_esm_msr_csv(
         multi_records: List[Dict[str, Any]] = []
         nonfinite_multis = 0
         orders_seen: Set[int] = set()
+        projected_single_idx_set: Set[int] = {p[0] for p in projected_single_pairs}
 
         for idx in multi_indices:
             comb_val = float(comb_arr[idx])
@@ -1547,6 +1548,15 @@ def parse_esm_msr_csv(
 
             if epi_arr is not None:
                 if not np.isfinite(epi_val) or not np.isfinite(comb_val):
+                    # In Original-WT compound two-stage / MCMC CSVs, Stage-1 / extra WT-pass projected
+                    # singles intentionally carry finite wt_lora_pred and NaN combined_pred/epi_pred;
+                    # do not report them as malformed NaN multi-mutants.
+                    if (
+                        int(idx) in projected_single_idx_set
+                        and wt_arr is not None
+                        and np.isfinite(float(wt_arr[idx]))
+                    ):
+                        continue
                     nonfinite_multis += 1
                     continue
             else:

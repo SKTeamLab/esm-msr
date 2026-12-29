@@ -174,14 +174,49 @@ def export_mutational_heatmap(
     right_in = 0.82
     fixed_in = left_in + group_label_in + cbar_pad_in + cbar_w_in + right_in
     fig_w = max(8.6, min(30.0, fixed_in + max(2.2, n_pos * 0.145)))
-    fig_h = 6.35 if has_wt_top else 5.9
+
+    # Pre-build wrapped subtitle lines so narrow targeted/backbone heatmaps never clip at the right edge.
+    _metric_display_map = {
+        "wt_lora_pred": "WT-view ΔΔG (kcal/mol)",
+        "combined_pred": "Dual-view ΔΔG (kcal/mol)",
+        "mt_lora_pred": "MT-view ΔΔG (kcal/mol)",
+    }
+    raw_score_col = parsed.singles_score_col or parsed.effective_score_col or "score"
+    score_col_label = _metric_display_map.get(raw_score_col, raw_score_col)
+    subtitle_parts = [f"Metric: {score_col_label}", f"Palette: {pal['label']}"]
+    if getattr(parsed, "backbone_mutation", ""):
+        bb_ref_lbl = "total ΔΔG vs WT" if getattr(parsed, "backbone_ref", "") == "wt" else "mutated bg ΔΔG | B"
+        subtitle_parts.insert(0, f"Fixed: {parsed.backbone_mutation} ({bb_ref_lbl})")
+    if has_wt_top:
+        subtitle_parts.append("\u25c6 Wild-type")
+    subtitle_parts.append("Gray: missing/WT")
+
+    avail_sub_in = max(4.0, fig_w - left_in - 0.25)
+    # Approximate character capacity at fontsize=8.5 (~12.2 chars/inch conservatively)
+    max_sub_chars = max(55, int(avail_sub_in * 11.8))
+    subtitle_lines: List[str] = []
+    cur_parts: List[str] = []
+    for part in subtitle_parts:
+        cand = "  |  ".join(cur_parts + [part])
+        if cur_parts and len(cand) > max_sub_chars:
+            subtitle_lines.append("  |  ".join(cur_parts))
+            cur_parts = [part]
+        else:
+            cur_parts.append(part)
+    if cur_parts:
+        subtitle_lines.append("  |  ".join(cur_parts))
+    n_sub_lines = len(subtitle_lines)
+
+    extra_top_in = 0.24 * max(0, n_sub_lines - 1)
+    base_fig_h = 6.35 if has_wt_top else 5.9
+    fig_h = base_fig_h + extra_top_in
 
     ax_left = left_in / fig_w
     ax_w = (fig_w - fixed_in) / fig_w
     cax_left = (fig_w - cbar_w_in - right_in) / fig_w
     cax_w = cbar_w_in / fig_w
-    ax_bottom = 0.135 if has_wt_top else 0.15
-    ax_height = 0.685 if has_wt_top else 0.72
+    ax_bottom = (0.135 if has_wt_top else 0.15) * (base_fig_h / fig_h)
+    ax_height = (0.685 if has_wt_top else 0.72) * (base_fig_h / fig_h)
 
     fig = Figure(figsize=(fig_w, fig_h), dpi=dpi, facecolor="white")
     FigureCanvasAgg(fig)
@@ -307,27 +342,21 @@ def export_mutational_heatmap(
     cbar.ax.tick_params(labelsize=8.5)
 
     # Title & subtitle metadata
-    _metric_display_map = {
-        "wt_lora_pred": "WT-view ΔΔG (kcal/mol)",
-        "combined_pred": "Dual-view ΔΔG (kcal/mol)",
-        "mt_lora_pred": "MT-view ΔΔG (kcal/mol)",
-    }
-    raw_score_col = parsed.singles_score_col or parsed.effective_score_col or "score"
-    score_col_label = _metric_display_map.get(raw_score_col, raw_score_col)
     pos_word = "position" if n_pos == 1 else "positions"
     fig_title = title or f"ESM-MSR Single-Mutant Landscape \u2014 Chain {target_chain} ({n_pos} {pos_word})"
-    title_y = 0.962 if has_wt_top else 0.955
-    sub_y = 0.914 if has_wt_top else 0.895
+    title_y = 1.0 - (0.24 / fig_h)
+    sub_y = title_y - (0.28 / fig_h)
     fig.suptitle(fig_title, x=ax_left, y=title_y, ha="left", fontsize=12, fontweight="bold", color="#1a1a1a")
-
-    subtitle_parts = [f"Metric: {score_col_label}", f"Palette: {pal['label']}"]
-    if getattr(parsed, "backbone_mutation", ""):
-        bb_ref_lbl = "total ΔΔG vs WT" if getattr(parsed, "backbone_ref", "") == "wt" else "mutated bg ΔΔG | B"
-        subtitle_parts.insert(0, f"Fixed: {parsed.backbone_mutation} ({bb_ref_lbl})")
-    if wt_xs:
-        subtitle_parts.append("\u25c6 Wild-type")
-    subtitle_parts.append("Gray: missing/WT")
-    fig.text(ax_left, sub_y, "  |  ".join(subtitle_parts), ha="left", fontsize=8.5, color="#555555")
+    fig.text(
+        ax_left,
+        sub_y,
+        "\n".join(subtitle_lines),
+        ha="left",
+        va="top",
+        fontsize=8.5,
+        color="#555555",
+        linespacing=1.35,
+    )
 
     out_str = str(output_path)
     if not os.path.splitext(out_str)[1]:

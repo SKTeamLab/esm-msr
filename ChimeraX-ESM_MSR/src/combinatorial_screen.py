@@ -80,7 +80,18 @@ def _safe_print(msg: str) -> None:
         print(msg, flush=True)
     except UnicodeEncodeError:
         enc = getattr(sys.stdout, "encoding", None) or "ascii"
-        safe = msg.encode(enc, errors="replace").decode(enc, errors="replace")
+        safe = (
+            msg.replace("\u0394\u0394G", "ddG")
+            .replace("\u0394Rank", "dRank")
+            .replace("\u03b1", "alpha")
+            .replace("\u2192", "->")
+            .replace("\u00c5", "A")
+            .replace("\u2014", "-")
+            .replace("\u2264", "<=")
+            .replace("\u2265", ">=")
+            .encode(enc, errors="replace")
+            .decode(enc, errors="replace")
+        )
         print(safe, flush=True)
 
 
@@ -882,6 +893,11 @@ def _load_model_and_scorer(
         ckpt_disable_calibration = bool(args.zero_shot)
         ckpt_backbone = DEFAULT_BACKBONE
         ckpt_residual_mt_lora = False
+        ckpt_mlp_head = False
+        ckpt_mlp_hidden_dim = 512
+        ckpt_mlp_raw_output = False
+        ckpt_mlp_antisym_diff = False
+        ckpt_freeze_backbone = False
 
         if args.lora_config:
             cfg_path = os.path.abspath(os.path.expanduser(args.lora_config))
@@ -899,6 +915,11 @@ def _load_model_and_scorer(
             ckpt_disable_calibration = bool(args.zero_shot) or bool(lora_config.get("disable_calibration", False))
             ckpt_backbone = resolve_backbone(lora_config.get("backbone", DEFAULT_BACKBONE))
             ckpt_residual_mt_lora = bool(lora_config.get("residual_mt_lora", False))
+            ckpt_mlp_head = bool(lora_config.get("mlp_head", False))
+            ckpt_mlp_hidden_dim = int(lora_config.get("mlp_hidden_dim", 512))
+            ckpt_mlp_raw_output = bool(lora_config.get("mlp_raw_output", False))
+            ckpt_mlp_antisym_diff = bool(lora_config.get("mlp_antisym_diff", False))
+            ckpt_freeze_backbone = bool(lora_config.get("freeze_backbone", False))
             apply_lora_alpha_overrides(
                 lora_config["wt_config"],
                 lora_config["mt_config"],
@@ -931,6 +952,11 @@ def _load_model_and_scorer(
                 ckpt_disable_calibration = bool(args.zero_shot) or bool(parsed_cfg.get("disable_calibration", False))
                 ckpt_backbone = resolve_backbone(parsed_cfg.get("backbone", DEFAULT_BACKBONE))
                 ckpt_residual_mt_lora = bool(parsed_cfg.get("residual_mt_lora", False))
+                ckpt_mlp_head = bool(parsed_cfg.get("mlp_head", False))
+                ckpt_mlp_hidden_dim = int(parsed_cfg.get("mlp_hidden_dim", 512))
+                ckpt_mlp_raw_output = bool(parsed_cfg.get("mlp_raw_output", False))
+                ckpt_mlp_antisym_diff = bool(parsed_cfg.get("mlp_antisym_diff", False))
+                ckpt_freeze_backbone = bool(parsed_cfg.get("freeze_backbone", False))
                 lora_config = {"wt_config": parsed_cfg["wt_config"], "mt_config": parsed_cfg["mt_config"]}
             elif not ckpt_path and (
                 args.zero_shot
@@ -1017,6 +1043,11 @@ def _load_model_and_scorer(
                 fused_antisymmetric=fused_antisymmetric,
                 disable_calibration=eff_disable_calibration,
                 backbone=eff_backbone,
+                mlp_head=ckpt_mlp_head,
+                mlp_hidden_dim=ckpt_mlp_hidden_dim,
+                mlp_raw_output=ckpt_mlp_raw_output,
+                mlp_antisym_diff=ckpt_mlp_antisym_diff,
+                freeze_backbone=ckpt_freeze_backbone,
                 residual_mt_lora=ckpt_residual_mt_lora,
             )
         finally:
@@ -1175,6 +1206,7 @@ def main(
     argv: Optional[Sequence[str]] = None,
     *,
     model_provider: Optional[Callable[[argparse.Namespace], Tuple[Any, Dict[str, Any]]]] = None,
+    prepare_pdb_fn: Optional[Callable[[str, str, bool], Tuple[str, str]]] = None,
 ) -> int:
     for _stream in (sys.stdout, sys.stderr):
         try:
@@ -1242,9 +1274,12 @@ def main(
     t_total = time.perf_counter()
     work_dir = tempfile.mkdtemp(prefix="esm_msr_combinatorial_")
     try:
-        stage_pdb, stage_chain = _prepare_stage_structure(
-            pdb_abs, args.chain, work_dir, repo_src, args.skip_fix_noncanonical
-        )
+        if prepare_pdb_fn is not None:
+            stage_pdb, stage_chain = prepare_pdb_fn(pdb_abs, args.chain, bool(args.skip_fix_noncanonical))
+        else:
+            stage_pdb, stage_chain = _prepare_stage_structure(
+                pdb_abs, args.chain, work_dir, repo_src, args.skip_fix_noncanonical
+            )
         ctx = _load_model_and_scorer(args, stage_pdb, stage_chain, repo_src, model_provider=model_provider)
         wt_seq: str = ctx["wt_seq"]
         seq_to_pdb: Dict[int, str] = ctx["seq_to_pdb"]

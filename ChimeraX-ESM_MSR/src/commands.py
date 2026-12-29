@@ -1506,12 +1506,14 @@ def cmd_esm_msr_pairs(
         tool._populate_results_table()
         tool._refresh_export_buttons()
 
-    summary_lines = [f"Rendered Top-{len(pairs)} ESM-MSR pairs from '{os.path.basename(csv_path)}':"]
+    has_higher = any(len(p.site_entries()) >= 3 for p in pairs)
+    noun = "multi-mutants" if has_higher else "pairs"
+    summary_lines = [f"Rendered Top-{len(pairs)} ESM-MSR {noun} from '{os.path.basename(csv_path)}':"]
     for p in pairs:
         sc_val = p.combined_pred if p.combined_pred is not None else p.score
         epi_s = f", epi={p.epi_score:+.2f}" if p.epi_score is not None else ""
         dist_s = f", dist={p.dist:.1f}A" if p.dist is not None else ""
-        summary_lines.append(f"  #{p.rank} [{p.color_hex}] {p.mut1_str} + {p.mut2_str}: ddG={sc_val:+.2f}{epi_s}{dist_s}")
+        summary_lines.append(f"  #{p.rank} [{p.color_hex}] {p.display_label()}: ddG={sc_val:+.2f}{epi_s}{dist_s}")
     session.logger.info("\n".join(summary_lines))
     return pairs
 

@@ -47,7 +47,18 @@ def _safe_print(msg: str) -> None:
         print(msg, flush=True)
     except UnicodeEncodeError:
         enc = getattr(sys.stdout, "encoding", None) or "ascii"
-        safe = msg.encode(enc, errors="replace").decode(enc, errors="replace")
+        safe = (
+            msg.replace("\u0394\u0394G", "ddG")
+            .replace("\u0394Rank", "dRank")
+            .replace("\u03b1", "alpha")
+            .replace("\u2192", "->")
+            .replace("\u00c5", "A")
+            .replace("\u2014", "-")
+            .replace("\u2264", "<=")
+            .replace("\u2265", ">=")
+            .encode(enc, errors="replace")
+            .decode(enc, errors="replace")
+        )
         print(safe, flush=True)
 
 

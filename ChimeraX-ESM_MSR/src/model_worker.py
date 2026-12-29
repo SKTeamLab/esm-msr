@@ -55,7 +55,18 @@ def _safe_print(msg: str) -> None:
         print(msg, flush=True)
     except UnicodeEncodeError:
         enc = getattr(sys.stdout, "encoding", None) or "ascii"
-        safe = msg.encode(enc, errors="replace").decode(enc, errors="replace")
+        safe = (
+            msg.replace("\u0394\u0394G", "ddG")
+            .replace("\u0394Rank", "dRank")
+            .replace("\u03b1", "alpha")
+            .replace("\u2192", "->")
+            .replace("\u00c5", "A")
+            .replace("\u2014", "-")
+            .replace("\u2264", "<=")
+            .replace("\u2265", ">=")
+            .encode(enc, errors="replace")
+            .decode(enc, errors="replace")
+        )
         print(safe, flush=True)
 
 
@@ -324,6 +335,7 @@ class ModelCacheSession:
                 self._model_key = None
                 self._meta = {}
                 self._offloaded = False
+                self._struct_cache.clear()
                 self._wt_output_cache.clear()
                 gc.collect()
                 _empty_accelerator_cache()
@@ -342,7 +354,13 @@ class ModelCacheSession:
             return False
 
         t0 = time.perf_counter()
-        self._model.to("cpu")
+        try:
+            self._model.to("cpu")
+        except Exception as exc:
+            # Never leave a half-moved split-device zombie model behind if CPU transfer fails
+            self._drop_model_only()
+            self._emit_status("empty", f"Offload failed ({type(exc).__name__}); model cleared.")
+            raise
         self._offloaded = True
         gc.collect()
         _empty_accelerator_cache()
@@ -465,6 +483,11 @@ class ModelCacheSession:
         ckpt_disable_calibration = bool(zero_shot)
         ckpt_backbone = DEFAULT_BACKBONE
         ckpt_residual_mt_lora = False
+        ckpt_mlp_head = False
+        ckpt_mlp_hidden_dim = 512
+        ckpt_mlp_raw_output = False
+        ckpt_mlp_antisym_diff = False
+        ckpt_freeze_backbone = False
 
         if lora_config_arg:
             expanded = os.path.abspath(os.path.expanduser(str(lora_config_arg)))
@@ -488,6 +511,11 @@ class ModelCacheSession:
             ckpt_disable_calibration = bool(zero_shot) or bool(lora_config.get("disable_calibration", False))
             ckpt_backbone = resolve_backbone(lora_config.get("backbone", DEFAULT_BACKBONE))
             ckpt_residual_mt_lora = bool(lora_config.get("residual_mt_lora", False))
+            ckpt_mlp_head = bool(lora_config.get("mlp_head", False))
+            ckpt_mlp_hidden_dim = int(lora_config.get("mlp_hidden_dim", 512))
+            ckpt_mlp_raw_output = bool(lora_config.get("mlp_raw_output", False))
+            ckpt_mlp_antisym_diff = bool(lora_config.get("mlp_antisym_diff", False))
+            ckpt_freeze_backbone = bool(lora_config.get("freeze_backbone", False))
             apply_lora_alpha_overrides(
                 lora_config["wt_config"],
                 lora_config["mt_config"],
@@ -521,6 +549,11 @@ class ModelCacheSession:
                 ckpt_disable_calibration = bool(zero_shot) or bool(parsed_cfg.get("disable_calibration", False))
                 ckpt_backbone = resolve_backbone(parsed_cfg.get("backbone", DEFAULT_BACKBONE))
                 ckpt_residual_mt_lora = bool(parsed_cfg.get("residual_mt_lora", False))
+                ckpt_mlp_head = bool(parsed_cfg.get("mlp_head", False))
+                ckpt_mlp_hidden_dim = int(parsed_cfg.get("mlp_hidden_dim", 512))
+                ckpt_mlp_raw_output = bool(parsed_cfg.get("mlp_raw_output", False))
+                ckpt_mlp_antisym_diff = bool(parsed_cfg.get("mlp_antisym_diff", False))
+                ckpt_freeze_backbone = bool(parsed_cfg.get("freeze_backbone", False))
                 lora_config = {"wt_config": parsed_cfg["wt_config"], "mt_config": parsed_cfg["mt_config"]}
             elif not ckpt_path and (
                 zero_shot
@@ -660,7 +693,14 @@ class ModelCacheSession:
             self.stats["model_hits"] += 1
             if self._offloaded:
                 t_res = time.perf_counter()
-                self._model.to(device)
+                try:
+                    self._model.to(device)
+                except Exception as exc:
+                    # Clean up immediately so a CUDA OOM during RAM->GPU restore never leaves
+                    # a half-moved split-device model stranding VRAM.
+                    self._drop_model_only()
+                    self._emit_status("empty", f"Restore to {device} failed ({type(exc).__name__}); cache cleared.")
+                    raise
                 self._offloaded = False
                 self.stats["ram_restores"] += 1
                 dt = time.perf_counter() - t_res
@@ -722,6 +762,11 @@ class ModelCacheSession:
                     epistasis_weight=epistasis_weight,
                     disable_calibration=eff_disable_calibration,
                     backbone=eff_backbone,
+                    mlp_head=ckpt_mlp_head,
+                    mlp_hidden_dim=ckpt_mlp_hidden_dim,
+                    mlp_raw_output=ckpt_mlp_raw_output,
+                    mlp_antisym_diff=ckpt_mlp_antisym_diff,
+                    freeze_backbone=ckpt_freeze_backbone,
                     residual_mt_lora=ckpt_residual_mt_lora,
                 )
             finally:
@@ -862,6 +907,7 @@ class ModelCacheSession:
         """Return ``(struct_key, (seq_toks, coords, plddt, struct_toks, wt_seq_str))`` using content-hashed LRU."""
         file_hash = _sha256_file(pdb_path)
         chain_key = tuple(chain) if isinstance(chain, (list, tuple)) else str(chain)
+        has_struct_enc = bool(getattr(model, "structure_encoder", None) is not None)
         struct_key = (
             file_hash,
             chain_key,
@@ -872,6 +918,7 @@ class ModelCacheSession:
             bool(mask_struct_only),
             str(eff_backbone),
             str(dtype_str),
+            has_struct_enc,
         )
         cached = self._struct_cache.get(struct_key)
         if cached is not None:
@@ -957,7 +1004,7 @@ class ModelCacheSession:
 
         wt_mask_strat = mask_strategy.get("wt") if isinstance(mask_strategy, dict) else mask_strategy
         enable_wt_cache = bool(optimize_wt_pass and wt_mask_strat is None)
-        state: Dict[str, Any] = {"struct_key": None, "wt_intercepted": False}
+        state: Dict[str, Any] = {"struct_key": None, "wt_seq_tokens": None, "wt_intercepted": False}
 
         def _wrapped_preprocess(
             m, pdb_path, chain, dev, backbone_mutation,
@@ -978,17 +1025,35 @@ class ModelCacheSession:
                 dtype_str=dtype_str,
             )
             state["struct_key"] = s_key
+            state["wt_seq_tokens"] = res[0].detach().cpu() if hasattr(res[0], "detach") else None
             return res
 
         def _wrapped_get_outputs(
             sequence_tokens, structure_coords=None, structure_tokens=None, per_res_plddt=None, active_model=None
         ):
+            import torch
+
+            wt_toks = state["wt_seq_tokens"]
+            seq_matches_wt = False
+            if wt_toks is not None and sequence_tokens is not None:
+                if sequence_tokens is wt_toks:
+                    seq_matches_wt = True
+                elif tuple(getattr(sequence_tokens, "shape", ())) == tuple(getattr(wt_toks, "shape", ())):
+                    if (
+                        hasattr(torch, "is_tensor")
+                        and hasattr(torch, "equal")
+                        and torch.is_tensor(sequence_tokens)
+                        and torch.is_tensor(wt_toks)
+                    ):
+                        seq_matches_wt = bool(torch.equal(sequence_tokens.detach().cpu(), wt_toks))
+                    elif hasattr(sequence_tokens, "tolist") and hasattr(wt_toks, "tolist"):
+                        seq_matches_wt = sequence_tokens.tolist() == wt_toks.tolist()
             if (
                 enable_wt_cache
                 and not state["wt_intercepted"]
                 and active_model is None
                 and state["struct_key"] is not None
-                and getattr(sequence_tokens, "shape", (0,))[0] == 1
+                and seq_matches_wt
             ):
                 state["wt_intercepted"] = True
                 return self._get_or_compute_wt_output(
@@ -1234,7 +1299,13 @@ class ModelCacheSession:
                 import combinatorial_screen
 
                 provider, hit_tracker = self._make_combinatorial_provider()
-                rc = combinatorial_screen.main(list(argv), model_provider=provider)
+
+                def _comb_prep(src_pdb: str, chain: str, skip_fix: bool) -> Tuple[str, str]:
+                    return self.get_or_prepare_pdb(src_pdb, chain, skip_fix_noncanonical=skip_fix)
+
+                rc = combinatorial_screen.main(
+                    list(argv), model_provider=provider, prepare_pdb_fn=_comb_prep
+                )
                 if rc != 0:
                     raise RuntimeError(f"combinatorial_screen exited with status {rc}.")
                 cache_hit = bool(hit_tracker["cache_hit"])
@@ -1301,7 +1372,8 @@ def serve_loop(
     stream = in_stream if in_stream is not None else sys.stdin
     sess = session if session is not None else ModelCacheSession(repo_dir=repo_dir, emit_events=True)
 
-    emit_worker_event({"event": "ready", "pid": os.getpid()})
+    emit_worker_event({"event": "ready", "pid": os.getpid(), "work_root": sess._work_root})
+    shutdown_ack_sent = False
     try:
         for raw_line in stream:
             line = raw_line.strip()
@@ -1357,12 +1429,21 @@ def serve_loop(
             elif cmd == "shutdown":
                 sess.unload(reason="shutdown")
                 emit_worker_event({"event": "shutdown_ack"})
+                shutdown_ack_sent = True
                 break
             else:
                 emit_worker_event({"event": "error", "message": f"Unknown worker command: '{cmd}'."})
     finally:
         if session is None:
-            sess.close()
+            if shutdown_ack_sent:
+                prev_emit = sess.emit_events
+                sess.emit_events = False
+                try:
+                    sess.close()
+                finally:
+                    sess.emit_events = prev_emit
+            else:
+                sess.close()
     return 0
 
 

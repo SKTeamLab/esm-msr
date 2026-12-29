@@ -736,6 +736,7 @@ class ESM_MSR_Tool(ToolInstance):
         self._pending_worker_job = None
         self._worker_state = "empty"
         self._worker_meta = {}
+        self._worker_work_root = ""
         self._worker_user_stopped = False
         self._worker_status_note = ""
         self._cache_idle_timer = QTimer()
@@ -4641,6 +4642,48 @@ class ESM_MSR_Tool(ToolInstance):
             self.session.logger.error(f"Failed writing command to cached worker: {e}")
             return False
 
+    def _cleanup_worker_work_root(self):
+        """Clean up the worker's temp cache root if it survived a hard kill (SIGKILL / taskkill)."""
+        wroot = getattr(self, "_worker_work_root", "") or ""
+        self._worker_work_root = ""
+        if wroot and os.path.isdir(wroot) and os.path.basename(wroot).startswith("esm_msr_worker_cache_"):
+            try:
+                shutil.rmtree(wroot, ignore_errors=True)
+            except Exception:
+                pass
+
+    def _resolve_bundle_helper_script(self, filename: str, repo_dir: str = "") -> str:
+        """Resolve a ChimeraX plugin helper script, falling back to Base Repo Dir after editable reinstalls."""
+        primary = os.path.normpath(os.path.join(os.path.dirname(__file__), filename))
+        if os.path.isfile(primary):
+            return primary
+        base = (repo_dir or self._current_base_repo() or "").strip()
+        if base:
+            fallback = os.path.normpath(os.path.join(os.path.expanduser(base), "ChimeraX-ESM_MSR", "src", filename))
+            if os.path.isfile(fallback):
+                return fallback
+        return primary
+
+    @staticmethod
+    def _sanitize_inference_subprocess_env(process_env) -> None:
+        """Strip ChimeraX host interpreter vars (e.g. PYTHONHOME / ChimeraX.app DYLD/LD entries) without dropping CUDA paths."""
+        process_env.remove("PYTHONHOME")
+        for var_name in (
+            "DYLD_LIBRARY_PATH",
+            "DYLD_FALLBACK_LIBRARY_PATH",
+            "DYLD_FRAMEWORK_PATH",
+            "LD_LIBRARY_PATH",
+        ):
+            val = process_env.value(var_name, "")
+            if not val:
+                continue
+            kept = [seg for seg in val.split(os.pathsep) if seg and "chimerax" not in seg.lower()]
+            if len(kept) != len([seg for seg in val.split(os.pathsep) if seg]):
+                if kept:
+                    process_env.insert(var_name, os.pathsep.join(kept))
+                else:
+                    process_env.remove(var_name)
+
     def _shutdown_worker(self, wait_ms: int = 1000, silent: bool = False, reason: str = ""):
         self._stop_cache_idle_timer()
         self._pending_worker_job = None
@@ -4677,6 +4720,7 @@ class ESM_MSR_Tool(ToolInstance):
             if not silent:
                 note = f" ({reason})" if reason else ""
                 self._append_log(f"[Cache] Persistent worker stopped{note}.")
+        self._cleanup_worker_work_root()
         if not self._closing:
             self._refresh_cache_ui_state()
 
@@ -4686,11 +4730,20 @@ class ESM_MSR_Tool(ToolInstance):
         if self._worker_is_running() and self._worker_identity == identity:
             return True
 
+        worker_py = self._resolve_bundle_helper_script("model_worker.py", repo_dir=identity[2])
+        if not os.path.isfile(worker_py):
+            self._report_error(
+                "Model Worker Script Missing",
+                f"Could not find persistent worker script at '{worker_py}'. "
+                "If you just ran 'devel install', quit (Cmd+Q / exit) and reopen ChimeraX.",
+                popup=True,
+            )
+            return False
+
         if self._worker_is_running():
             self._append_log("[Cache] Python environment or Base Repo changed; restarting persistent worker...")
-            self._shutdown_worker(wait_ms=1000, silent=True, reason="env changed")
+            self._shutdown_worker(wait_ms=1500, silent=True, reason="env changed")
 
-        worker_py = os.path.normpath(os.path.join(os.path.dirname(__file__), "model_worker.py"))
         worker_args = list(base_args) + [worker_py, "--repo_dir", identity[2]]
 
         proc = QProcess()
@@ -4698,6 +4751,7 @@ class ESM_MSR_Tool(ToolInstance):
         proc.setWorkingDirectory(identity[2])
 
         process_env = QProcessEnvironment.systemEnvironment()
+        self._sanitize_inference_subprocess_env(process_env)
         src_path = os.path.normpath(os.path.join(identity[2], "src"))
         current_pythonpath = process_env.value("PYTHONPATH", "")
         new_pythonpath = f"{src_path}{os.pathsep}{current_pythonpath}" if current_pythonpath else src_path
@@ -4717,6 +4771,7 @@ class ESM_MSR_Tool(ToolInstance):
         self._worker_stdout_buf = ""
         self._worker_state = "starting"
         self._worker_meta = {}
+        self._worker_work_root = ""
         self._worker_status_note = ""
         self._refresh_cache_ui_state()
 
@@ -4740,6 +4795,12 @@ class ESM_MSR_Tool(ToolInstance):
         """Dispatch a screening job to the persistent model-cache worker."""
         self._stop_cache_idle_timer()
         self._worker_status_note = ""
+
+        # Start/restart the worker BEFORE marking _worker_busy & _worker_active_job_id,
+        # because switching Python Env / Base Repo triggers _shutdown_worker() which clears those flags.
+        if not self._ensure_worker_started(program, base_args, self.base_repo_path):
+            self._cleanup_temp_dir()
+            return
 
         self._append_log(f"=== {title_banner} [Cached Worker] ===")
         self._append_log(f"CWD: {run_workdir}")
@@ -4786,7 +4847,6 @@ class ESM_MSR_Tool(ToolInstance):
             "cwd": run_workdir,
         }
 
-        self._ensure_worker_started(program, base_args, self.base_repo_path)
         self._refresh_cache_ui_state()
         if self._worker_ready:
             self._pending_worker_job = None
@@ -4898,6 +4958,7 @@ class ESM_MSR_Tool(ToolInstance):
             if hasattr(self, "toggle_log_button") and not self.toggle_log_button.isChecked():
                 self.toggle_log_button.setChecked(True)
         else:
+            self._sanitize_inference_subprocess_env(process_env)
             src_path = os.path.normpath(os.path.join(self.base_repo_path, "src"))
             current_pythonpath = process_env.value("PYTHONPATH", "")
             new_pythonpath = f"{src_path}{os.pathsep}{current_pythonpath}" if current_pythonpath else src_path
@@ -4975,12 +5036,7 @@ class ESM_MSR_Tool(ToolInstance):
             )
             return False
 
-        setup_script = os.path.normpath(os.path.join(os.path.dirname(__file__), "setup_env.py"))
-        if not os.path.isfile(setup_script):
-            # Fallback to Base Repo Dir if ChimeraX still has a pre-restart module loaded after `devel install editable true`.
-            repo_setup = os.path.normpath(os.path.join(clean_repo, "ChimeraX-ESM_MSR", "src", "setup_env.py"))
-            if os.path.isfile(repo_setup):
-                setup_script = repo_setup
+        setup_script = self._resolve_bundle_helper_script("setup_env.py", repo_dir=clean_repo)
         if not os.path.isfile(setup_script):
             self._report_error(
                 "Setup Script Missing",
@@ -5284,6 +5340,7 @@ class ESM_MSR_Tool(ToolInstance):
                     proc.deleteLater()
                 except Exception:
                     pass
+                self._cleanup_worker_work_root()
                 self._cleanup_temp_dir()
                 self._reset_run_controls()
                 if not silent:
@@ -5610,22 +5667,30 @@ class ESM_MSR_Tool(ToolInstance):
                     per_site = 17 if self.comb_exclude_mut_cp_checkbox.isChecked() else 19
                     est_n = combinatorial_space_size(len(comb_valid_pos), eff_m, [per_site] * len(comb_valid_pos))
                     full_n = combinatorial_space_size(len(comb_valid_pos), len(comb_valid_pos), [per_site] * len(comb_valid_pos))
-                    yes_btn = _qt_enum(QMessageBox, "StandardButton", "Yes")
-                    no_btn = _qt_enum(QMessageBox, "StandardButton", "No")
-                    ans = QMessageBox.warning(
-                        self.tool_window.ui_area,
-                        "Exponential Combinatorial Cost Warning",
-                        f"You selected {len(comb_valid_pos)} positions (>4; full space {full_n:,} combinations, growing as ~20^k).\n\n"
-                        f"Deterministic mode (Max Muts = {eff_m}) will evaluate approximately {est_n:,} variants, "
-                        f"which may take a very long time.\n\n"
-                        f"Consider lowering 'Max Muts' or switching to 'Heuristic (MCMC)'.\n"
-                        f"Continue with Deterministic evaluation anyway?",
-                        yes_btn | no_btn,
-                        no_btn,
-                    )
-                    if ans != yes_btn:
-                        self._set_status("Combinatorial run cancelled (lower Max Muts or switch to MCMC).", level="warning")
-                        return
+                    ui = getattr(self.session, "ui", None)
+                    is_interactive_gui = bool(getattr(ui, "is_gui", False)) and os.environ.get("QT_QPA_PLATFORM") != "offscreen"
+                    if is_interactive_gui:
+                        yes_btn = _qt_enum(QMessageBox, "StandardButton", "Yes")
+                        no_btn = _qt_enum(QMessageBox, "StandardButton", "No")
+                        ans = QMessageBox.warning(
+                            self.tool_window.ui_area,
+                            "Exponential Combinatorial Cost Warning",
+                            f"You selected {len(comb_valid_pos)} positions (>4; full space {full_n:,} combinations, growing as ~20^k).\n\n"
+                            f"Deterministic mode (Max Muts = {eff_m}) will evaluate approximately {est_n:,} variants, "
+                            f"which may take a very long time.\n\n"
+                            f"Consider lowering 'Max Muts' or switching to 'Heuristic (MCMC)'.\n"
+                            f"Continue with Deterministic evaluation anyway?",
+                            yes_btn | no_btn,
+                            no_btn,
+                        )
+                        if ans != yes_btn:
+                            self._set_status("Combinatorial run cancelled (lower Max Muts or switch to MCMC).", level="warning")
+                            return
+                    else:
+                        self.session.logger.warning(
+                            f"Exponential combinatorial cost warning: {len(comb_valid_pos)} positions (>4; "
+                            f"Deterministic Max Muts={eff_m} -> ~{est_n:,} variants); proceeding in non-interactive mode."
+                        )
 
         # ---- ALL VALIDATIONS PASSED: ENSURE OUTPUT DIR, CREATE TEMP DIR / WORKDIR AND EXPORT PDB ----
         if out_dir and not os.path.isdir(out_dir):
@@ -5725,7 +5790,16 @@ class ESM_MSR_Tool(ToolInstance):
 
         fast_order = int(self.fast_order_combobox.currentData() or 2) if hasattr(self, "fast_order_combobox") else 2
         if is_fast_doubles:
-            fast_doubles_py = os.path.normpath(os.path.join(os.path.dirname(__file__), "fast_doubles.py"))
+            fast_doubles_py = self._resolve_bundle_helper_script("fast_doubles.py", repo_dir=self.base_repo_path)
+            if not os.path.isfile(fast_doubles_py):
+                self._cleanup_temp_dir()
+                self._report_error(
+                    "Fast Multi-Mutant Script Missing",
+                    f"Could not find helper script at '{fast_doubles_py}'. "
+                    "If you just ran 'devel install', quit (Cmd+Q / exit) and reopen ChimeraX.",
+                    popup=True,
+                )
+                return
             code_val = os.path.splitext(current_model.name)[0] if (current_model and current_model.name) else "protein"
             script_args = [
                 fast_doubles_py,
@@ -5771,7 +5845,16 @@ class ESM_MSR_Tool(ToolInstance):
             if bb_canon:
                 script_args += ["--backbone_mutation", bb_canon, "--backbone_ref", bb_ref]
         elif is_combinatorial:
-            comb_py = os.path.normpath(os.path.join(os.path.dirname(__file__), "combinatorial_screen.py"))
+            comb_py = self._resolve_bundle_helper_script("combinatorial_screen.py", repo_dir=self.base_repo_path)
+            if not os.path.isfile(comb_py):
+                self._cleanup_temp_dir()
+                self._report_error(
+                    "Combinatorial Screen Script Missing",
+                    f"Could not find helper script at '{comb_py}'. "
+                    "If you just ran 'devel install', quit (Cmd+Q / exit) and reopen ChimeraX.",
+                    popup=True,
+                )
+                return
             code_val = os.path.splitext(current_model.name)[0] if (current_model and current_model.name) else "protein"
             pos_csv = ",".join(comb_valid_pos)
             script_args = [
@@ -5820,7 +5903,16 @@ class ESM_MSR_Tool(ToolInstance):
                 script_args += ["--backbone_mutation", bb_canon, "--backbone_ref", bb_ref]
         else:
             if bb_canon:
-                bb_screen_py = os.path.normpath(os.path.join(os.path.dirname(__file__), "backbone_screen.py"))
+                bb_screen_py = self._resolve_bundle_helper_script("backbone_screen.py", repo_dir=self.base_repo_path)
+                if not os.path.isfile(bb_screen_py):
+                    self._cleanup_temp_dir()
+                    self._report_error(
+                        "Backbone Screen Script Missing",
+                        f"Could not find helper script at '{bb_screen_py}'. "
+                        "If you just ran 'devel install', quit (Cmd+Q / exit) and reopen ChimeraX.",
+                        popup=True,
+                    )
+                    return
                 script_args = [
                     bb_screen_py,
                     "--repo_dir", self.base_repo_path,
@@ -6132,6 +6224,9 @@ class ESM_MSR_Tool(ToolInstance):
         kind = str(ev.get("event", "")).strip().lower()
         if kind == "ready":
             self._worker_ready = True
+            wroot = str(ev.get("work_root", "") or "").strip()
+            if wroot:
+                self._worker_work_root = wroot
             if self._worker_state == "starting":
                 self._worker_state = "empty"
             self._refresh_cache_ui_state()
@@ -6279,6 +6374,7 @@ class ESM_MSR_Tool(ToolInstance):
             except Exception:
                 pass
             self.worker_proc = None
+        self._cleanup_worker_work_root()
 
         if was_busy:
             self._active_task_kind = ""
@@ -6647,7 +6743,8 @@ class ESM_MSR_Tool(ToolInstance):
         if parsed.auto_fallback_score_col:
             notes.append(f"Score auto-selected: {parsed.effective_score_col}")
         if parsed.auto_fallback_mode == "Top-M Ranked Pairs":
-            notes.append("Mode auto-switched to Top-M Ranked Pairs (doubles-only CSV)")
+            only_lbl = "doubles-only" if orders == [2] else f"{multi_noun}-only"
+            notes.append(f"Mode auto-switched to Top-M Ranked Pairs ({only_lbl} CSV)")
         elif parsed.auto_fallback_mode:
             notes.append(f"Mode auto-switched to {parsed.auto_fallback_mode} (no epistasis doubles in CSV)")
         for w in parsed.warnings:
