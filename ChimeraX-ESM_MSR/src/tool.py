@@ -1252,7 +1252,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.cache_timeout_spinbox.setValue(10)
         self.cache_timeout_spinbox.setSuffix(" min")
         self.cache_timeout_spinbox.setSpecialValueText("Never")
-        self.cache_timeout_spinbox.setMaximumWidth(74)
+        self.cache_timeout_spinbox.setMaximumWidth(98)
         self.cache_timeout_spinbox.setToolTip(
             "Automatically unload cached weights and stop the background worker after this many idle minutes (0 = Never)."
         )
@@ -1562,7 +1562,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.fast_top_n_spinbox.setRange(1, 1_000_000)
         self.fast_top_n_spinbox.setSingleStep(100)
         self.fast_top_n_spinbox.setValue(1000)
-        self.fast_top_n_spinbox.setMaximumWidth(92)
+        self.fast_top_n_spinbox.setMaximumWidth(112)
         self.fast_top_n_spinbox.setToolTip(
             "Number of top additive multi-mutants passed to Stage-2 dual-view rescoring (1 to 1,000,000)."
         )
@@ -1573,7 +1573,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.fast_top_m_spinbox = QSpinBox()
         self.fast_top_m_spinbox.setRange(1, 12)
         self.fast_top_m_spinbox.setValue(5)
-        self.fast_top_m_spinbox.setMaximumWidth(50)
+        self.fast_top_m_spinbox.setMaximumWidth(76)
         self.fast_top_m_spinbox.setToolTip(
             "Synced with Tab 2's Top-M Ranked Pairs control; immediately visualized upon 'Load Last Output'."
         )
@@ -1604,7 +1604,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.fast_dist_spinbox.setRange(0.0, 100.0)
         self.fast_dist_spinbox.setValue(10.0)
         self.fast_dist_spinbox.setSuffix(" Å")
-        self.fast_dist_spinbox.setMaximumWidth(78)
+        self.fast_dist_spinbox.setMaximumWidth(98)
         self.fast_dist_spinbox.setEnabled(False)
         self.fast_dist_spinbox.setToolTip("Max pairwise WT heavy-atom distance (Å) among mutated residues for Stage-2 multi-mutant selection.")
         meth4_row2.addWidget(self.fast_dist_spinbox)
@@ -1661,7 +1661,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.comb_max_muts_spinbox.setRange(0, 50)
         self.comb_max_muts_spinbox.setSpecialValueText("All (k)")
         self.comb_max_muts_spinbox.setValue(0)
-        self.comb_max_muts_spinbox.setMaximumWidth(78)
+        self.comb_max_muts_spinbox.setMaximumWidth(98)
         self.comb_max_muts_spinbox.setToolTip(
             "Maximum simultaneous mutations per variant (Hamming order 1..m_max). "
             "Leave at 'All (k)' to allow all selected positions to mutate simultaneously (all 20^k - 1 combinations)."
@@ -1681,7 +1681,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.comb_temp_spinbox.setSingleStep(0.1)
         self.comb_temp_spinbox.setDecimals(2)
         self.comb_temp_spinbox.setValue(0.50)
-        self.comb_temp_spinbox.setMaximumWidth(68)
+        self.comb_temp_spinbox.setMaximumWidth(90)
         self.comb_temp_spinbox.setToolTip(
             "Metropolis-Hastings temperature T in kcal/mol (higher T explores more broadly; 0.00 = strict greedy hill climbing)."
         )
@@ -1693,7 +1693,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.comb_steps_spinbox.setRange(1, 100_000)
         self.comb_steps_spinbox.setSingleStep(50)
         self.comb_steps_spinbox.setValue(200)
-        self.comb_steps_spinbox.setMaximumWidth(72)
+        self.comb_steps_spinbox.setMaximumWidth(94)
         self.comb_steps_spinbox.setToolTip("Number of MCMC proposal steps per chain.")
         self.comb_steps_spinbox.valueChanged.connect(self._update_combinatorial_status)
         meth5_mcmc_layout.addWidget(self.comb_steps_spinbox)
@@ -1702,7 +1702,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.comb_chains_spinbox = QSpinBox()
         self.comb_chains_spinbox.setRange(1, 128)
         self.comb_chains_spinbox.setValue(8)
-        self.comb_chains_spinbox.setMaximumWidth(54)
+        self.comb_chains_spinbox.setMaximumWidth(78)
         self.comb_chains_spinbox.setToolTip(
             "Number of parallel MCMC chains evaluated together in batched forward passes with score caching."
         )
@@ -1728,7 +1728,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.comb_seed_spinbox = QSpinBox()
         self.comb_seed_spinbox.setRange(0, 999_999)
         self.comb_seed_spinbox.setValue(42)
-        self.comb_seed_spinbox.setMaximumWidth(68)
+        self.comb_seed_spinbox.setMaximumWidth(94)
         self.comb_seed_spinbox.setToolTip("Random seed for reproducible MCMC trajectories.")
         meth5_row4.addWidget(self.comb_seed_spinbox)
         meth5_row4.addStretch()
@@ -2148,7 +2148,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.top_m_pairs_spinbox = QSpinBox()
         self.top_m_pairs_spinbox.setRange(1, 12)
         self.top_m_pairs_spinbox.setValue(5)
-        self.top_m_pairs_spinbox.setMaximumWidth(56)
+        self.top_m_pairs_spinbox.setMaximumWidth(78)
         self.top_m_pairs_spinbox.setToolTip("Number of Top-M ranked double-mutant pairs to display (1–12).")
         top_m_grid.addWidget(self.top_m_pairs_spinbox, 0, 1)
 
@@ -2232,7 +2232,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.range_min_spinbox.setRange(-20.0, 20.0)
         self.range_min_spinbox.setSingleStep(0.5)
         self.range_min_spinbox.setValue(-3.0)
-        self.range_min_spinbox.setMaximumWidth(68)
+        self.range_min_spinbox.setMaximumWidth(92)
         self.range_min_spinbox.setEnabled(False)
         range_row.addWidget(self.range_min_spinbox)
 
@@ -2242,7 +2242,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.range_max_spinbox.setRange(-20.0, 20.0)
         self.range_max_spinbox.setSingleStep(0.5)
         self.range_max_spinbox.setValue(3.0)
-        self.range_max_spinbox.setMaximumWidth(68)
+        self.range_max_spinbox.setMaximumWidth(92)
         self.range_max_spinbox.setEnabled(False)
         range_row.addWidget(self.range_max_spinbox)
         range_row.addStretch()
