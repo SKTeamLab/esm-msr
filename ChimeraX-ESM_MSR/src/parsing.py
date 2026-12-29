@@ -223,6 +223,71 @@ def parse_mut_string(m_str) -> List[dict]:
     return muts
 
 
+_CANONICAL_AA_SET = frozenset("ACDEFGHIKLMNPQRSTVWY")
+
+
+def parse_backbone_mutations(spec: str) -> Tuple[List[Dict[str, Any]], List[str]]:
+    """Parse pre-specified PDB-numbered backbone mutations (e.g. ``'A12C:D15E'`` or ``'G-2A, A15AC'``).
+
+    Accepts ``:``, ``,``, ``;``, or whitespace as delimiters. Validates canonical 20 amino acids,
+    non-synonymous substitutions (``wt != mut``), and unique residue positions.
+    Returns ``(parsed_tokens, error_messages)``.
+    """
+    raw = str(spec or "").strip()
+    if not raw:
+        return [], []
+    parsed: List[Dict[str, Any]] = []
+    errors: List[str] = []
+    seen_pos: Dict[PosKey, str] = {}
+    for tok in re.split(r"[:,\s;]+", raw):
+        t = tok.strip()
+        if not t:
+            continue
+        m = MUT_TOKEN_RE.match(t)
+        if not m:
+            errors.append(
+                f"Invalid mutation '{t}' (expected PDB format like A12C, G-2A, or A15AC)."
+            )
+            continue
+        wt, num_str, icode, mt = m.groups()
+        wt_u = wt.upper()
+        mt_u = mt.upper()
+        if wt_u not in _CANONICAL_AA_SET or mt_u not in _CANONICAL_AA_SET:
+            errors.append(
+                f"Non-standard amino acid in '{t}' (expected 20 standard 1-letter amino acids)."
+            )
+            continue
+        if wt_u == mt_u:
+            errors.append(f"Synonymous backbone mutation '{t}' has identical WT and mutant residue '{wt_u}'.")
+            continue
+        num = int(num_str)
+        ic = normalize_icode(icode)
+        pos_key = (num, ic)
+        pos_str = format_res_pos(pos_key)
+        mut_str = f"{wt_u}{pos_str}{mt_u}"
+        if pos_key in seen_pos:
+            errors.append(
+                f"Duplicate backbone mutation position {pos_str} ('{mut_str}' conflicts with '{seen_pos[pos_key]}')."
+            )
+            continue
+        seen_pos[pos_key] = mut_str
+        parsed.append({
+            "wt": wt_u,
+            "pos": num,
+            "icode": ic,
+            "pos_key": pos_key,
+            "pos_str": pos_str,
+            "mut": mt_u,
+            "mut_str": mut_str,
+        })
+    return parsed, errors
+
+
+def format_backbone_mutations(tokens: Sequence[Dict[str, Any]]) -> str:
+    """Format parsed backbone mutation tokens into canonical ``':'``-delimited PDB notation."""
+    return ":".join(str(t["mut_str"]) for t in tokens)
+
+
 def deduplicate_header_case_insensitive(
     raw_headers: Sequence[str],
 ) -> Tuple[List[str], List[int], List[str]]:
@@ -1064,6 +1129,11 @@ class ParsedCSVData:
     double_records: List[Dict[str, Any]] = field(default_factory=list)
     multi_records: List[Dict[str, Any]] = field(default_factory=list)
     epistasis_rows: List[Dict[str, Any]] = field(default_factory=list)
+    backbone_mutation: str = ""
+    backbone_ref: str = ""
+    backbone_tokens: Tuple[Dict[str, Any], ...] = ()
+    backbone_positions: Tuple[PosKey, ...] = ()
+    singles_projected_from_compound: bool = False
 
 
 # Convenience alias
@@ -1270,14 +1340,52 @@ def parse_esm_msr_csv(
     else:
         chain_mask = np.ones(len(chain_list), dtype=bool)
 
-    # Amino-acid exclusion filters.
+    # Read optional fixed backbone mutation metadata emitted by backbone-aware screens.
+    bb_col = cols.get("backbone_mutation")
+    bb_ref_col = cols.get("backbone_ref")
+    if bb_col is not None:
+        bb_vals = [
+            str(bb_col[i]).strip()
+            for i in range(len(bb_col))
+            if valid_mut_mask[i] and chain_mask[i] and str(bb_col[i]).strip() and str(bb_col[i]).strip().lower() not in ("nan", "none", "-")
+        ]
+        if bb_vals:
+            bb_toks, bb_errs = parse_backbone_mutations(bb_vals[0])
+            if bb_toks and not bb_errs:
+                result.backbone_mutation = format_backbone_mutations(bb_toks)
+                result.backbone_tokens = tuple(bb_toks)
+                result.backbone_positions = tuple(t["pos_key"] for t in bb_toks)
+                if bb_ref_col is not None:
+                    ref_vals = [
+                        str(bb_ref_col[i]).strip().lower()
+                        for i in range(len(bb_ref_col))
+                        if valid_mut_mask[i] and chain_mask[i] and str(bb_ref_col[i]).strip() and str(bb_ref_col[i]).strip().lower() not in ("nan", "none")
+                    ]
+                    if ref_vals and ref_vals[0] in ("background", "wt"):
+                        result.backbone_ref = ref_vals[0]
+                if not result.backbone_ref:
+                    result.backbone_ref = "background"
+
+    bb_exact_set: Set[Tuple[PosKey, str, str]] = (
+        {(t["pos_key"], t["wt"], t["mut"]) for t in result.backbone_tokens}
+        if (result.backbone_ref == "wt" and result.backbone_tokens)
+        else set()
+    )
+
+    # Amino-acid exclusion filters (in compound WT mode, apply AA filters to additional mutations only
+    # so fixing e.g. A12C does not cause 'No Mut Cys' to discard the entire dataset).
     ex_wt = {a.upper() for a in (exclude_wt_aa or set())}
     ex_mt = {a.upper() for a in (exclude_mt_aa or set())}
 
     def _keep_aa(muts: List[dict]) -> bool:
         if not ex_wt and not ex_mt:
             return True
-        for m in muts:
+        if bb_exact_set:
+            non_bb = [m for m in muts if (m["pos_key"], m["wt"], m["mut"]) not in bb_exact_set]
+            check_muts = non_bb if non_bb else muts
+        else:
+            check_muts = muts
+        for m in check_muts:
             if m["wt"] in ex_wt or m["mut"] in ex_mt:
                 return False
         return True
@@ -1295,7 +1403,29 @@ def parse_esm_msr_csv(
 
     # Determine which score array to use for singles:
     # In two-stage fast-doubles CSVs, Stage-1 singles have finite wt_lora_pred while combined_pred/mt_lora_pred are NaN.
+    # In Original-WT compound CSVs (backbone_ref == 'wt'), rows of length |B| + 1 that include all fixed backbone
+    # mutations B are projected onto their single additional mutation so Singles & 2D Heatmap views work seamlessly.
     singles_indices = np.flatnonzero(row_mask & (mut_lens == 1))
+    projected_single_pairs: List[Tuple[int, dict]] = []
+    if len(singles_indices) == 0 and bb_exact_set:
+        target_len = len(bb_exact_set) + 1
+        cand_idx = np.flatnonzero(row_mask & (mut_lens == target_len))
+        for idx in cand_idx:
+            toks = parsed_list[idx]
+            matched_bb = 0
+            extra_tok = None
+            for m_tok in toks:
+                if (m_tok["pos_key"], m_tok["wt"], m_tok["mut"]) in bb_exact_set:
+                    matched_bb += 1
+                else:
+                    extra_tok = m_tok
+            if matched_bb == len(bb_exact_set) and extra_tok is not None:
+                projected_single_pairs.append((int(idx), extra_tok))
+        if projected_single_pairs:
+            singles_indices = np.array([p[0] for p in projected_single_pairs], dtype=np.int64)
+            result.singles_projected_from_compound = True
+            result.n_singles_total = max(result.n_singles_total, len(projected_single_pairs))
+
     singles_score_arr = score_arr
     result.singles_score_col = eff_score_col
 
@@ -1328,12 +1458,17 @@ def parse_esm_msr_csv(
     wt_residues: Dict[ResKey, str] = {}
     nonfinite_singles = 0
 
-    for idx in singles_indices:
+    single_iter: List[Tuple[int, dict]] = (
+        projected_single_pairs
+        if projected_single_pairs
+        else [(int(idx), parsed_list[int(idx)][0]) for idx in singles_indices]
+    )
+
+    for idx, m0 in single_iter:
         val = float(singles_score_arr[idx])
         if not np.isfinite(val):
             nonfinite_singles += 1
             continue
-        m0 = parsed_list[idx][0]
         c = chain_list[idx]
         key = (c, m0["pos_key"], m0["mut"])
         single_accum[key].append(val)
@@ -1664,6 +1799,13 @@ def select_top_m_pairs(
 
     chosen_recs: List[Dict[str, Any]] = []
     pos_counts: Counter = Counter()
+    # In Original-WT compound mode, every row shares the fixed backbone position(s);
+    # enforce diverse_positions over the additional variable sites so Top-M is not collapsed to 1.
+    fixed_pos_set: Set[PosKey] = (
+        set(parsed.backbone_positions)
+        if (parsed is not None and parsed.backbone_ref == "wt" and parsed.backbone_positions)
+        else set()
+    )
 
     def _rec_positions(rec: Dict[str, Any]) -> Tuple[PosKey, ...]:
         if rec.get("positions"):
@@ -1675,11 +1817,13 @@ def select_top_m_pairs(
             break
         rec_pos = _rec_positions(rec)
         ch = rec["chain"]
+        var_pos = tuple(pk for pk in rec_pos if pk not in fixed_pos_set) if fixed_pos_set else rec_pos
+        check_pos = var_pos if var_pos else rec_pos
         if diverse_positions:
-            if any(pos_counts[(ch, pk)] >= max_per_pos for pk in rec_pos):
+            if any(pos_counts[(ch, pk)] >= max_per_pos for pk in check_pos):
                 continue
         chosen_recs.append(rec)
-        for pk in rec_pos:
+        for pk in check_pos:
             pos_counts[(ch, pk)] += 1
 
     # Identify any positions shared across >1 selected multi-mutant.

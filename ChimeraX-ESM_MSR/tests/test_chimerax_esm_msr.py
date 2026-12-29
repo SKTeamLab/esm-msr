@@ -1004,6 +1004,343 @@ def test_combinatorial_screen_deterministic_mcmc_and_pipeline(tmp_path, capsys):
         assert parsed_sr.n_singles == 38 and parsed_sr.n_doubles == 361
 
 
+def test_backbone_mutations_resolver_pipelines_and_csv_parsing(tmp_path):
+    """Verify fixed backbone mutations (Mutated bg & Original WT compound) across all runners and Tab 2 parsing."""
+    import math
+    import pandas as pd
+    import pytest
+    from PIL import Image
+
+    parsing, fast_doubles, heatmap = _load_pure_modules()
+    bb_mod = _load_submodule("backbone_screen")
+    comb = _load_submodule("combinatorial_screen")
+    fx = generate_synthetic_fixtures(tmp_path)
+
+    # 1. Dependency-free GUI parser (parsing.py) & backend parser (backbone_screen.py)
+    toks, errs = parsing.parse_backbone_mutations("a-2v, e15ak ; g16a")
+    assert not errs and parsing.format_backbone_mutations(toks) == "A-2V:E15AK:G16A"
+    assert [t["pos_key"] for t in toks] == [(-2, ""), (15, "A"), (16, "")]
+
+    _, err_syn = parsing.parse_backbone_mutations("A-2A")
+    assert err_syn and "Synonymous" in err_syn[0]
+    _, err_dup = parsing.parse_backbone_mutations("A-2V:A-2I")
+    assert err_dup and "Duplicate" in err_dup[0]
+    _, err_bad = parsing.parse_backbone_mutations("NOTAMUT")
+    assert err_bad
+    _, err_nonstd = parsing.parse_backbone_mutations("X12A")
+    assert err_nonstd
+
+    # 2. Resolution against sequence & PDB numbering + Mode 1/2 DataFrame construction
+    wt_seq = "ALVEGW"
+    seq_to_pdb = {1: "-2", 2: "14", 3: "15", 4: "15A", 5: "16", 6: "17"}
+    pdb_to_seq = {v: k for k, v in seq_to_pdb.items()}
+    dist_mat = np.abs(np.arange(6)[:, None] - np.arange(6)[None, :]).astype(float) * 2.5
+
+    resolved = bb_mod.resolve_backbone_mutations("E15AK, A-2V", wt_seq, seq_to_pdb, pdb_to_seq, chain="A")
+    assert resolved.pdb_str == "A-2V:E15AK"
+    assert resolved.seq_str == "A1V:E4K"
+    assert resolved.seq_positions == frozenset({1, 4})
+    assert resolved.pdb_positions == frozenset({"-2", "15A"})
+    assert bb_mod.apply_backbone_to_seq(wt_seq, resolved) == "VLVKGW"
+
+    with pytest.raises(ValueError, match="not found"):
+        bb_mod.resolve_backbone_mutations("A99V", wt_seq, seq_to_pdb, pdb_to_seq, chain="A")
+    with pytest.raises(ValueError, match="mismatches"):
+        bb_mod.resolve_backbone_mutations("G-2V", wt_seq, seq_to_pdb, pdb_to_seq, chain="A")
+
+    # Mode 1 singles in Mutated-bg mode automatically locks/excludes fixed positions (-2, 15A)
+    df_bg = bb_mod.build_backbone_screening_df(
+        wt_seq=wt_seq, seq_to_pdb=seq_to_pdb, pdb_to_seq=pdb_to_seq,
+        resolved_bb=resolved, backbone_ref="background",
+        pdb_file=str(fx["pdb"]), code="edge", chain="A", mode="singles",
+    )
+    assert len(df_bg) == 4 * 19  # 4 remaining positions (14, 15, 16, 17)
+    bg_pos_keys = {parsing.parse_mut_string(m)[0]["pos_key"] for m in df_bg["mut_type_pdb"]}
+    assert bg_pos_keys == {(14, ""), (15, ""), (16, ""), (17, "")}
+
+    # Mode 1 singles in Original-WT compound mode prepends fixed mutations sorted by seq index
+    df_wt = bb_mod.build_backbone_screening_df(
+        wt_seq=wt_seq, seq_to_pdb=seq_to_pdb, pdb_to_seq=pdb_to_seq,
+        resolved_bb=resolved, backbone_ref="wt",
+        pdb_file=str(fx["pdb"]), code="edge", chain="A", mode="singles",
+    )
+    assert len(df_wt) == 4 * 19
+    assert all(m.startswith("A-2V:") and ":E15AK" in m and len(m.split(":")) == 3 for m in df_wt["mut_type_pdb"])
+    assert "A-2V:L14I:E15AK" in set(df_wt["mut_type_pdb"])
+    assert "A-2V:E15AK:W17F" in set(df_wt["mut_type_pdb"])
+
+    # If --screen_residues selects ONLY locked backbone positions -> error
+    with pytest.raises(ValueError, match="No screenable non-fixed"):
+        bb_mod.build_backbone_screening_df(
+            wt_seq=wt_seq, seq_to_pdb=seq_to_pdb, pdb_to_seq=pdb_to_seq,
+            resolved_bb=resolved, backbone_ref="background",
+            pdb_file=str(fx["pdb"]), code="edge", chain="A", mode="singles",
+            screen_residues="-2,15A",
+        )
+
+    # Mode 2 Direct Mutations rejects overlap with locked position, accepts non-overlapping
+    with pytest.raises(ValueError, match="fixed backbone position"):
+        bb_mod.build_backbone_screening_df(
+            wt_seq=wt_seq, seq_to_pdb=seq_to_pdb, pdb_to_seq=pdb_to_seq,
+            resolved_bb=resolved, backbone_ref="wt",
+            pdb_file=str(fx["pdb"]), code="edge", chain="A", mutations="L14I,A-2I:V15I",
+        )
+    df_dir_wt = bb_mod.build_backbone_screening_df(
+        wt_seq=wt_seq, seq_to_pdb=seq_to_pdb, pdb_to_seq=pdb_to_seq,
+        resolved_bb=resolved, backbone_ref="wt",
+        pdb_file=str(fx["pdb"]), code="edge", chain="A", mutations="L14I,V15I:W17F",
+    )
+    assert list(df_dir_wt["mut_type_pdb"]) == ["A-2V:L14I:E15AK", "A-2V:V15I:E15AK:W17F"]
+
+    # 3. Mocked backbone_screen.main() for BOTH background and wt modes
+    fake_repo = tmp_path / "fake_repo_bb"
+    (fake_repo / "src" / "esm_msr").mkdir(parents=True)
+    (fake_repo / "src" / "esm_msr" / "inference.py").write_text("# stub\n", encoding="utf-8")
+
+    seen_cmds = []
+
+    def _fake_bb_subproc(cmd, cwd, env, label):
+        seen_cmds.append(list(cmd))
+        in_csv = cmd[cmd.index("--input_csv") + 1]
+        out_csv = cmd[cmd.index("--output_csv") + 1]
+        in_df = pd.read_csv(in_csv, dtype={"chain": str})
+        skip_rev = "--skip_reverse" in cmd
+        out_rows = []
+        for idx_r, row in in_df.iterrows():
+            wt_s = 0.5 + 0.01 * idx_r
+            rec = {
+                "pdb_file": row["pdb_file"],
+                "code": row["code"],
+                "chain": row["chain"],
+                "mut_type_renumbered": row["mut_type_renumbered"],
+                "mut_type_pdb": row["mut_type_pdb"],
+                "wt_lora_pred": wt_s,
+            }
+            if not skip_rev:
+                n_m = len(str(row["mut_type_pdb"]).split(":"))
+                epi_v = 0.0 if n_m == 1 else 0.30
+                rec["mt_lora_pred"] = wt_s + 2.0 * epi_v
+                rec["combined_pred"] = wt_s + epi_v
+                rec["epi_pred"] = epi_v
+            out_rows.append(rec)
+        pd.DataFrame(out_rows).to_csv(out_csv, index=False)
+
+    with (
+        patch.object(
+            bb_mod,
+            "_prepare_structure_and_mapping",
+            return_value=(str(fx["pdb"]), "A", wt_seq, seq_to_pdb, pdb_to_seq, dist_mat),
+        ),
+        patch.object(bb_mod, "_run_subprocess_streaming", side_effect=_fake_bb_subproc),
+    ):
+        out_bg_csv = tmp_path / "bb_mode1_bg.csv"
+        rc_bg = bb_mod.main([
+            "--repo_dir", str(fake_repo), "--pdb_file", str(fx["pdb"]), "--code", "edge", "--chain", "A",
+            "--output_csv", str(out_bg_csv), "--backbone_mutation", "A-2V", "--backbone_ref", "background",
+            "--mode", "singles", "--skip_reverse", "--zero_shot", "--device", "cpu", "--model_dtype", "float32",
+        ])
+        assert rc_bg == 0 and out_bg_csv.is_file()
+        assert "--backbone_mutation" in seen_cmds[-1]
+        assert seen_cmds[-1][seen_cmds[-1].index("--backbone_mutation") + 1] == "A1V"
+        df_out_bg = pd.read_csv(out_bg_csv)
+        assert len(df_out_bg) == 5 * 19
+        assert set(df_out_bg["backbone_mutation"]) == {"A-2V"}
+        assert set(df_out_bg["backbone_ref"]) == {"background"}
+
+        out_wt_csv = tmp_path / "bb_mode1_wt.csv"
+        rc_wt = bb_mod.main([
+            "--repo_dir", str(fake_repo), "--pdb_file", str(fx["pdb"]), "--code", "edge", "--chain", "A",
+            "--output_csv", str(out_wt_csv), "--backbone_mutation", "A-2C", "--backbone_ref", "wt",
+            "--mode", "singles", "--calculate_distances", "--zero_shot", "--device", "cpu", "--model_dtype", "float32",
+        ])
+        assert rc_wt == 0 and out_wt_csv.is_file()
+        assert "--backbone_mutation" not in seen_cmds[-1]
+        assert "--skip_additive" in seen_cmds[-1]
+        df_out_wt = pd.read_csv(out_wt_csv)
+        assert len(df_out_wt) == 5 * 19
+        assert all(m.startswith("A-2C:") and len(m.split(":")) == 2 for m in df_out_wt["mut_type_pdb"])
+        assert set(df_out_wt["backbone_mutation"]) == {"A-2C"}
+        assert set(df_out_wt["backbone_ref"]) == {"wt"}
+
+    # 4. Tab 2 CSV parsing + projected singles + Cys/Pro filter + Top-M disjointness + 2D Heatmap on wt compound CSV!
+    parsed_wt = parsing.parse_esm_msr_csv(
+        str(out_wt_csv),
+        requested_score_col="combined_pred",
+        target_chain="A",
+        exclude_mt_aa={"C"},  # Must NOT drop rows because fixed backbone A-2C has mut='C'!
+    )
+    assert parsed_wt.ok, parsed_wt.error
+    assert parsed_wt.backbone_mutation == "A-2C" and parsed_wt.backbone_ref == "wt"
+    assert parsed_wt.backbone_positions == ((-2, ""),)
+    assert parsed_wt.singles_projected_from_compound is True
+    # 5 non-fixed positions x 18 non-Cys mutant AAs = 90 projected singles (pos -2 excluded)
+    assert parsed_wt.n_singles == 5 * 18 and parsed_wt.n_positions == 5
+    assert parsed_wt.n_multis == 5 * 18 and len(parsed_wt.epistasis_rows) == 5 * 18
+
+    # select_top_m_pairs with diverse_positions=True excludes fixed pos -2 -> returns all 5 disjoint additional sites!
+    top_wt_pairs = parsing.select_top_m_pairs(parsed_wt, top_m=5, sort_by="combined_pred", diverse_positions=True)
+    assert len(top_wt_pairs) == 5
+    assert all(p.pos1 == (-2, "") for p in top_wt_pairs)
+    assert len({p.pos2 for p in top_wt_pairs}) == 5
+
+    # Export 2D heatmap directly from projected compound-WT singles
+    wt_hm = tmp_path / "wt_compound_hm.png"
+    heatmap.export_mutational_heatmap(parsed_wt, str(wt_hm), dpi=120)
+    assert wt_hm.is_file() and np.array(Image.open(wt_hm)).shape[1] > 400
+
+    # 5. Mocked fast_doubles.main() with --backbone_mutation in BOTH background and wt modes
+    fd_cmds = []
+
+    def _fake_fd_stage(cmd, cwd, env, stage_label):
+        fd_cmds.append(list(cmd))
+        in_csv = cmd[cmd.index("--input_csv") + 1]
+        out_csv = cmd[cmd.index("--output_csv") + 1]
+        in_df = pd.read_csv(in_csv, dtype={"chain": str})
+        skip_rev = "--skip_reverse" in cmd
+        rows = []
+        for idx_r, row in in_df.iterrows():
+            m_ren = str(row["mut_type_renumbered"])
+            # Deterministic score: backbone A1V gets +1.50; each additional token gets +0.10..+0.90
+            parts = m_ren.split(":")
+            wt_s = sum(1.50 if p == "A1V" else (0.2 + 0.03 * int(p[1:-1]) + 0.01 * (ord(p[-1]) - 65)) for p in parts)
+            rec = {
+                "pdb_file": row["pdb_file"],
+                "code": row["code"],
+                "chain": row["chain"],
+                "mut_type_renumbered": m_ren,
+                "mut_type_pdb": row["mut_type_pdb"],
+                "wt_lora_pred": wt_s,
+            }
+            if not skip_rev:
+                rec["mt_lora_pred"] = wt_s + 0.60
+                rec["combined_pred"] = wt_s + 0.30
+                rec["epi_pred"] = 0.30
+            rows.append(rec)
+        pd.DataFrame(rows).to_csv(out_csv, index=False)
+
+    with (
+        patch.dict(sys.modules, {"backbone_screen": bb_mod}),
+        patch.object(
+            bb_mod,
+            "_prepare_structure_and_mapping",
+            return_value=(str(fx["pdb"]), "A", wt_seq, seq_to_pdb, pdb_to_seq, dist_mat),
+        ),
+        patch.object(fast_doubles, "_run_inference_stage", side_effect=_fake_fd_stage),
+    ):
+        # (a) Mutated-bg fast doubles: both Stage 1 & Stage 2 pass --backbone_mutation A1V
+        out_fd_bg = tmp_path / "fd_bg.csv"
+        fd_cmds.clear()
+        rc_fdb = fast_doubles.main([
+            "--repo_dir", str(fake_repo), "--pdb_file", str(fx["pdb"]), "--code", "edge", "--chain", "A",
+            "--output_csv", str(out_fd_bg), "--top_n", "10", "--order", "2",
+            "--backbone_mutation", "A-2V", "--backbone_ref", "background",
+            "--zero_shot", "--device", "cpu", "--model_dtype", "float32",
+        ])
+        assert rc_fdb == 0 and len(fd_cmds) == 2
+        assert "--backbone_mutation" in fd_cmds[0] and "--backbone_mutation" in fd_cmds[1]
+        df_fdb = pd.read_csv(out_fd_bg)
+        assert set(df_fdb["backbone_mutation"]) == {"A-2V"} and set(df_fdb["backbone_ref"]) == {"background"}
+        assert not df_fdb["mut_type_pdb"].str.contains("-2").any()
+
+        # (b) Original-WT compound fast doubles: Stage 2 rescores compound triples A-2V:m1:m2 with bb_wt_score shifted!
+        out_fd_wt = tmp_path / "fd_wt.csv"
+        fd_cmds.clear()
+        rc_fdw = fast_doubles.main([
+            "--repo_dir", str(fake_repo), "--pdb_file", str(fx["pdb"]), "--code", "edge", "--chain", "A",
+            "--output_csv", str(out_fd_wt), "--top_n", "8", "--order", "2",
+            "--backbone_mutation", "A-2V", "--backbone_ref", "wt",
+            "--zero_shot", "--device", "cpu", "--model_dtype", "float32",
+        ])
+        assert rc_fdw == 0 and len(fd_cmds) == 2
+        assert "--backbone_mutation" not in fd_cmds[0] and "--backbone_mutation" not in fd_cmds[1]
+        df_fdw = pd.read_csv(out_fd_wt)
+        assert set(df_fdw["backbone_mutation"]) == {"A-2V"} and set(df_fdw["backbone_ref"]) == {"wt"}
+        # All rows include A-2V: Stage-1 singles are 2-mut (A-2V:m), Stage-2 doubles are 3-mut (A-2V:m1:m2)!
+        assert all(m.startswith("A-2V:") for m in df_fdw["mut_type_pdb"])
+        s2_rows = df_fdw[df_fdw["full_rank"].notna()]
+        assert len(s2_rows) == 8
+        assert all(len(m.split(":")) == 3 for m in s2_rows["mut_type_pdb"])
+        # stage1_additive_pred includes bb_wt_score (+1.50), matching Stage-2 wt_lora_pred exactly!
+        assert np.allclose(s2_rows["stage1_additive_pred"], s2_rows["wt_lora_pred"], atol=1e-6)
+        assert s2_rows["dist"].notna().all()
+        parsed_fdw = parsing.parse_esm_msr_csv(str(out_fd_wt), requested_score_col="combined_pred", target_chain="A")
+        assert parsed_fdw.ok and parsed_fdw.singles_projected_from_compound is True
+        assert parsed_fdw.n_singles == 5 * 19 and parsed_fdw.n_multis == 8
+
+    # 6. Mocked combinatorial_screen.main() with --backbone_mutation (overlap rejection, background, and wt MCMC E(B)!)
+    resolved_single = bb_mod.resolve_backbone_mutations("A-2V", wt_seq, seq_to_pdb, pdb_to_seq, chain="A")
+
+    def _mock_comb_score(muts_list, *, skip_reverse=False, quiet=True):
+        out = []
+        for muts in muts_list:
+            wt_s = sum(3.50 if (w, p, m) == ("A", 1, "V") else (0.15 * p + 0.02 * (ord(m) - 65)) for w, p, m in muts)
+            epi_s = 0.0 if len(muts) == 1 else 0.25
+            out.append({
+                "wt_lora_pred": wt_s,
+                "mt_lora_pred": float("nan") if skip_reverse else (wt_s + 2.0 * epi_s),
+                "combined_pred": float("nan") if skip_reverse else (wt_s + epi_s),
+                "epi_pred": float("nan") if skip_reverse else epi_s,
+            })
+        return out
+
+    mock_comb_ctx = {
+        "wt_seq": wt_seq,
+        "seq_to_pdb": seq_to_pdb,
+        "pdb_to_seq": pdb_to_seq,
+        "dist_matrix": dist_mat,
+        "has_wt_cache": True,
+        "score_mut_tuples": _mock_comb_score,
+        "resolved_bb": resolved_single,
+    }
+    with (
+        patch.object(comb, "_prepare_stage_structure", return_value=(str(fx["pdb"]), "A")),
+        patch.object(comb, "_load_model_and_scorer", return_value=mock_comb_ctx),
+    ):
+        # Overlap between --positions and fixed backbone pos -2 is rejected!
+        with pytest.raises(RuntimeError, match="overlap fixed backbone"):
+            comb.main([
+                "--repo_dir", str(fake_repo), "--pdb_file", str(fx["pdb"]), "--code", "edge", "--chain", "A",
+                "--positions=-2,14", "--strategy", "deterministic",
+                "--backbone_mutation", "A-2V", "--backbone_ref", "background",
+                "--output_csv", str(tmp_path / "comb_overlap.csv"),
+                "--zero_shot", "--device", "cpu", "--model_dtype", "float32",
+            ])
+
+        # Original-WT compound MCMC: verifies compound outputs, metadata, and exact E(B) base energy
+        out_cm_wt = tmp_path / "comb_mcmc_wt.csv"
+        rc_cm = comb.main([
+            "--repo_dir", str(fake_repo), "--pdb_file", str(fx["pdb"]), "--code", "edge", "--chain", "A",
+            "--positions", "14,15A", "--strategy", "mcmc", "--temperature", "0.5",
+            "--mcmc_steps", "12", "--mcmc_chains", "4", "--seed", "7",
+            "--backbone_mutation", "A-2V", "--backbone_ref", "wt",
+            "--output_csv", str(out_cm_wt), "--zero_shot", "--device", "cpu", "--model_dtype", "float32",
+        ])
+        assert rc_cm == 0 and out_cm_wt.is_file()
+        df_cm = pd.read_csv(out_cm_wt)
+        assert set(df_cm["backbone_mutation"]) == {"A-2V"} and set(df_cm["backbone_ref"]) == {"wt"}
+        assert all(m.startswith("A-2V:") for m in df_cm["mut_type_pdb"])
+        assert (df_cm["n_mut"] >= 2).all()
+        parsed_cm = parsing.parse_esm_msr_csv(str(out_cm_wt), requested_score_col="combined_pred", target_chain="A")
+        assert parsed_cm.ok and parsed_cm.singles_projected_from_compound is True
+        assert parsed_cm.n_singles == 38  # 2 positions x 19 singles projected cleanly!
+
+    # Direct MCMC detailed balance verification with non-zero wt_record (E(B) = +3.5)!
+    toy_sites = [
+        comb.SiteSpec(seq_pos=2, pdb_label="14", wt_aa="L", mut_aas=("I", "V")),
+    ]
+    toy_e = {("L",): 3.5, ("I",): 4.2, ("V",): 3.0}
+    res_wt_rec = comb.run_combinatorial_mcmc(
+        toy_sites,
+        lambda sts: [{"wt_lora_pred": toy_e[s], "mt_lora_pred": toy_e[s], "combined_pred": toy_e[s], "epi_pred": 0.0} for s in sts],
+        temperature=1.0, steps=3000, n_chains=4, seed=13,
+        wt_record={"wt_lora_pred": 3.5, "mt_lora_pred": 3.5, "combined_pred": 3.5, "epi_pred": 0.0},
+    )
+    tot_v = res_wt_rec["visit_counts"].get(("I",), 0) + res_wt_rec["visit_counts"].get(("V",), 0)
+    p_i_emp = res_wt_rec["visit_counts"].get(("I",), 0) / tot_v
+    p_i_exact = math.exp(4.2) / (math.exp(4.2) + math.exp(3.0))
+    assert abs(p_i_emp - p_i_exact) < 0.04, f"MCMC wt_record drift: emp={p_i_emp:.4f} vs exact={p_i_exact:.4f}"
+
+
 def test_heatmap_pair_card_palettes_and_env_discovery(tmp_path):
     from PIL import Image
 
@@ -1685,6 +2022,112 @@ def run_chimerax_integration_suite(session) -> None:
         tool.radio_full.setChecked(True)
         app.processEvents()
 
+        # ---- Pre-specified Backbone Mutations UI, Validation, Auto Dual-View, & Subprocess Dispatch ----
+        assert hasattr(tool, "backbone_muts_edit") and hasattr(tool, "backbone_ref_combobox")
+        assert tool.backbone_muts_edit.text() == ""
+        assert tool.backbone_ref_combobox.currentData() == "background"
+        assert not tool.backbone_muts_status_label.isVisible()
+
+        # Live validation catches syntax, synonymous, missing position, and WT mismatch against open PDB
+        tool.backbone_muts_edit.setText("A-2A")
+        app.processEvents()
+        assert tool.backbone_muts_status_label.isVisible() and "Synonymous" in tool.backbone_muts_status_label.text()
+        with patch.object(tool_mod, "QProcess", _FakeProc), patch.object(tool_mod.QMessageBox, "critical"):
+            before_bb = len(started_calls)
+            tool._initiate_run_prediction_script()
+            assert len(started_calls) == before_bb
+
+        tool.backbone_muts_edit.setText("G-2V")  # pos -2 is ALA, not GLY
+        app.processEvents()
+        assert "WT mismatch" in tool.backbone_muts_status_label.text()
+        with patch.object(tool_mod, "QProcess", _FakeProc), patch.object(tool_mod.QMessageBox, "critical"):
+            before_bb = len(started_calls)
+            tool._initiate_run_prediction_script()
+            assert len(started_calls) == before_bb
+
+        # Valid Backbone Muts (A-2V) + Ref='background': Mode 1 singles keeps fast WT-view (--skip_reverse) & calls backbone_screen.py
+        tool.mode_combobox.setCurrentText("singles")
+        tool.backbone_muts_edit.setText("A-2V")
+        tool.backbone_ref_combobox.setCurrentIndex(tool.backbone_ref_combobox.findData("background"))
+        app.processEvents()
+        assert "Fixed background" in tool.backbone_muts_status_label.text()
+        assert tool._should_skip_reverse() is True
+        with patch.object(tool_mod, "QProcess", _FakeProc):
+            tool._initiate_run_prediction_script()
+            _p_bb1, args_bb1, _wd_bb1, _py_bb1 = started_calls[-1]
+            assert args_bb1[1].endswith("backbone_screen.py")
+            assert "--backbone_mutation" in args_bb1 and args_bb1[args_bb1.index("--backbone_mutation") + 1] == "A-2V"
+            assert "--backbone_ref" in args_bb1 and args_bb1[args_bb1.index("--backbone_ref") + 1] == "background"
+            assert "--skip_reverse" in args_bb1
+            tool._stop_prediction_script(silent=True)
+
+        # Switch Ref -> 'wt' (Original WT compound): Auto Inference View switches Mode 1 singles to Dual-view (NO --skip_reverse)!
+        tool.backbone_ref_combobox.setCurrentIndex(tool.backbone_ref_combobox.findData("wt"))
+        app.processEvents()
+        assert "Fixed WT compound" in tool.backbone_muts_status_label.text()
+        assert tool._should_skip_reverse() is False
+        with patch.object(tool_mod, "QProcess", _FakeProc):
+            tool._initiate_run_prediction_script()
+            _p_bb2, args_bb2, _wd_bb2, _py_bb2 = started_calls[-1]
+            assert args_bb2[1].endswith("backbone_screen.py")
+            assert args_bb2[args_bb2.index("--backbone_ref") + 1] == "wt"
+            assert "--skip_reverse" not in args_bb2
+            assert "--calculate_distances" in args_bb2
+            tool._stop_prediction_script(silent=True)
+
+        # Forcing WT-view only in Original WT compound mode displays live amber warning
+        tool.inference_view_combobox.setCurrentIndex(tool.inference_view_combobox.findData("wt_only"))
+        app.processEvents()
+        assert "strictly additive" in tool.backbone_muts_status_label.text()
+        tool.inference_view_combobox.setCurrentIndex(0)
+
+        # Overlap rejection in Mode 2 Direct Mutations & Mode 4 Combinatorial Screen
+        tool.radio_explicit.setChecked(True)
+        tool.mutations_edit.setText("A-2I,L14I")
+        app.processEvents()
+        assert "Overlap error" in tool.backbone_muts_status_label.text()
+        with patch.object(tool_mod, "QProcess", _FakeProc), patch.object(tool_mod.QMessageBox, "critical"):
+            before_bb = len(started_calls)
+            tool._initiate_run_prediction_script()
+            assert len(started_calls) == before_bb
+
+        tool.radio_combinatorial.setChecked(True)
+        tool.comb_positions_edit.setText("-2,14,15A")
+        app.processEvents()
+        assert "Overlap error" in tool.backbone_muts_status_label.text()
+        with patch.object(tool_mod, "QProcess", _FakeProc), patch.object(tool_mod.QMessageBox, "critical"):
+            before_bb = len(started_calls)
+            tool._initiate_run_prediction_script()
+            assert len(started_calls) == before_bb
+
+        # Non-overlapping Mode 4 Combinatorial & Mode 3 Fast Top-N forward --backbone_mutation & --backbone_ref
+        tool.comb_positions_edit.setText("14,15A")
+        app.processEvents()
+        with patch.object(tool_mod, "QProcess", _FakeProc):
+            tool._initiate_run_prediction_script()
+            _p_bbc, args_bbc, _wd_bbc, _py_bbc = started_calls[-1]
+            assert args_bbc[1].endswith("combinatorial_screen.py")
+            assert args_bbc[args_bbc.index("--backbone_mutation") + 1] == "A-2V"
+            assert args_bbc[args_bbc.index("--backbone_ref") + 1] == "wt"
+            tool._stop_prediction_script(silent=True)
+
+        tool.radio_fast_doubles.setChecked(True)
+        app.processEvents()
+        with patch.object(tool_mod, "QProcess", _FakeProc):
+            tool._initiate_run_prediction_script()
+            _p_bbf, args_bbf, _wd_bbf, _py_bbf = started_calls[-1]
+            assert args_bbf[1].endswith("fast_doubles.py")
+            assert args_bbf[args_bbf.index("--backbone_mutation") + 1] == "A-2V"
+            assert args_bbf[args_bbf.index("--backbone_ref") + 1] == "wt"
+            tool._stop_prediction_script(silent=True)
+
+        # Clear Backbone Muts & restore Mode 1 before remaining tests
+        tool.backbone_muts_edit.setText("")
+        tool.backbone_ref_combobox.setCurrentIndex(0)
+        tool.radio_full.setChecked(True)
+        app.processEvents()
+        assert not tool.backbone_muts_status_label.isVisible()
+
         # Direct hf:// URI in Checkpoint field passes through cleanly without missing-file error
         tool.checkpoint_path_edit.setText("hf://sareeves96/esm-msr/lora_seed1.safetensors")
         app.processEvents()
@@ -1956,6 +2399,43 @@ def run_chimerax_integration_suite(session) -> None:
         assert "MST edge(s)" in tool.status_label.text()
         tool.epi_max_edges.setValue(1)
 
+        # (e3) Tab 2 Visualization of Original-WT Compound Backbone CSV (fixed A-2V):
+        # Singles projection + Top-M disjoint pairs + MT epistasis hub radiating >1 edge from fixed A-2V!
+        bb_wt_csv = work_dir / "bb_wt_compound_viz.csv"
+        bb_wt_csv.write_text(
+            "pdb_file,code,chain,mut_type_pdb,wt_lora_pred,mt_lora_pred,combined_pred,epi_pred,dist,backbone_mutation,backbone_ref\n"
+            f"{fx['pdb']},edge,A,A-2V:L14I,2.0,3.2,2.6,0.60,4.5,A-2V,wt\n"
+            f"{fx['pdb']},edge,A,A-2V:V15I,1.8,2.8,2.3,0.50,5.0,A-2V,wt\n"
+            f"{fx['pdb']},edge,A,A-2V:E15AK,1.6,2.4,2.0,0.40,6.2,A-2V,wt\n",
+            encoding="utf-8",
+        )
+        tool.display_mode_combo.setCurrentText("Singles")
+        assert tool._load_csv_file(str(bb_wt_csv))
+        app.processEvents()
+        assert "Fixed: A-2V (compound vs WT)" in tool.csv_label.text()
+        assert tool.last_parsed_csv.singles_projected_from_compound is True
+        assert tool.last_parsed_csv.n_singles == 3
+        bb_hm_out = work_dir / "bb_wt_gui_hm.png"
+        assert Path(tool.export_heatmap(str(bb_hm_out))).is_file()
+
+        tool.display_mode_combo.setCurrentText("Top-M Ranked Pairs")
+        tool.top_m_disjoint_checkbox.setChecked(True)
+        tool.top_m_pairs_spinbox.setValue(5)
+        QTest.mouseClick(tool.update_viz_button, Qt.MouseButton.LeftButton)
+        app.processEvents()
+        # All 3 pairs share fixed A-2V but have distinct additional sites -> all 3 rendered!
+        assert len(tool.current_ranked_pairs) == 3
+
+        tool.display_mode_combo.setCurrentText("MT epistasis")
+        tool.epi_max_edges.setValue(1)
+        tool.pos_threshold_spinbox.setValue(0.0)
+        tool.neg_threshold_spinbox.setValue(0.0)
+        QTest.mouseClick(tool.update_viz_button, Qt.MouseButton.LeftButton)
+        app.processEvents()
+        # Fixed pos -2 excluded from max_edges=1 cap -> all 3 interactions radiating from A-2V are drawn!
+        pbgs_bb_epi = {g.name: g for g in session.models.list(type=PseudobondGroup)}
+        assert "ESM-MSR Epistasis" in pbgs_bb_epi and len(pbgs_bb_epi["ESM-MSR Epistasis"].pseudobonds) == 3
+
         # (f) Chain mismatch retains loaded_csv_path
         tool.display_mode_combo.setCurrentText("Singles")
         tool.viz_chain_id_combobox.setCurrentText("Z")
@@ -2098,6 +2578,7 @@ def test_isolated_wheel_install_and_native_cli_commands(tmp_path):
         wnames = set(zf.namelist())
         assert any(n.endswith("/fast_doubles.py") for n in wnames)
         assert any(n.endswith("/combinatorial_screen.py") for n in wnames)
+        assert any(n.endswith("/backbone_screen.py") for n in wnames)
     for iso_sp in (iso_home / ".local" / "share" / "ChimeraX").glob("*/lib/python*/site-packages"):
         assert not list(iso_sp.glob("pandas*")), f"Unexpected pandas installed in {iso_sp}"
         assert not list(iso_sp.glob("numpy*")), f"Unexpected numpy installed in {iso_sp}"

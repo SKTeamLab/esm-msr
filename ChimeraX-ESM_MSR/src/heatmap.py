@@ -321,6 +321,9 @@ def export_mutational_heatmap(
     fig.suptitle(fig_title, x=ax_left, y=title_y, ha="left", fontsize=12, fontweight="bold", color="#1a1a1a")
 
     subtitle_parts = [f"Metric: {score_col_label}", f"Palette: {pal['label']}"]
+    if getattr(parsed, "backbone_mutation", ""):
+        bb_ref_lbl = "total ΔΔG vs WT" if getattr(parsed, "backbone_ref", "") == "wt" else "mutated bg ΔΔG | B"
+        subtitle_parts.insert(0, f"Fixed: {parsed.backbone_mutation} ({bb_ref_lbl})")
     if wt_xs:
         subtitle_parts.append("\u25c6 Wild-type")
     subtitle_parts.append("Gray: missing/WT")

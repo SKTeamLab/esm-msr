@@ -869,7 +869,11 @@ def render_top_m_pairs(
         sort_lbl = _SORT_BY_LABELS.get(norm_sort_by, norm_sort_by)
         has_higher = any(len(p.site_entries()) >= 3 for p in ranked_pairs)
         hdr_noun = "Multi-Mutants" if has_higher else "Pairs"
-        hdr_text = f"Top-{len(ranked_pairs)} {hdr_noun} ({sort_lbl})"
+        bb_hdr = ""
+        if getattr(parsed, "backbone_mutation", ""):
+            bb_tag = "WT+fixed" if getattr(parsed, "backbone_ref", "") == "wt" else "bg"
+            bb_hdr = f" | {bb_tag}: {parsed.backbone_mutation}"
+        hdr_text = f"Top-{len(ranked_pairs)} {hdr_noun} ({sort_lbl}{bb_hdr})"
         try:
             run(
                 session,

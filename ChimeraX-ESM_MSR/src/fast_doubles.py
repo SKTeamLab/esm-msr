@@ -63,6 +63,8 @@ _UNIFIED_COL_ORDER = (
     "additive_rank",
     "full_rank",
     "rank_change",
+    "backbone_mutation",
+    "backbone_ref",
 )
 
 
@@ -912,6 +914,14 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--exclude_mut_cys", action="store_true", help="Exclude mutations to Cysteine from double pairing.")
     p.add_argument("--exclude_mut_pro", action="store_true", help="Exclude mutations to Proline from double pairing.")
     p.add_argument("--min_seq_sep", type=int, default=1, help="Minimum sequence index separation between paired residues.")
+    p.add_argument("--backbone_mutation", type=str, default=None, help="Optional PDB-numbered fixed backbone mutation(s) (e.g. A12C:D15E).")
+    p.add_argument(
+        "--backbone_ref",
+        type=str,
+        default="background",
+        choices=["background", "wt"],
+        help="Backbone mutation reference frame: 'background' (mutated bg ΔΔG | B) or 'wt' (original WT compound B+M).",
+    )
     p.add_argument("--keep_intermediates", action="store_true", help="Keep intermediate Stage-1/Stage-2 files alongside output_csv.")
     return p
 
@@ -1082,7 +1092,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         # so Stage 1, heavy-atom distance calculation, and Stage 2 share one clean PDB + 1-char chain ID.
         stage_pdb = work_pdb
         stage_chain = args.chain
-        if os.path.splitext(work_pdb)[1].lower() in (".cif", ".mmcif"):
+        if os.path.splitext(work_pdb)[1].lower() in (".cif", ".mmcif") and not args.backbone_mutation:
             if repo_src not in sys.path:
                 sys.path.insert(0, repo_src)
             from esm_msr.preprocess import convert_mmcif_to_pdb
@@ -1096,26 +1106,113 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         stage2_input_csv = os.path.join(work_dir, "stage2_input_doubles.csv")
         stage2_csv = os.path.join(work_dir, "stage2_doubles.csv")
 
-        # -------- Stage 1: Fast WT-pass all-singles scan --------
-        _safe_print(f"[Stage 1/2] Running fast WT-pass single-mutant scan on {os.path.basename(pdb_abs)} (chain {args.chain})...")
-        stage1_cmd = [
-            sys.executable, "-u", inference_py,
-            "--pdb_file", stage_pdb,
-            "--code", args.code,
-            "--chain", stage_chain,
-            "--mode", "singles",
-            "--skip_reverse",
-            "--output_csv", stage1_csv,
-        ] + _common_model_args(args)
+        resolved_bb = None
+        bb_seq_to_pdb: Optional[Dict[int, str]] = None
+        bb_wt_score = 0.0
+        bb_ref = str(getattr(args, "backbone_ref", "background") or "background").strip().lower()
 
-        if args.screen_residues:
-            sr = args.screen_residues.strip()
-            stage1_cmd.append(f"--screen_residues={sr}") if sr.startswith("-") else stage1_cmd.extend(["--screen_residues", sr])
-        if args.screen_residues_except:
-            sre = args.screen_residues_except.strip()
-            stage1_cmd.append(f"--screen_residues_except={sre}") if sre.startswith("-") else stage1_cmd.extend(["--screen_residues_except", sre])
-        if args.skip_fix_noncanonical:
-            stage1_cmd.append("--skip_fix_noncanonical")
+        if args.backbone_mutation:
+            cur_dir = os.path.dirname(os.path.abspath(__file__))
+            if cur_dir not in sys.path:
+                sys.path.insert(0, cur_dir)
+            from backbone_screen import (
+                _prepare_structure_and_mapping,
+                build_backbone_screening_df,
+                combine_with_backbone,
+                resolve_backbone_mutations,
+            )
+
+            stage_pdb, stage_chain, wt_seq, seq_to_pdb, pdb_to_seq, _ = _prepare_structure_and_mapping(
+                pdb_abs,
+                args.chain,
+                work_dir,
+                repo_src,
+                args.skip_fix_noncanonical,
+                need_dist_matrix=False,
+            )
+            bb_seq_to_pdb = seq_to_pdb
+            resolved_bb = resolve_backbone_mutations(
+                args.backbone_mutation, wt_seq, seq_to_pdb, pdb_to_seq, chain=args.chain
+            )
+            ref_desc = (
+                "mutated background ΔΔG(M | B)"
+                if bb_ref == "background"
+                else "original WT compound ΔΔG(B + M)"
+            )
+            _safe_print(
+                f"[Backbone] Applying fixed mutation(s) {resolved_bb.pdb_str} "
+                f"(seq: {resolved_bb.seq_str}) in {ref_desc} mode (fixed positions locked)."
+            )
+
+            # Build Stage-1 singles input with fixed backbone positions locked/excluded
+            s1_input_df = build_backbone_screening_df(
+                wt_seq=wt_seq,
+                seq_to_pdb=seq_to_pdb,
+                pdb_to_seq=pdb_to_seq,
+                resolved_bb=resolved_bb,
+                backbone_ref="background",
+                pdb_file=stage_pdb,
+                code=args.code,
+                chain=stage_chain,
+                mode="singles",
+                screen_residues=args.screen_residues,
+                screen_residues_except=args.screen_residues_except,
+            )
+            if bb_ref == "wt":
+                # Also evaluate the fixed backbone B alone in the same cached WT pass so Stage-1
+                # additive scores and unified singles sit on the exact original-WT ΔΔG scale.
+                bb_row = pd.DataFrame(
+                    [
+                        {
+                            "pdb_file": stage_pdb,
+                            "code": args.code,
+                            "chain": stage_chain,
+                            "mut_type_renumbered": resolved_bb.seq_str,
+                            "mut_type_pdb": resolved_bb.pdb_str,
+                        }
+                    ]
+                )
+                s1_input_df = pd.concat([bb_row, s1_input_df], ignore_index=True)
+
+            stage1_input_csv = os.path.join(work_dir, "stage1_input_singles.csv")
+            s1_input_df.to_csv(stage1_input_csv, index=False)
+
+            # -------- Stage 1: Fast WT-pass singles scan (backbone-aware) --------
+            _safe_print(
+                f"[Stage 1/2] Running fast WT-pass single-mutant scan on {os.path.basename(pdb_abs)} "
+                f"(chain {args.chain}, fixed: {resolved_bb.pdb_str})..."
+            )
+            stage1_cmd = [
+                sys.executable, "-u", inference_py,
+                "--input_csv", stage1_input_csv,
+                "--skip_reverse",
+                "--skip_additive",
+                "--skip_fix_noncanonical",
+                "--output_csv", stage1_csv,
+            ] + _common_model_args(args)
+            if bb_ref == "background":
+                stage1_cmd.extend(["--backbone_mutation", resolved_bb.seq_str])
+        else:
+            # -------- Stage 1: Fast WT-pass all-singles scan --------
+            _safe_print(f"[Stage 1/2] Running fast WT-pass single-mutant scan on {os.path.basename(pdb_abs)} (chain {args.chain})...")
+            stage1_cmd = [
+                sys.executable, "-u", inference_py,
+                "--pdb_file", stage_pdb,
+                "--code", args.code,
+                "--chain", stage_chain,
+                "--mode", "singles",
+                "--skip_reverse",
+                "--output_csv", stage1_csv,
+            ] + _common_model_args(args)
+
+            if args.screen_residues:
+                sr = args.screen_residues.strip()
+                stage1_cmd.append(f"--screen_residues={sr}") if sr.startswith("-") else stage1_cmd.extend(["--screen_residues", sr])
+            if args.screen_residues_except:
+                sre = args.screen_residues_except.strip()
+                stage1_cmd.append(f"--screen_residues_except={sre}") if sre.startswith("-") else stage1_cmd.extend(["--screen_residues_except", sre])
+            if args.skip_fix_noncanonical:
+                stage1_cmd.append("--skip_fix_noncanonical")
 
         t1 = time.perf_counter()
         _run_inference_stage(stage1_cmd, cwd=work_dir, env=env, stage_label="[Stage 1/2]")
@@ -1123,10 +1220,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             raise RuntimeError(f"Stage 1 completed but did not write expected CSV: '{stage1_csv}'.")
         _safe_print(f"[Stage 1/2] Completed in {time.perf_counter() - t1:.1f}s.")
 
-        # -------- Selection: Exact Top-N additive double mutants --------
+        # -------- Selection: Exact Top-N additive multi-mutants --------
         singles_df = pd.read_csv(stage1_csv, dtype={"chain": str})
         if singles_df.empty:
             raise RuntimeError("Stage 1 produced 0 single-mutant predictions.")
+
+        if resolved_bb is not None and bb_ref == "wt":
+            bb_mask = singles_df["mut_type_renumbered"].astype(str) == resolved_bb.seq_str
+            if bool(bb_mask.any()):
+                bb_val = float(pd.to_numeric(singles_df.loc[bb_mask, "wt_lora_pred"], errors="coerce").iloc[0])
+                if np.isfinite(bb_val):
+                    bb_wt_score = bb_val
+                singles_df = singles_df.loc[~bb_mask].reset_index(drop=True)
+            if singles_df.empty:
+                raise RuntimeError("Stage 1 produced 0 non-fixed single-mutant predictions.")
 
         stage1_pdb_used = str(singles_df["pdb_file"].iloc[0]) if "pdb_file" in singles_df.columns else stage_pdb
         if not os.path.isfile(stage1_pdb_used):
@@ -1159,6 +1266,36 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         )
         if selected_df.empty:
             raise RuntimeError(f"No valid {order_lbl} (order={order_k}) remained after filtering.")
+
+        singles_for_merge = singles_df
+        eff_stage2_order = order_k
+        if resolved_bb is not None and bb_ref == "wt":
+            assert bb_seq_to_pdb is not None
+
+            def _merge_renum_str(renum_s: str) -> Tuple[str, str]:
+                toks = []
+                for part in str(renum_s).split(":"):
+                    p = part.strip()
+                    toks.append((p[0].upper(), int(p[1:-1]), p[-1].upper()))
+                _, r_m, p_m = combine_with_backbone(toks, resolved_bb, bb_seq_to_pdb)
+                return r_m, p_m
+
+            selected_df = selected_df.copy()
+            merged_sel = [_merge_renum_str(s) for s in selected_df["mut_type_renumbered"].tolist()]
+            selected_df["mut_type_renumbered"] = [x[0] for x in merged_sel]
+            selected_df["mut_type_pdb"] = [x[1] for x in merged_sel]
+            selected_df["stage1_additive_pred"] = pd.to_numeric(
+                selected_df["stage1_additive_pred"], errors="coerce"
+            ) + bb_wt_score
+
+            singles_for_merge = singles_df.copy()
+            merged_s1 = [_merge_renum_str(s) for s in singles_for_merge["mut_type_renumbered"].tolist()]
+            singles_for_merge["mut_type_renumbered"] = [x[0] for x in merged_s1]
+            singles_for_merge["mut_type_pdb"] = [x[1] for x in merged_s1]
+            singles_for_merge["wt_lora_pred"] = pd.to_numeric(
+                singles_for_merge["wt_lora_pred"], errors="coerce"
+            ) + bb_wt_score
+            eff_stage2_order = order_k + len(resolved_bb.mut_tuples)
 
         n_singles = len(singles_df)
         s_min = float(selected_df["stage1_additive_pred"].min())
@@ -1197,6 +1334,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             "--calculate_distances",
             "--skip_fix_noncanonical",
         ] + _common_model_args(args)
+        if resolved_bb is not None and bb_ref == "background":
+            stage2_cmd.extend(["--backbone_mutation", resolved_bb.seq_str])
 
         t2 = time.perf_counter()
         _run_inference_stage(stage2_cmd, cwd=work_dir, env=env, stage_label="[Stage 2/2]")
@@ -1207,7 +1346,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         # -------- Merge, Re-rank, and Save Unified CSV --------
         stage2_df = pd.read_csv(stage2_csv, dtype={"chain": str})
         if (
-            order_k >= 3
+            eff_stage2_order >= 3
             and "mut_type_pdb" in stage2_df.columns
             and (
                 "dist" not in stage2_df.columns
@@ -1218,7 +1357,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 stage1_pdb_used, stage_chain, stage2_df["mut_type_pdb"].tolist()
             )
         unified_df, reranked_doubles = merge_stage1_and_stage2(
-            singles_df=singles_df,
+            singles_df=singles_for_merge,
             selected_df=selected_df,
             stage2_df=stage2_df,
             original_pdb_file=pdb_abs,
@@ -1227,6 +1366,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             unified_df["chain"] = str(args.chain)
             if not reranked_doubles.empty and "chain" in reranked_doubles.columns:
                 reranked_doubles["chain"] = str(args.chain)
+        if resolved_bb is not None:
+            unified_df["backbone_mutation"] = resolved_bb.pdb_str
+            unified_df["backbone_ref"] = bb_ref
         unified_df.to_csv(output_csv, index=False)
 
         _safe_print(

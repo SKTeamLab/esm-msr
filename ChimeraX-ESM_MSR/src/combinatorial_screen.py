@@ -69,6 +69,8 @@ _OUTPUT_COL_ORDER = [
     "full_rank",
     "mcmc_visits",
     "mcmc_first_step",
+    "backbone_mutation",
+    "backbone_ref",
 ]
 
 
@@ -275,6 +277,7 @@ def run_combinatorial_mcmc(
     max_mutations: Optional[int] = None,
     seed: int = 42,
     initial_cache: Optional[Dict[Tuple[str, ...], Dict[str, float]]] = None,
+    wt_record: Optional[Dict[str, float]] = None,
     score_key: str = "combined_pred",
     progress_cb: Optional[Callable[[int, int, float, int, float], None]] = None,
 ) -> Dict[str, Any]:
@@ -373,17 +376,21 @@ def run_combinatorial_mcmc(
         rev_deg = _neighbor_count(new_state, new_n_mut)
         return new_state, new_n_mut, fwd_deg, rev_deg
 
-    wt_record: Dict[str, float] = {
-        "wt_lora_pred": 0.0,
-        "mt_lora_pred": 0.0,
-        "combined_pred": 0.0,
-        "epi_pred": 0.0,
-    }
+    base_wt_record: Dict[str, float] = (
+        dict(wt_record)
+        if wt_record is not None
+        else {
+            "wt_lora_pred": 0.0,
+            "mt_lora_pred": 0.0,
+            "combined_pred": 0.0,
+            "epi_pred": 0.0,
+        }
+    )
     eval_cache: Dict[Tuple[str, ...], Dict[str, float]] = {}
     if initial_cache:
         for st, rec in initial_cache.items():
             eval_cache[tuple(st)] = dict(rec)
-    eval_cache[wt_state] = dict(wt_record)
+    eval_cache[wt_state] = dict(base_wt_record)
 
     visit_counts: Dict[Tuple[str, ...], int] = {}
     first_seen_step: Dict[Tuple[str, ...], int] = {}
@@ -551,20 +558,33 @@ def build_combinatorial_output_df(
     first_seen_step: Optional[Dict[Tuple[str, ...], int]] = None,
     extra_wt_singles: Optional[Dict[Tuple[str, ...], float]] = None,
     rank_col_prefer: str = "combined_pred",
+    backbone_mut_tuples: Optional[Sequence[Tuple[str, int, str]]] = None,
+    seq_to_pdb: Optional[Dict[int, str]] = None,
+    backbone_mutation: Optional[str] = None,
+    backbone_ref: Optional[str] = None,
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
     """Assemble the Tab-2-compatible unified output DataFrame and ranked multi-mutant summary.
 
-    Singles (``n_mut == 1``) appear first (preserving any dual-view scores if visited, or
-    WT-only scores from ``extra_wt_singles``), followed by multi-mutants (``n_mut >= 2``)
-    ranked descending by ``combined_pred`` (falling back to ``wt_lora_pred`` under
-    ``--skip_reverse``) with 1-based ``full_rank``.
+    Singles (``n_mut == 1``, or unvisited cached-WT ``|B|+1`` rows in ``wt`` compound mode)
+    appear first, followed by evaluated multi-mutants ranked descending by ``combined_pred``
+    (falling back to ``wt_lora_pred`` under ``--skip_reverse``) with 1-based ``full_rank``.
     """
     wt_state = tuple(s.wt_aa for s in sites)
     rows: List[Dict[str, Any]] = []
     seen_states: Set[Tuple[str, ...]] = set()
+    is_wt_compound = bool(backbone_ref == "wt" and backbone_mut_tuples)
+    bb_tups = tuple(backbone_mut_tuples or ())
+    pdb_map = dict(seq_to_pdb or {})
+    for s in sites:
+        pdb_map.setdefault(s.seq_pos, s.pdb_label)
 
-    def _make_row(state: Tuple[str, ...], rec: Dict[str, float]) -> Dict[str, Any]:
+    def _make_row(state: Tuple[str, ...], rec: Dict[str, float], *, is_extra_wt_single: bool = False) -> Dict[str, Any]:
         muts, renum_s, pdb_s = state_to_mutations(sites, state)
+        if is_wt_compound:
+            merged = sorted(list(bb_tups) + list(muts), key=lambda t: int(t[1]))
+            muts = tuple(merged)
+            renum_s = ":".join(f"{w}{p}{m}" for w, p, m in merged)
+            pdb_s = ":".join(f"{w}{pdb_map[p]}{m}" for w, p, m in merged)
         n_mut = len(muts)
         d_val = _min_pairwise_dist([m[1] for m in muts], dist_matrix) if n_mut >= 2 else float("nan")
         wt_p = rec.get("wt_lora_pred", float("nan"))
@@ -586,6 +606,7 @@ def build_combinatorial_output_df(
             "epi_pred": float(epi_p) if epi_p is not None else float("nan"),
             "dist": d_val,
             "full_rank": pd.NA,
+            "_is_extra_wt_single": bool(is_extra_wt_single),
         }
         if visit_counts is not None:
             row["mcmc_visits"] = int(visit_counts.get(state, 0))
@@ -598,7 +619,7 @@ def build_combinatorial_output_df(
         if st == wt_state:
             continue
         seen_states.add(st)
-        rows.append(_make_row(st, rec))
+        rows.append(_make_row(st, rec, is_extra_wt_single=False))
 
     if extra_wt_singles:
         for st, wt_sc in extra_wt_singles.items():
@@ -612,19 +633,29 @@ def build_combinatorial_output_df(
                         "wt_lora_pred": float(wt_sc),
                         "mt_lora_pred": float("nan"),
                         "combined_pred": float("nan"),
-                        "epi_pred": 0.0,
+                        "epi_pred": float("nan") if is_wt_compound else 0.0,
                     },
+                    is_extra_wt_single=True,
                 )
             )
 
     if not rows:
-        cols = [c for c in _OUTPUT_COL_ORDER if visit_counts is not None or c not in ("mcmc_visits", "mcmc_first_step")]
+        cols = [
+            c for c in _OUTPUT_COL_ORDER
+            if (visit_counts is not None or c not in ("mcmc_visits", "mcmc_first_step"))
+            and (backbone_mutation or c not in ("backbone_mutation", "backbone_ref"))
+        ]
         empty = pd.DataFrame(columns=cols)
         return empty, empty
 
     df = pd.DataFrame(rows)
-    singles_df = df[df["n_mut"] == 1].copy()
-    multis_df = df[df["n_mut"] >= 2].copy()
+    if is_wt_compound:
+        singles_df = df[df["_is_extra_wt_single"]].drop(columns=["_is_extra_wt_single"]).copy()
+        multis_df = df[~df["_is_extra_wt_single"]].drop(columns=["_is_extra_wt_single"]).copy()
+    else:
+        df = df.drop(columns=["_is_extra_wt_single"])
+        singles_df = df[df["n_mut"] == 1].copy()
+        multis_df = df[df["n_mut"] >= 2].copy()
 
     def _pick_rank_col(sub: pd.DataFrame) -> str:
         if rank_col_prefer in sub.columns and pd.to_numeric(sub[rank_col_prefer], errors="coerce").notna().any():
@@ -661,6 +692,9 @@ def build_combinatorial_output_df(
     if "combined_pred" not in unified.columns and "epi_pred" in unified.columns:
         # Avoid 0.0-only singles epi_pred masking WT-only multi-mutants in parsers
         unified = unified.drop(columns=["epi_pred"])
+    if backbone_mutation:
+        unified["backbone_mutation"] = str(backbone_mutation)
+        unified["backbone_ref"] = str(backbone_ref or "background")
     ordered = [c for c in _OUTPUT_COL_ORDER if c in unified.columns]
     extras = [c for c in unified.columns if c not in ordered]
     unified = unified[ordered + extras]
@@ -772,6 +806,19 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--exclude_wt_pro", action="store_true", help="Exclude WT Proline positions.")
     p.add_argument("--exclude_mut_cys", action="store_true", help="Exclude mutations to Cysteine.")
     p.add_argument("--exclude_mut_pro", action="store_true", help="Exclude mutations to Proline.")
+    p.add_argument(
+        "--backbone_mutation",
+        type=str,
+        default=None,
+        help="Optional PDB-numbered fixed backbone mutation(s) (e.g. A12C:D15E).",
+    )
+    p.add_argument(
+        "--backbone_ref",
+        type=str,
+        default="background",
+        choices=["background", "wt"],
+        help="Backbone mutation reference frame: 'background' (mutated bg ΔΔG | B) or 'wt' (original WT compound B+M).",
+    )
     return p
 
 
@@ -985,10 +1032,31 @@ def _load_model_and_scorer(
     wt_seq_chain = chain_obj.sequence
     seq_to_pdb, pdb_to_seq = get_pdb_to_seq_mapping(stage_pdb, stage_chain, wt_seq_chain, chain_obj=chain_obj)
 
+    resolved_bb = None
+    bb_ref = str(getattr(args, "backbone_ref", "background") or "background").strip().lower()
+    if getattr(args, "backbone_mutation", None):
+        cur_dir = os.path.dirname(os.path.abspath(__file__))
+        if cur_dir not in sys.path:
+            sys.path.insert(0, cur_dir)
+        from backbone_screen import resolve_backbone_mutations
+
+        resolved_bb = resolve_backbone_mutations(
+            args.backbone_mutation, wt_seq_chain, seq_to_pdb, pdb_to_seq, chain=args.chain
+        )
+
+    bb_seq_for_preprocess = resolved_bb.seq_str if (resolved_bb is not None and bb_ref == "background") else None
+    is_native_cond = bool(bb_seq_for_preprocess)
     seq_toks, coords, plddt, struct_toks, wt_seq_str = preprocess_structure(
-        model, stage_pdb, stage_chain, device, backbone_mutation=None, assert_wt=True
+        model,
+        stage_pdb,
+        stage_chain,
+        device,
+        backbone_mutation=bb_seq_for_preprocess,
+        assert_wt=True,
+        mask_struct_only=bool(is_native_cond and getattr(model, "mask_native_cond_struct", False)),
     )
-    dist_matrix_t = compute_pairwise_heavy_atom_dist_matrix(coords)
+    coords_unpadded, _, _ = chain_obj.to_structure_encoder_inputs()
+    dist_matrix_t = compute_pairwise_heavy_atom_dist_matrix(coords_unpadded)
     dist_matrix = dist_matrix_t.detach().cpu().numpy()
 
     cached_wt_esm3 = None
@@ -1026,6 +1094,7 @@ def _load_model_and_scorer(
                 skip_reverse=skip_reverse,
                 cached_wt_esm3=cached_wt_esm3,
                 quiet=quiet,
+                is_native_cond=is_native_cond,
             )
         wt_arr = out["wt_lora_pred"].detach().float().cpu().numpy()
         mt_arr = out["mt_lora_pred"].detach().float().cpu().numpy()
@@ -1053,6 +1122,7 @@ def _load_model_and_scorer(
         "dist_matrix": dist_matrix,
         "has_wt_cache": cached_wt_esm3 is not None,
         "score_mut_tuples": _score_mut_tuples,
+        "resolved_bb": resolved_bb,
     }
 
 
@@ -1165,6 +1235,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         dist_matrix: Optional[np.ndarray] = ctx["dist_matrix"]
         has_wt_cache: bool = bool(ctx["has_wt_cache"])
         score_mut_tuples = ctx["score_mut_tuples"]
+        resolved_bb = ctx.get("resolved_bb")
+        bb_ref = str(getattr(args, "backbone_ref", "background") or "background").strip().lower()
+        is_wt_compound = bool(resolved_bb is not None and bb_ref == "wt")
 
         seq_positions: List[int] = []
         missing: List[str] = []
@@ -1177,6 +1250,23 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if missing:
             raise RuntimeError(
                 f"Residue position(s) {', '.join(missing)} were not found on chain '{args.chain}' of '{os.path.basename(pdb_abs)}'."
+            )
+
+        if resolved_bb is not None:
+            overlaps = [seq_to_pdb[sp] for sp in seq_positions if sp in resolved_bb.seq_positions]
+            if overlaps:
+                raise RuntimeError(
+                    f"Combinatorial position(s) {', '.join(overlaps)} overlap fixed backbone mutation(s) "
+                    f"({resolved_bb.pdb_str}). Remove overlapping position(s) or clear Backbone Muts."
+                )
+            ref_desc = (
+                "mutated background ΔΔG(M | B)"
+                if bb_ref == "background"
+                else "original WT compound ΔΔG(B + M)"
+            )
+            _safe_print(
+                f"[Backbone] Applying fixed mutation(s) {resolved_bb.pdb_str} "
+                f"(seq: {resolved_bb.seq_str}) in {ref_desc} mode."
             )
 
         sites = build_site_specs(
@@ -1205,8 +1295,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
         score_key = "wt_lora_pred" if args.skip_reverse else "combined_pred"
 
+        def _state_to_eval_muts(st: Tuple[str, ...]) -> Tuple[Tuple[str, int, str], ...]:
+            add_muts = state_to_mutations(sites, st)[0]
+            if is_wt_compound and resolved_bb is not None:
+                return tuple(sorted(list(resolved_bb.mut_tuples) + list(add_muts), key=lambda t: int(t[1])))
+            return add_muts
+
         def _score_states(states: Sequence[Tuple[str, ...]]) -> List[Dict[str, float]]:
-            muts_list = [state_to_mutations(sites, st)[0] for st in states]
+            muts_list = [_state_to_eval_muts(st) for st in states]
             return score_mut_tuples(muts_list, skip_reverse=bool(args.skip_reverse), quiet=True)
 
         visit_counts: Optional[Dict[Tuple[str, ...], int]] = None
@@ -1263,9 +1359,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                         cur[idx] = aa
                         single_states.append(tuple(cur))
                 if single_states:
-                    single_muts = [state_to_mutations(sites, st)[0] for st in single_states]
+                    single_muts = [_state_to_eval_muts(st) for st in single_states]
                     s_recs = score_mut_tuples(single_muts, skip_reverse=True, quiet=True)
                     extra_wt_singles = {st: r["wt_lora_pred"] for st, r in zip(single_states, s_recs)}
+
+            # In Original-WT compound mode, the 0-additional-mutation state is fixed backbone B alone,
+            # whose energy relative to original WT is E(B) rather than 0.0.
+            base_wt_rec: Optional[Dict[str, float]] = None
+            if is_wt_compound and resolved_bb is not None:
+                base_wt_rec = score_mut_tuples(
+                    [resolved_bb.mut_tuples], skip_reverse=bool(args.skip_reverse), quiet=True
+                )[0]
 
             t_mcmc = time.perf_counter()
             last_print = 0.0
@@ -1294,6 +1398,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 n_chains=int(args.mcmc_chains),
                 max_mutations=eff_max_muts,
                 seed=int(args.seed),
+                wt_record=base_wt_rec,
                 score_key=score_key,
                 progress_cb=_mcmc_prog,
             )
@@ -1317,6 +1422,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             first_seen_step=first_seen_step,
             extra_wt_singles=extra_wt_singles,
             rank_col_prefer=score_key,
+            backbone_mut_tuples=(resolved_bb.mut_tuples if is_wt_compound and resolved_bb is not None else None),
+            seq_to_pdb=seq_to_pdb,
+            backbone_mutation=(resolved_bb.pdb_str if resolved_bb is not None else None),
+            backbone_ref=(bb_ref if resolved_bb is not None else None),
         )
         unified_df.to_csv(output_csv, index=False)
 

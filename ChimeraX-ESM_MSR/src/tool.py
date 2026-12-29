@@ -82,9 +82,12 @@ from .parsing import (
     normalize_backbone_name,
     normalize_icode,
     combinatorial_space_size,
+    format_backbone_mutations,
+    parse_backbone_mutations,
     parse_combinatorial_positions,
     parse_download_done_line,
     parse_esm_msr_csv,
+    parse_mut_string,
     parse_setup_done_line,
     parse_setup_progress_line,
     parse_tqdm_progress,
@@ -131,6 +134,17 @@ _MSGBOX_NO = _qt_enum(QMessageBox, "StandardButton", "No")
 
 _MAX_TABLE_ROWS = 200
 _MAX_LOG_LINES = 2000
+
+_AA3_TO_1 = {
+    "ALA": "A", "CYS": "C", "ASP": "D", "GLU": "E", "PHE": "F",
+    "GLY": "G", "HIS": "H", "ILE": "I", "LYS": "K", "LEU": "L",
+    "MET": "M", "ASN": "N", "PRO": "P", "GLN": "Q", "ARG": "R",
+    "SER": "S", "THR": "T", "VAL": "V", "TRP": "W", "TYR": "Y",
+    # Common non-canonical / protonation-state variants repaired by PDBFixer
+    "MSE": "M", "SEP": "S", "TPO": "T", "PTR": "Y", "SEC": "C", "PYL": "K",
+    "HID": "H", "HIE": "H", "HIP": "H", "HSD": "H", "HSE": "H", "HSP": "H",
+    "CYX": "C", "CYM": "C", "ASH": "D", "GLH": "E", "LYN": "K",
+}
 
 _STATUS_STYLES = {
     "info": "color: #222222;",
@@ -1285,27 +1299,65 @@ class ESM_MSR_Tool(ToolInstance):
 
         # Target Selection
         target_group = QGroupBox("Target Selection")
-        target_layout = QHBoxLayout()
-        target_layout.setSpacing(5)
-        target_group.setLayout(target_layout)
+        target_outer = QVBoxLayout()
+        target_outer.setSpacing(5)
+        target_group.setLayout(target_outer)
 
-        target_layout.addWidget(QLabel("Target Model:"))
+        target_row1 = QHBoxLayout()
+        target_row1.setSpacing(5)
+
+        target_row1.addWidget(QLabel("Target Model:"))
         self.pred_model_combobox = QComboBox()
         self.pred_model_combobox.setSizePolicy(_SIZE_EXPANDING, _SIZE_FIXED)
         self.pred_model_combobox.currentIndexChanged.connect(self._on_model_selected)
-        target_layout.addWidget(self.pred_model_combobox, stretch=1)
+        target_row1.addWidget(self.pred_model_combobox, stretch=1)
 
         self.pred_refresh_models_button = QPushButton("Refresh")
         self.pred_refresh_models_button.setToolTip("Refresh the list of open ChimeraX atomic models and chains.")
         self.pred_refresh_models_button.clicked.connect(lambda: self._refresh_models())
-        target_layout.addWidget(self.pred_refresh_models_button)
+        target_row1.addWidget(self.pred_refresh_models_button)
 
-        target_layout.addWidget(QLabel("Chain:"))
+        target_row1.addWidget(QLabel("Chain:"))
         self.pred_chain_id_combobox = QComboBox()
         self.pred_chain_id_combobox.setEditable(True)
         self.pred_chain_id_combobox.setMaximumWidth(75)
         self.pred_chain_id_combobox.currentTextChanged.connect(self._on_pred_chain_changed)
-        target_layout.addWidget(self.pred_chain_id_combobox)
+        target_row1.addWidget(self.pred_chain_id_combobox)
+        target_outer.addLayout(target_row1)
+
+        target_row2 = QHBoxLayout()
+        target_row2.setSpacing(5)
+        target_row2.addWidget(QLabel("Backbone Muts:"))
+        self.backbone_muts_edit = QLineEdit()
+        self.backbone_muts_edit.setPlaceholderText("e.g. A12C:D15E (optional fixed muts)")
+        self.backbone_muts_edit.setToolTip(
+            "Optional PDB-numbered mutations to fix on the target (colon- or comma-separated, e.g. A12C:D15E or G-2A,A15AC). "
+            "Fixed positions are locked from being re-mutated so you can see how additional mutations interact with them."
+        )
+        self.backbone_muts_edit.textChanged.connect(self._update_backbone_muts_status)
+        target_row2.addWidget(self.backbone_muts_edit, stretch=1)
+
+        target_row2.addWidget(QLabel("Ref:"))
+        self.backbone_ref_combobox = QComboBox()
+        self.backbone_ref_combobox.setSizeAdjustPolicy(_qt_enum(QComboBox, "SizeAdjustPolicy", "AdjustToContents"))
+        self.backbone_ref_combobox.addItem("Mutated bg (ΔΔG|B)", "background")
+        self.backbone_ref_combobox.addItem("Original WT (B+M)", "wt")
+        self.backbone_ref_combobox.setToolTip(
+            "Reference state when Backbone Muts (B) are specified:\n"
+            "• Mutated bg (ΔΔG|B) [default]: mutates the reference sequence S0 → S0+B on the WT backbone "
+            "(--backbone_mutation); scores conditional ΔΔG(M | B) and captures interactions even in fast 1-pass WT-view singles.\n"
+            "• Original WT (B+M): keeps original WT S0 and evaluates compound variants B:M for total ΔΔG(B+M) "
+            "and direct epistasis between B and additional single mutations (automatically uses Dual-view WT+MT in Auto mode)."
+        )
+        self.backbone_ref_combobox.currentIndexChanged.connect(self._update_backbone_muts_status)
+        target_row2.addWidget(self.backbone_ref_combobox)
+        target_outer.addLayout(target_row2)
+
+        self.backbone_muts_status_label = QLabel("")
+        self.backbone_muts_status_label.setWordWrap(True)
+        self.backbone_muts_status_label.setSizePolicy(_SIZE_EXPANDING, _qt_enum(QSizePolicy, "Policy", "Minimum"))
+        self.backbone_muts_status_label.setVisible(False)
+        target_outer.addWidget(self.backbone_muts_status_label)
 
         screening_config_layout.addWidget(target_group)
 
@@ -1385,6 +1437,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.mutations_edit = QLineEdit()
         self.mutations_edit.setPlaceholderText("e.g. A12C,A12C:D15E")
         self.mutations_edit.setToolTip("Comma-separated PDB-numbered mutations passed via --mutations (e.g. A12C,A12C:D15E).")
+        self.mutations_edit.textChanged.connect(self._update_backbone_muts_status)
         meth2_layout.addWidget(self.mutations_edit, stretch=1)
         scope_layout.addLayout(meth2_layout)
 
@@ -1486,6 +1539,7 @@ class ESM_MSR_Tool(ToolInstance):
             "like -2,15A). More than 4 positions triggers an exponential-cost warning."
         )
         self.comb_positions_edit.textChanged.connect(self._update_combinatorial_status)
+        self.comb_positions_edit.textChanged.connect(self._update_backbone_muts_status)
         meth5_row1.addWidget(self.comb_positions_edit, stretch=1)
 
         self.comb_grab_sel_button = QPushButton("Grab Selection")
@@ -1695,9 +1749,10 @@ class ESM_MSR_Tool(ToolInstance):
         self.inference_view_combobox.addItem("Force Dual-view (WT + MT, slower on singles)", "dual_view")
         self.inference_view_combobox.setToolTip(
             "Controls whether the MT-context pass runs (--skip_reverse). "
-            "'Auto' (default) uses fast single-pass WT-view for Full Screen singles and Dual-view (WT+MT) for doubles, Direct Mutations, and Combinatorial Screen. "
+            "'Auto' (default) uses fast single-pass WT-view for Full Screen singles and Dual-view (WT+MT) for doubles, Direct Mutations, Combinatorial Screen, and Original-WT compound backbone screens. "
             "Choose 'Force Dual-view' to run the MT pass on singles too, or 'Force WT-view only' for fast additive approximations."
         )
+        self.inference_view_combobox.currentIndexChanged.connect(self._update_backbone_muts_status)
         adv_view_row.addWidget(self.inference_view_combobox, stretch=1)
         adv_layout.addLayout(adv_view_row)
 
@@ -3116,6 +3171,7 @@ class ESM_MSR_Tool(ToolInstance):
 
         if hasattr(self, "inference_view_combobox"):
             self.inference_view_combobox.setEnabled(not is_fast)
+        self._update_backbone_muts_status()
 
     def _update_combinatorial_status(self):
         """Refresh the live combinatorial library size estimate and >4-position exponential warning."""
@@ -3203,17 +3259,193 @@ class ESM_MSR_Tool(ToolInstance):
                 )
         self.comb_warning_label.setVisible(True)
 
+    def _get_backbone_muts_spec(self):
+        """Return ``(tokens, errors, canon_pdb_str, ref_mode)`` from the Target Selection Backbone Muts controls."""
+        raw = self.backbone_muts_edit.text().strip() if hasattr(self, "backbone_muts_edit") else ""
+        ref_mode = (
+            str(self.backbone_ref_combobox.currentData() or "background").strip().lower()
+            if hasattr(self, "backbone_ref_combobox")
+            else "background"
+        )
+        if ref_mode not in ("background", "wt"):
+            ref_mode = "background"
+        if not raw:
+            return [], [], "", ref_mode
+        tokens, errors = parse_backbone_mutations(raw)
+        canon = format_backbone_mutations(tokens) if (tokens and not errors) else ""
+        return tokens, errors, canon, ref_mode
+
+    def _has_active_wt_compound_backbone(self) -> bool:
+        """Return True when valid Backbone Muts are entered with Reference set to Original WT (B+M)."""
+        tokens, errors, _canon, ref_mode = self._get_backbone_muts_spec()
+        return bool(tokens and not errors and ref_mode == "wt")
+
+    def _check_backbone_muts_against_open_model(self, tokens, model_obj=None, chain_id: str = ""):
+        """Return list of mismatch/missing-position error strings against an open ChimeraX structure (empty if OK or no atoms)."""
+        if not tokens:
+            return []
+        if model_obj is None:
+            model_id = self.pred_model_combobox.currentData() if hasattr(self, "pred_model_combobox") else None
+            if not model_id:
+                return []
+            models = self.session.models.list(type=Structure)
+            model_obj = next((m for m in models if m.id_string == model_id), None)
+        if model_obj is None:
+            return []
+        eff_chain = (chain_id or (self.pred_chain_id_combobox.currentText().strip() if hasattr(self, "pred_chain_id_combobox") else "")).strip()
+        if not eff_chain:
+            return []
+        model_residues = getattr(model_obj, "residues", None)
+        if model_residues is None or len(model_residues) == 0:
+            return []
+        chain_res_map = {}
+        has_any_atoms = False
+        for r in model_residues:
+            atoms = getattr(r, "atoms", ())
+            if len(atoms) > 0:
+                has_any_atoms = True
+            if getattr(r, "chain_id", None) == eff_chain and any(getattr(a, "name", "") == "CA" for a in atoms):
+                pk = (int(r.number), normalize_icode(getattr(r, "insertion_code", "")))
+                chain_res_map[pk] = str(getattr(r, "name", "") or "").strip().upper()
+        if not has_any_atoms or not chain_res_map:
+            return []
+        errs = []
+        for tok in tokens:
+            pk = tok["pos_key"]
+            pos_s = tok["pos_str"]
+            if pk not in chain_res_map:
+                errs.append(f"Position {pos_s} (from {tok['mut_str']}) was not found on chain '{eff_chain}'.")
+                continue
+            res3 = chain_res_map[pk]
+            aa1 = _AA3_TO_1.get(res3)
+            if aa1 is not None and aa1 != tok["wt"]:
+                errs.append(
+                    f"WT mismatch for {tok['mut_str']} on chain '{eff_chain}': expected '{tok['wt']}' at {pos_s}, structure has '{aa1}' ({res3})."
+                )
+        return errs
+
+    def _find_backbone_scope_overlaps(self, tokens):
+        """Return overlapping PDB position labels for Direct Mutations (Mode 2) or Combinatorial Screen (Mode 4)."""
+        if not tokens:
+            return []
+        bb_pos_set = {t["pos_key"] for t in tokens}
+        bb_pos_str = {t["pos_key"]: t["pos_str"] for t in tokens}
+        overlaps = []
+        seen = set()
+        if hasattr(self, "radio_explicit") and self.radio_explicit.isChecked():
+            raw_muts = self.mutations_edit.text().strip()
+            for part in raw_muts.split(","):
+                for m_tok in parse_mut_string(part.strip()):
+                    pk = m_tok["pos_key"]
+                    if pk in bb_pos_set and pk not in seen:
+                        seen.add(pk)
+                        overlaps.append(bb_pos_str[pk])
+        elif hasattr(self, "radio_combinatorial") and self.radio_combinatorial.isChecked():
+            valid_pos, _inv = parse_combinatorial_positions(self.comb_positions_edit.text())
+            bb_str_set = {t["pos_str"] for t in tokens}
+            for p_str in valid_pos:
+                if p_str in bb_str_set and p_str not in seen:
+                    seen.add(p_str)
+                    overlaps.append(p_str)
+        return overlaps
+
+    def _update_backbone_muts_status(self, *_args):
+        """Refresh the live validation/info banner below Target Selection's Backbone Muts row."""
+        if self._closing or not hasattr(self, "backbone_muts_status_label"):
+            return
+        raw = self.backbone_muts_edit.text().strip() if hasattr(self, "backbone_muts_edit") else ""
+        if not raw:
+            self.backbone_muts_status_label.setText("")
+            self.backbone_muts_status_label.setVisible(False)
+            return
+
+        tokens, errors, canon, ref_mode = self._get_backbone_muts_spec()
+        if errors:
+            self.backbone_muts_status_label.setStyleSheet(
+                "QLabel { background: #fdecec; border: 1px solid #d9534f; color: #8b1a1a; "
+                "padding: 4px 6px; border-radius: 3px; font-size: 11px; }"
+            )
+            self.backbone_muts_status_label.setText("Invalid Backbone Muts: " + "; ".join(errors[:2]))
+            self.backbone_muts_status_label.setVisible(True)
+            return
+
+        model_errs = self._check_backbone_muts_against_open_model(tokens)
+        if model_errs:
+            self.backbone_muts_status_label.setStyleSheet(
+                "QLabel { background: #fdecec; border: 1px solid #d9534f; color: #8b1a1a; "
+                "padding: 4px 6px; border-radius: 3px; font-size: 11px; }"
+            )
+            self.backbone_muts_status_label.setText(model_errs[0])
+            self.backbone_muts_status_label.setVisible(True)
+            return
+
+        overlaps = self._find_backbone_scope_overlaps(tokens)
+        if overlaps:
+            mode_lbl = "Direct Mutations" if self.radio_explicit.isChecked() else "Combinatorial Positions"
+            self.backbone_muts_status_label.setStyleSheet(
+                "QLabel { background: #fdecec; border: 1px solid #d9534f; color: #8b1a1a; "
+                "padding: 4px 6px; border-radius: 3px; font-size: 11px; }"
+            )
+            self.backbone_muts_status_label.setText(
+                f"Overlap error: {mode_lbl} target locked backbone position(s) {', '.join(overlaps)} ({canon})."
+            )
+            self.backbone_muts_status_label.setVisible(True)
+            return
+
+        n_bb = len(tokens)
+        mut_word = "mut" if n_bb == 1 else "muts"
+        is_fast = hasattr(self, "radio_fast_doubles") and self.radio_fast_doubles.isChecked()
+        if ref_mode == "wt":
+            if (not is_fast) and self._should_skip_reverse():
+                self.backbone_muts_status_label.setStyleSheet(
+                    "QLabel { background: #fff4e5; border: 1px solid #d9822b; color: #7a3e00; "
+                    "padding: 4px 6px; border-radius: 3px; font-size: 11px; }"
+                )
+                self.backbone_muts_status_label.setText(
+                    f"⚠ Original WT (B+M) with 'Force WT-view only' is strictly additive and cannot capture interactions "
+                    f"with {canon}. Switch Inference View to Auto/Dual-view, or use 'Mutated bg (ΔΔG | B)'."
+                )
+            else:
+                self.backbone_muts_status_label.setStyleSheet(
+                    "QLabel { color: #2b547e; padding: 1px 2px; font-size: 11px; }"
+                )
+                extra_hint = (
+                    " (Dual-view WT+MT; filter Positions on large proteins)"
+                    if (self.radio_full.isChecked() and self.mode_combobox.currentText() == "singles")
+                    else " (Dual-view WT+MT)"
+                )
+                self.backbone_muts_status_label.setText(
+                    f"Fixed WT compound ({n_bb} {mut_word}): {canon} — total ΔΔG(B+M) vs WT{extra_hint}; fixed positions locked."
+                )
+        else:
+            self.backbone_muts_status_label.setStyleSheet(
+                "QLabel { color: #2b547e; padding: 1px 2px; font-size: 11px; }"
+            )
+            self.backbone_muts_status_label.setText(
+                f"Fixed background ({n_bb} {mut_word}): {canon} — conditional ΔΔG(M | B) on mutated background (fixed positions locked)."
+            )
+        self.backbone_muts_status_label.setVisible(True)
+        self.backbone_muts_status_label.adjustSize()
+        self.backbone_muts_status_label.updateGeometry()
+        p_w = self.backbone_muts_status_label.parentWidget()
+        if p_w is not None and p_w.layout() is not None:
+            p_w.layout().activate()
+            p_w.updateGeometry()
+
     def _should_skip_reverse(self) -> bool:
         """Return True when inference should pass ``--skip_reverse`` (WT-view only).
 
         Default ('Auto'): WT-view for Full Screen singles screening (1 cached WT forward pass),
-        Dual-view (WT+MT) for doubles, Direct Mutations, and Combinatorial Screen.
+        Dual-view (WT+MT) for doubles, Direct Mutations, Combinatorial Screen, and Original-WT
+        compound backbone screens (where WT-view is strictly additive and blind to interactions with B).
         Can be overridden in Advanced Model Options ('Force WT-view only' / 'Force Dual-view').
         """
         override = str(self.inference_view_combobox.currentData() or "").strip() if hasattr(self, "inference_view_combobox") else ""
         if override == "wt_only":
             return True
         if override == "dual_view":
+            return False
+        if self._has_active_wt_compound_backbone():
             return False
         return bool(self.radio_full.isChecked() and self.mode_combobox.currentText() == "singles")
 
@@ -3556,6 +3788,7 @@ class ESM_MSR_Tool(ToolInstance):
             )
             self.viz_chain_id_combobox.setCurrentText(self.pred_chain_id_combobox.currentText())
             self.viz_chain_id_combobox.blockSignals(False)
+        self._update_backbone_muts_status()
 
     def _on_viz_model_selected(self, index=None):
         if self._closing:
@@ -3574,6 +3807,7 @@ class ESM_MSR_Tool(ToolInstance):
             self.viz_chain_id_combobox.blockSignals(True)
             self.viz_chain_id_combobox.setCurrentText(text)
             self.viz_chain_id_combobox.blockSignals(False)
+        self._update_backbone_muts_status()
 
     def _on_viz_chain_changed(self, text):
         if self._closing:
@@ -4751,6 +4985,14 @@ class ESM_MSR_Tool(ToolInstance):
         comb_valid_pos = []
         comb_strategy = "deterministic"
         comb_raw_max_muts = 0
+        bb_tokens, bb_errors, bb_canon, bb_ref = self._get_backbone_muts_spec()
+        if bb_errors:
+            self._report_error(
+                "Invalid Backbone Mutations",
+                "Could not parse Backbone Muts:\n" + "\n".join(bb_errors[:4]),
+                popup=True,
+            )
+            return
 
         if needs_pdb_export:
             model_id = self.pred_model_combobox.currentData()
@@ -4784,6 +5026,17 @@ class ESM_MSR_Tool(ToolInstance):
                             popup=True,
                         )
                         return
+            if bb_tokens:
+                model_bb_errs = self._check_backbone_muts_against_open_model(
+                    bb_tokens, model_obj=current_model, chain_id=target_chain
+                )
+                if model_bb_errs:
+                    self._report_error(
+                        "Invalid Backbone Mutations for Target",
+                        "\n".join(model_bb_errs[:4]),
+                        popup=True,
+                    )
+                    return
             if self.radio_explicit.isChecked():
                 mutations_val = self.mutations_edit.text().strip()
                 if not mutations_val:
@@ -4793,6 +5046,17 @@ class ESM_MSR_Tool(ToolInstance):
                         popup=True,
                     )
                     return
+                if bb_tokens:
+                    overlaps = self._find_backbone_scope_overlaps(bb_tokens)
+                    if overlaps:
+                        self._report_error(
+                            "Overlapping Fixed Backbone Position",
+                            f"Direct Mutations target locked backbone position(s): {', '.join(overlaps)} "
+                            f"(fixed by Backbone Muts '{bb_canon}').\n\n"
+                            "Remove the overlapping mutation(s) or clear Backbone Muts.",
+                            popup=True,
+                        )
+                        return
             elif is_combinatorial:
                 comb_valid_pos, comb_invalid = parse_combinatorial_positions(self.comb_positions_edit.text())
                 if comb_invalid:
@@ -4811,6 +5075,16 @@ class ESM_MSR_Tool(ToolInstance):
                         popup=True,
                     )
                     return
+                if bb_tokens:
+                    overlaps = self._find_backbone_scope_overlaps(bb_tokens)
+                    if overlaps:
+                        self._report_error(
+                            "Overlapping Fixed Backbone Position",
+                            f"Combinatorial position(s) {', '.join(overlaps)} overlap fixed Backbone Muts '{bb_canon}'.\n\n"
+                            "Remove the overlapping position(s) or clear Backbone Muts.",
+                            popup=True,
+                        )
+                        return
                 comb_strategy = str(self.comb_strategy_combobox.currentData() or "deterministic")
                 comb_raw_max_muts = int(self.comb_max_muts_spinbox.value())
                 if comb_strategy == "deterministic" and len(comb_valid_pos) > 4:
@@ -4976,6 +5250,8 @@ class ESM_MSR_Tool(ToolInstance):
 
             if resolved_base_loc:
                 script_args += ["--base_model_loc", resolved_base_loc]
+            if bb_canon:
+                script_args += ["--backbone_mutation", bb_canon, "--backbone_ref", bb_ref]
         elif is_combinatorial:
             comb_py = os.path.normpath(os.path.join(os.path.dirname(__file__), "combinatorial_screen.py"))
             code_val = os.path.splitext(current_model.name)[0] if (current_model and current_model.name) else "protein"
@@ -5021,8 +5297,21 @@ class ESM_MSR_Tool(ToolInstance):
 
             if self._should_skip_reverse():
                 script_args += ["--skip_reverse"]
+
+            if bb_canon:
+                script_args += ["--backbone_mutation", bb_canon, "--backbone_ref", bb_ref]
         else:
-            script_args = [self.python_script_path, "--output_csv", resolved_out_csv]
+            if bb_canon:
+                bb_screen_py = os.path.normpath(os.path.join(os.path.dirname(__file__), "backbone_screen.py"))
+                script_args = [
+                    bb_screen_py,
+                    "--repo_dir", self.base_repo_path,
+                    "--output_csv", resolved_out_csv,
+                    "--backbone_mutation", bb_canon,
+                    "--backbone_ref", bb_ref,
+                ]
+            else:
+                script_args = [self.python_script_path, "--output_csv", resolved_out_csv]
 
             if self.radio_full.isChecked():
                 script_args += [
@@ -5061,6 +5350,8 @@ class ESM_MSR_Tool(ToolInstance):
                 script_args += ["--calculate_distances"]
             else:
                 script_args += ["--distance_threshold", "-1"]
+                if bb_canon and bb_ref == "wt":
+                    script_args += ["--calculate_distances"]
 
             if resolved_base_loc:
                 script_args += ["--base_model_loc", resolved_base_loc]
@@ -5115,6 +5406,8 @@ class ESM_MSR_Tool(ToolInstance):
         else:
             run_banner = "Inference"
             init_msg = f"Initializing {bb_short} and running inference..."
+        if bb_canon:
+            run_banner = f"{run_banner} | Fixed: {bb_canon} ({bb_ref})"
         self._launch_subprocess(
             program,
             full_args,
@@ -5578,6 +5871,9 @@ class ESM_MSR_Tool(ToolInstance):
             parts.append(f"{n_multi:,} {multi_noun} ({n_m_pos} pos, {only_tag})")
         if parsed.is_two_stage_csv:
             parts.append("2-stage")
+        if getattr(parsed, "backbone_mutation", ""):
+            bb_mode_lbl = "compound vs WT" if getattr(parsed, "backbone_ref", "") == "wt" else "mutated bg"
+            parts.append(f"Fixed: {parsed.backbone_mutation} ({bb_mode_lbl})")
         if parsed.score_min is not None and parsed.score_max is not None:
             parts.append(f"range [{parsed.score_min:+.2f}, {parsed.score_max:+.2f}] kcal/mol")
         summary = " | ".join(parts)
@@ -6461,6 +6757,15 @@ class ESM_MSR_Tool(ToolInstance):
             self._set_residue_scores(wt_model, wt_score_map)
 
             max_edges = self.epi_max_edges.value()
+            fixed_bb_pos = (
+                set(self.last_parsed_csv.backbone_positions)
+                if (
+                    self.last_parsed_csv is not None
+                    and getattr(self.last_parsed_csv, "backbone_ref", "") == "wt"
+                    and getattr(self.last_parsed_csv, "backbone_positions", ())
+                )
+                else set()
+            )
             drawn_count = 0
             drawn_edges = 0
             has_higher_order_drawn = False
@@ -6481,14 +6786,18 @@ class ESM_MSR_Tool(ToolInstance):
                     site_set_key = tuple(sorted((c, s["pos"]) for s in sites))
                     if site_set_key in seen_site_sets:
                         continue
-                    if any(connection_counts[(c, s["pos"])] >= max_edges for s in sites):
+                    counted_sites = [s for s in sites if s["pos"] not in fixed_bb_pos] if fixed_bb_pos else list(sites)
+                    if not counted_sites:
+                        counted_sites = list(sites)
+                    if any(connection_counts[(c, s["pos"])] >= max_edges for s in counted_sites):
                         continue
 
                     seen_site_sets.add(site_set_key)
                     pos_keys = []
+                    for s in counted_sites:
+                        connection_counts[(c, s["pos"])] += 1
                     for s in sites:
                         pk = s["pos"]
-                        connection_counts[(c, pk)] += 1
                         participating_positions.add((c, pk))
                         mutation_plan[(c, pk)] = str(s["mut"]).upper()
                         pos_keys.append(pk)
@@ -6578,7 +6887,10 @@ class ESM_MSR_Tool(ToolInstance):
                     site_set_key = tuple(sorted((c, s["pos"]) for s in sites))
                     if site_set_key in seen_site_sets:
                         continue
-                    if any(connection_counts[(c, s["pos"])] >= max_edges for s in sites):
+                    counted_sites = [s for s in sites if s["pos"] not in fixed_bb_pos] if fixed_bb_pos else list(sites)
+                    if not counted_sites:
+                        counted_sites = list(sites)
+                    if any(connection_counts[(c, s["pos"])] >= max_edges for s in counted_sites):
                         continue
 
                     site_muts = [(s["pos"], str(s["mut"]).upper()) for s in sites]
@@ -6592,9 +6904,10 @@ class ESM_MSR_Tool(ToolInstance):
                         layers.append({})
 
                     pos_keys = []
+                    for s in counted_sites:
+                        connection_counts[(c, s["pos"])] += 1
                     for pk, mt in site_muts:
                         layers[assigned_layer][(c, pk)] = mt
-                        connection_counts[(c, pk)] += 1
                         pos_keys.append(pk)
 
                     seen_site_sets.add(site_set_key)
@@ -6634,9 +6947,10 @@ class ESM_MSR_Tool(ToolInstance):
                     for (chain, pos_key), tgt_aa in plan.items():
                         exact_score = self.all_singles_scores.get((chain, pos_key, tgt_aa))
                         if exact_score is None:
-                            self.session.logger.warning(
-                                f"Single mutant score missing for {chain}:{format_res_pos(pos_key)}->{tgt_aa}. Defaulting to 0.0."
-                            )
+                            if pos_key not in fixed_bb_pos:
+                                self.session.logger.warning(
+                                    f"Single mutant score missing for {chain}:{format_res_pos(pos_key)}->{tgt_aa}. Defaulting to 0.0."
+                                )
                             exact_score = 0.0
                         layer_scores[(chain, pos_key)] = exact_score
                     self._set_residue_scores(mut_model, layer_scores)
