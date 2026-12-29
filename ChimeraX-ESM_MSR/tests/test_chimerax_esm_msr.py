@@ -1,4 +1,4 @@
-"""Automated headless/offscreen verification suite for ChimeraX-ESM-MSR (v0.5.1).
+"""Automated headless/offscreen verification suite for ChimeraX-ESM-MSR (v0.6.0).
 
 Run everything (unit + headless PyQt6 + real ChimeraX --offscreen integration + isolated wheel CLI):
     env -u DISPLAY -u WAYLAND_DISPLAY QT_QPA_PLATFORM=offscreen \\
@@ -3279,7 +3279,7 @@ def test_chimerax_offscreen_end_to_end():
 
 
 def test_isolated_wheel_install_and_native_cli_commands(tmp_path):
-    """Build & install v0.5.1 wheel into an isolated HOME with zero PyPI deps and run native `esm_msr` CLI."""
+    """Build & install v0.6.0 wheel into an isolated HOME with zero PyPI deps and run native `esm_msr` CLI."""
     chimerax_bin = shutil.which("chimerax")
     assert chimerax_bin is not None, "chimerax executable not found on PATH"
 
@@ -3309,8 +3309,8 @@ def test_isolated_wheel_install_and_native_cli_commands(tmp_path):
         timeout=120,
     )
     assert p_inst.returncode == 0, f"devel install failed:\n{p_inst.stdout}\n{p_inst.stderr}"
-    wheels = list((bundle_copy / "dist").glob("chimerax_esm_msr-0.5.1-*.whl"))
-    assert len(wheels) == 1, f"Expected v0.5.1 wheel, got {wheels}"
+    wheels = list((bundle_copy / "dist").glob("chimerax_esm_msr-0.6.0-*.whl"))
+    assert len(wheels) == 1, f"Expected v0.6.0 wheel, got {wheels}"
 
     # Verify zero third-party pandas/numpy wheels were pulled into ChimeraX user site-packages
     # and combinatorial_screen.py was packaged alongside fast_doubles.py inside the wheel.

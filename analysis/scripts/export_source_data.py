@@ -858,7 +858,7 @@ def build_fig5(out_dir: Path, target_B: int, fallback_csv_dir: Path | None = Non
     readme_rows = [
         ('Figure', 'Main-Text Figure 5 — Interactive ChimeraX-ESM-MSR screening visualization (full ESM-MSR on 2D1U) and computational resource scaling'),
         ('Statistical Testing', 'Deterministic single-structure full ESM-MSR seed 1 predictions and empirical hardware profiling (RTX A4500 20 GB + RTX 5090 32 GB L = 2,048 + 6-CPU baselines).'),
-        ('Panel 5b', 'Screenshot of the ChimeraX-ESM-MSR v0.5.1 Visualization GUI tab configured on 2D1U (same full ESM-MSR underlying data as Panel 5a).'),
+        ('Panel 5b', 'Screenshot of the ChimeraX-ESM-MSR v0.6.0 Visualization GUI tab configured on 2D1U (same full ESM-MSR underlying data as Panel 5a).'),
         ('Sheet: Fig5a_2D1U_TopMutants', f'Per-position best non-Cys/Pro WT-view predictions across all {len(df_5a_top)} residues of E. coli FecA 2D1U (full ESM-MSR seed 1; {n_hits} stabilizing hits >= +0.75 kcal/mol highlighted in 3D: {hit_names}). CSV: csv/Source_Data_Fig5_Fig5a_2D1U_TopMutants.csv'),
         ('Sheet: Fig5a_2D1U_AllSingles', f'All {len(df_5a_all):,} exhaustive full ESM-MSR seed 1 WT-view single-mutant predictions on 2D1U (72 aa x 19 substitutions). CSV: csv/Source_Data_Fig5_Fig5a_2D1U_AllSingles.csv'),
         ('Sheet: Fig5c_VRAM_RAM', f'Peak allocated GPU VRAM (RTX A4500 + RTX 5090 up to L = 2,048: 20.90 GB) and CPU RAM (WT-view) at batch size 1 vs. sequence length L with quadratic fit coefficients and 16/24/32/40 GB L_max projections ({len(df_5c):,} rows). CSV: csv/Source_Data_Fig5_Fig5c_VRAM_RAM.csv'),

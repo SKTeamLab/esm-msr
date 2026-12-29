@@ -168,8 +168,8 @@ def foldseek(train, corpus, bench, threads: int, refresh: bool):
         m8 = WD / f'foldseek_{name}_v2.m8'
         # Reverse search scans train -> bench (182,106 targets); use -e 1000 before
         # rescaling by `scale` so E_corpus <= 10 high-TM hits are not truncated.
-        # Note: frozen v1.0.0 tsuboyama_rule_flags.csv retains the published 623/618
-        # Rocklin counts to match Zenodo v1.0.0 (10.5281/zenodo.25542415).
+        # Note: frozen v1.0.0 / v1.1.0 tsuboyama_rule_flags.csv retains the published 623/618
+        # Rocklin counts to match Zenodo v1.1.0 (10.5281/zenodo.25766306; superseding 25542415).
         e_arg = '10' if name == 'fwd' else '1000'
         if refresh or not m8.exists():
             subprocess.run(

@@ -1,6 +1,6 @@
 # ESM-MSR LoRA Checkpoints (`LoRA_models/`)
 
-Pretrained **ESM-MSR** LoRA weights are hosted on HuggingFace at [`huggingface.co/sareeves96/esm-msr`](https://huggingface.co/sareeves96/esm-msr) (and permanently archived in Zenodo v1.0.0 at [`10.5281/zenodo.25542415`](https://doi.org/10.5281/zenodo.25542415), Concept DOI [`10.5281/zenodo.21539277`](https://doi.org/10.5281/zenodo.21539277)) rather than committed to git.
+Pretrained **ESM-MSR** LoRA weights are hosted on HuggingFace at [`huggingface.co/sareeves96/esm-msr`](https://huggingface.co/sareeves96/esm-msr) (and permanently archived in Zenodo v1.1.0 at [`10.5281/zenodo.25766306`](https://doi.org/10.5281/zenodo.25766306), Concept DOI [`10.5281/zenodo.21539277`](https://doi.org/10.5281/zenodo.21539277)) rather than committed to git.
 
 Each release model provides triplicate LoRA weights (3 independent training seeds on the homology-restricted Tsuboyama MegaScale dataset, `splits_oct06_capped`):
 

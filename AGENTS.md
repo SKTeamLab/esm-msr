@@ -25,7 +25,7 @@
 | `training_scripts/` | External baseline retraining wrappers (ThermoMPNN-D, MutateEverything, SPURS) and Slurm/CUDA 12.8 specs | `baselines/slurm_{thermompnn,mutate_everything,spurs}_train.sh` |
 | `scripts/` | Cache building/conversion, CPU training smoke check, offline validation dump scoring | `build_cache.py`, `smoke_cpu.py`, `epi_from_dump.py` |
 | `analysis/` | CPU-only evaluation, joint domain×seed bootstrapping, 12 figure/table pipelines (`p01`–`p12` + `build_msa_depth_figure.py`), `msr_analysis` (19 modules), `reference/` tables, tracked outputs | `python -m analysis.run`, `analysis/run_all.sh`, `analysis/msr_analysis/`, `analysis/main_figures/` |
-| `ChimeraX-ESM_MSR/` | UCSF ChimeraX plugin (`v0.5.1`, `chimerax.ESM_MSR`): GUI, 2-stage `fast_doubles.py`, 2D/3D viz, native CLI | `src/tool.py`, `src/commands.py`, `src/fast_doubles.py`, `tests/test_chimerax_esm_msr.py` |
+| `ChimeraX-ESM_MSR/` | UCSF ChimeraX plugin (`v0.6.0`, `chimerax.ESM_MSR`): GUI, 2-stage `fast_doubles.py`, 2D/3D viz, native CLI | `src/tool.py`, `src/commands.py`, `src/fast_doubles.py`, `tests/test_chimerax_esm_msr.py` |
 | `data/` | Curated MegaScale splits (`splits_oct06_capped.pkl`, `mega_splits.pkl`, `hyperopt_splits.pkl`), canonical `preprocessed/*_mapped.csv`, `example/1ufm_example.csv` (~19 MB) | Read-only curated inputs |
 | `docs/` | Benchmark tables (`BENCHMARKS_OCT2026.md`), leakage/homology/curation audits, metric definitions (`validation_metrics.md`) | Reference documentation (machine-readable CSVs & `leak_audit.sqlite` live in `analysis/reference/`) |
 | `tests/` | Unit tests for training, blocks, losses, censoring, inference, canonical `_mapped.csv` schema (`test_preprocessed_schema.py`), baselines, and analysis | `pytest`, `tests/_stubs.py` |
@@ -108,7 +108,7 @@
 - **`analysis/` pipeline & `msr_analysis/`**:
   - CPU-only post-inference evaluation from precomputed prediction CSVs under `MSR_ROOT` (default repo root). `analysis/msr_analysis/` provides the immutable model `ROSTER` (`models.py`), canonical 4-part sequence+structure holdout filter (`heldout.py` -> 176/217 ProteinGym assays, 436/522 Domainome domains), $O(n)$ count-weighted `SpearmanEngine` (`boot.py`), `epistasis.py`, `tobit.py`, `screening.py`, `proteingym.py`, `tables.py`, and `style.py`.
 - **ChimeraX plugin (`ChimeraX-ESM_MSR/`)**:
-  - Bundle `ChimeraX-ESM-MSR` v0.5.1 (`devel install /path/to/ChimeraX-ESM_MSR`). Zero external PyPI dependencies inside ChimeraX (`ChimeraX-Core >= 1.3` only; `parsing.py` uses stdlib `csv` + bundled `numpy`). Provides two-tab GUI (`tool.py`), 2-stage Top-$N$ double discovery (`fast_doubles.py`, runs in the separate inference env), 3D rendering & native CLI commands `esm_msr {open,load,visualize,pairs,heatmap,reset}` (`commands.py`), and headless Agg 2D heatmap/pair-card export (`heatmap.py`).
+  - Bundle `ChimeraX-ESM-MSR` v0.6.0 (`devel install /path/to/ChimeraX-ESM_MSR`). Zero external PyPI dependencies inside ChimeraX (`ChimeraX-Core >= 1.3` only; `parsing.py` uses stdlib `csv` + bundled `numpy`). Provides two-tab GUI (`tool.py`), 2-stage Top-$N$ double discovery (`fast_doubles.py`, runs in the separate inference env), 3D rendering & native CLI commands `esm_msr {open,load,visualize,pairs,heatmap,reset}` (`commands.py`), and headless Agg 2D heatmap/pair-card export (`heatmap.py`).
 
 ---
 

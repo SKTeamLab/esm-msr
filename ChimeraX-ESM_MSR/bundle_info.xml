@@ -1,5 +1,5 @@
 <BundleInfo name="ChimeraX-ESM-MSR"
-            version="0.5.1"
+            version="0.6.0"
             package="chimerax.ESM_MSR"
             minSessionVersion="1"
             maxSessionVersion="1">

@@ -1,6 +1,6 @@
 # ChimeraX-ESM-MSR
 
-Interactive UCSF ChimeraX plugin (**v0.5.1**, bundle `ChimeraX-ESM-MSR`, package `chimerax.ESM_MSR`) for running live **ESM-MSR** protein stability and epistasis inference, two-stage fast double-mutant discovery, and publication-grade 3D/2D mutational visualization directly inside ChimeraX (GUI and headless CLI).
+Interactive UCSF ChimeraX plugin (**v0.6.0**, bundle `ChimeraX-ESM-MSR`, package `chimerax.ESM_MSR`) for running live **ESM-MSR** protein stability and epistasis inference, two-stage fast double-mutant discovery, and publication-grade 3D/2D mutational visualization directly inside ChimeraX (GUI and headless CLI).
 
 ---
 
@@ -81,17 +81,17 @@ See the [main repository README](../README.md#requirements--installation) for ma
 
 ### Option 2: Build a Distributable Wheel & Install
 
-Build the wheel (`dist/chimerax_esm_msr-0.5.1-py3-none-any.whl`) and install it via ChimeraX Toolshed:
+Build the wheel (`dist/chimerax_esm_msr-0.6.0-py3-none-any.whl`) and install it via ChimeraX Toolshed:
 
 ```
 devel build /path/to/esm-msr/ChimeraX-ESM_MSR
-toolshed install /path/to/esm-msr/ChimeraX-ESM_MSR/dist/chimerax_esm_msr-0.5.1-py3-none-any.whl
+toolshed install /path/to/esm-msr/ChimeraX-ESM_MSR/dist/chimerax_esm_msr-0.6.0-py3-none-any.whl
 ```
 
 Headless CLI equivalent:
 ```bash
 chimerax --nogui --cmd "devel build /path/to/esm-msr/ChimeraX-ESM_MSR; exit"
-chimerax --nogui --cmd "toolshed install /path/to/esm-msr/ChimeraX-ESM_MSR/dist/chimerax_esm_msr-0.5.1-py3-none-any.whl; exit"
+chimerax --nogui --cmd "toolshed install /path/to/esm-msr/ChimeraX-ESM_MSR/dist/chimerax_esm_msr-0.6.0-py3-none-any.whl; exit"
 ```
 
 ### Upgrading, Uninstalling, and Cleaning Build Artifacts
@@ -627,7 +627,7 @@ Reusing an older `msr_venv` or running `conda install` on top of `pip install` c
 
 ```
 ChimeraX-ESM_MSR/
-├── bundle_info.xml          # ChimeraX bundle manifest (ChimeraX-ESM-MSR v0.5.1, tool + 6 CLI commands)
+├── bundle_info.xml          # ChimeraX bundle manifest (ChimeraX-ESM-MSR v0.6.0, tool + 6 CLI commands)
 ├── README.md                # This documentation
 ├── src/
 │   ├── __init__.py          # BundleAPI entrypoint (get_class, start_tool, register_command)

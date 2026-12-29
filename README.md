@@ -2,11 +2,11 @@
 
 [![Preprint](https://img.shields.io/badge/bioRxiv-10.64898%2F2026.06.04.730231v1-b31b1b.svg)](https://www.biorxiv.org/content/10.64898/2026.06.04.730231v1)
 [![HuggingFace Checkpoints](https://img.shields.io/badge/HuggingFace-sareeves96%2Fesm--msr-ffcc00.svg)](https://huggingface.co/sareeves96/esm-msr)
-[![Zenodo Data](https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.25542415-007ec6.svg)](https://doi.org/10.5281/zenodo.25542415)
+[![Zenodo Data](https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.25766306-007ec6.svg)](https://doi.org/10.5281/zenodo.25766306)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
 [![Python 3.11–3.12](https://img.shields.io/badge/Python-3.11%E2%80%933.12-blue.svg)](pyproject.toml)
 
-**ESM-MSR** (**ESM-M**utant **S**tability **R**anker) predicts protein mutational stability (ΔΔG) and double-mutant epistasis (δΔΔG) via asymmetric dual-view LoRA fine-tuning of **ESM3-small-open** (`esm3_sm_open_v0`, 1.4B parameters) on the homology-restricted Tsuboyama MegaScale cDNA-display proteolysis dataset (`data/splits_oct06_capped.pkl`). It ships with an interactive **UCSF ChimeraX** 3D/2D GUI plugin (**v0.5.1**) for live screening and visualization alongside a scriptable Python CLI. Throughout, positive ΔΔG denotes stabilization (ΔΔG = ΔG<sub>mut</sub> − ΔG<sub>wt</sub> > 0) and positive δΔΔG denotes synergistic epistasis (δΔΔG<sub>AB</sub> = ΔΔG<sub>AB</sub> − ΔΔG<sub>A</sub> − ΔΔG<sub>B</sub> > 0).
+**ESM-MSR** (**ESM-M**utant **S**tability **R**anker) predicts protein mutational stability (ΔΔG) and double-mutant epistasis (δΔΔG) via asymmetric dual-view LoRA fine-tuning of **ESM3-small-open** (`esm3_sm_open_v0`, 1.4B parameters) on the homology-restricted Tsuboyama MegaScale cDNA-display proteolysis dataset (`data/splits_oct06_capped.pkl`). It ships with an interactive **UCSF ChimeraX** 3D/2D GUI plugin (**v0.6.0**) for live screening and visualization alongside a scriptable Python CLI. Throughout, positive ΔΔG denotes stabilization (ΔΔG = ΔG<sub>mut</sub> − ΔG<sub>wt</sub> > 0) and positive δΔΔG denotes synergistic epistasis (δΔΔG<sub>AB</sub> = ΔΔG<sub>AB</sub> − ΔΔG<sub>A</sub> − ΔΔG<sub>B</sub> > 0).
 
 ![ESM-MSR dual-view architecture, per-mutation calibration, and Tobit plus ListMLE supervision pipeline](_assets/readme_architecture_overview.png)
 
@@ -114,7 +114,7 @@ pip install -e .
 
 ## ChimeraX GUI Setup & Visualization
 
-For day-to-day protein engineering and structure inspection, use the **ChimeraX-ESM-MSR** plugin (**v0.5.1**, UCSF ChimeraX `>= 1.3`; `1.10–1.13`, verified on `1.11.1`). It handles subprocess inference, one-click model/LoRA downloads, automatic Python environment detection, two-stage whole-protein Top-<i>N</i> double-mutant discovery, interactive 3D rendering, and publication-grade 2D heatmap/pair-card exports directly inside ChimeraX.
+For day-to-day protein engineering and structure inspection, use the **ChimeraX-ESM-MSR** plugin (**v0.6.0**, UCSF ChimeraX `>= 1.3`; `1.10–1.13`, verified on `1.11.1`). It handles subprocess inference, one-click model/LoRA downloads, automatic Python environment detection, two-stage whole-protein Top-<i>N</i> double-mutant discovery, interactive 3D rendering, and publication-grade 2D heatmap/pair-card exports directly inside ChimeraX.
 
 ### 1. Install UCSF ChimeraX & the Plugin
 
@@ -154,7 +154,7 @@ Verify 3D visualization and 2D landscape exports immediately using the bundled e
 
 ![ChimeraX-ESM-MSR 3D visualization and 2D mutational landscape of FecA domain 2D1U paired with the Visualization GUI tab](_assets/readme_chimerax_demo.png)
 
-**ChimeraX-ESM-MSR v0.5.1 demo (Main Fig. 5a–b & Extended Data Fig. 7):** Post-screening 3D visualization (top left) and exported 2D single-mutant stability landscape with top wild-type sequence strip (bottom left) of the *E. coli* FecA N-terminal signaling domain (`2D1U`, 72 aa; MegaScale test set, single-mutant ρ = 0.868) rendered with the colorblind-safe `PRGn` palette, showing the top 5 predicted stabilizing non-Cys/Pro hits (all 5/5 experimentally confirmed stabilizing in MegaScale) and contacting wild-type atoms within 3.5 Å (orange spheres, translucent grey sticks) alongside the live Visualization tab (right).
+**ChimeraX-ESM-MSR v0.6.0 demo (Main Fig. 5a–b & Extended Data Fig. 7):** Post-screening 3D visualization (top left) and exported 2D single-mutant stability landscape with top wild-type sequence strip (bottom left) of the *E. coli* FecA N-terminal signaling domain (`2D1U`, 72 aa; MegaScale test set, single-mutant ρ = 0.868) rendered with the colorblind-safe `PRGn` palette, showing the top 5 predicted stabilizing non-Cys/Pro hits (all 5/5 experimentally confirmed stabilizing in MegaScale) and contacting wild-type atoms within 3.5 Å (orange spheres, translucent grey sticks) alongside the live Visualization tab (right).
 
 For the complete UI reference and all six native ChimeraX commands (`esm_msr open`, `load`, `visualize`, `pairs`, `heatmap`, `reset`), see [`ChimeraX-ESM_MSR/README.md`](ChimeraX-ESM_MSR/README.md).
 
@@ -217,7 +217,7 @@ For interactive work, use the [ChimeraX GUI](#chimerax-gui-setup--visualization)
 
 ## Training, Benchmarks & Reproducing Figures
 
-ESM-MSR is trained with domain-step block training, noisy-floor Tobit NLL + length-normalized ListMLE losses, and posterior teacher forcing ([`configs/recipe.yaml`](configs/recipe.yaml)). All preprocessed external datasets, structures, and archival release weights (v1.0.0) are deposited at [Zenodo `10.5281/zenodo.25542415`](https://doi.org/10.5281/zenodo.25542415) (Concept DOI: [`10.5281/zenodo.21539277`](https://doi.org/10.5281/zenodo.21539277)), and full step-by-step commands live in the dedicated guides below:
+ESM-MSR is trained with domain-step block training, noisy-floor Tobit NLL + length-normalized ListMLE losses, and posterior teacher forcing ([`configs/recipe.yaml`](configs/recipe.yaml)). All preprocessed external datasets, structures, and archival release weights (v1.1.0) are deposited at [Zenodo `10.5281/zenodo.25766306`](https://doi.org/10.5281/zenodo.25766306) (Concept DOI: [`10.5281/zenodo.21539277`](https://doi.org/10.5281/zenodo.21539277)), and full step-by-step commands live in the dedicated guides below:
 
 - **Training from scratch, benchmark & ProteinGym v1.3 evaluation:** [`docs/TRAINING_AND_REPRODUCIBILITY.md`](docs/TRAINING_AND_REPRODUCIBILITY.md) — building the `c6` training cache (`scripts/build_cache.py`), running `python -m esm_msr.training`, converting checkpoints (`inference_scripts/convert_lora_checkpoint.py`), CPU smoke testing (`scripts/smoke_cpu.py`), running `inference_scripts/esm_msr_testing.py` across MegaScale / External 12 / Domainome / MGnify / ProteinGym v1.3, and refreshing the README Pareto figure (`_assets/refresh_readme_pareto.py`).
 - **Dataset download & preprocessing:** [`preprocessing/README.md`](preprocessing/README.md) — MegaScale, external ΔΔG sets, Domainome, ProteinGym v1.3, MGnify/Rocklin, and MMseqs2 + Foldseek homology splitting.
@@ -282,7 +282,7 @@ Released under the [MIT License](LICENSE.md).
 | [`inference_scripts/`](inference_scripts/) | Full benchmark, ProteinGym & MGnify drivers, checkpoint converter, resource profiler, external baseline scorers | [`inference_scripts/esm_msr_testing.py`](inference_scripts/esm_msr_testing.py), [`inference_scripts/baselines/README.md`](inference_scripts/baselines/README.md) |
 | [`scripts/`](scripts/) | Prebuilt training tensor cache builder, CPU training smoke check, offline validation dump rescorer | [`scripts/build_cache.py`](scripts/build_cache.py), [`scripts/smoke_cpu.py`](scripts/smoke_cpu.py) |
 | [`analysis/`](analysis/) | CPU-only evaluation, joint cluster × seed bootstrapping, 12 figure/table pipelines (`p01`–`p12`), `msr_analysis/` library, `reference/` tables, main & extended data figures | [`analysis/README.md`](analysis/README.md), [`analysis/run.py`](analysis/run.py) |
-| [`ChimeraX-ESM_MSR/`](ChimeraX-ESM_MSR/) | UCSF ChimeraX plugin (**v0.5.1**): two-tab GUI, 2-stage `fast_doubles.py`, 3D/2D viz, 6 native CLI commands | [`ChimeraX-ESM_MSR/README.md`](ChimeraX-ESM_MSR/README.md) |
+| [`ChimeraX-ESM_MSR/`](ChimeraX-ESM_MSR/) | UCSF ChimeraX plugin (**v0.6.0**): two-tab GUI, 2-stage `fast_doubles.py`, 3D/2D viz, 6 native CLI commands | [`ChimeraX-ESM_MSR/README.md`](ChimeraX-ESM_MSR/README.md) |
 | [`docs/`](docs/) | Training & reproducibility guide, benchmark tables, leakage & homology audits, curation audit, resource profiling, metric math | [`docs/README.md`](docs/README.md), [`docs/TRAINING_AND_REPRODUCIBILITY.md`](docs/TRAINING_AND_REPRODUCIBILITY.md) |
 | [`tests/`](tests/) | CPU unit tests across `tests/` and `analysis/tests/` | `CUDA_VISIBLE_DEVICES="" python -m pytest` |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) & [`CITATION.cff`](CITATION.cff) | Contributor guide, PR checklist, and citation metadata (CFF 1.2.0) | [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CITATION.cff`](CITATION.cff) |
