@@ -723,6 +723,7 @@ class ESM_MSR_Tool(ToolInstance):
         self._last_run_model_obj = None
         self._last_run_chain = ""
         self._last_run_was_fast_doubles = False
+        self._last_run_multi_order = 2
         self._auto_select_top_m_on_load = False
         self._current_stage_prefix = ""
         self._discovered_envs = []
@@ -1398,34 +1399,48 @@ class ESM_MSR_Tool(ToolInstance):
         meth3_layout.addWidget(self.mutations_edit, stretch=1)
         scope_layout.addLayout(meth3_layout)
 
-        # Mode 4: Fast Top-N Doubles (2-Stage)
-        self.radio_fast_doubles = QRadioButton("4. Fast Top-N Doubles (2-Stage):")
+        # Mode 4: Fast Top-N Multis (2-Stage, order 2..10, defaults to doubles)
+        self.radio_fast_doubles = QRadioButton("4. Fast Top-N Multis (2-Stage):")
         self.radio_fast_doubles.setToolTip(
-            "Stage 1: fast cached WT-pass singles scan. Selection: exact O(N log S) top-N additive pairs. "
-            "Stage 2: dual-view (WT+MT) rescoring and re-ranking into a unified CSV."
+            "Stage 1: fast cached WT-pass singles scan. Selection: exact top-N additive multi-mutants "
+            "of the chosen order (2=doubles through 10-mutants). Stage 2: dual-view (WT+MT) rescoring and re-ranking into a unified CSV."
         )
         self.scope_btn_group.addButton(self.radio_fast_doubles)
         scope_layout.addWidget(self.radio_fast_doubles)
 
         meth4_row1 = QHBoxLayout()
         meth4_row1.addSpacing(20)
+        meth4_row1.addWidget(QLabel("Order:"))
+        self.fast_order_combobox = QComboBox()
+        self.fast_order_combobox.addItem("2 (Doubles)", 2)
+        self.fast_order_combobox.addItem("3 (Triples)", 3)
+        self.fast_order_combobox.addItem("4 (Quads)", 4)
+        for _ord in range(5, 11):
+            self.fast_order_combobox.addItem(f"{_ord}-mutants", _ord)
+        self.fast_order_combobox.setCurrentIndex(0)  # Default: 2 (Doubles)
+        self.fast_order_combobox.setToolTip(
+            "Number of simultaneous mutations per multi-mutant (2=doubles through 10-mutants; defaults to 2)."
+        )
+        meth4_row1.addWidget(self.fast_order_combobox)
+
+        meth4_row1.addSpacing(6)
         meth4_row1.addWidget(QLabel("Top N:"))
         self.fast_top_n_spinbox = QSpinBox()
         self.fast_top_n_spinbox.setRange(1, 1_000_000)
         self.fast_top_n_spinbox.setSingleStep(100)
         self.fast_top_n_spinbox.setValue(1000)
-        self.fast_top_n_spinbox.setMaximumWidth(98)
+        self.fast_top_n_spinbox.setMaximumWidth(92)
         self.fast_top_n_spinbox.setToolTip(
-            "Number of top additive double mutants passed to Stage-2 dual-view rescoring (1 to 1,000,000)."
+            "Number of top additive multi-mutants passed to Stage-2 dual-view rescoring (1 to 1,000,000)."
         )
         meth4_row1.addWidget(self.fast_top_n_spinbox)
 
-        meth4_row1.addSpacing(8)
-        meth4_row1.addWidget(QLabel("Visualize Top M:"))
+        meth4_row1.addSpacing(6)
+        meth4_row1.addWidget(QLabel("Top M:"))
         self.fast_top_m_spinbox = QSpinBox()
         self.fast_top_m_spinbox.setRange(1, 12)
         self.fast_top_m_spinbox.setValue(5)
-        self.fast_top_m_spinbox.setMaximumWidth(54)
+        self.fast_top_m_spinbox.setMaximumWidth(50)
         self.fast_top_m_spinbox.setToolTip(
             "Synced with Tab 2's Top-M Ranked Pairs control; immediately visualized upon 'Load Last Output'."
         )
@@ -1438,7 +1453,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.fast_filter_cys_pro_checkbox = QCheckBox("Filter Cys/Pro before Stage 2")
         self.fast_filter_cys_pro_checkbox.setChecked(False)
         self.fast_filter_cys_pro_checkbox.setToolTip(
-            "Exclude WT/Mut Cys and Pro residues before Stage-2 pairing "
+            "Exclude WT/Mut Cys and Pro residues before Stage-2 multi-mutant selection "
             "(individual Tab 2 No WT/Mut Cys/Pro checkboxes are also respected)."
         )
         meth4_row2.addWidget(self.fast_filter_cys_pro_checkbox)
@@ -1446,7 +1461,8 @@ class ESM_MSR_Tool(ToolInstance):
         self.fast_enable_dist_checkbox = QCheckBox("Dist <=")
         self.fast_enable_dist_checkbox.setChecked(False)
         self.fast_enable_dist_checkbox.setToolTip(
-            "Optional heavy-atom distance filter (off by default so distant stabilizing pairs are discovered)."
+            "Optional heavy-atom distance filter requiring all pairs of mutated residues in each multi-mutant "
+            "to lie within the threshold (off by default so distant stabilizing combinations are discovered)."
         )
         self.fast_enable_dist_checkbox.toggled.connect(self._toggle_fast_dist_spinbox)
         meth4_row2.addWidget(self.fast_enable_dist_checkbox)
@@ -1457,7 +1473,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.fast_dist_spinbox.setSuffix(" Å")
         self.fast_dist_spinbox.setMaximumWidth(78)
         self.fast_dist_spinbox.setEnabled(False)
-        self.fast_dist_spinbox.setToolTip("Max WT heavy-atom distance (Å) for Stage-2 double-mutant pairing.")
+        self.fast_dist_spinbox.setToolTip("Max pairwise WT heavy-atom distance (Å) among mutated residues for Stage-2 multi-mutant selection.")
         meth4_row2.addWidget(self.fast_dist_spinbox)
         meth4_row2.addStretch()
         scope_layout.addLayout(meth4_row2)
@@ -2915,12 +2931,12 @@ class ESM_MSR_Tool(ToolInstance):
         if not hasattr(self, "export_heatmap_button"):
             return
         has_singles = bool(self.last_parsed_csv and self.last_parsed_csv.all_singles_scores)
-        has_doubles = bool(
+        has_multis = bool(
             self.current_ranked_pairs
-            or (self.last_parsed_csv and self.last_parsed_csv.double_records)
+            or (self.last_parsed_csv and (self.last_parsed_csv.multi_records or self.last_parsed_csv.double_records))
         )
         self.export_heatmap_button.setEnabled(has_singles)
-        self.export_pair_card_button.setEnabled(has_doubles)
+        self.export_pair_card_button.setEnabled(has_multis)
         self.show_all_pairs_button.setEnabled(bool(self.current_ranked_pairs))
 
     def _get_last_output_candidate(self):
@@ -2961,6 +2977,8 @@ class ESM_MSR_Tool(ToolInstance):
         is_explicit = self.radio_explicit.isChecked()
         self.mutations_edit.setEnabled(is_explicit)
 
+        if hasattr(self, "fast_order_combobox"):
+            self.fast_order_combobox.setEnabled(is_fast)
         self.fast_top_n_spinbox.setEnabled(is_fast)
         self.fast_top_m_spinbox.setEnabled(is_fast)
         self.fast_filter_cys_pro_checkbox.setEnabled(is_fast)
@@ -3518,9 +3536,9 @@ class ESM_MSR_Tool(ToolInstance):
         )
 
     def export_pair_card(self, output_path):
-        """Programmatically export the Top-M categorical pair legend card."""
+        """Programmatically export the Top-M categorical pair / multi-mutant legend card."""
         pairs = list(self.current_ranked_pairs)
-        if not pairs and self.last_parsed_csv and self.last_parsed_csv.double_records:
+        if not pairs and self.last_parsed_csv and (self.last_parsed_csv.multi_records or self.last_parsed_csv.double_records):
             pairs = select_top_m_pairs(
                 self.last_parsed_csv,
                 top_m=self.top_m_pairs_spinbox.value(),
@@ -3529,7 +3547,7 @@ class ESM_MSR_Tool(ToolInstance):
                 diverse_positions=self.top_m_disjoint_checkbox.isChecked(),
             )
         if not pairs:
-            raise ValueError("No double-mutant pairs available to export.")
+            raise ValueError("No multi-mutant entries available to export.")
         return export_pair_legend_card(ranked_pairs=pairs, output_path=output_path)
 
     def _handle_export_heatmap(self):
@@ -3591,14 +3609,15 @@ class ESM_MSR_Tool(ToolInstance):
             self.results_table.setSortingEnabled(True)
             return
 
+        has_multis = bool(parsed.multi_records or parsed.double_records)
         view_choice = self.results_view_combo.currentText()
         if view_choice == "Auto":
             mode = self.display_mode_combo.currentText()
-            if mode == "Top-M Ranked Pairs" and (self.current_ranked_pairs or parsed.double_records):
+            if mode == "Top-M Ranked Pairs" and (self.current_ranked_pairs or has_multis):
                 view_mode = "Ranked Pairs"
             elif "epistasis" in mode.lower() and parsed.double_records:
                 view_mode = "All Doubles"
-            elif not parsed.single_records and parsed.double_records:
+            elif not parsed.single_records and has_multis:
                 view_mode = "All Doubles"
             else:
                 view_mode = "All Singles"
@@ -3614,7 +3633,7 @@ class ESM_MSR_Tool(ToolInstance):
 
             if view_mode == "Ranked Pairs":
                 pairs = list(self.current_ranked_pairs)
-                if not pairs and parsed.double_records:
+                if not pairs and has_multis:
                     pairs = select_top_m_pairs(
                         parsed,
                         top_m=self.top_m_pairs_spinbox.value(),
@@ -3628,9 +3647,9 @@ class ESM_MSR_Tool(ToolInstance):
                         "rank": p.rank,
                         "color_hex": p.color_hex,
                         "chain": p.chain,
-                        "mut_str": f"{p.mut1_str} + {p.mut2_str}",
+                        "mut_str": p.display_label(),
                         "raw_mut": p.mut_str,
-                        "positions": [p.pos1, p.pos2],
+                        "positions": [s["pos"] for s in p.site_entries()],
                         "score": p.combined_pred if p.combined_pred is not None else p.score,
                         "epi": p.epi_score,
                         "s1": p.stage1_additive_pred,
@@ -3641,15 +3660,27 @@ class ESM_MSR_Tool(ToolInstance):
                 ]
             else:
                 rows_src = []
-                for idx, rec in enumerate(parsed.double_records, start=1):
+                multi_src = parsed.multi_records or parsed.double_records
+                for idx, rec in enumerate(multi_src, start=1):
+                    mut_entries = rec.get("mutations")
+                    mut_disp = (
+                        " + ".join(s["mut_str"] for s in mut_entries)
+                        if mut_entries
+                        else f"{rec['mut1_str']} + {rec['mut2_str']}"
+                    )
+                    pos_list = (
+                        list(rec["positions"])
+                        if rec.get("positions")
+                        else [rec["pos1"], rec["pos2"]]
+                    )
                     rows_src.append({
                         "kind": "double",
                         "rank": rec.get("full_rank") if rec.get("full_rank") is not None else idx,
                         "color_hex": None,
                         "chain": rec["chain"],
-                        "mut_str": f"{rec['mut1_str']} + {rec['mut2_str']}",
+                        "mut_str": mut_disp,
                         "raw_mut": rec["mut_str"],
-                        "positions": [rec["pos1"], rec["pos2"]],
+                        "positions": pos_list,
                         "score": rec.get("combined_pred") if rec.get("combined_pred") is not None else rec.get("score"),
                         "epi": rec.get("epi_score"),
                         "s1": rec.get("stage1_additive_pred"),
@@ -4437,7 +4468,7 @@ class ESM_MSR_Tool(ToolInstance):
             if is_fast_doubles and not resolved_ckpt and not resolved_cfg and not is_manual_zero_alpha:
                 self._report_error(
                     "Checkpoint Required",
-                    "Mode 4 (Fast Top-N Doubles) requires a LoRA checkpoint (.safetensors, .ckpt, or hf://...), "
+                    "Mode 4 (Fast Top-N Multis) requires a LoRA checkpoint (.safetensors, .ckpt, or hf://...), "
                     "a LoRA Config, or 'Zero-shot (pretrained base model)' mode.",
                     popup=True,
                 )
@@ -4651,6 +4682,7 @@ class ESM_MSR_Tool(ToolInstance):
                     )
                     target_args += ["--hparams_path", resolved_cfg]
 
+        fast_order = int(self.fast_order_combobox.currentData() or 2) if hasattr(self, "fast_order_combobox") else 2
         if is_fast_doubles:
             fast_doubles_py = os.path.normpath(os.path.join(os.path.dirname(__file__), "fast_doubles.py"))
             code_val = os.path.splitext(current_model.name)[0] if (current_model and current_model.name) else "protein"
@@ -4662,6 +4694,7 @@ class ESM_MSR_Tool(ToolInstance):
                 "--chain", target_chain,
                 "--output_csv", resolved_out_csv,
                 "--top_n", str(self.fast_top_n_spinbox.value()),
+                "--order", str(fast_order),
                 "--batch_size", str(self.batch_size_spinbox.value()),
                 "--device", self.device_combobox.currentText(),
                 "--model_dtype", self.model_dtype_combobox.currentText(),
@@ -4752,10 +4785,24 @@ class ESM_MSR_Tool(ToolInstance):
         self._active_run_model_obj = current_model if (needs_pdb_export and current_model is not None) else None
         self._active_run_chain = target_chain if needs_pdb_export else ""
         self._last_run_was_fast_doubles = is_fast_doubles
+        self._last_run_multi_order = fast_order if is_fast_doubles else 2
         self._auto_select_top_m_on_load = False
         self._current_stage_prefix = "[Stage 1/2] " if is_fast_doubles else ""
 
         bb_short = BASE_MODEL_SPECS.get(eff_backbone, {}).get("short_name", eff_backbone)
+        order_banner = (
+            "2-Stage Fast Doubles"
+            if fast_order == 2
+            else (
+                "2-Stage Fast Triples"
+                if fast_order == 3
+                else (
+                    "2-Stage Fast Quads"
+                    if fast_order == 4
+                    else f"2-Stage Fast {fast_order}-Mutants"
+                )
+            )
+        )
         init_msg = (
             f"[Stage 1/2] Initializing {bb_short} for fast singles scan..."
             if is_fast_doubles
@@ -4766,7 +4813,7 @@ class ESM_MSR_Tool(ToolInstance):
             full_args,
             run_workdir,
             task_kind="inference",
-            title_banner=f"ESM-MSR Run ({'2-Stage Fast Doubles' if is_fast_doubles else 'Inference'} | {bb_short})",
+            title_banner=f"ESM-MSR Run ({order_banner if is_fast_doubles else 'Inference'} | {bb_short})",
             init_msg=init_msg,
             output_label_text="Predicted output file: Processing...",
         )
@@ -4968,8 +5015,14 @@ class ESM_MSR_Tool(ToolInstance):
                 self._refresh_base_model_status()
                 self.prediction_output_label.setText(f"Predicted output: {os.path.basename(out_path)}")
                 if self._last_run_was_fast_doubles:
+                    ord_k = int(getattr(self, "_last_run_multi_order", 2) or 2)
+                    ord_title = (
+                        "Doubles"
+                        if ord_k == 2
+                        else ("Triples" if ord_k == 3 else ("Quads" if ord_k == 4 else f"{ord_k}-Mutants"))
+                    )
                     self._set_status(
-                        "Fast Top-N Doubles completed. Click 'Load Last Output' to visualize Top-M Ranked Pairs.",
+                        f"Fast Top-N {ord_title} completed. Click 'Load Last Output' to visualize Top-M Ranked Pairs.",
                         level="success",
                     )
                 else:
@@ -5059,7 +5112,7 @@ class ESM_MSR_Tool(ToolInstance):
         self._available_epi_cols = list(parsed.available_epi_cols)
         self._has_singles = bool(parsed.n_singles > 0)
         self._has_doubles = bool(parsed.n_doubles_total > 0 and parsed.available_epi_cols)
-        self._has_any_doubles = bool(parsed.n_doubles_total > 0)
+        self._has_any_doubles = bool(parsed.n_multis_total > 0 or parsed.n_doubles_total > 0)
 
         # Update epistasis metric selector availability
         for i in range(self.epi_metric_combo.count()):
@@ -5181,13 +5234,29 @@ class ESM_MSR_Tool(ToolInstance):
         chains_str = ", ".join(parsed.chains_in_csv) if parsed.chains_in_csv else "?"
         chain_note = f"Chain {parsed.selected_chain}" if parsed.selected_chain else f"Chains: {chains_str}"
         parts = [f"<b>{fname}</b>", chain_note]
+        multi_recs = parsed.multi_records or parsed.double_records
+        n_multi = len(multi_recs)
+        orders = parsed.multi_orders or ([2] if parsed.n_doubles > 0 else [])
+        if len(orders) == 1:
+            k0 = orders[0]
+            multi_noun = "doubles" if k0 == 2 else ("triples" if k0 == 3 else ("quads" if k0 == 4 else f"{k0}-mutants"))
+        else:
+            multi_noun = "multi-mutants"
+
         if parsed.n_singles > 0:
             parts.append(f"{parsed.n_singles:,} singles ({parsed.n_positions} pos)")
-            if parsed.n_doubles > 0:
-                parts.append(f"{parsed.n_doubles:,} doubles")
-        elif parsed.n_doubles > 0:
-            n_dbl_pos = len({(r["chain"], p) for r in parsed.double_records for p in (r["pos1"], r["pos2"])})
-            parts.append(f"{parsed.n_doubles:,} doubles ({n_dbl_pos} pos, doubles-only)")
+            if n_multi > 0:
+                parts.append(f"{n_multi:,} {multi_noun}")
+        elif n_multi > 0:
+            n_m_pos = len(
+                {
+                    (r["chain"], p)
+                    for r in multi_recs
+                    for p in (r.get("positions") or (r["pos1"], r["pos2"]))
+                }
+            )
+            only_tag = "doubles-only" if orders == [2] else f"{multi_noun}-only"
+            parts.append(f"{n_multi:,} {multi_noun} ({n_m_pos} pos, {only_tag})")
         if parsed.is_two_stage_csv:
             parts.append("2-stage")
         if parsed.score_min is not None and parsed.score_max is not None:
@@ -5734,10 +5803,10 @@ class ESM_MSR_Tool(ToolInstance):
                 self._report_error("No Model Open", "Open a protein structure in ChimeraX before visualizing.", popup=True)
                 return
 
-            if not self.last_parsed_csv or not self.last_parsed_csv.double_records:
+            if not self.last_parsed_csv or not (self.last_parsed_csv.multi_records or self.last_parsed_csv.double_records):
                 self._report_error(
-                    "No Double Mutants",
-                    "Top-M Ranked Pairs requires double-mutant rows in the loaded CSV.",
+                    "No Multi-Mutants",
+                    "Top-M Ranked Pairs requires multi-mutant rows (doubles or higher-order) in the loaded CSV.",
                     popup=False,
                 )
                 return

@@ -148,7 +148,7 @@ Verify 3D visualization and 2D landscape exports immediately using the bundled e
    - **`1. Full Screen`** — all `singles` (site-saturation mutagenesis) or `singles+doubles` with optional residue selection (`Grab Selection`) and WT heavy-atom distance filter.
    - **`2. Input CSV`** — score a custom variant table (`--input_csv`).
    - **`3. Direct Mutations`** — score comma-separated PDB-numbered mutations (`A12C,A12C:D15E`).
-   - **`4. Fast Top-N Doubles (2-Stage)`** — run a single WT pass, select the exact Top-<i>N</i> additive pairs (up to `1,000,000`) in `< 1 s`, and rescore them with full dual-view WT+MT inference (~1 min on GPU for Top-1,000).
+   - **`4. Fast Top-N Multis (2-Stage)`** — run a single WT pass, select the exact Top-<i>N</i> additive multi-mutants of order `2` (Doubles, default) through `10`-mutants (up to `1,000,000`) in `< 1 s`, and rescore them with full dual-view WT+MT inference (~1 min on GPU for Top-1,000).
 4. Pick a **`Base Model:`** (`Auto (from checkpoint)`, `ESM3-small-open`, `ESMC-600M`, or `ESMC-6B`) — click **`Download`** to fetch base weights or **`HF LoRAs...`** beside **`Checkpoint:`** to fetch HuggingFace LoRA checkpoints in one click. Optionally check **`Zero-shot (pretrained base model)`** (no checkpoint needed), adjust **`Sigma (σ)`** (e.g., `0.5` for broader functional DMS balance), or expand **`Advanced Model Options`**.
 5. Click **`Run Prediction Script`**, then click **`Load Last Output`** when complete to jump straight to **Tab 2 (`Visualization`)** (`Singles`, `WT epistasis`, `MT epistasis`, or `Top-M Ranked Pairs` with colorblind-safe Okabe–Ito categorical pair coloring, `Disjoint residues` deduplication, `Isolate Pair` spotlighting, and `Export 2D Heatmap...` / `Export Pair Card...`).
 
@@ -183,11 +183,11 @@ For interactive work, use the [ChimeraX GUI](#chimerax-gui-setup--visualization)
     --model_dtype bfloat16 --batch_size 16 \
     --output_csv ./doubles_6A.csv
   ```
-- **Two-stage fast Top-<i>N</i> double-mutant discovery (`fast_doubles.py`):**
+- **Two-stage fast Top-<i>N</i> multi-mutant discovery (`fast_doubles.py`, `--order 2..10`):**
   ```bash
   python ChimeraX-ESM_MSR/src/fast_doubles.py \
     --repo_dir . --pdb_file path/to/structure.pdb --code MYPROT --chain A \
-    --top_n 1000 --exclude_wt_cys --exclude_mut_cys \
+    --order 2 --top_n 1000 --exclude_wt_cys --exclude_mut_cys \
     --checkpoint_path hf://sareeves96/esm-msr/lora_seed1.safetensors \
     --device cuda --model_dtype bfloat16 --batch_size 32 \
     --output_csv ./top1000_doubles.csv

@@ -217,6 +217,24 @@ def generate_synthetic_fixtures(out_dir: str | Path) -> dict[str, Path]:
         encoding="utf-8",
     )
 
+    # 7. Unified two-stage triples CSV (Stage-1 singles + Stage-2 re-ranked 3-mutants on 6-residue Chain A)
+    two_stage_triples_csv = out / "two_stage_fast_triples.csv"
+    two_stage_triples_csv.write_text(
+        "pdb_file,code,chain,mut_type_renumbered,mut_type_pdb,wt_lora_pred,mt_lora_pred,"
+        "combined_pred,epi_pred,dist,stage1_additive_pred,additive_rank,full_rank,rank_change\n"
+        f"{pdb_path},edge,A,A1V,A-2V,1.20,,,0.0,,,,,\n"
+        f"{pdb_path},edge,A,L2I,L14I,0.40,,,0.0,,,,,\n"
+        f"{pdb_path},edge,A,V3I,V15I,0.90,,,0.0,,,,,\n"
+        f"{pdb_path},edge,A,E4K,E15AK,1.50,,,0.0,,,,,\n"
+        f"{pdb_path},edge,A,G5A,G16A,0.75,,,0.0,,,,,\n"
+        f"{pdb_path},edge,A,W6F,W17F,0.60,,,0.0,,,,,\n"
+        # Triples: #1 (A-2V:V15I:E15AK), #2 (A-2V:E15AK:G16A overlaps #1!), #3 (L14I:G16A:W17F disjoint with #1)
+        f"{pdb_path},edge,A,A1V:V3I:E4K,A-2V:V15I:E15AK,3.60,4.20,3.90,0.30,2.50,3.60,1,1,0\n"
+        f"{pdb_path},edge,A,A1V:E4K:G5A,A-2V:E15AK:G16A,3.45,3.85,3.65,0.20,2.50,3.45,2,2,0\n"
+        f"{pdb_path},edge,A,L2I:G5A:W6F,L14I:G16A:W17F,1.75,2.75,2.25,0.50,2.50,1.75,4,3,1\n",
+        encoding="utf-8",
+    )
+
     return {
         "pdb": pdb_path,
         "full": full_csv,
@@ -225,6 +243,7 @@ def generate_synthetic_fixtures(out_dir: str | Path) -> dict[str, Path]:
         "epi_only": epi_only_csv,
         "edge": edge_csv,
         "two_stage": two_stage_csv,
+        "two_stage_triples": two_stage_triples_csv,
     }
 
 
@@ -528,6 +547,239 @@ def test_fast_doubles_exactness_filters_and_scaling(tmp_path):
     vals = res_100k["stage1_additive_pred"].to_numpy()
     assert np.all(np.diff(vals) <= 1e-12)
     assert res_100k["mut_type_pdb"].nunique() == 100_000
+
+
+def test_fast_multis_exactness_cliques_scaling_and_pipeline(tmp_path):
+    """Verify exact brute-force parity, clique A*, 10-mutant scaling, mocked main(), and multi parsing/card."""
+    import itertools
+    import pandas as pd
+    import pytest
+    from PIL import Image
+
+    parsing, fast_doubles, heatmap = _load_pure_modules()
+    fx = generate_synthetic_fixtures(tmp_path)
+
+    # Synthetic protein with 7 distinct positions (incl. negative index, icode, Cys/Pro, ties, multi-muts/pos)
+    rows = [
+        ("p.pdb", "c", "A", "A1V", "A-2V", 1.50),
+        ("p.pdb", "c", "A", "A1I", "A-2I", 1.10),
+        ("p.pdb", "c", "A", "A1C", "A-2C", 1.45),
+        ("p.pdb", "c", "A", "L2I", "L14I", 1.30),
+        ("p.pdb", "c", "A", "L2V", "L14V", 0.85),
+        ("p.pdb", "c", "A", "V3L", "V15L", 1.25),
+        ("p.pdb", "c", "A", "V3P", "V15P", 1.20),
+        ("p.pdb", "c", "A", "E4K", "E15AK", 1.25),  # Exact tie with V15L!
+        ("p.pdb", "c", "A", "E4R", "E15AR", 0.70),
+        ("p.pdb", "c", "A", "G5A", "G16A", 0.95),
+        ("p.pdb", "c", "A", "W6F", "W17F", 0.80),
+        ("p.pdb", "c", "A", "C7A", "C20A", 1.40),
+    ]
+    sdf = pd.DataFrame(
+        rows,
+        columns=["pdb_file", "code", "chain", "mut_type_renumbered", "mut_type_pdb", "wt_lora_pred"],
+    )
+
+    def _brute_force_top_k(df, order, top_n, min_seq_sep=1, allowed_pairs=None, ex_cp=False):
+        parsed_entries = []
+        for r in df.itertuples(index=False):
+            p = fast_doubles._parse_single_mut_token(r.mut_type_pdb)
+            wt, num, ic, mt = p
+            if ex_cp and (wt in ("C", "P") or mt in ("C", "P")):
+                continue
+            parsed_entries.append((float(r.wt_lora_pred), (num, ic), r.mut_type_pdb, r.mut_type_renumbered))
+        by_pos = {}
+        for e in parsed_entries:
+            by_pos.setdefault(e[1], []).append(e)
+        pos_list = sorted(by_pos.keys())
+        combos = []
+        for pcombo in itertools.combinations(pos_list, order):
+            ok = True
+            for a in range(order):
+                for b in range(a + 1, order):
+                    if min_seq_sep > 1 and abs(pcombo[a][0] - pcombo[b][0]) < min_seq_sep:
+                        ok = False
+                        break
+                    if allowed_pairs is not None:
+                        pair = (pcombo[a], pcombo[b]) if pcombo[a] < pcombo[b] else (pcombo[b], pcombo[a])
+                        if pair not in allowed_pairs:
+                            ok = False
+                            break
+                if not ok:
+                    break
+            if not ok:
+                continue
+            for mcombo in itertools.product(*(by_pos[pk] for pk in pcombo)):
+                tot = sum(x[0] for x in mcombo)
+                m_pdb = ":".join(x[2] for x in mcombo)
+                combos.append((tot, m_pdb))
+        combos.sort(key=lambda t: (-t[0], t[1]))
+        return combos[:top_n]
+
+    # 1. Exactness vs brute force across orders 2, 3, 4, 5 (unconstrained + Cys/Pro filtered)
+    for k in (2, 3, 4, 5):
+        got = fast_doubles.select_top_n_additive_multis(
+            sdf, top_n=40, order=k,
+            exclude_wt_cys=True, exclude_wt_pro=True, exclude_mut_cys=True, exclude_mut_pro=True,
+        )
+        ref = _brute_force_top_k(sdf, k, top_n=40, ex_cp=True)
+        assert len(got) == len(ref) and len(got) > 0, f"Order {k} count mismatch: {len(got)} vs {len(ref)}"
+        assert got["mut_type_pdb"].nunique() == len(got)
+        assert np.allclose(got["stage1_additive_pred"].to_numpy(), [x[0] for x in ref], atol=1e-12)
+        # Every returned k-mutant has exactly k distinct positions in canonical ascending PDB order
+        for ms in got["mut_type_pdb"].tolist():
+            toks = ms.split(":")
+            assert len(toks) == k
+            pks = [(fast_doubles._parse_single_mut_token(t)[1], fast_doubles._parse_single_mut_token(t)[2]) for t in toks]
+            assert len(set(pks)) == k and pks == sorted(pks)
+
+    # 2. Exactness with min_seq_sep in (1, 2) and sparse distance-clique allowed_pos_pairs (orders 3 & 4)
+    # Graph has 4-clique {(-2,''), (14,''), (16,''), (20,'')} (all gaps >= 2),
+    # 4-clique {(-2,''), (14,''), (15,'A'), (17,'')} (pruned when min_seq_sep=2), and triangle {(15,''), (17,''), (20,'')}.
+    sparse_edges = [
+        ((-2, ""), (14, "")), ((-2, ""), (16, "")), ((-2, ""), (20, "")),
+        ((14, ""), (16, "")), ((14, ""), (20, "")), ((16, ""), (20, "")),
+        ((-2, ""), (15, "A")), ((-2, ""), (17, "")),
+        ((14, ""), (15, "A")), ((14, ""), (17, "")), ((15, "A"), (17, "")),
+        ((15, ""), (17, "")), ((15, ""), (20, "")), ((17, ""), (20, "")),
+    ]
+    allowed_set = {(a, b) if a < b else (b, a) for a, b in sparse_edges}
+    for sep in (1, 2):
+        for k in (3, 4):
+            got_c = fast_doubles.select_top_n_additive_multis(
+                sdf, top_n=50, order=k, min_seq_sep=sep, allowed_pos_pairs=allowed_set
+            )
+            ref_c = _brute_force_top_k(sdf, k, top_n=50, min_seq_sep=sep, allowed_pairs=allowed_set)
+            assert len(got_c) == len(ref_c) and len(got_c) > 0, (
+                f"Constrained order={k} sep={sep}: {len(got_c)} vs {len(ref_c)}"
+            )
+            assert got_c["mut_type_pdb"].nunique() == len(got_c)
+            assert np.allclose(got_c["stage1_additive_pred"].to_numpy(), [x[0] for x in ref_c], atol=1e-12)
+
+    # Unconstrained min_seq_sep=2 for order 3 also matches brute force
+    got_sep3 = fast_doubles.select_top_n_additive_multis(sdf, top_n=30, order=3, min_seq_sep=2)
+    ref_sep3 = _brute_force_top_k(sdf, 3, top_n=30, min_seq_sep=2)
+    assert len(got_sep3) == len(ref_sep3)
+    assert np.allclose(got_sep3["stage1_additive_pred"].to_numpy(), [x[0] for x in ref_sep3], atol=1e-12)
+
+    # Empty clique (order=5 on max-4-clique graph) & fewer-than-k positions & invalid order bounds
+    assert fast_doubles.select_top_n_additive_multis(sdf, top_n=10, order=5, allowed_pos_pairs=allowed_set).empty
+    assert fast_doubles.select_top_n_additive_multis(sdf.head(3), top_n=10, order=4).empty
+    with pytest.raises(ValueError):
+        fast_doubles.select_top_n_additive_multis(sdf, top_n=10, order=1)
+    with pytest.raises(ValueError):
+        fast_doubles.select_top_n_additive_multis(sdf, top_n=10, order=11)
+
+    # 3. High-order scalability: order=10 on 60 residues (1,140 singles) -> top 1,000 in < 2 seconds
+    rng = np.random.default_rng(123)
+    aas = list("ACDEFGHIKLMNPQRSTVWY")
+    muts_60 = [f"A{pos}{aa}" for pos in range(1, 61) for aa in aas[:19]]
+    scores_60 = rng.normal(0.0, 1.0, size=len(muts_60))
+    df_60 = pd.DataFrame({
+        "pdb_file": "p60.pdb", "code": "p60", "chain": "A",
+        "mut_type_pdb": muts_60, "wt_lora_pred": scores_60,
+    })
+    t0 = time.perf_counter()
+    top10 = fast_doubles.select_top_n_additive_multis(df_60, top_n=1000, order=10)
+    elapsed10 = time.perf_counter() - t0
+    assert len(top10) == 1000
+    assert elapsed10 < 2.0, f"order=10 top_n=1000 took {elapsed10:.2f}s"
+    assert top10["mut_type_pdb"].nunique() == 1000
+    vals10 = top10["stage1_additive_pred"].to_numpy()
+    assert np.all(np.diff(vals10) <= 1e-12)
+    # Top-1 10-mutant must equal the exact sum of the 10 best single-position maximums
+    per_pos_best = sorted(
+        [float(np.max(scores_60[i * 19:(i + 1) * 19])) for i in range(60)],
+        reverse=True,
+    )
+    assert np.isclose(vals10[0], sum(per_pos_best[:10]), atol=1e-12)
+    for ms in top10["mut_type_pdb"].head(20).tolist():
+        toks = ms.split(":")
+        assert len(toks) == 10
+        nums = [fast_doubles._parse_single_mut_token(t)[1] for t in toks]
+        assert len(set(nums)) == 10 and nums == sorted(nums)
+
+    # 4. Mocked two-stage fast_doubles.main(--order 3): computes min pairwise dist across 3 sites
+    fake_repo = tmp_path / "fake_repo_triples"
+    (fake_repo / "src" / "esm_msr").mkdir(parents=True)
+    (fake_repo / "src" / "esm_msr" / "inference.py").write_text("# stub\n", encoding="utf-8")
+    out_triples = tmp_path / "mocked_triples.csv"
+
+    def _fake_triples_stage(cmd, cwd, env, stage_label):
+        out_p = cmd[cmd.index("--output_csv") + 1]
+        if "--mode" in cmd:
+            pd.DataFrame({
+                "pdb_file": [str(fx["pdb"])] * 6,
+                "code": ["edge"] * 6,
+                "chain": ["A"] * 6,
+                "mut_type_renumbered": ["A1V", "L2I", "V3I", "E4K", "G5A", "W6F"],
+                "mut_type_pdb": ["A-2V", "L14I", "V15I", "E15AK", "G16A", "W17F"],
+                "wt_lora_pred": [1.2, 0.4, 0.9, 1.5, 0.75, 0.6],
+            }).to_csv(out_p, index=False)
+        else:
+            s2_in = pd.read_csv(cmd[cmd.index("--input_csv") + 1])
+            assert all(len(m.split(":")) == 3 for m in s2_in["mut_type_pdb"].tolist())
+            # Deliberately omit 'dist' column just like inference.py does for len(muts) >= 3
+            s2_out = s2_in.copy()
+            s2_out["wt_lora_pred"] = np.linspace(3.6, 2.0, len(s2_out))
+            s2_out["mt_lora_pred"] = np.linspace(3.0, 4.5, len(s2_out))
+            s2_out["combined_pred"] = 0.5 * (s2_out["wt_lora_pred"] + s2_out["mt_lora_pred"])
+            s2_out["epi_pred"] = s2_out["combined_pred"] - s2_out["wt_lora_pred"]
+            s2_out.to_csv(out_p, index=False)
+
+    with patch.object(fast_doubles, "_run_inference_stage", side_effect=_fake_triples_stage):
+        rc = fast_doubles.main([
+            "--repo_dir", str(fake_repo),
+            "--pdb_file", str(fx["pdb"]),
+            "--code", "edge",
+            "--chain", "A",
+            "--output_csv", str(out_triples),
+            "--order", "3",
+            "--top_n", "5",
+            "--zero_shot",
+            "--device", "cpu",
+            "--model_dtype", "float32",
+        ])
+    assert rc == 0 and out_triples.is_file()
+    df_t = pd.read_csv(out_triples)
+    tri_rows = df_t[df_t["mut_type_pdb"].str.contains(":")]
+    assert len(tri_rows) == 5
+    assert all(len(m.split(":")) == 3 for m in tri_rows["mut_type_pdb"].tolist())
+    assert "dist" in tri_rows.columns and tri_rows["dist"].notna().all() and (tri_rows["dist"] > 0).all()
+
+    with pytest.raises(SystemExit):
+        fast_doubles.main([
+            "--repo_dir", str(fake_repo), "--pdb_file", str(fx["pdb"]),
+            "--output_csv", str(out_triples), "--order", "11", "--zero_shot",
+        ])
+
+    # 5. Parsing & Pair Legend Card export for triples and 6-mutants (wrapped rows)
+    parsed_tri = parsing.parse_esm_msr_csv(str(fx["two_stage_triples"]), requested_score_col="combined_pred", target_chain="A")
+    assert parsed_tri.ok, parsed_tri.error
+    assert parsed_tri.n_singles == 6 and parsed_tri.n_doubles == 0
+    assert parsed_tri.n_multis == 3 and parsed_tri.n_higher_order == 3 and parsed_tri.multi_orders == [3]
+    disjoint_tri = parsing.select_top_m_pairs(parsed_tri, top_m=5, sort_by="combined_pred", diverse_positions=True)
+    assert [p.mut_str for p in disjoint_tri] == ["A-2V:V15I:E15AK", "L14I:G16A:W17F"]
+    assert all(p.n_mut == 3 and len(p.site_entries()) == 3 for p in disjoint_tri)
+
+    tri_card = tmp_path / "triples_card.png"
+    heatmap.export_pair_legend_card(disjoint_tri, str(tri_card), dpi=120)
+    assert tri_card.is_file() and np.array(Image.open(tri_card)).shape[0] > 100
+
+    # 6-mutant card wrapping check
+    hex_csv = tmp_path / "six_mut.csv"
+    hex_csv.write_text(
+        "pdb_file,code,chain,mut_type_pdb,wt_lora_pred,mt_lora_pred,combined_pred,epi_pred,dist,"
+        "stage1_additive_pred,additive_rank,full_rank,rank_change\n"
+        f"{fx['pdb']},edge,A,A-2V:L14I:V15I:E15AK:G16A:W17F,5.35,6.05,5.70,0.35,2.50,5.35,1,1,0\n",
+        encoding="utf-8",
+    )
+    parsed_hex = parsing.parse_esm_msr_csv(str(hex_csv), requested_score_col="combined_pred", target_chain="A")
+    assert parsed_hex.ok and parsed_hex.multi_orders == [6] and parsed_hex.auto_fallback_mode == "Top-M Ranked Pairs"
+    hex_pairs = parsing.select_top_m_pairs(parsed_hex, top_m=5, sort_by="combined_pred", diverse_positions=True)
+    assert len(hex_pairs) == 1 and hex_pairs[0].n_mut == 6
+    hex_card = tmp_path / "hex_card.png"
+    heatmap.export_pair_legend_card(hex_pairs, str(hex_card), dpi=120)
+    assert hex_card.is_file() and hex_card.stat().st_size > 1000
 
 
 def test_heatmap_pair_card_palettes_and_env_discovery(tmp_path):
@@ -893,8 +1145,13 @@ def run_chimerax_integration_suite(session) -> None:
         tool.device_combobox.setCurrentText(prev_dev)
         app.processEvents()
 
-        # Mode 4 (Fast Top-N Doubles) argv with top_n=1_000_000, Cys/Pro filters, and distance threshold
+        # Mode 4 (Fast Top-N Multis) argv with default order=2 (Doubles), top_n=1_000_000, Cys/Pro filters, and distance threshold
+        assert "Fast Top-N Multis" in tool.radio_fast_doubles.text()
+        assert [tool.fast_order_combobox.itemData(i) for i in range(tool.fast_order_combobox.count())] == list(range(2, 11))
+        assert tool.fast_order_combobox.currentData() == 2 and "Doubles" in tool.fast_order_combobox.currentText()
+        assert not tool.fast_order_combobox.isEnabled()  # Disabled while Mode 1 is active
         tool.radio_fast_doubles.setChecked(True)
+        assert tool.fast_order_combobox.isEnabled()
         assert not tool.inference_view_combobox.isEnabled()
         tool.fast_top_n_spinbox.setValue(1_000_000)
         tool.fast_filter_cys_pro_checkbox.setChecked(True)
@@ -906,6 +1163,7 @@ def run_chimerax_integration_suite(session) -> None:
             _prog4, args4, _wd4, _py4 = started_calls[-1]
             assert args4[0] == "-u"
             assert args4[1].endswith("fast_doubles.py")
+            assert "--order" in args4 and args4[args4.index("--order") + 1] == "2"
             assert "--top_n" in args4 and args4[args4.index("--top_n") + 1] == "1000000"
             assert "--exclude_wt_cys" in args4 and "--exclude_mut_pro" in args4
             assert "--distance_threshold" in args4 and args4[args4.index("--distance_threshold") + 1] == "12.5"
@@ -1086,15 +1344,20 @@ def run_chimerax_integration_suite(session) -> None:
             assert "--plddt_mode" not in args_6b
             tool._stop_prediction_script(silent=True)
 
-        # Mode 4 (Fast Top-N Doubles) also forwards --backbone esmc_6b without --plddt_mode
+        # Mode 4 (Fast Top-N Multis) also forwards --backbone esmc_6b without --plddt_mode, plus --order 3 and --order 10
         tool.radio_fast_doubles.setChecked(True)
-        with patch.object(tool_mod, "QProcess", _FakeProc):
-            tool._initiate_run_prediction_script()
-            _prog_6b4, args_6b4, _wd_6b4, _py_6b4 = started_calls[-1]
-            assert args_6b4[1].endswith("fast_doubles.py")
-            assert "--backbone" in args_6b4 and args_6b4[args_6b4.index("--backbone") + 1] == "esmc_6b"
-            assert "--plddt_mode" not in args_6b4
-            tool._stop_prediction_script(silent=True)
+        for test_ord, expect_word in ((3, "Triples"), (10, "10-Mutants")):
+            tool.fast_order_combobox.setCurrentIndex(tool.fast_order_combobox.findData(test_ord))
+            with patch.object(tool_mod, "QProcess", _FakeProc):
+                tool._initiate_run_prediction_script()
+                _prog_6b4, args_6b4, _wd_6b4, _py_6b4 = started_calls[-1]
+                assert args_6b4[1].endswith("fast_doubles.py")
+                assert "--order" in args_6b4 and args_6b4[args_6b4.index("--order") + 1] == str(test_ord)
+                assert "--backbone" in args_6b4 and args_6b4[args_6b4.index("--backbone") + 1] == "esmc_6b"
+                assert "--plddt_mode" not in args_6b4
+                tool._on_proc_finished(0, tool_mod._PROC_NORMAL_EXIT)
+                assert expect_word in tool.status_label.text()
+        tool.fast_order_combobox.setCurrentIndex(tool.fast_order_combobox.findData(2))
         tool.radio_full.setChecked(True)
         tool.zero_shot_checkbox.setChecked(False)
         tool.backbone_combobox.setCurrentIndex(0)  # Auto (from checkpoint)
@@ -1267,6 +1530,41 @@ def run_chimerax_integration_suite(session) -> None:
         assert tool.show_all_pairs()
         leg_vis_all = {m.name: m.display for m in session.models.list() if str(getattr(m, "name", "")).startswith("esm_msr_leg_")}
         assert all(leg_vis_all.values())
+
+        # (d2) Top-M Ranked Pairs on unified two-stage TRIPLES CSV (k=3): 3 mutated sites & k-1=2 MST pseudobonds each!
+        assert tool._load_csv_file(str(fx["two_stage_triples"]))
+        app.processEvents()
+        assert len(tool.current_ranked_pairs) == 2  # A-2V:V15I:E15AK and L14I:G16A:W17F (disjoint)
+        assert [p.n_mut for p in tool.current_ranked_pairs] == [3, 3]
+        assert "triples" in tool.csv_label.text().lower()
+        pbgs_tri = {g.name: g for g in session.models.list(type=PseudobondGroup)}
+        assert "ESM-MSR Ranked Pairs" in pbgs_tri
+        # Each 3-mutant draws k-1 = 2 MST C-alpha pseudobonds -> 2 * 2 = 4 total
+        assert len(pbgs_tri["ESM-MSR Ranked Pairs"].pseudobonds) == 4
+        # Verify clone #1 mutated all 3 target sites (ALA-2->VAL, VAL15->ILE, GLU15A->LYS)
+        tri_clone_1 = next(
+            m for m in session.models.list(type=Structure) if m.id_string == tool.mutated_model_id_strings[0]
+        )
+        tri_cmap = {(r.chain_id, r.number, r.insertion_code.strip()): r.name for r in tri_clone_1.residues}
+        assert tri_cmap[("A", -2, "")] == "VAL"
+        assert tri_cmap[("A", 15, "")] == "ILE"
+        assert tri_cmap[("A", 15, "A")] == "LYS"
+        # Ranked Results table shows '+' multi-mutant notation and row click selects all 3 residues
+        assert tool.results_table.rowCount() == 2
+        assert "A-2V + V15I + E15AK" in tool.results_table.item(0, 1).text()
+        tool._on_results_row_clicked(0, 0)
+        app.processEvents()
+        sel_tri_res = {(a.residue.chain_id, a.residue.number, a.residue.insertion_code.strip()) for a in selected_atoms(session)}
+        assert {("A", -2, ""), ("A", 15, ""), ("A", 15, "A")}.issubset(sel_tri_res)
+        # Isolate Pair #1 hides triple #2's 2 MST connectors and keeps triple #1's 2 connectors; Show All restores all 4
+        assert tool.isolate_pair_rank(1)
+        vis_pbs = [pb for pb in pbgs_tri["ESM-MSR Ranked Pairs"].pseudobonds if pb.display]
+        assert len(vis_pbs) == 2
+        assert tool.show_all_pairs()
+        vis_pbs_all = [pb for pb in pbgs_tri["ESM-MSR Ranked Pairs"].pseudobonds if pb.display]
+        assert len(vis_pbs_all) == 4
+        tri_card_gui = work_dir / "gui_triples_card.png"
+        assert Path(tool.export_pair_card(str(tri_card_gui))).is_file()
 
         # (e) MT epistasis & WT epistasis modes (using Viridis palette)
         tool.display_mode_combo.setCurrentText("MT epistasis")

@@ -359,11 +359,29 @@ def export_pair_legend_card(
     has_rc = any(_pair_attr(p, "rank_change") is not None for p in pairs)
     has_dist = any(_pair_attr(p, "dist") is not None for p in pairs)
 
+    def _format_mut_label(p_obj: Any) -> str:
+        raw_s = str(_pair_attr(p_obj, "mut_str", "") or "")
+        if raw_s and ":" in raw_s:
+            toks = [t.strip() for t in raw_s.split(":") if t.strip()]
+            if len(toks) > 4:
+                mid = (len(toks) + 1) // 2
+                return " + ".join(toks[:mid]) + "\n+ " + " + ".join(toks[mid:])
+            return " + ".join(toks)
+        m1 = _pair_attr(p_obj, "mut1_str", "")
+        m2 = _pair_attr(p_obj, "mut2_str", "")
+        return f"{m1} + {m2}" if (m1 and m2) else raw_s
+
+    has_higher = any(int(_pair_attr(p, "n_mut", 2) or 2) >= 3 or str(_pair_attr(p, "mut_str", "")).count(":") >= 2 for p in pairs)
+    mut_labels = [_format_mut_label(p) for p in pairs]
+    max_line_len = max((max(len(ln) for ln in lbl.splitlines()) for lbl in mut_labels), default=14)
+    has_wrapped = any("\n" in lbl for lbl in mut_labels)
+    mut_col_w = max(2.25, min(5.4, 0.145 * max_line_len + 0.5))
+
     # Dynamic column layout: (header, width_weight, align)
     columns: List[Tuple[str, float, str]] = [
         ("", 0.48, "center"),          # Color swatch
         ("Rank", 0.65, "center"),
-        ("Double Mutant", 2.25, "left"),
+        ("Multi-Mutant" if has_higher else "Double Mutant", mut_col_w, "left"),
         ("Combined ΔΔG", 1.45, "right"),
     ]
     if has_s1:
@@ -376,8 +394,8 @@ def export_pair_legend_card(
         columns.append(("Dist (Å)", 1.05, "right"))
 
     total_w = sum(w for _, w, _ in columns)
-    fig_w = max(6.4, min(11.5, 0.92 * total_w + 0.8))
-    row_h_in = 0.42
+    fig_w = max(6.4, min(14.0, 0.92 * total_w + 0.8))
+    row_h_in = 0.56 if has_wrapped else 0.42
     header_h_in = 0.95
     footer_h_in = 0.25
     fig_h = header_h_in + row_h_in * len(pairs) + footer_h_in
@@ -397,7 +415,12 @@ def export_pair_legend_card(
         cur_x += w
 
     # Title banner
-    card_title = title or f"Top-{len(pairs)} Ranked Double-Mutant Pairs (ESM-MSR)"
+    default_title = (
+        f"Top-{len(pairs)} Ranked Multi-Mutants (ESM-MSR)"
+        if has_higher
+        else f"Top-{len(pairs)} Ranked Double-Mutant Pairs (ESM-MSR)"
+    )
+    card_title = title or default_title
     ax.text(
         0.08,
         len(pairs) + 1.85,
@@ -463,9 +486,7 @@ def export_pair_legend_card(
 
         color_hex = str(_pair_attr(pair, "color_hex", "#0072B2"))
         rank = _pair_attr(pair, "rank", row_i + 1)
-        m1 = _pair_attr(pair, "mut1_str", "")
-        m2 = _pair_attr(pair, "mut2_str", "")
-        mut_label = f"{m1} + {m2}" if (m1 and m2) else str(_pair_attr(pair, "mut_str", "")).replace(":", " + ")
+        mut_label = mut_labels[row_i]
 
         comb = _pair_attr(pair, "combined_pred")
         if comb is None:

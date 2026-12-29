@@ -1,12 +1,13 @@
 # vim: set expandtab shiftwidth=4 softtabstop=4:
-"""Two-stage Fast Double Mutant Selection engine for ChimeraX-ESM-MSR.
+"""Two-stage Fast Multi-Mutant Selection engine for ChimeraX-ESM-MSR.
 
 Usable both as an importable library and as a standalone CLI script:
   Stage 1: Fast WT-pass single-mutant scan (`--mode singles --skip_reverse`)
-  Select : Exact O(N log S) top-N max-sum double-mutant selection (scales smoothly to N=1,000,000)
-  Stage 2: Dual-view WT+MT rescoring of the top-N doubles (`--input_csv ... --skip_additive --calculate_distances`)
-  Merge  : Re-rank Stage-2 doubles by combined_pred, compute rank_change, and emit a unified CSV
-           containing both Stage-1 singles and Stage-2 re-ranked doubles.
+  Select : Exact top-N max-sum k-mutant selection for order k in 2..10 (defaults to k=2 doubles;
+           scales smoothly to N=1,000,000)
+  Stage 2: Dual-view WT+MT rescoring of the top-N multi-mutants (`--input_csv ... --skip_additive --calculate_distances`)
+  Merge  : Re-rank Stage-2 multi-mutants by combined_pred, compute rank_change, and emit a unified CSV
+           containing both Stage-1 singles and Stage-2 re-ranked multi-mutants.
 """
 
 from __future__ import annotations
@@ -28,7 +29,22 @@ import pandas as pd
 
 _MUT_SINGLE_RE = re.compile(r"^([A-Za-z])(-?\d+)([A-Za-z]?)([A-Za-z])$")
 
+MIN_MULTI_ORDER = 2
+MAX_MULTI_ORDER = 10
+
 PosKey = Tuple[int, str]
+
+
+def multi_order_label(order: int, *, title: bool = False) -> str:
+    """Return a concise human-readable plural label for a multi-mutant order (2..10)."""
+    k = int(order)
+    if k == 2:
+        return "Double Mutants" if title else "doubles"
+    if k == 3:
+        return "Triple Mutants" if title else "triples"
+    if k == 4:
+        return "Quad Mutants" if title else "quads"
+    return f"{k}-Mutants" if title else f"{k}-mutants"
 
 _UNIFIED_COL_ORDER = (
     "pdb_file",
@@ -196,6 +212,391 @@ def compute_allowed_pos_pairs_within_distance(
             if float(np.min(np.sum(diff * diff, axis=2))) <= thresh_sq:
                 allowed.add((ka, pos_keys[b]))
     return allowed
+
+
+def compute_multi_min_distances(
+    pdb_file: str,
+    chain: str,
+    mut_strings: Sequence[str],
+) -> List[float]:
+    """Compute minimum pairwise heavy-atom distance (A) among mutated residues for each multi-mutant."""
+    if not mut_strings or not pdb_file or not os.path.isfile(pdb_file):
+        return [float("nan")] * len(mut_strings)
+
+    res_coords = _read_pdb_heavy_atom_coords(pdb_file, chain)
+    if not res_coords:
+        return [float("nan")] * len(mut_strings)
+
+    coord_cache: Dict[PosKey, np.ndarray] = {
+        k: np.asarray(v, dtype=np.float32) for k, v in res_coords.items() if v
+    }
+    pair_dist_cache: Dict[Tuple[PosKey, PosKey], float] = {}
+
+    def _pair_dist(ka: PosKey, kb: PosKey) -> float:
+        key = (ka, kb) if ka < kb else (kb, ka)
+        cached = pair_dist_cache.get(key)
+        if cached is not None:
+            return cached
+        aa = coord_cache.get(ka)
+        ab = coord_cache.get(kb)
+        if aa is None or ab is None:
+            d = float("nan")
+        else:
+            diff = aa[:, None, :] - ab[None, :, :]
+            d = float(np.sqrt(np.min(np.sum(diff * diff, axis=2))))
+        pair_dist_cache[key] = d
+        return d
+
+    out: List[float] = []
+    for raw in mut_strings:
+        if not isinstance(raw, str) or ":" not in raw:
+            out.append(float("nan"))
+            continue
+        pkeys: List[PosKey] = []
+        for tok in raw.split(":"):
+            parsed = _parse_single_mut_token(tok)
+            if parsed is not None:
+                pkeys.append((parsed[1], parsed[2]))
+        if len(pkeys) < 2:
+            out.append(float("nan"))
+            continue
+        best = float("inf")
+        for a in range(len(pkeys)):
+            for b in range(a + 1, len(pkeys)):
+                d = _pair_dist(pkeys[a], pkeys[b])
+                if np.isfinite(d) and d < best:
+                    best = d
+        out.append(best if np.isfinite(best) else float("nan"))
+    return out
+
+
+def _select_top_n_higher_order_multis(
+    items: List[Tuple[float, int, str, str, str, Optional[str]]],
+    order: int,
+    top_n: int,
+    min_seq_sep: int,
+    allowed_pos_pairs: Optional[Set[Tuple[PosKey, PosKey]]],
+    pdb_file_val: str,
+    code_val: str,
+    chain_val: str,
+    all_have_renum: bool,
+) -> pd.DataFrame:
+    """Exact top-N additive k-mutant selector for order k >= 3 (zero same-position collisions).
+
+    Groups mutations by residue position and sorts positions by their top single-mutant score.
+      - Unconstrained (allowed_pos_pairs is None): exact duplicate-free two-level monotone tree
+        (binary position-combination tree + within-position mutation-rank tree) in one max-heap.
+      - Distance-constrained (allowed_pos_pairs is not None): (k-1)-core pruned exact A*
+        branch-and-bound over partial k-cliques unified with within-position mutation-rank trees.
+    """
+    k = int(order)
+    out_cols = ["pdb_file", "code", "chain", "mut_type_pdb"]
+    if all_have_renum:
+        out_cols.append("mut_type_renumbered")
+    out_cols.extend(["stage1_additive_pred", "additive_rank"])
+
+    # Group deduplicated singles by residue PosKey = (res_num, icode)
+    by_pos: Dict[PosKey, List[Tuple[float, int, str, str, str, Optional[str]]]] = {}
+    for entry in items:
+        pk: PosKey = (entry[1], entry[2])
+        by_pos.setdefault(pk, []).append(entry)
+
+    if len(by_pos) < k:
+        return pd.DataFrame(columns=out_cols)
+
+    # Sort mutations within each position descending by score (items is already globally sorted!)
+    # and sort positions descending by their best mutation score.
+    pos_groups = sorted(
+        by_pos.items(),
+        key=lambda kv: (-kv[1][0][0], kv[0][0], kv[0][1]),
+    )
+    n_pos = len(pos_groups)
+
+    pos_keys: List[PosKey] = [pk for pk, _ in pos_groups]
+    pos_res_nums: List[int] = [pk[0] for pk in pos_keys]
+    pos_scores: List[Tuple[float, ...]] = [tuple(e[0] for e in grp) for _, grp in pos_groups]
+    pos_best: List[float] = [sc[0] for sc in pos_scores]
+    pos_mut_pdb: List[Tuple[str, ...]] = [tuple(e[4] for e in grp) for _, grp in pos_groups]
+    pos_mut_renum: Optional[List[Tuple[str, ...]]] = (
+        [tuple(str(e[5]) for e in grp) for _, grp in pos_groups] if all_have_renum else None
+    )
+    pos_lens: List[int] = [len(sc) for sc in pos_scores]
+
+    # Canonical sequence-order rank for formatting emitted k-mutants in ascending PDB order
+    canon_order = {pk: idx for idx, pk in enumerate(sorted(pos_keys))}
+    pos_canon_id: List[int] = [canon_order[pk] for pk in pos_keys]
+
+    check_sep = min_seq_sep > 1
+    sep_val = int(min_seq_sep)
+    limit = int(top_n)
+    zero_muts = (0,) * k
+
+    heappop = heapq.heappop
+    heappush = heapq.heappush
+
+    selected_pdb: List[str] = []
+    selected_renum: List[str] = []
+    selected_sum: List[float] = []
+
+    def _emit(pt: Tuple[int, ...], mt: Tuple[int, ...], total_score: float) -> None:
+        # Sort the k chosen sites into canonical PDB residue order
+        ordered_pairs = sorted(zip(pt, mt), key=lambda pm: pos_canon_id[pm[0]])
+        selected_pdb.append(":".join(pos_mut_pdb[p][r] for p, r in ordered_pairs))
+        if pos_mut_renum is not None:
+            selected_renum.append(":".join(pos_mut_renum[p][r] for p, r in ordered_pairs))
+        selected_sum.append(total_score)
+
+    def _push_mut_children(heap_obj: list, neg_s: float, pt: Tuple[int, ...], mt: Tuple[int, ...], is_astar: bool) -> None:
+        # Largest index with mt[s] > 0 (or 0 if all zeros) -> unique parent, zero duplicates
+        start_t = 0
+        for idx_r in range(k - 1, -1, -1):
+            if mt[idx_r] > 0:
+                start_t = idx_r
+                break
+        for t in range(start_t, k):
+            p = pt[t]
+            r = mt[t]
+            nr = r + 1
+            if nr < pos_lens[p]:
+                new_neg = neg_s + pos_scores[p][r] - pos_scores[p][nr]
+                new_mt = mt[:t] + (nr,) + mt[t + 1:]
+                if is_astar:
+                    heappush(heap_obj, (new_neg, 0, pt, new_mt))
+                else:
+                    heappush(heap_obj, (new_neg, pt, new_mt))
+
+    if allowed_pos_pairs is None:
+        # Fast exact two-level binary monotone tree (no visited set, no same-position collisions)
+        root_pt = tuple(range(k))
+        root_neg = -sum(pos_best[p] for p in root_pt)
+        heap: List[Tuple[float, Tuple[int, ...], Tuple[int, ...]]] = [(root_neg, root_pt, zero_muts)]
+
+        while heap and len(selected_pdb) < limit:
+            neg_s, pt, mt = heappop(heap)
+
+            # Phase A: expand position-combination binary tree when mt is all-zeros
+            if mt == zero_muts:
+                last_p = pt[k - 1]
+                if last_p + 1 < n_pos:
+                    c1_pt = pt[:-1] + (last_p + 1,)
+                    c1_neg = neg_s + pos_best[last_p] - pos_best[last_p + 1]
+                    heappush(heap, (c1_neg, c1_pt, zero_muts))
+
+                b = k - 1
+                while b > 0 and pt[b] == pt[b - 1] + 1:
+                    b -= 1
+                if b > 0 and pt[b] == pt[b - 1] + 2:
+                    j = b - 1
+                    old_p = pt[j]
+                    new_p = old_p + 1
+                    c2_pt = pt[:j] + (new_p,) + pt[j + 1:]
+                    c2_neg = neg_s + pos_best[old_p] - pos_best[new_p]
+                    heappush(heap, (c2_neg, c2_pt, zero_muts))
+
+            # Check min_seq_sep validity (only skip emitting/mutation-expansion if violated)
+            valid_pos = True
+            if check_sep:
+                for a in range(k):
+                    ra = pos_res_nums[pt[a]]
+                    for b_idx in range(a + 1, k):
+                        if abs(ra - pos_res_nums[pt[b_idx]]) < sep_val:
+                            valid_pos = False
+                            break
+                    if not valid_pos:
+                        break
+            if not valid_pos:
+                continue
+
+            _emit(pt, mt, -neg_s)
+            _push_mut_children(heap, neg_s, pt, mt, is_astar=False)
+    else:
+        # Distance-constrained exact A* branch-and-bound over k-cliques (with (k-1)-core pruning)
+        pk_to_idx = {pk: idx for idx, pk in enumerate(pos_keys)}
+        adj_sets: List[Set[int]] = [set() for _ in range(n_pos)]
+        for ka, kb in allowed_pos_pairs:
+            ia = pk_to_idx.get(ka)
+            ib = pk_to_idx.get(kb)
+            if ia is None or ib is None or ia == ib:
+                continue
+            if check_sep and abs(pos_res_nums[ia] - pos_res_nums[ib]) < sep_val:
+                continue
+            adj_sets[ia].add(ib)
+            adj_sets[ib].add(ia)
+
+        # Iteratively prune nodes with degree < k - 1 (cannot belong to any k-clique)
+        active = {i for i in range(n_pos) if len(adj_sets[i]) >= k - 1}
+        changed = True
+        while changed and len(active) >= k:
+            changed = False
+            drop = [i for i in active if sum(1 for nb in adj_sets[i] if nb in active) < k - 1]
+            if drop:
+                changed = True
+                for i in drop:
+                    active.remove(i)
+
+        if len(active) < k:
+            return pd.DataFrame(columns=out_cols)
+
+        active_sorted = tuple(sorted(active))
+        fwd_adj: Dict[int, Set[int]] = {
+            i: {nb for nb in adj_sets[i] if nb > i and nb in active} for i in active_sorted
+        }
+
+        def _ub(pt_cur: Tuple[int, ...], cands_cur: Tuple[int, ...]) -> float:
+            need = k - len(pt_cur)
+            return sum(pos_best[p] for p in pt_cur) + sum(pos_best[q] for q in cands_cur[:need])
+
+        # Unified max-heap: (neg_score_or_ub, is_partial, pt, mt_or_cands)
+        # is_partial == 0 (complete k-mutant) sorts ahead of is_partial == 1 (partial clique) on ties.
+        astar_heap: List[Tuple[float, int, Tuple[int, ...], Tuple[int, ...]]] = [
+            (-_ub((), active_sorted), 1, (), active_sorted)
+        ]
+
+        while astar_heap and len(selected_pdb) < limit:
+            neg_val, is_partial, pt, payload = heappop(astar_heap)
+            if is_partial == 0:
+                _emit(pt, payload, -neg_val)
+                _push_mut_children(astar_heap, neg_val, pt, payload, is_astar=True)
+            else:
+                cands = payload
+                need = k - len(pt)
+                first = cands[0]
+                rest = cands[1:]
+                # Branch 1: exclude `first`
+                if len(rest) >= need:
+                    heappush(astar_heap, (-_ub(pt, rest), 1, pt, rest))
+                # Branch 2: include `first`
+                new_pt = pt + (first,)
+                if len(new_pt) == k:
+                    exact_s = sum(pos_best[p] for p in new_pt)
+                    heappush(astar_heap, (-exact_s, 0, new_pt, zero_muts))
+                else:
+                    nbrs = fwd_adj[first]
+                    new_cands = tuple(q for q in rest if q in nbrs)
+                    if len(new_cands) >= k - len(new_pt):
+                        heappush(astar_heap, (-_ub(new_pt, new_cands), 1, new_pt, new_cands))
+
+    count = len(selected_pdb)
+    data: Dict[str, object] = {
+        "pdb_file": pdb_file_val,
+        "code": code_val,
+        "chain": chain_val,
+        "mut_type_pdb": selected_pdb,
+    }
+    if pos_mut_renum is not None:
+        data["mut_type_renumbered"] = selected_renum
+    data["stage1_additive_pred"] = np.asarray(selected_sum, dtype=np.float64)
+    data["additive_rank"] = np.arange(1, count + 1, dtype=np.int64)
+    return pd.DataFrame(data)
+
+
+def select_top_n_additive_multis(
+    singles_df: pd.DataFrame,
+    top_n: int = 1000,
+    order: int = 2,
+    score_col: str = "wt_lora_pred",
+    exclude_wt_cys: bool = False,
+    exclude_wt_pro: bool = False,
+    exclude_mut_cys: bool = False,
+    exclude_mut_pro: bool = False,
+    min_seq_sep: int = 1,
+    allowed_pos_pairs: Optional[Set[Tuple[PosKey, PosKey]]] = None,
+) -> pd.DataFrame:
+    """Select the exact top-N k-mutants (order k in 2..10) maximizing additive sum of single scores."""
+    k = int(order)
+    if k < MIN_MULTI_ORDER or k > MAX_MULTI_ORDER:
+        raise ValueError(f"order must be between {MIN_MULTI_ORDER} and {MAX_MULTI_ORDER}, got {order}.")
+    if top_n < 1:
+        raise ValueError(f"top_n must be >= 1, got {top_n}.")
+
+    if k == 2:
+        return select_top_n_additive_doubles(
+            singles_df=singles_df,
+            top_n=top_n,
+            score_col=score_col,
+            exclude_wt_cys=exclude_wt_cys,
+            exclude_wt_pro=exclude_wt_pro,
+            exclude_mut_cys=exclude_mut_cys,
+            exclude_mut_pro=exclude_mut_pro,
+            min_seq_sep=min_seq_sep,
+            allowed_pos_pairs=allowed_pos_pairs,
+        )
+
+    has_renum_in = "mut_type_renumbered" in singles_df.columns if singles_df is not None else False
+    base_cols = ["pdb_file", "code", "chain", "mut_type_pdb"]
+    if has_renum_in:
+        base_cols.append("mut_type_renumbered")
+    base_cols.extend(["stage1_additive_pred", "additive_rank"])
+
+    if singles_df is None or singles_df.empty:
+        return pd.DataFrame(columns=base_cols)
+    if "mut_type_pdb" not in singles_df.columns:
+        raise ValueError("singles_df must contain a 'mut_type_pdb' column.")
+    if score_col not in singles_df.columns:
+        raise ValueError(f"singles_df must contain score column '{score_col}'.")
+
+    ex_wt: Set[str] = set()
+    if exclude_wt_cys:
+        ex_wt.add("C")
+    if exclude_wt_pro:
+        ex_wt.add("P")
+    ex_mt: Set[str] = set()
+    if exclude_mut_cys:
+        ex_mt.add("C")
+    if exclude_mut_pro:
+        ex_mt.add("P")
+
+    score_vals = pd.to_numeric(singles_df[score_col], errors="coerce").to_numpy(dtype=float, na_value=np.nan)
+    pdb_mut_col = singles_df["mut_type_pdb"].tolist()
+    renum_mut_col = singles_df["mut_type_renumbered"].tolist() if has_renum_in else None
+
+    pdb_file_val = str(singles_df["pdb_file"].iloc[0]) if "pdb_file" in singles_df.columns else ""
+    code_val = str(singles_df["code"].iloc[0]) if "code" in singles_df.columns else "protein"
+    chain_val = str(singles_df["chain"].iloc[0]) if "chain" in singles_df.columns else "A"
+
+    dedup: Dict[str, Tuple[float, int, str, str, str, Optional[str]]] = {}
+    all_have_renum = has_renum_in
+    for idx, raw_mut in enumerate(pdb_mut_col):
+        sc = float(score_vals[idx])
+        if not np.isfinite(sc) or not isinstance(raw_mut, str):
+            continue
+        parsed = _parse_single_mut_token(raw_mut)
+        if parsed is None:
+            continue
+        wt, res_num, icode, mt = parsed
+        if wt in ex_wt or mt in ex_mt:
+            continue
+        canon_mut = f"{wt}{res_num}{icode}{mt}"
+        renum_s: Optional[str] = None
+        if renum_mut_col is not None:
+            rv = renum_mut_col[idx]
+            if pd.notna(rv) and str(rv).strip():
+                renum_s = str(rv).strip()
+            else:
+                all_have_renum = False
+        prev = dedup.get(canon_mut)
+        if prev is None or sc > prev[0]:
+            dedup[canon_mut] = (sc, res_num, icode, mt, canon_mut, renum_s)
+
+    if len(dedup) < k:
+        out_cols = ["pdb_file", "code", "chain", "mut_type_pdb"]
+        if all_have_renum:
+            out_cols.append("mut_type_renumbered")
+        out_cols.extend(["stage1_additive_pred", "additive_rank"])
+        return pd.DataFrame(columns=out_cols)
+
+    items = sorted(dedup.values(), key=lambda t: (-t[0], t[1], t[2], t[3]))
+    return _select_top_n_higher_order_multis(
+        items=items,
+        order=k,
+        top_n=top_n,
+        min_seq_sep=min_seq_sep,
+        allowed_pos_pairs=allowed_pos_pairs,
+        pdb_file_val=pdb_file_val,
+        code_val=code_val,
+        chain_val=chain_val,
+        all_have_renum=all_have_renum,
+    )
 
 
 def select_top_n_additive_doubles(
@@ -466,14 +867,20 @@ def _run_inference_stage(cmd: Sequence[str], cwd: str, env: Dict[str, str], stag
 
 def _build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        description="Two-stage Fast Double Mutant Selection runner for ESM-MSR."
+        description="Two-stage Fast Multi-Mutant Selection runner for ESM-MSR (orders 2..10)."
     )
     p.add_argument("--repo_dir", type=str, required=True, help="Path to esm-msr repository root.")
     p.add_argument("--pdb_file", type=str, required=True, help="Path to input PDB structure.")
     p.add_argument("--code", type=str, default="protein", help="Protein code identifier.")
     p.add_argument("--chain", type=str, default="A", help="Target chain ID.")
     p.add_argument("--output_csv", type=str, required=True, help="Path to unified output CSV.")
-    p.add_argument("--top_n", type=int, default=1000, help="Number of top additive doubles to rescore (1..1,000,000).")
+    p.add_argument("--top_n", type=int, default=1000, help="Number of top additive multi-mutants to rescore (1..1,000,000).")
+    p.add_argument(
+        "--order",
+        type=int,
+        default=2,
+        help=f"Multi-mutant order k (number of simultaneous mutations, {MIN_MULTI_ORDER}..{MAX_MULTI_ORDER}; default: 2 = doubles).",
+    )
     p.add_argument("--backbone", type=str, default=None, choices=["esm3_sm_open_v0", "esmc_600m", "esmc_300m", "esmc_6b"],
                    help="Pretrained base model backbone ('esm3_sm_open_v0', 'esmc_600m', 'esmc_300m', 'esmc_6b'). Default: checkpoint hparams.")
     p.add_argument("--zero_shot", action="store_true", help="Canonical zero-shot preset (independent masking, calibration disabled, no checkpoint required).")
@@ -509,18 +916,21 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     return p
 
 
-def _print_top_summary(doubles_df: pd.DataFrame, max_rows: int = 10) -> None:
+def _print_top_summary(doubles_df: pd.DataFrame, max_rows: int = 10, order: int = 2) -> None:
+    lbl_title = multi_order_label(order, title=True)
     if doubles_df.empty:
-        _safe_print("[Summary] No Stage-2 double mutants produced.")
+        _safe_print(f"[Summary] No Stage-2 {multi_order_label(order)} produced.")
         return
-    _safe_print(f"\n[Summary] Top {min(max_rows, len(doubles_df))} Re-Ranked Double Mutants:")
+    _safe_print(f"\n[Summary] Top {min(max_rows, len(doubles_df))} Re-Ranked {lbl_title}:")
+    top_rows = doubles_df.head(max_rows)
+    mut_w = max(16, min(64, max((len(str(m)) for m in top_rows["mut_type_pdb"].tolist()), default=16)))
     header = (
-        f"{'Rank':>4}  {'Mutation':<16}  {'Comb ΔΔG':>9}  {'Stg1 Add':>9}  "
+        f"{'Rank':>4}  {'Mutation':<{mut_w}}  {'Comb ΔΔG':>9}  {'Stg1 Add':>9}  "
         f"{'Epistasis':>9}  {'ΔRank':>6}  {'Dist(Å)':>7}"
     )
     _safe_print(header)
     _safe_print("-" * len(header))
-    for row in doubles_df.head(max_rows).itertuples(index=False):
+    for row in top_rows.itertuples(index=False):
         r = getattr(row, "full_rank", "")
         mut = getattr(row, "mut_type_pdb", "")
         comb = getattr(row, "combined_pred", np.nan)
@@ -537,7 +947,7 @@ def _print_top_summary(doubles_df: pd.DataFrame, max_rows: int = 10) -> None:
         else:
             rc_s = f"{'N/A':>6}"
         dist_s = f"{dist:7.2f}" if pd.notna(dist) else f"{'N/A':>7}"
-        _safe_print(f"{r:>4}  {mut:<16}  {comb_s}  {s1_s}  {epi_s}  {rc_s}  {dist_s}")
+        _safe_print(f"{r:>4}  {mut:<{mut_w}}  {comb_s}  {s1_s}  {epi_s}  {rc_s}  {dist_s}")
 
 
 def _common_model_args(args: argparse.Namespace) -> List[str]:
@@ -604,6 +1014,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     if args.top_n < 1 or args.top_n > 1_000_000:
         parser.error("--top_n must be between 1 and 1,000,000.")
+    if args.order < MIN_MULTI_ORDER or args.order > MAX_MULTI_ORDER:
+        parser.error(f"--order must be between {MIN_MULTI_ORDER} and {MAX_MULTI_ORDER}.")
     if args.screen_residues and args.screen_residues_except:
         parser.error("--screen_residues and --screen_residues_except are mutually exclusive.")
     has_manual_cal = any(
@@ -730,10 +1142,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 f"({len(allowed_pairs) if allowed_pairs is not None else 0} eligible residue pairs)."
             )
 
+        order_k = int(args.order)
+        order_lbl = multi_order_label(order_k)
         t_sel = time.perf_counter()
-        selected_df = select_top_n_additive_doubles(
+        selected_df = select_top_n_additive_multis(
             singles_df,
             top_n=args.top_n,
+            order=order_k,
             score_col="wt_lora_pred",
             exclude_wt_cys=args.exclude_wt_cys,
             exclude_wt_pro=args.exclude_wt_pro,
@@ -743,17 +1158,24 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             allowed_pos_pairs=allowed_pairs,
         )
         if selected_df.empty:
-            raise RuntimeError("No valid double-mutant pairs remained after filtering.")
+            raise RuntimeError(f"No valid {order_lbl} (order={order_k}) remained after filtering.")
 
         n_singles = len(singles_df)
-        n_possible_est = n_singles * (n_singles - 1) // 2
         s_min = float(selected_df["stage1_additive_pred"].min())
         s_max = float(selected_df["stage1_additive_pred"].max())
-        _safe_print(
-            f"[Selection] From {n_singles:,} singles (~{n_possible_est:,} raw pairs), selected top {len(selected_df):,} "
-            f"additive doubles in {time.perf_counter() - t_sel:.2f}s "
-            f"(Stage-1 additive ΔΔG range: [{s_min:+.3f}, {s_max:+.3f}])."
-        )
+        if order_k == 2:
+            n_possible_est = n_singles * (n_singles - 1) // 2
+            _safe_print(
+                f"[Selection] From {n_singles:,} singles (~{n_possible_est:,} raw pairs), selected top {len(selected_df):,} "
+                f"additive doubles in {time.perf_counter() - t_sel:.2f}s "
+                f"(Stage-1 additive ΔΔG range: [{s_min:+.3f}, {s_max:+.3f}])."
+            )
+        else:
+            _safe_print(
+                f"[Selection] From {n_singles:,} singles, selected top {len(selected_df):,} "
+                f"additive {order_lbl} (order={order_k}) in {time.perf_counter() - t_sel:.2f}s "
+                f"(Stage-1 additive ΔΔG range: [{s_min:+.3f}, {s_max:+.3f}])."
+            )
 
         # Write Stage-2 input CSV pointing to the already-prepped Stage-1 PDB.
         s2_in_cols = ["pdb_file", "code", "chain", "mut_type_pdb"]
@@ -765,7 +1187,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
         # -------- Stage 2: Dual-view WT+MT rescoring --------
         _safe_print(
-            f"[Stage 2/2] Running dual-view (WT+MT) rescoring on {len(selected_df):,} selected double mutants..."
+            f"[Stage 2/2] Running dual-view (WT+MT) rescoring on {len(selected_df):,} selected {order_lbl}..."
         )
         stage2_cmd = [
             sys.executable, "-u", inference_py,
@@ -784,6 +1206,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
         # -------- Merge, Re-rank, and Save Unified CSV --------
         stage2_df = pd.read_csv(stage2_csv, dtype={"chain": str})
+        if (
+            order_k >= 3
+            and "mut_type_pdb" in stage2_df.columns
+            and (
+                "dist" not in stage2_df.columns
+                or pd.to_numeric(stage2_df["dist"], errors="coerce").isna().all()
+            )
+        ):
+            stage2_df["dist"] = compute_multi_min_distances(
+                stage1_pdb_used, stage_chain, stage2_df["mut_type_pdb"].tolist()
+            )
         unified_df, reranked_doubles = merge_stage1_and_stage2(
             singles_df=singles_df,
             selected_df=selected_df,
@@ -797,10 +1230,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         unified_df.to_csv(output_csv, index=False)
 
         _safe_print(
-            f"[Done] Wrote unified CSV ({len(singles_df):,} singles + {len(reranked_doubles):,} re-ranked doubles) "
+            f"[Done] Wrote unified CSV ({len(singles_df):,} singles + {len(reranked_doubles):,} re-ranked {order_lbl}) "
             f"to '{output_csv}' in {time.perf_counter() - t_total:.1f}s total."
         )
-        _print_top_summary(reranked_doubles, max_rows=10)
+        _print_top_summary(reranked_doubles, max_rows=10, order=order_k)
         return 0
     finally:
         if cleanup_work and os.path.isdir(work_dir):

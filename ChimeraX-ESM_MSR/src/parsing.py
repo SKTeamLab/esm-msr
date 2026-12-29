@@ -992,8 +992,12 @@ class ParsedCSVData:
     chain_matched: bool = True
     n_singles_total: int = 0
     n_doubles_total: int = 0
+    n_multis_total: int = 0
     n_singles: int = 0
     n_doubles: int = 0
+    n_multis: int = 0
+    n_higher_order: int = 0
+    multi_orders: List[int] = field(default_factory=list)
     n_positions: int = 0
     score_min: Optional[float] = None
     score_max: Optional[float] = None
@@ -1002,6 +1006,7 @@ class ParsedCSVData:
     wt_residues: Dict[ResKey, str] = field(default_factory=dict)
     single_records: List[Dict[str, Any]] = field(default_factory=list)
     double_records: List[Dict[str, Any]] = field(default_factory=list)
+    multi_records: List[Dict[str, Any]] = field(default_factory=list)
     epistasis_rows: List[Dict[str, Any]] = field(default_factory=list)
 
 
@@ -1034,6 +1039,21 @@ class RankedPair:
     rank_change: Optional[int] = None
     dist: Optional[float] = None
     shared_positions: Tuple[PosKey, ...] = ()
+    mutations: Tuple[Dict[str, Any], ...] = ()
+    n_mut: int = 2
+
+    def site_entries(self) -> List[Dict[str, Any]]:
+        """Return per-site dicts ({mut_str, pos, wt, mut}) for all k sites (k >= 2)."""
+        if self.mutations:
+            return list(self.mutations)
+        return [
+            {"mut_str": self.mut1_str, "pos": self.pos1, "wt": self.wt1, "mut": self.mut1},
+            {"mut_str": self.mut2_str, "pos": self.pos2, "wt": self.wt2, "mut": self.mut2},
+        ]
+
+    def display_label(self) -> str:
+        """Return 'A1V + G2A + ...' display text across all mutated sites."""
+        return " + ".join(s["mut_str"] for s in self.site_entries())
 
 
 def parse_esm_msr_csv(
@@ -1150,6 +1170,7 @@ def parse_esm_msr_csv(
     result.chains_in_csv = chains_seen
     result.n_singles_total = int((mut_lens == 1).sum())
     result.n_doubles_total = int((mut_lens == 2).sum())
+    result.n_multis_total = int((mut_lens >= 2).sum())
 
     # Resolve effective score column (auto-fallback for --skip_reverse CSVs).
     if requested_score_col in result.available_score_cols:
@@ -1299,11 +1320,11 @@ def parse_esm_msr_csv(
         result.score_min = float(min(all_vals))
         result.score_max = float(max(all_vals))
 
-    # Build doubles/epistasis DataFrame & structured double_records whenever doubles exist.
-    doubles_indices = np.flatnonzero(row_mask & (mut_lens == 2))
+    # Build structured multi_records (all k >= 2), double_records (k == 2), and pairwise epistasis_rows (k == 2).
+    multi_indices = np.flatnonzero(row_mask & (mut_lens >= 2))
     epi_col = result.effective_epi_col
 
-    if len(doubles_indices) > 0:
+    if len(multi_indices) > 0:
         epi_arr = numeric_arrays.get(epi_col) if epi_col is not None else None
         comb_arr = comb_arr_opt if comb_arr_opt is not None else score_arr
         s1_arr = numeric_arrays.get("stage1_additive_pred")
@@ -1314,28 +1335,43 @@ def parse_esm_msr_csv(
 
         epi_rows: List[Dict[str, Any]] = []
         double_records: List[Dict[str, Any]] = []
-        nonfinite_doubles = 0
+        multi_records: List[Dict[str, Any]] = []
+        nonfinite_multis = 0
+        orders_seen: Set[int] = set()
 
-        for idx in doubles_indices:
+        for idx in multi_indices:
             comb_val = float(comb_arr[idx])
             primary_val = float(score_arr[idx])
-            eff_double_score = primary_val if np.isfinite(primary_val) else comb_val
+            eff_multi_score = primary_val if np.isfinite(primary_val) else comb_val
             epi_val = float(epi_arr[idx]) if epi_arr is not None else float("nan")
 
             if epi_arr is not None:
                 if not np.isfinite(epi_val) or not np.isfinite(comb_val):
-                    nonfinite_doubles += 1
+                    nonfinite_multis += 1
                     continue
             else:
-                if not np.isfinite(eff_double_score):
-                    nonfinite_doubles += 1
+                if not np.isfinite(eff_multi_score):
+                    nonfinite_multis += 1
                     continue
 
-            m0, m1 = parsed_list[idx][0], parsed_list[idx][1]
+            mut_tokens = parsed_list[idx]
+            n_m = len(mut_tokens)
+            m0, m1 = mut_tokens[0], mut_tokens[1]
             c = chain_list[idx]
-            mut1_str = f"{m0['wt']}{format_res_pos(m0['pos_key'])}{m0['mut']}"
-            mut2_str = f"{m1['wt']}{format_res_pos(m1['pos_key'])}{m1['mut']}"
-            mut_str = f"{mut1_str}:{mut2_str}"
+            site_entries = tuple(
+                {
+                    "mut_str": f"{mt_d['wt']}{format_res_pos(mt_d['pos_key'])}{mt_d['mut']}",
+                    "pos": mt_d["pos_key"],
+                    "pos_pdb": mt_d["pos"],
+                    "wt": mt_d["wt"],
+                    "mut": mt_d["mut"],
+                }
+                for mt_d in mut_tokens
+            )
+            mut1_str = site_entries[0]["mut_str"]
+            mut2_str = site_entries[1]["mut_str"]
+            mut_str = ":".join(se["mut_str"] for se in site_entries)
+            positions_tup = tuple(se["pos"] for se in site_entries)
 
             wt_v = _finite_float_or_none(wt_arr, idx)
             mt_v = _finite_float_or_none(mt_arr, idx)
@@ -1350,7 +1386,7 @@ def parse_esm_msr_csv(
             if r_chg is None and add_r is not None and full_r is not None:
                 r_chg = add_r - full_r
 
-            drec = {
+            mrec = {
                 "chain": c,
                 "mut_str": mut_str,
                 "mut1_str": mut1_str,
@@ -1363,7 +1399,10 @@ def parse_esm_msr_csv(
                 "mut1": m0["mut"],
                 "wt2": m1["wt"],
                 "mut2": m1["mut"],
-                "score": float(eff_double_score),
+                "mutations": site_entries,
+                "positions": positions_tup,
+                "n_mut": n_m,
+                "score": float(eff_multi_score),
                 "combined_pred": comb_v,
                 "epi_score": epi_v,
                 "wt_pred": wt_v,
@@ -1374,76 +1413,85 @@ def parse_esm_msr_csv(
                 "rank_change": r_chg,
                 "dist": dist_v,
             }
-            double_records.append(drec)
+            multi_records.append(mrec)
+            orders_seen.add(n_m)
 
-            if epi_arr is not None:
-                erow: Dict[str, Any] = {
-                    "chain_id": c,
-                    "pos1_key": m0["pos_key"],
-                    "pos1_pdb": m0["pos"],
-                    "wt1": m0["wt"],
-                    "mut1": m0["mut"],
-                    "pos2_key": m1["pos_key"],
-                    "pos2_pdb": m1["pos"],
-                    "wt2": m1["wt"],
-                    "mut2": m1["mut"],
-                    "dddg_pred": epi_val,
-                    "combined_pred": comb_val,
-                    "mut_str": mut_str,
-                }
-                if wt_v is not None:
-                    erow["wt_lora_pred"] = wt_v
-                if mt_v is not None:
-                    erow["mt_lora_pred"] = mt_v
-                if s1_v is not None:
-                    erow["stage1_additive_pred"] = s1_v
-                if add_r is not None:
-                    erow["additive_rank"] = add_r
-                if full_r is not None:
-                    erow["full_rank"] = full_r
-                if r_chg is not None:
-                    erow["rank_change"] = r_chg
-                if dist_v is not None:
-                    erow["dist"] = dist_v
-                epi_rows.append(erow)
+            if n_m == 2:
+                double_records.append(mrec)
+                if epi_arr is not None:
+                    erow: Dict[str, Any] = {
+                        "chain_id": c,
+                        "pos1_key": m0["pos_key"],
+                        "pos1_pdb": m0["pos"],
+                        "wt1": m0["wt"],
+                        "mut1": m0["mut"],
+                        "pos2_key": m1["pos_key"],
+                        "pos2_pdb": m1["pos"],
+                        "wt2": m1["wt"],
+                        "mut2": m1["mut"],
+                        "dddg_pred": epi_val,
+                        "combined_pred": comb_val,
+                        "mut_str": mut_str,
+                    }
+                    if wt_v is not None:
+                        erow["wt_lora_pred"] = wt_v
+                    if mt_v is not None:
+                        erow["mt_lora_pred"] = mt_v
+                    if s1_v is not None:
+                        erow["stage1_additive_pred"] = s1_v
+                    if add_r is not None:
+                        erow["additive_rank"] = add_r
+                    if full_r is not None:
+                        erow["full_rank"] = full_r
+                    if r_chg is not None:
+                        erow["rank_change"] = r_chg
+                    if dist_v is not None:
+                        erow["dist"] = dist_v
+                    epi_rows.append(erow)
 
-        if nonfinite_doubles > 0:
-            result.warnings.append(f"Ignored {nonfinite_doubles} double-mutant row(s) with NaN/Inf scores.")
+        if nonfinite_multis > 0:
+            result.warnings.append(f"Ignored {nonfinite_multis} multi-mutant row(s) with NaN/Inf scores.")
+
+        def _multi_sort_key(r: Dict[str, Any]):
+            return (
+                r["full_rank"] if r["full_rank"] is not None else 10**12,
+                -r["score"],
+                r["mut_str"],
+            )
+
+        if multi_records:
+            multi_records.sort(key=_multi_sort_key)
+            result.multi_records = multi_records
+            result.n_multis = len(multi_records)
+            result.multi_orders = sorted(orders_seen)
 
         if double_records:
-            double_records.sort(
-                key=lambda r: (
-                    r["full_rank"] if r["full_rank"] is not None else 10**12,
-                    -r["score"],
-                    r["mut_str"],
-                )
-            )
+            double_records.sort(key=_multi_sort_key)
             result.double_records = double_records
             result.n_doubles = len(double_records)
 
         if epi_rows:
             result.epistasis_rows = epi_rows
 
-    n_higher_order = int((row_mask & (mut_lens >= 3)).sum())
+    n_higher_order = sum(1 for r in result.multi_records if r.get("n_mut", 2) >= 3)
+    result.n_higher_order = n_higher_order
     if n_higher_order > 0:
         result.warnings.append(
-            f"Note: {n_higher_order} higher-order (3+ site) mutant row(s) in CSV are not displayed in 3D single/pair views."
+            f"Note: {n_higher_order} higher-order (3+ site) mutant row(s) loaded for Top-M Ranked view "
+            "(pairwise WT/MT epistasis views use 2-site doubles only)."
         )
 
-    if not result.all_singles_scores and not result.double_records:
-        result.error = (
-            "No valid single or double mutations found in the CSV for the selected chain"
-            + (" (only 3+ site multi-mutants were present)." if n_higher_order > 0 else ".")
-        )
+    if not result.all_singles_scores and not result.multi_records:
+        result.error = "No valid single or multi-mutant rows found in the CSV for the selected chain."
         return result
 
-    if not result.all_singles_scores and result.double_records:
-        dbl_scores = [r["score"] for r in result.double_records if np.isfinite(r["score"])]
-        if dbl_scores:
-            result.score_min = float(min(dbl_scores))
-            result.score_max = float(max(dbl_scores))
+    if not result.all_singles_scores and result.multi_records:
+        m_scores = [r["score"] for r in result.multi_records if np.isfinite(r["score"])]
+        if m_scores:
+            result.score_min = float(min(m_scores))
+            result.score_max = float(max(m_scores))
         result.warnings.append(
-            "CSV contains double mutants only (no single mutants); Singles, WT epistasis, and 2D heatmap are unavailable."
+            "CSV contains multi-mutants only (no single mutants); Singles, WT epistasis, and 2D heatmap are unavailable."
         )
         mode_low = (mode or "").strip().lower()
         if mode_low in ("singles", "wt epistasis") or not mode_low:
@@ -1512,20 +1560,21 @@ def select_top_m_pairs(
     max_pairs_per_pos: int = 1,
     min_dist: Optional[float] = None,
 ) -> List[RankedPair]:
-    """Select up to top_m double-mutant pairs with distinct categorical colors.
+    """Select up to top_m multi-mutants (doubles or higher-order 3..10-mutants) with distinct categorical colors.
 
-    When diverse_positions=True, greedily selects highest-ranked pairs while capping each
-    residue position to at most max_pairs_per_pos appearances (default 1 = disjoint pairs)
+    When diverse_positions=True, greedily selects highest-ranked multi-mutants while capping each
+    residue position to at most max_pairs_per_pos appearances (default 1 = disjoint residues)
     so a single hub mutation cannot monopolize all Top-M slots.
     """
-    if parsed is None or not parsed.double_records or top_m <= 0:
+    source_records = (parsed.multi_records or parsed.double_records) if parsed is not None else None
+    if not source_records or top_m <= 0:
         return []
 
     max_per_pos = max(1, int(max_pairs_per_pos))
     prio_low = (priority or "High score").strip().lower()
 
     candidates: List[Tuple[float, Dict[str, Any]]] = []
-    for rec in parsed.double_records:
+    for rec in source_records:
         if min_dist is not None and min_dist > 0:
             d = rec.get("dist")
             if d is None or not np.isfinite(d) or d < min_dist:
@@ -1548,33 +1597,45 @@ def select_top_m_pairs(
     chosen_recs: List[Dict[str, Any]] = []
     pos_counts: Counter = Counter()
 
+    def _rec_positions(rec: Dict[str, Any]) -> Tuple[PosKey, ...]:
+        if rec.get("positions"):
+            return tuple(rec["positions"])
+        return (rec["pos1"], rec["pos2"])
+
     for _, rec in candidates:
         if len(chosen_recs) >= top_m:
             break
-        k1 = (rec["chain"], rec["pos1"])
-        k2 = (rec["chain"], rec["pos2"])
+        rec_pos = _rec_positions(rec)
+        ch = rec["chain"]
         if diverse_positions:
-            if pos_counts[k1] >= max_per_pos or pos_counts[k2] >= max_per_pos:
+            if any(pos_counts[(ch, pk)] >= max_per_pos for pk in rec_pos):
                 continue
         chosen_recs.append(rec)
-        pos_counts[k1] += 1
-        pos_counts[k2] += 1
+        for pk in rec_pos:
+            pos_counts[(ch, pk)] += 1
 
-    # Identify any positions shared across >1 selected pair (useful when diverse_positions=False or max_pairs_per_pos>1).
+    # Identify any positions shared across >1 selected multi-mutant.
     shared_keys = {k for k, cnt in pos_counts.items() if cnt > 1}
 
     ranked: List[RankedPair] = []
     for idx, rec in enumerate(chosen_recs):
+        ch = rec["chain"]
+        rec_pos = _rec_positions(rec)
         shared: List[PosKey] = []
-        if (rec["chain"], rec["pos1"]) in shared_keys:
-            shared.append(rec["pos1"])
-        if (rec["chain"], rec["pos2"]) in shared_keys and rec["pos2"] != rec["pos1"]:
-            shared.append(rec["pos2"])
+        seen_sh: Set[PosKey] = set()
+        for pk in rec_pos:
+            if (ch, pk) in shared_keys and pk not in seen_sh:
+                shared.append(pk)
+                seen_sh.add(pk)
+        mut_entries = tuple(rec["mutations"]) if rec.get("mutations") else (
+            {"mut_str": rec["mut1_str"], "pos": rec["pos1"], "wt": rec["wt1"], "mut": rec["mut1"]},
+            {"mut_str": rec["mut2_str"], "pos": rec["pos2"], "wt": rec["wt2"], "mut": rec["mut2"]},
+        )
         ranked.append(
             RankedPair(
                 rank=idx + 1,
                 color_hex=get_pair_color(idx),
-                chain=rec["chain"],
+                chain=ch,
                 mut_str=rec["mut_str"],
                 mut1_str=rec["mut1_str"],
                 mut2_str=rec["mut2_str"],
@@ -1595,6 +1656,8 @@ def select_top_m_pairs(
                 rank_change=rec.get("rank_change"),
                 dist=rec.get("dist"),
                 shared_positions=tuple(shared),
+                mutations=mut_entries,
+                n_mut=int(rec.get("n_mut") or len(mut_entries)),
             )
         )
 
