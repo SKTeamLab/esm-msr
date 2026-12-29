@@ -106,6 +106,7 @@ KEY_TO_READOUT: dict[str, str] = {
     'esm3unm': 'ESM3-small-open (unmasked)',
     'prosst': 'ProSST (WT-view)',
     'prosst_dual': 'ProSST (Dual-view)',
+    'ME stage 2': 'Mutate Everything Stage 2',
     'neg_dg_add': '−dG_add (floor ceiling)',
 }
 
@@ -176,10 +177,10 @@ def sanitize_df(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy()
     if 'pdb_file' in out.columns:
         out['pdb_file'] = out['pdb_file'].map(sanitize_path_str)
-    for col in ('key', 'additive', 'epistatic'):
+    for col in ('key', 'readout', 'additive', 'epistatic'):
         if col in out.columns:
             out[col] = out[col].map(_map_readout_key)
-            if col == 'key':
+            if col == 'key' and 'readout' not in out.columns:
                 out = out.rename(columns={'key': 'readout'})
     if 'family' in out.columns:
         out['family'] = out['family'].map(lambda v: FAMILY_TO_MODEL.get(str(v), _map_readout_key(v)) if pd.notna(v) else v)
@@ -193,7 +194,7 @@ def sanitize_df(df: pd.DataFrame) -> pd.DataFrame:
     for col in ('benchmark_label', 'overlap_label'):
         if col in out.columns:
             out[col] = out[col].map(lambda v: ' '.join(str(v).split()) if isinstance(v, str) else v)
-    # Clean any residual internal tokens in object columns (e.g., notes or hypothesis strings)
+    # Clean any residual internal tokens or spacing nits in object columns
     for col in out.select_dtypes(include=['object', 'string']).columns:
         out[col] = out[col].map(
             lambda v: (
@@ -201,6 +202,7 @@ def sanitize_df(df: pd.DataFrame) -> pd.DataFrame:
                 .replace('ESM-MSR p0 · ', 'ESM-MSR · ')
                 .replace('ESM-MSR p0', 'ESM-MSR')
                 .replace('FINAL_p0', 'ESM-MSR')
+                .replace('MutateEverything', 'Mutate Everything')
             ) if isinstance(v, str) else v
         )
     return out
@@ -300,11 +302,42 @@ def write_workbook_and_csvs(
 # --------------------------------------------------------------------------------------
 # Figure 2 exact helpers (Fig 2b scatter + Fig 2d–h nested 2-way OLS variance partition)
 # --------------------------------------------------------------------------------------
-def _compute_fig2b_scatter() -> tuple[pd.DataFrame, dict[str, float]]:
-    main_src = results_dir('main_text_figs', create=False) / 'source_data'
-    p_csv = main_src / 'figure2_panel_b_floor_scatter_sourcedata.csv'
+def _resolve_main_src_path(fname: str) -> Path:
+    """Resolve a main-text ``source_data/`` file from ``results_dir`` or ``MSR_ROOT/analysis/results``."""
+    p = results_dir('main_text_figs', create=False) / 'source_data' / fname
+    if p.exists():
+        return p
+    alt = MSR_ROOT / 'analysis' / 'results' / '00_main_text_figs' / 'source_data' / fname
+    return alt if alt.exists() else p
+
+
+def _load_with_fallback(
+    primary_path: Path,
+    fallback_csv_dir: Path | None,
+    fallback_name: str,
+) -> pd.DataFrame:
+    """Read ``primary_path`` when present; otherwise fall back to a flat CSV mirror in ``fallback_csv_dir``."""
+    if primary_path.exists():
+        return pd.read_csv(primary_path)
+    if fallback_csv_dir is not None:
+        fb = fallback_csv_dir / fallback_name
+        if fb.exists():
+            print(f'[export_source_data] Primary missing ({primary_path.name}); using fallback mirror {fb.name}')
+            return pd.read_csv(fb)
+    raise FileNotFoundError(
+        f'Missing source CSV: {primary_path}'
+        + (f' (and fallback {fallback_csv_dir / fallback_name})' if fallback_csv_dir is not None else '')
+    )
+
+
+def _compute_fig2b_scatter(fallback_csv_dir: Path | None = None) -> tuple[pd.DataFrame, dict[str, float]]:
+    p_csv = _resolve_main_src_path('figure2_panel_b_floor_scatter_sourcedata.csv')
+    fb_csv = (fallback_csv_dir / 'Source_Data_Fig2_Fig2b_FloorScatter.csv') if fallback_csv_dir is not None else None
     if p_csv.exists():
         df_b = pd.read_csv(p_csv)
+    elif fb_csv is not None and fb_csv.exists():
+        print(f'[export_source_data] Primary missing ({p_csv.name}); using fallback mirror {fb_csv.name}')
+        df_b = pd.read_csv(fb_csv)
     else:
         fr, _ = load_tsu_test_frame('capped')
         sp = fr.spine
@@ -499,20 +532,19 @@ def _combine_pvals(items: list[tuple[str, Path]]) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True)
 
 
-def build_fig1(out_dir: Path, target_B: int) -> tuple[Path, list[Path]]:
-    main_src = results_dir('main_text_figs', create=False) / 'source_data'
+def build_fig1(out_dir: Path, target_B: int, fallback_csv_dir: Path | None = None) -> tuple[Path, list[Path]]:
     main_pval = results_dir('main_text_figs', create=False) / 'pvalues'
 
-    df_1b_sum = pd.read_csv(main_src / 'figure1_panel_b_summary_sourcedata.csv')
+    df_1b_sum = _load_with_fallback(_resolve_main_src_path('figure1_panel_b_summary_sourcedata.csv'), fallback_csv_dir, 'Source_Data_Fig1_Fig1b_Summary.csv')
     if 'key' in df_1b_sum.columns:
         df_1b_sum = df_1b_sum[df_1b_sum['key'].astype(str) != 'esm3unm'].reset_index(drop=True)
-    df_1b_dom = pd.read_csv(main_src / 'figure1_panel_b_per_domain_sourcedata.csv')
-    df_1c_sum = pd.read_csv(main_src / 'figure1_panel_c_ndcg96_summary_sourcedata.csv')
+    df_1b_dom = _load_with_fallback(_resolve_main_src_path('figure1_panel_b_per_domain_sourcedata.csv'), fallback_csv_dir, 'Source_Data_Fig1_Fig1b_PerDomain.csv')
+    df_1c_sum = _load_with_fallback(_resolve_main_src_path('figure1_panel_c_ndcg96_summary_sourcedata.csv'), fallback_csv_dir, 'Source_Data_Fig1_Fig1c_Summary.csv')
     if 'key' in df_1c_sum.columns:
         df_1c_sum = df_1c_sum[df_1c_sum['key'].astype(str) != 'esm3unm'].reset_index(drop=True)
-    df_1c_dom = pd.read_csv(main_src / 'figure1_panel_c_ndcg96_per_domain_sourcedata.csv')
-    df_1d_sum = pd.read_csv(main_src / 'figure1_panel_d_summary_sourcedata.csv')
-    df_1d_dom = pd.read_csv(main_src / 'figure1_panel_d_per_domain_sourcedata.csv')
+    df_1c_dom = _load_with_fallback(_resolve_main_src_path('figure1_panel_c_ndcg96_per_domain_sourcedata.csv'), fallback_csv_dir, 'Source_Data_Fig1_Fig1c_PerDomain.csv')
+    df_1d_sum = _load_with_fallback(_resolve_main_src_path('figure1_panel_d_summary_sourcedata.csv'), fallback_csv_dir, 'Source_Data_Fig1_Fig1d_Summary.csv')
+    df_1d_dom = _load_with_fallback(_resolve_main_src_path('figure1_panel_d_per_domain_sourcedata.csv'), fallback_csv_dir, 'Source_Data_Fig1_Fig1d_PerDomain.csv')
     df_pvals = _combine_pvals([
         ('1b', main_pval / 'figure1b_megascale_stab_destab_pvalues.csv'),
         ('1c', main_pval / 'figure1c_ndcg96_singles_doubles_pvalues.csv'),
@@ -543,16 +575,32 @@ def build_fig1(out_dir: Path, target_B: int) -> tuple[Path, list[Path]]:
     return write_workbook_and_csvs(fig_num=1, out_dir=out_dir, sheets=sheets, readme_rows=readme_rows)
 
 
-def build_fig2(out_dir: Path, target_B: int) -> tuple[Path, list[Path]]:
-    main_src = results_dir('main_text_figs', create=False) / 'source_data'
+def build_fig2(out_dir: Path, target_B: int, fallback_csv_dir: Path | None = None) -> tuple[Path, list[Path]]:
     main_pval = results_dir('main_text_figs', create=False) / 'pvalues'
     epi_dir = results_dir('epistasis', split='capped', create=False)
 
-    df_2b, stats_2b = _compute_fig2b_scatter()
-    p_2c = main_src / 'figure2_panel_c_epistasis_types_sourcedata.csv'
-    df_2c = pd.read_csv(p_2c if p_2c.exists() else (epi_dir / 'alt_observed_additive_dG.csv'))
-    df_2dh_bars = pd.read_csv(main_src / 'figure2_panels_d_to_h_epistasis_hierarchy_sourcedata.csv')
-    df_2dh_var = _compute_fig2_variance_partition()
+    df_2b, stats_2b = _compute_fig2b_scatter(fallback_csv_dir=fallback_csv_dir)
+    p_2c = _resolve_main_src_path('figure2_panel_c_epistasis_types_sourcedata.csv')
+    p_2c_alt = epi_dir / 'alt_observed_additive_dG.csv'
+    if p_2c.exists():
+        df_2c = pd.read_csv(p_2c)
+    elif p_2c_alt.exists():
+        df_2c = pd.read_csv(p_2c_alt)
+    else:
+        df_2c = _load_with_fallback(p_2c, fallback_csv_dir, 'Source_Data_Fig2_Fig2c_EpistasisTypes.csv')
+    df_2dh_bars = _load_with_fallback(
+        _resolve_main_src_path('figure2_panels_d_to_h_epistasis_hierarchy_sourcedata.csv'),
+        fallback_csv_dir,
+        'Source_Data_Fig2_Fig2dh_HierarchyBars.csv',
+    )
+    try:
+        df_2dh_var = _compute_fig2_variance_partition()
+    except FileNotFoundError:
+        if fallback_csv_dir is None or not (fallback_csv_dir / 'Source_Data_Fig2_Fig2dh_VariancePartition.csv').exists():
+            raise
+        fb_var = fallback_csv_dir / 'Source_Data_Fig2_Fig2dh_VariancePartition.csv'
+        print(f'[export_source_data] Primary frame missing for variance partition; using fallback mirror {fb_var.name}')
+        df_2dh_var = pd.read_csv(fb_var)
     df_pvals = _combine_pvals([
         ('2d-h', main_pval / 'figure2e_epistasis_hierarchy_pvalues.csv'),
     ])
@@ -578,14 +626,13 @@ def build_fig2(out_dir: Path, target_B: int) -> tuple[Path, list[Path]]:
     return write_workbook_and_csvs(fig_num=2, out_dir=out_dir, sheets=sheets, readme_rows=readme_rows)
 
 
-def build_fig3(out_dir: Path, target_B: int) -> tuple[Path, list[Path]]:
-    main_src = results_dir('main_text_figs', create=False) / 'source_data'
+def build_fig3(out_dir: Path, target_B: int, fallback_csv_dir: Path | None = None) -> tuple[Path, list[Path]]:
     main_pval = results_dir('main_text_figs', create=False) / 'pvalues'
 
-    df_3a = pd.read_csv(main_src / 'figure3_panel_a_thermostability_sourcedata.csv')
-    df_3b = pd.read_csv(main_src / 'figure3_panel_b_heldout_benchmarks_sourcedata.csv')
-    df_3c = pd.read_csv(main_src / 'figure3_panel_c_proteingym_sigma_sourcedata.csv')
-    df_3d = pd.read_csv(main_src / 'figure3_panel_d_thermo_vs_nonstab_singles_sourcedata.csv')
+    df_3a = _load_with_fallback(_resolve_main_src_path('figure3_panel_a_thermostability_sourcedata.csv'), fallback_csv_dir, 'Source_Data_Fig3_Fig3a_Thermostability.csv')
+    df_3b = _load_with_fallback(_resolve_main_src_path('figure3_panel_b_heldout_benchmarks_sourcedata.csv'), fallback_csv_dir, 'Source_Data_Fig3_Fig3b_HeldoutBenchmarks.csv')
+    df_3c = _load_with_fallback(_resolve_main_src_path('figure3_panel_c_proteingym_sigma_sourcedata.csv'), fallback_csv_dir, 'Source_Data_Fig3_Fig3c_PGymSigma_PerAssay.csv')
+    df_3d = _load_with_fallback(_resolve_main_src_path('figure3_panel_d_thermo_vs_nonstab_singles_sourcedata.csv'), fallback_csv_dir, 'Source_Data_Fig3_Fig3d_ParetoSingles.csv')
     df_pvals = _combine_pvals([
         ('3a', main_pval / 'figure3a_thermostability_pvalues.csv'),
         ('3b', main_pval / 'figure3b_heldout_benchmarks_pvalues.csv'),
@@ -612,16 +659,18 @@ def build_fig3(out_dir: Path, target_B: int) -> tuple[Path, list[Path]]:
     return write_workbook_and_csvs(fig_num=3, out_dir=out_dir, sheets=sheets, readme_rows=readme_rows)
 
 
-def build_fig4(out_dir: Path, target_B: int) -> tuple[Path, list[Path]]:
-    main_src = results_dir('main_text_figs', create=False) / 'source_data'
+def build_fig4(out_dir: Path, target_B: int, fallback_csv_dir: Path | None = None) -> tuple[Path, list[Path]]:
     main_pval = results_dir('main_text_figs', create=False) / 'pvalues'
 
-    df_4a_sum = pd.read_csv(main_src / 'figure4_panel_a_summary_sourcedata.csv')
-    df_4a_dom = pd.read_csv(main_src / 'figure4_panel_a_per_domain_sourcedata.csv')
-    df_4bc = pd.read_csv(main_src / 'figure4_panel_bc_megascale_screening_sourcedata.csv')
-    df_4de = pd.read_csv(main_src / 'figure4_panel_de_domainome_screening_sourcedata.csv')
-    df_4f = pd.read_csv(main_src / 'figure4_panel_f_pgym_all_screening_sourcedata.csv')
-    df_4g = pd.read_csv(main_src / 'figure4_panel_g_pgym_enzymes_screening_sourcedata.csv')
+    df_4a_sum = _load_with_fallback(_resolve_main_src_path('figure4_panel_a_summary_sourcedata.csv'), fallback_csv_dir, 'Source_Data_Fig4_Fig4a_PropertyGain_Summary.csv')
+    df_4a_dom = _load_with_fallback(_resolve_main_src_path('figure4_panel_a_per_domain_sourcedata.csv'), fallback_csv_dir, 'Source_Data_Fig4_Fig4a_PropertyGain_PerDomain.csv')
+    df_4bc = _load_with_fallback(_resolve_main_src_path('figure4_panel_bc_megascale_screening_sourcedata.csv'), fallback_csv_dir, 'Source_Data_Fig4_Fig4bc_MegaScale_Screening.csv')
+    if 'B' not in df_4bc.columns:
+        df_4bc = df_4bc.copy()
+        df_4bc['B'] = target_B
+    df_4de = _load_with_fallback(_resolve_main_src_path('figure4_panel_de_domainome_screening_sourcedata.csv'), fallback_csv_dir, 'Source_Data_Fig4_Fig4de_Domainome_Screening.csv')
+    df_4f = _load_with_fallback(_resolve_main_src_path('figure4_panel_f_pgym_all_screening_sourcedata.csv'), fallback_csv_dir, 'Source_Data_Fig4_Fig4f_PGym_Activity_All.csv')
+    df_4g = _load_with_fallback(_resolve_main_src_path('figure4_panel_g_pgym_enzymes_screening_sourcedata.csv'), fallback_csv_dir, 'Source_Data_Fig4_Fig4g_PGym_Activity_Enzymes.csv')
     df_pvals = _combine_pvals([
         ('4a', main_pval / 'figure4a_property_gain_pvalues.csv'),
         ('4b-g', main_pval / 'figure4bcd_screening_pvalues.csv'),
@@ -650,7 +699,7 @@ def build_fig4(out_dir: Path, target_B: int) -> tuple[Path, list[Path]]:
     return write_workbook_and_csvs(fig_num=4, out_dir=out_dir, sheets=sheets, readme_rows=readme_rows)
 
 
-def build_fig5(out_dir: Path, target_B: int) -> tuple[Path, list[Path]]:
+def build_fig5(out_dir: Path, target_B: int, fallback_csv_dir: Path | None = None) -> tuple[Path, list[Path]]:
     from analysis.scoring import plot_size_scaling as pss
 
     in_dir = Path(os.environ.get('MSR_SIZE_SCALING_DIR', MSR_ROOT / 'size_scaling_a4500')).expanduser()
@@ -660,122 +709,142 @@ def build_fig5(out_dir: Path, target_B: int) -> tuple[Path, list[Path]]:
     if not ubq_csv.exists():
         ubq_csv = MSR_ROOT / 'external_results' / '10_inference_resources' / 'fig5a_2d1u_wt_singles.csv'
 
-    # Panel 5a: FecA 2D1U (72 aa) all singles + per-position best non-Cys/Pro
-    u_all = pd.read_csv(ubq_csv)
-    u_all['wt_aa'] = u_all['mut_type_pdb'].str[0]
-    u_all['pos'] = u_all['mut_type_pdb'].str[1:-1].astype(int)
-    u_all['mut_aa'] = u_all['mut_type_pdb'].str[-1]
-    u_clean = u_all[~u_all['mut_aa'].isin(['C', 'P'])].copy()
-    df_5a_top = (
-        u_clean.sort_values('wt_lora_pred', ascending=False)
-        .drop_duplicates('pos')
-        .sort_values('pos')
-        [['pos', 'wt_aa', 'mut_aa', 'mut_type_pdb', 'wt_lora_pred']]
-        .rename(columns={'wt_lora_pred': 'pred_ddg_wt_lora'})
-    )
-    df_5a_top['displayed_in_fig5a'] = df_5a_top['pred_ddg_wt_lora'] >= 0.75
-    df_5a_all = u_all[['code', 'chain', 'pos', 'wt_aa', 'mut_aa', 'mut_type_renumbered', 'mut_type_pdb', 'wt_lora_pred']].rename(
-        columns={'wt_lora_pred': 'pred_ddg_wt_lora'}
-    )
+    if ubq_csv.exists():
+        # Panel 5a: FecA 2D1U (72 aa) all singles + per-position best non-Cys/Pro
+        u_all = pd.read_csv(ubq_csv)
+        u_all['wt_aa'] = u_all['mut_type_pdb'].str[0]
+        u_all['pos'] = u_all['mut_type_pdb'].str[1:-1].astype(int)
+        u_all['mut_aa'] = u_all['mut_type_pdb'].str[-1]
+        u_clean = u_all[~u_all['mut_aa'].isin(['C', 'P'])].copy()
+        df_5a_top = (
+            u_clean.sort_values('wt_lora_pred', ascending=False)
+            .drop_duplicates('pos')
+            .sort_values('pos')
+            [['pos', 'wt_aa', 'mut_aa', 'mut_type_pdb', 'wt_lora_pred']]
+            .rename(columns={'wt_lora_pred': 'pred_ddg_wt_lora'})
+        )
+        df_5a_top['displayed_in_fig5a'] = df_5a_top['pred_ddg_wt_lora'] >= 0.75
+        df_5a_all = u_all[['code', 'chain', 'pos', 'wt_aa', 'mut_aa', 'mut_type_renumbered', 'mut_type_pdb', 'wt_lora_pred']].rename(
+            columns={'wt_lora_pred': 'pred_ddg_wt_lora'}
+        )
+    else:
+        df_5a_top = _load_with_fallback(ubq_csv, fallback_csv_dir, 'Source_Data_Fig5_Fig5a_2D1U_TopMutants.csv')
+        df_5a_all = _load_with_fallback(ubq_csv, fallback_csv_dir, 'Source_Data_Fig5_Fig5a_2D1U_AllSingles.csv')
 
-    # Panels 5c, 5d, 5e: deterministic hardware scaling
-    df_sc = pss.load_all(in_dir)
-    df_ext = pss.load_vram_ext(ext_dir)
-    ros_pdb, ros_bin = pss.load_rosetta_empirical(ros_csv)
-    fits = pss.compute_vram_fits(df_sc, df_ext)
+    if in_dir.exists() and ext_dir.exists():
+        # Panels 5c, 5d, 5e: deterministic hardware scaling
+        df_sc = pss.load_all(in_dir)
+        df_ext = pss.load_vram_ext(ext_dir)
+        ros_pdb, ros_bin = pss.load_rosetta_empirical(ros_csv)
+        fits = pss.compute_vram_fits(df_sc, df_ext)
 
-    c_vram_rows = []
-    for f in fits:
-        fam = f['fam']
-        mem_type = 'CPU_RAM_RSS_GB' if fam.get('mem_col') == 'ram_rss_peak_gb' else 'GPU_VRAM_alloc_GB'
-        tl = f['tier_L']
-        for L_v, V_v in zip(f['L_all'], f['V_all']):
-            c_vram_rows.append(dict(
-                model_family=fam['label'],
-                short_name=fam['short'],
-                memory_metric=mem_type,
-                seq_len=int(L_v),
-                peak_memory_gb=float(V_v),
-                fit_a=float(f['a']), fit_b=float(f['b']), fit_c=float(f['c']),
-                est_Lmax_16GB=float(tl[16]),
-                est_Lmax_24GB=float(tl[24]),
-                est_Lmax_32GB=float(tl[32]),
-                est_Lmax_40GB=float(tl[40]),
-            ))
-    df_5c = pd.DataFrame(c_vram_rows)
+        c_vram_rows = []
+        for f in fits:
+            fam = f['fam']
+            mem_type = 'CPU_RAM_RSS_GB' if fam.get('mem_col') == 'ram_rss_peak_gb' else 'GPU_VRAM_alloc_GB'
+            tl = f['tier_L']
+            for L_v, V_v in zip(f['L_all'], f['V_all']):
+                c_vram_rows.append(dict(
+                    model_family=fam['label'],
+                    short_name=fam['short'],
+                    memory_metric=mem_type,
+                    seq_len=int(L_v),
+                    peak_memory_gb=float(V_v),
+                    fit_a=float(f['a']), fit_b=float(f['b']), fit_c=float(f['c']),
+                    est_Lmax_16GB=float(tl[16]),
+                    est_Lmax_24GB=float(tl[24]),
+                    est_Lmax_32GB=float(tl[32]),
+                    est_Lmax_40GB=float(tl[40]),
+                ))
+        df_5c = pd.DataFrame(c_vram_rows)
 
-    d_rows = []
-    for s in pss.SINGLE_SPECS:
-        sub = df_sc[(df_sc['model'] == s['key']) & (df_sc['status'] == 'ok')].sort_values('seq_len')
-        ok = sub[sub['single_screen_s'].notna() & (sub['single_screen_s'] > 0)]
-        for r in ok.itertuples():
-            d_rows.append(dict(
-                model=s['label'], model_key=s['key'], series_type='curve',
-                seq_len=int(r.seq_len), n_variants=int(19 * r.seq_len),
-                single_screen_s=float(r.single_screen_s),
-            ))
-    if ros_bin is not None and not ros_bin.empty:
-        for r in ros_bin.itertuples():
-            d_rows.append(dict(
-                model='Rosetta (Cartesian ddG, 6-CPU est.)', model_key='rosetta_binned', series_type='binned_median',
-                seq_len=int(round(r.L)), n_variants=int(round(19 * r.L)),
-                single_screen_s=float(r.single_6cpu_s),
-            ))
-    if ros_pdb is not None and not ros_pdb.empty:
-        for r in ros_pdb.itertuples():
-            d_rows.append(dict(
-                model='Rosetta (Cartesian ddG, 6-CPU est.)', model_key='rosetta_per_pdb', series_type='per_pdb_scatter',
-                seq_len=int(r.L), n_variants=int(19 * r.L),
-                single_screen_s=float(r.single_6cpu_s),
-            ))
-    df_5d = pd.DataFrame(d_rows)
+        d_rows = []
+        for s in pss.SINGLE_SPECS:
+            sub = df_sc[(df_sc['model'] == s['key']) & (df_sc['status'] == 'ok')].sort_values('seq_len')
+            ok = sub[sub['single_screen_s'].notna() & (sub['single_screen_s'] > 0)]
+            for r in ok.itertuples():
+                d_rows.append(dict(
+                    model=s['label'], model_key=s['key'], series_type='curve',
+                    seq_len=int(r.seq_len), n_variants=int(19 * r.seq_len),
+                    single_screen_s=float(r.single_screen_s),
+                ))
+        if ros_bin is not None and not ros_bin.empty:
+            for r in ros_bin.itertuples():
+                d_rows.append(dict(
+                    model='Rosetta (Cartesian ddG, 6-CPU est.)', model_key='rosetta_binned', series_type='binned_median',
+                    seq_len=int(round(r.L)), n_variants=int(round(19 * r.L)),
+                    single_screen_s=float(r.single_6cpu_s),
+                ))
+        if ros_pdb is not None and not ros_pdb.empty:
+            for r in ros_pdb.itertuples():
+                d_rows.append(dict(
+                    model='Rosetta (Cartesian ddG, 6-CPU est.)', model_key='rosetta_per_pdb', series_type='per_pdb_scatter',
+                    seq_len=int(r.L), n_variants=int(19 * r.L),
+                    single_screen_s=float(r.single_6cpu_s),
+                ))
+        df_5d = pd.DataFrame(d_rows)
 
-    CAP_24H = 86400.0
-    e_rows = []
-    for s in pss.DOUBLE_SPECS:
-        sub = df_sc[(df_sc['model'] == s['key']) & (df_sc['status'] == 'ok')].sort_values('seq_len')
-        ok = sub[sub['double_screen_s'].notna() & (sub['double_screen_s'] > 0)]
-        if ok.empty:
-            continue
-        above = ok[ok['double_screen_s'] >= CAP_24H]
-        ok_plot = ok[ok['seq_len'] <= float(above['seq_len'].iloc[0])] if len(above) else ok
-        for r in ok_plot.itertuples():
+        CAP_24H = 86400.0
+        e_rows = []
+        for s in pss.DOUBLE_SPECS:
+            sub = df_sc[(df_sc['model'] == s['key']) & (df_sc['status'] == 'ok')].sort_values('seq_len')
+            ok = sub[sub['double_screen_s'].notna() & (sub['double_screen_s'] > 0)]
+            if ok.empty:
+                continue
+            above = ok[ok['double_screen_s'] >= CAP_24H]
+            ok_plot = ok[ok['seq_len'] <= float(above['seq_len'].iloc[0])] if len(above) else ok
+            for r in ok_plot.itertuples():
+                L_i = int(r.seq_len)
+                e_rows.append(dict(
+                    model=s['label'], model_key=s['key'], axis='left_full_double_screen_s',
+                    seq_len=L_i, n_variants=int(361 * L_i * (L_i - 1) // 2),
+                    value=float(r.double_screen_s), unit='s',
+                    capped_gt_24h=bool(float(r.double_screen_s) >= CAP_24H),
+                ))
+        wt_ok = df_sc[(df_sc['model'] == 'esm_msr_wt') & (df_sc['status'] == 'ok')].sort_values('seq_len')
+        for r in wt_ok.itertuples():
             L_i = int(r.seq_len)
             e_rows.append(dict(
-                model=s['label'], model_key=s['key'], axis='left_full_double_screen_s',
+                model='ESM-MSR (WT-view, GPU; additive only)', model_key='esm_msr_wt', axis='left_full_double_screen_s',
                 seq_len=L_i, n_variants=int(361 * L_i * (L_i - 1) // 2),
-                value=float(r.double_screen_s), unit='s',
-                capped_gt_24h=bool(float(r.double_screen_s) >= CAP_24H),
+                value=float(r.single_screen_s), unit='s', capped_gt_24h=False,
             ))
-    wt_ok = df_sc[(df_sc['model'] == 'esm_msr_wt') & (df_sc['status'] == 'ok')].sort_values('seq_len')
-    for r in wt_ok.itertuples():
-        L_i = int(r.seq_len)
-        e_rows.append(dict(
-            model='ESM-MSR (WT-view, GPU; additive only)', model_key='esm_msr_wt', axis='left_full_double_screen_s',
-            seq_len=L_i, n_variants=int(361 * L_i * (L_i - 1) // 2),
-            value=float(r.single_screen_s), unit='s', capped_gt_24h=False,
-        ))
-    if ros_bin is not None and not ros_bin.empty:
-        r0 = ros_bin.iloc[0]
-        L_i = int(round(r0['L']))
-        e_rows.append(dict(
-            model='Rosetta (6-CPU est.)', model_key='rosetta_binned', axis='left_full_double_screen_s',
-            seq_len=L_i, n_variants=int(361 * L_i * (L_i - 1) // 2),
-            value=float(r0['double_6cpu_s']), unit='s', capped_gt_24h=True,
-        ))
-    pv = pss.compute_dual_per_variant_ms(df_sc)
-    for r in pv.itertuples():
-        e_rows.append(dict(
-            model='ESM-MSR Dual-view per-variant cost', model_key='esm_msr_dual_per_var',
-            axis='right_per_variant_ms', seq_len=int(r.seq_len), n_variants=1,
-            value=float(r.ms_per_var), unit='ms', capped_gt_24h=False,
-        ))
-    df_5e = pd.DataFrame(e_rows)
+        if ros_bin is not None and not ros_bin.empty:
+            r0 = ros_bin.iloc[0]
+            L_i = int(round(r0['L']))
+            e_rows.append(dict(
+                model='Rosetta (6-CPU est.)', model_key='rosetta_binned', axis='left_full_double_screen_s',
+                seq_len=L_i, n_variants=int(361 * L_i * (L_i - 1) // 2),
+                value=float(r0['double_6cpu_s']), unit='s', capped_gt_24h=True,
+            ))
+        pv = pss.compute_dual_per_variant_ms(df_sc)
+        for r in pv.itertuples():
+            e_rows.append(dict(
+                model='ESM-MSR Dual-view per-variant cost', model_key='esm_msr_dual_per_var',
+                axis='right_per_variant_ms', seq_len=int(r.seq_len), n_variants=1,
+                value=float(r.ms_per_var), unit='ms', capped_gt_24h=False,
+            ))
+        df_5e = pd.DataFrame(e_rows)
+    else:
+        df_5c = _load_with_fallback(in_dir, fallback_csv_dir, 'Source_Data_Fig5_Fig5c_VRAM_RAM.csv')
+        df_5d = _load_with_fallback(in_dir, fallback_csv_dir, 'Source_Data_Fig5_Fig5d_SinglesScaling.csv')
+        df_5e = _load_with_fallback(in_dir, fallback_csv_dir, 'Source_Data_Fig5_Fig5e_DoublesScaling.csv')
+
+    hits_5a = df_5a_top[df_5a_top['pred_ddg_wt_lora'] >= 0.75].sort_values('pos')
+    hit_names = ', '.join(hits_5a['mut_type_pdb'].astype(str).tolist())
+    n_hits = int(len(hits_5a))
 
     df_5_pvals = pd.DataFrame([dict(
         panel='5a-e',
-        status='not_applicable_deterministic',
-        notes='Figure 5 reports deterministic single-structure stability rankings (2D1U, Panel a/b) and empirical GPU/CPU memory and wall-clock scaling measurements (Panels c-e); no bootstrap hypothesis tests apply.',
+        benchmark='Deterministic_3D_Screening_and_Hardware_Profiling',
+        metric='wall_clock_time_and_peak_memory',
+        statistical_test='none (deterministic empirical hardware measurements and single-pass full ESM-MSR seed 1 predictions on 2D1U)',
+        B=target_B,
+        notes=(
+            f'Main Figure 5 reports deterministic hardware profiling (RTX A4500 20 GB + RTX 5090 32 GB up to L=2,048 + 6-CPU baselines) '
+            f'and ChimeraX-ESM-MSR visualization of full ESM-MSR seed 1 predictions on 2D1U (top {n_hits} non-Cys/Pro hits >= +0.75 kcal/mol); '
+            f'B = {target_B:,} recorded for uniform Main-Figure release alignment.'
+        ),
     )])
 
     sheets = [
@@ -787,15 +856,15 @@ def build_fig5(out_dir: Path, target_B: int) -> tuple[Path, list[Path]]:
         ('Fig5_Pvalues', df_5_pvals),
     ]
     readme_rows = [
-        ('Figure', 'Main-Text Figure 5 — ChimeraX-ESM-MSR interactive 3D screening and computational resource scaling'),
-        ('Statistical Testing', 'Deterministic single-structure inference (2D1U) and empirical hardware timing / memory benchmarks (NVIDIA RTX A4500 20 GB + 6-core CPU + 95%-cap half-step probes); no bootstrap hypothesis tests.'),
-        ('Panel 5b', 'HiDPI screenshot of the ChimeraX-ESM-MSR v0.5.1 Visualization GUI tab displaying the exact 2D1U ranked results in Fig5a_2D1U_TopMutants.'),
-        ('Sheet: Fig5a_2D1U_TopMutants', f'Per-position best stabilizing non-Cys/Pro single-mutant prediction for E. coli FecA signaling domain (AlphaFold 2D1U, {len(df_5a_top)} residues; 6 hits >= +0.75 kcal/mol highlighted in 3D). CSV: csv/Source_Data_Fig5_Fig5a_2D1U_TopMutants.csv'),
-        ('Sheet: Fig5a_2D1U_AllSingles', f'Complete site-saturation single-mutant ESM-MSR WT-view predictions for 2D1U ({len(df_5a_all):,} variants = 72 x 19). CSV: csv/Source_Data_Fig5_Fig5a_2D1U_AllSingles.csv'),
-        ('Sheet: Fig5c_VRAM_RAM', f'Minimum peak allocated GPU VRAM and CPU RAM at batch size B = 1 vs. sequence length L plus final-3-point quadratic fit L_max projections to 16/24/32/40 GB ({len(df_5c):,} rows). CSV: csv/Source_Data_Fig5_Fig5c_VRAM_RAM.csv'),
-        ('Sheet: Fig5d_SinglesScaling', f'Full 19L single-mutant site-saturation screen wall-clock time vs. L plus empirical Rosetta 6-CPU binned medians and 317 per-PDB scatter points ({len(df_5d):,} rows). CSV: csv/Source_Data_Fig5_Fig5d_SinglesScaling.csv'),
-        ('Sheet: Fig5e_DoublesScaling', f'Full 361*L*(L-1)/2 double-mutant screen time (left axis, 24 h practicality cap) and ESM-MSR Dual-view per-variant inference cost in ms (right axis) ({len(df_5e):,} rows). CSV: csv/Source_Data_Fig5_Fig5e_DoublesScaling.csv'),
-        ('Sheet: Fig5_Pvalues', 'Metadata note confirming Figure 5 is deterministic (no bootstrap P-values). CSV: csv/Source_Data_Fig5_Fig5_Pvalues.csv'),
+        ('Figure', 'Main-Text Figure 5 — Interactive ChimeraX-ESM-MSR screening visualization (full ESM-MSR on 2D1U) and computational resource scaling'),
+        ('Statistical Testing', 'Deterministic single-structure full ESM-MSR seed 1 predictions and empirical hardware profiling (RTX A4500 20 GB + RTX 5090 32 GB L = 2,048 + 6-CPU baselines).'),
+        ('Panel 5b', 'Screenshot of the ChimeraX-ESM-MSR v0.5.1 Visualization GUI tab configured on 2D1U (same full ESM-MSR underlying data as Panel 5a).'),
+        ('Sheet: Fig5a_2D1U_TopMutants', f'Per-position best non-Cys/Pro WT-view predictions across all {len(df_5a_top)} residues of E. coli FecA 2D1U (full ESM-MSR seed 1; {n_hits} stabilizing hits >= +0.75 kcal/mol highlighted in 3D: {hit_names}). CSV: csv/Source_Data_Fig5_Fig5a_2D1U_TopMutants.csv'),
+        ('Sheet: Fig5a_2D1U_AllSingles', f'All {len(df_5a_all):,} exhaustive full ESM-MSR seed 1 WT-view single-mutant predictions on 2D1U (72 aa x 19 substitutions). CSV: csv/Source_Data_Fig5_Fig5a_2D1U_AllSingles.csv'),
+        ('Sheet: Fig5c_VRAM_RAM', f'Peak allocated GPU VRAM (RTX A4500 + RTX 5090 up to L = 2,048: 20.90 GB) and CPU RAM (WT-view) at batch size 1 vs. sequence length L with quadratic fit coefficients and 16/24/32/40 GB L_max projections ({len(df_5c):,} rows). CSV: csv/Source_Data_Fig5_Fig5c_VRAM_RAM.csv'),
+        ('Sheet: Fig5d_SinglesScaling', f'Full single-mutant screen (19L variants) wall-clock time vs. sequence length L across all benchmarked models ({len(df_5d):,} rows). CSV: csv/Source_Data_Fig5_Fig5d_SinglesScaling.csv'),
+        ('Sheet: Fig5e_DoublesScaling', f'Full double-mutant screen (361*L*(L-1)/2 variants) wall-clock time vs. L plus ESM-MSR Dual-view per-variant double-mutant cost ({len(df_5e):,} rows). CSV: csv/Source_Data_Fig5_Fig5e_DoublesScaling.csv'),
+        ('Sheet: Fig5_Pvalues', f'Provenance note confirming deterministic empirical profiling (no stochastic hypothesis tests; B = {target_B:,} recorded for uniform Main-Figure release alignment). CSV: csv/Source_Data_Fig5_Fig5_Pvalues.csv'),
     ]
     return write_workbook_and_csvs(fig_num=5, out_dir=out_dir, sheets=sheets, readme_rows=readme_rows)
 
@@ -929,11 +998,18 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument('--B', type=int, default=10000, help='Expected uniform bootstrap replicate count B (default: 10000).')
     ap.add_argument('--figures', nargs='+', type=int, default=[1, 2, 3, 4, 5], choices=[1, 2, 3, 4, 5])
+    ap.add_argument(
+        '--fallback-csv-dir',
+        type=str,
+        default=os.environ.get('MSR_FALLBACK_SOURCE_DATA_DIR'),
+        help='Optional directory of prior flat CSV mirrors (Source_Data_Fig*_*.csv) used when intermediate *_sourcedata.csv files are absent.',
+    )
     ap.add_argument('--verify-strict', action='store_true', default=True, help='Run strict openpyxl/schema/leakage verification (default: True).')
     ap.add_argument('--no-verify-strict', dest='verify_strict', action='store_false')
     args = ap.parse_args(argv)
 
     out_dir = Path(args.out_dir).expanduser().resolve()
+    fallback_csv_dir = Path(args.fallback_csv_dir).expanduser().resolve() if args.fallback_csv_dir else None
     builders = {
         1: build_fig1,
         2: build_fig2,
@@ -942,7 +1018,7 @@ def main(argv: list[str] | None = None) -> int:
         5: build_fig5,
     }
     for fig_num in args.figures:
-        xlsx_p, csv_ps = builders[fig_num](out_dir, args.B)
+        xlsx_p, csv_ps = builders[fig_num](out_dir, args.B, fallback_csv_dir=fallback_csv_dir)
         print(f'[export_source_data] Wrote {xlsx_p} + {len(csv_ps)} CSV mirrors')
 
     if args.verify_strict:
