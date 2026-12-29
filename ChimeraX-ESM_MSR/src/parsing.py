@@ -136,7 +136,7 @@ _COMB_POS_TOKEN_RE = re.compile(r"^(-?\d+)([A-Za-z]?)$")
 
 
 def parse_combinatorial_positions(spec: str) -> Tuple[List[str], List[str]]:
-    """Parse comma/whitespace-separated PDB residue positions for Mode 5 combinatorial screening.
+    """Parse comma/whitespace-separated PDB residue positions for Mode 4 combinatorial screening.
 
     Returns ``(valid_normalized_positions, invalid_tokens)`` with duplicates removed
     while preserving input order. Supports negative residue numbers and insertion codes.

@@ -1364,8 +1364,11 @@ def run_chimerax_integration_suite(session) -> None:
         tool.device_combobox.setCurrentText(prev_dev)
         app.processEvents()
 
-        # Mode 4 (Fast Top-N Multis) argv with default order=2 (Doubles), top_n=1_000_000, Cys/Pro filters, and distance threshold
-        assert "Fast Top-N Multis" in tool.radio_fast_doubles.text()
+        # Mode 3 (Fast Top-N Multis) argv with default order=2 (Doubles), top_n=1_000_000, Cys/Pro filters, and distance threshold
+        assert not hasattr(tool, "radio_csv") and not hasattr(tool, "subset_df_edit")
+        assert tool.radio_explicit.text() == "2. Direct Mutations:"
+        assert tool.radio_fast_doubles.text() == "3. Fast Top-N Multis (2-Stage):"
+        assert tool.radio_combinatorial.text() == "4. Combinatorial Screen:"
         assert [tool.fast_order_combobox.itemData(i) for i in range(tool.fast_order_combobox.count())] == list(range(2, 11))
         assert tool.fast_order_combobox.currentData() == 2 and "Doubles" in tool.fast_order_combobox.currentText()
         assert not tool.fast_order_combobox.isEnabled()  # Disabled while Mode 1 is active
@@ -1582,8 +1585,8 @@ def run_chimerax_integration_suite(session) -> None:
         tool.backbone_combobox.setCurrentIndex(0)  # Auto (from checkpoint)
         app.processEvents()
 
-        # ---- Mode 5 (Combinatorial Screen): positions, >4 warning, Deterministic & MCMC argv ----
-        assert "Combinatorial Screen" in tool.radio_combinatorial.text()
+        # ---- Mode 4 (Combinatorial Screen): positions, >4 warning, Deterministic & MCMC argv ----
+        assert tool.radio_combinatorial.text() == "4. Combinatorial Screen:"
         assert not tool.comb_positions_edit.isEnabled()  # Disabled in Mode 1
         assert not tool.comb_warning_label.isVisible()
 

@@ -1345,7 +1345,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.selected_residues_edit.setPlaceholderText("e.g. 11,12,15A (blank = all)")
         self.selected_residues_edit.setToolTip(
             "Comma-separated PDB residue positions (supports negative indices & insertion codes like -2,15A). "
-            "Applies to Mode 1 and Mode 4 Stage-1 scan. Leave empty to screen all residues."
+            "Applies to Mode 1 and Mode 3 Stage-1 scan. Leave empty to screen all residues."
         )
         meth1_row2.addWidget(self.selected_residues_edit, stretch=1)
 
@@ -1376,35 +1376,20 @@ class ESM_MSR_Tool(ToolInstance):
         meth1_row3.addStretch()
         scope_layout.addLayout(meth1_row3)
 
-        # Mode 2: Input CSV
+        # Mode 2: Direct Mutations
         meth2_layout = QHBoxLayout()
-        self.radio_csv = QRadioButton("2. Input CSV:")
-        self.scope_btn_group.addButton(self.radio_csv)
-        meth2_layout.addWidget(self.radio_csv)
-
-        self.subset_df_edit = QLineEdit()
-        self.subset_df_edit.setPlaceholderText("Path to input mutations CSV...")
-        self.subset_df_edit.setToolTip("CSV with columns pdb_file, code, chain, and mut_type/mut_type_pdb (--input_csv).")
-        meth2_layout.addWidget(self.subset_df_edit, stretch=1)
-        self.subset_df_btn = QPushButton("Browse...")
-        self.subset_df_btn.clicked.connect(self._browse_subset_df)
-        meth2_layout.addWidget(self.subset_df_btn)
-        scope_layout.addLayout(meth2_layout)
-
-        # Mode 3: Direct Mutations
-        meth3_layout = QHBoxLayout()
-        self.radio_explicit = QRadioButton("3. Direct Mutations:")
+        self.radio_explicit = QRadioButton("2. Direct Mutations:")
         self.scope_btn_group.addButton(self.radio_explicit)
-        meth3_layout.addWidget(self.radio_explicit)
+        meth2_layout.addWidget(self.radio_explicit)
 
         self.mutations_edit = QLineEdit()
         self.mutations_edit.setPlaceholderText("e.g. A12C,A12C:D15E")
         self.mutations_edit.setToolTip("Comma-separated PDB-numbered mutations passed via --mutations (e.g. A12C,A12C:D15E).")
-        meth3_layout.addWidget(self.mutations_edit, stretch=1)
-        scope_layout.addLayout(meth3_layout)
+        meth2_layout.addWidget(self.mutations_edit, stretch=1)
+        scope_layout.addLayout(meth2_layout)
 
-        # Mode 4: Fast Top-N Multis (2-Stage, order 2..10, defaults to doubles)
-        self.radio_fast_doubles = QRadioButton("4. Fast Top-N Multis (2-Stage):")
+        # Mode 3: Fast Top-N Multis (2-Stage, order 2..10, defaults to doubles)
+        self.radio_fast_doubles = QRadioButton("3. Fast Top-N Multis (2-Stage):")
         self.radio_fast_doubles.setToolTip(
             "Stage 1: fast cached WT-pass singles scan. Selection: exact top-N additive multi-mutants "
             "of the chosen order (2=doubles through 10-mutants). Stage 2: dual-view (WT+MT) rescoring and re-ranking into a unified CSV."
@@ -1482,8 +1467,8 @@ class ESM_MSR_Tool(ToolInstance):
         meth4_row2.addStretch()
         scope_layout.addLayout(meth4_row2)
 
-        # Mode 5: Combinatorial Screen (required positions; Deterministic exhaustive or Heuristic MCMC)
-        self.radio_combinatorial = QRadioButton("5. Combinatorial Screen:")
+        # Mode 4: Combinatorial Screen (required positions; Deterministic exhaustive or Heuristic MCMC)
+        self.radio_combinatorial = QRadioButton("4. Combinatorial Screen:")
         self.radio_combinatorial.setToolTip(
             "Screen combinations of mutations across a required set of PDB residue positions using either "
             "Deterministic (exhaustive up to Max Muts) or Heuristic (batched parallel Metropolis-Hastings MCMC)."
@@ -1612,7 +1597,6 @@ class ESM_MSR_Tool(ToolInstance):
         screening_config_layout.addWidget(scope_group)
 
         self.radio_full.toggled.connect(self._update_scope_ui)
-        self.radio_csv.toggled.connect(self._update_scope_ui)
         self.radio_explicit.toggled.connect(self._update_scope_ui)
         self.radio_fast_doubles.toggled.connect(self._update_scope_ui)
         self.radio_combinatorial.toggled.connect(self._update_scope_ui)
@@ -1711,7 +1695,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.inference_view_combobox.addItem("Force Dual-view (WT + MT, slower on singles)", "dual_view")
         self.inference_view_combobox.setToolTip(
             "Controls whether the MT-context pass runs (--skip_reverse). "
-            "'Auto' (default) uses fast single-pass WT-view for Full Screen singles and Dual-view (WT+MT) for doubles, Input CSV, and Direct Mutations. "
+            "'Auto' (default) uses fast single-pass WT-view for Full Screen singles and Dual-view (WT+MT) for doubles, Direct Mutations, and Combinatorial Screen. "
             "Choose 'Force Dual-view' to run the MT pass on singles too, or 'Force WT-view only' for fast additive approximations."
         )
         adv_view_row.addWidget(self.inference_view_combobox, stretch=1)
@@ -3102,10 +3086,6 @@ class ESM_MSR_Tool(ToolInstance):
         else:
             self.distance_threshold_spinbox.setEnabled(self.enable_distance_checkbox.isChecked())
 
-        is_csv = self.radio_csv.isChecked()
-        self.subset_df_edit.setEnabled(is_csv)
-        self.subset_df_btn.setEnabled(is_csv)
-
         is_explicit = self.radio_explicit.isChecked()
         self.mutations_edit.setEnabled(is_explicit)
 
@@ -3227,7 +3207,7 @@ class ESM_MSR_Tool(ToolInstance):
         """Return True when inference should pass ``--skip_reverse`` (WT-view only).
 
         Default ('Auto'): WT-view for Full Screen singles screening (1 cached WT forward pass),
-        Dual-view (WT+MT) for doubles, Input CSV, and Direct Mutations.
+        Dual-view (WT+MT) for doubles, Direct Mutations, and Combinatorial Screen.
         Can be overridden in Advanced Model Options ('Force WT-view only' / 'Force Dual-view').
         """
         override = str(self.inference_view_combobox.currentData() or "").strip() if hasattr(self, "inference_view_combobox") else ""
@@ -3730,14 +3710,6 @@ class ESM_MSR_Tool(ToolInstance):
             self.python_env_edit.setText(folder_path)
             self.python_env = folder_path
             self.settings.setValue("python_env", folder_path)
-
-    def _browse_subset_df(self):
-        w = getattr(self.session.ui, "main_window", None)
-        fp, _ = QFileDialog.getOpenFileName(
-            w, "Select Subset DataFrame CSV", self._current_base_repo(), "CSV Files (*.csv);;All Files (*)"
-        )
-        if fp:
-            self.subset_df_edit.setText(os.path.normpath(fp))
 
     def _browse_generic(self, line_edit, title, filter_str, settings_key=None):
         w = getattr(self.session.ui, "main_window", None)
@@ -4708,7 +4680,7 @@ class ESM_MSR_Tool(ToolInstance):
                 return
 
             if (is_fast_doubles or is_combinatorial) and not resolved_ckpt and not resolved_cfg and not is_manual_zero_alpha:
-                mode_lbl = "Mode 5 (Combinatorial Screen)" if is_combinatorial else "Mode 4 (Fast Top-N Multis)"
+                mode_lbl = "Mode 4 (Combinatorial Screen)" if is_combinatorial else "Mode 3 (Fast Top-N Multis)"
                 self._report_error(
                     "Checkpoint Required",
                     f"{mode_lbl} requires a LoRA checkpoint (.safetensors, .ckpt, or hf://...), "
@@ -4775,7 +4747,6 @@ class ESM_MSR_Tool(ToolInstance):
         needs_pdb_export = self.radio_full.isChecked() or self.radio_explicit.isChecked() or is_fast_doubles or is_combinatorial
         current_model = None
         target_chain = self.pred_chain_id_combobox.currentText().strip()
-        resolved_subset_df = ""
         mutations_val = ""
         comb_valid_pos = []
         comb_strategy = "deterministic"
@@ -4835,7 +4806,7 @@ class ESM_MSR_Tool(ToolInstance):
                 if len(comb_valid_pos) < 2:
                     self._report_error(
                         "Positions Required",
-                        "Mode 5 (Combinatorial Screen) requires at least 2 comma-separated residue positions "
+                        "Mode 4 (Combinatorial Screen) requires at least 2 comma-separated residue positions "
                         "(e.g. 12,15,28). For a single position, use Mode 1 (Full Screen).",
                         popup=True,
                     )
@@ -4863,15 +4834,6 @@ class ESM_MSR_Tool(ToolInstance):
                     if ans != yes_btn:
                         self._set_status("Combinatorial run cancelled (lower Max Muts or switch to MCMC).", level="warning")
                         return
-        elif self.radio_csv.isChecked():
-            raw_subset = self.subset_df_edit.text().strip()
-            if not raw_subset:
-                self._report_error("Missing Input CSV", "Input CSV mode is selected, but no file path was provided.", popup=True)
-                return
-            resolved_subset_df = resolve_user_path(raw_subset, self.base_repo_path)
-            if not os.path.isfile(resolved_subset_df):
-                self._report_error("Input CSV Not Found", f"Input CSV file does not exist: '{resolved_subset_df}'.", popup=True)
-                return
 
         # ---- ALL VALIDATIONS PASSED: ENSURE OUTPUT DIR, CREATE TEMP DIR / WORKDIR AND EXPORT PDB ----
         if out_dir and not os.path.isdir(out_dir):
@@ -5076,8 +5038,6 @@ class ESM_MSR_Tool(ToolInstance):
                         script_args.append(f"{flag}={selected_res}")
                     else:
                         script_args += [flag, selected_res]
-            elif self.radio_csv.isChecked():
-                script_args += ["--input_csv", resolved_subset_df]
             elif self.radio_explicit.isChecked():
                 script_args += [
                     "--pdb_file", self.script_input_structure_path,
