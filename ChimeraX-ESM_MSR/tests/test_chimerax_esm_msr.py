@@ -782,6 +782,225 @@ def test_fast_multis_exactness_cliques_scaling_and_pipeline(tmp_path):
     assert hex_card.is_file() and hex_card.stat().st_size > 1000
 
 
+def test_combinatorial_screen_deterministic_mcmc_and_pipeline(tmp_path, capsys):
+    """Verify Mode 5 deterministic enumeration, exact Hastings-corrected MCMC, and mocked pipeline end-to-end."""
+    import math
+    import pandas as pd
+    import pytest
+    from PIL import Image
+
+    parsing, _, heatmap = _load_pure_modules()
+    comb = _load_submodule("combinatorial_screen")
+    fx = generate_synthetic_fixtures(tmp_path)
+
+    # 1. Position parsing & exact DP combinatorial_space_size (both parsing.py and combinatorial_screen.py)
+    assert comb.parse_positions_spec("-2, 14, 15a, 14, 15A") == ["-2", "14", "15A"]
+    assert parsing.parse_combinatorial_positions("-2, 14, 15a, BAD!") == (["-2", "14", "15A"], ["BAD!"])
+    with pytest.raises(ValueError):
+        comb.parse_positions_spec("12, BADPOS")
+
+    for k in range(1, 7):
+        assert comb.combinatorial_space_size(k) == (20**k - 1)
+        assert parsing.combinatorial_space_size(k) == (20**k - 1)
+    assert comb.combinatorial_space_size(5, max_mutations=2) == 5 * 19 + 10 * (19**2)
+    assert parsing.combinatorial_space_size(5, max_mutations=2) == 3705
+    assert comb.combinatorial_space_size(3, max_mutations=3, mut_counts_per_pos=[19, 18, 17]) == (20 * 19 * 18 - 1)
+
+    # 2. Deterministic enumeration & Cys/Pro filter behavior
+    wt_seq = "ACPGW"
+    seq_to_pdb = {1: "-2", 2: "14", 3: "15", 4: "15A", 5: "16"}
+    sites_all = comb.build_site_specs([1, 4], wt_seq, seq_to_pdb)
+    vars_2_full = comb.enumerate_combinatorial_variants(sites_all, max_mutations=None)
+    assert len(vars_2_full) == 399 and len(set(vars_2_full)) == 399
+    vars_2_cap1 = comb.enumerate_combinatorial_variants(sites_all, max_mutations=1)
+    assert len(vars_2_cap1) == 38
+
+    sites_3 = comb.build_site_specs([1, 4, 5], wt_seq, seq_to_pdb)
+    vars_3_cap2 = comb.enumerate_combinatorial_variants(sites_3, max_mutations=2)
+    assert len(vars_3_cap2) == 3 * 19 + 3 * (19**2)  # 1,140
+    assert all(
+        sum(aa != s.wt_aa for aa, s in zip(st, sites_3)) <= 2 for st in vars_3_cap2
+    )
+
+    # exclude_mut_cys/pro retains WT Cys (pos 2) and WT Pro (pos 3) while blocking mutations TO C/P
+    sites_mut_cp = comb.build_site_specs([1, 2, 3], wt_seq, seq_to_pdb, exclude_mut_cys=True, exclude_mut_pro=True)
+    assert [s.seq_pos for s in sites_mut_cp] == [1, 2, 3]
+    assert all("C" not in s.mut_aas and "P" not in s.mut_aas for s in sites_mut_cp)
+    assert len(sites_mut_cp[0].mut_aas) == 17  # WT=A -> 19 - 2
+    assert len(sites_mut_cp[1].mut_aas) == 18  # WT=C -> 19 - 1 (P only)
+
+    # 3. Exact detailed balance check for Hastings-corrected MCMC with max_mutations < k!
+    # Tiny 2-site space with 2 mutant AAs per site and max_mutations=1 (5 states total: WT has degree 4, each 1-mut has degree 2).
+    toy_sites = [
+        comb.SiteSpec(seq_pos=1, pdb_label="1", wt_aa="A", mut_aas=("V", "L")),
+        comb.SiteSpec(seq_pos=2, pdb_label="2", wt_aa="G", mut_aas=("I", "F")),
+    ]
+    toy_energy = {
+        ("A", "G"): 0.0,
+        ("V", "G"): 0.8,
+        ("L", "G"): -0.3,
+        ("A", "I"): 1.2,
+        ("A", "F"): 0.2,
+    }
+
+    def _toy_scorer(states):
+        return [
+            {"wt_lora_pred": toy_energy[st], "mt_lora_pred": toy_energy[st], "combined_pred": toy_energy[st], "epi_pred": 0.0}
+            for st in states
+        ]
+
+    res_db = comb.run_combinatorial_mcmc(
+        toy_sites, _toy_scorer, temperature=1.0, steps=4000, n_chains=4, max_mutations=1, seed=7
+    )
+    # Verify Hamming cap strictly respected (no 2-mutants ever evaluated!)
+    assert all(sum(a != s.wt_aa for a, s in zip(st, toy_sites)) <= 1 for st in res_db["records"])
+    # Compare empirical non-WT visit distribution to exact conditional Boltzmann distribution pi(x | x != WT)
+    non_wt_states = [st for st in toy_energy if st != ("A", "G")]
+    z_non_wt = sum(math.exp(toy_energy[st] / 1.0) for st in non_wt_states)
+    tot_vis = sum(res_db["visit_counts"].get(st, 0) for st in non_wt_states)
+    assert tot_vis > 5000
+    for st in non_wt_states:
+        p_emp = res_db["visit_counts"].get(st, 0) / tot_vis
+        p_exact = math.exp(toy_energy[st] / 1.0) / z_non_wt
+        assert abs(p_emp - p_exact) < 0.04, f"Detailed balance drift at {st}: emp={p_emp:.4f} vs exact={p_exact:.4f}"
+
+    # 4. Temperature, caching, Hamming cap, and reproducibility on a 5-site epistatic landscape
+    sites_5 = comb.build_site_specs([1, 2, 3, 4, 5], "ALVEG", {1: "-2", 2: "14", 3: "15", 4: "15A", 5: "16"})
+    target_opt = ("V", "I", "L", "K", "G")  # 4-mutant planted peak
+    eval_seen = []
+
+    def _epistatic_scorer(states):
+        out = []
+        for st in states:
+            eval_seen.append(st)
+            # Single-site additive + positive pairwise/higher-order bonus near target_opt
+            add = sum(0.8 if st[i] == target_opt[i] else (-0.4 if st[i] != sites_5[i].wt_aa else 0.0) for i in range(5))
+            matches = sum(1 for i in range(4) if st[i] == target_opt[i])
+            epi = 1.5 if matches >= 3 else (0.4 if matches == 2 else 0.0)
+            comb_v = add + epi
+            out.append({"wt_lora_pred": add, "mt_lora_pred": add + 2.0 * epi, "combined_pred": comb_v, "epi_pred": epi})
+        return out
+
+    # Reproducibility + caching check
+    eval_seen.clear()
+    m_a = comb.run_combinatorial_mcmc(sites_5, _epistatic_scorer, temperature=0.5, steps=60, n_chains=6, max_mutations=3, seed=99)
+    n_calls_a = len(eval_seen)
+    assert n_calls_a == len(set(eval_seen)), "Score cache must prevent duplicate model evaluations!"
+    assert all(sum(a != s.wt_aa for a, s in zip(st, sites_5)) <= 3 for st in m_a["records"])
+    assert m_a["cache_hits"] >= 0
+
+    m_b = comb.run_combinatorial_mcmc(sites_5, _epistatic_scorer, temperature=0.5, steps=60, n_chains=6, max_mutations=3, seed=99)
+    assert m_a["best_state"] == m_b["best_state"]
+    assert np.isclose(m_a["best_energy"], m_b["best_energy"])
+    assert m_a["total_accepted"] == m_b["total_accepted"] and m_a["model_evals"] == m_b["model_evals"]
+
+    # T=0.0 greedy vs low T vs high T acceptance ordering
+    m_greedy = comb.run_combinatorial_mcmc(sites_5, _epistatic_scorer, temperature=0.0, steps=60, n_chains=6, seed=11)
+    m_low = comb.run_combinatorial_mcmc(sites_5, _epistatic_scorer, temperature=0.05, steps=60, n_chains=6, seed=11)
+    m_high = comb.run_combinatorial_mcmc(sites_5, _epistatic_scorer, temperature=5.0, steps=60, n_chains=6, seed=11)
+    assert m_high["acceptance_rate"] > m_low["acceptance_rate"]
+    assert m_high["acceptance_rate"] > m_greedy["acceptance_rate"]
+    assert m_greedy["best_energy"] > 1.0
+
+    # 5. Mocked combinatorial_screen.main(): Deterministic (2 pos), Deterministic max_mutations=1, MCMC (5 pos >4 warning), and --skip_reverse
+    fake_repo = tmp_path / "fake_repo_comb"
+    (fake_repo / "src" / "esm_msr").mkdir(parents=True)
+    (fake_repo / "src" / "esm_msr" / "inference.py").write_text("# stub\n", encoding="utf-8")
+
+    mock_wt_seq = "ALVEGW"
+    mock_seq_to_pdb = {1: "-2", 2: "14", 3: "15", 4: "15A", 5: "16", 6: "17"}
+    mock_pdb_to_seq = {v: k for k, v in mock_seq_to_pdb.items()}
+    mock_dist = np.abs(np.arange(6)[:, None] - np.arange(6)[None, :]).astype(float) * 2.5
+
+    def _mock_score_muts(muts_list, *, skip_reverse=False, quiet=True):
+        out = []
+        for muts in muts_list:
+            wt_s = sum((ord(m) - ord(w)) * 0.05 + 0.1 * p for w, p, m in muts)
+            if skip_reverse:
+                out.append({"wt_lora_pred": wt_s, "mt_lora_pred": float("nan"), "combined_pred": float("nan"), "epi_pred": float("nan")})
+            else:
+                epi_s = 0.0 if len(muts) == 1 else 0.25 * (len(muts) - 1)
+                comb_s = wt_s + epi_s
+                out.append({"wt_lora_pred": wt_s, "mt_lora_pred": wt_s + 2.0 * epi_s, "combined_pred": comb_s, "epi_pred": epi_s})
+        return out
+
+    mock_ctx = {
+        "wt_seq": mock_wt_seq,
+        "seq_to_pdb": mock_seq_to_pdb,
+        "pdb_to_seq": mock_pdb_to_seq,
+        "dist_matrix": mock_dist,
+        "has_wt_cache": True,
+        "score_mut_tuples": _mock_score_muts,
+    }
+
+    with (
+        patch.object(comb, "_prepare_stage_structure", return_value=(str(fx["pdb"]), "A")),
+        patch.object(comb, "_load_model_and_scorer", return_value=mock_ctx),
+    ):
+        # (a) Deterministic 2 positions -> 399 non-WT variants (38 singles + 361 doubles)
+        out_det = tmp_path / "comb_det_2pos.csv"
+        rc = comb.main([
+            "--repo_dir", str(fake_repo), "--pdb_file", str(fx["pdb"]), "--code", "edge", "--chain", "A",
+            "--positions=-2,15A", "--strategy", "deterministic", "--output_csv", str(out_det),
+            "--zero_shot", "--device", "cpu", "--model_dtype", "float32",
+        ])
+        assert rc == 0 and out_det.is_file()
+        df_det = pd.read_csv(out_det)
+        assert len(df_det) == 399
+        assert int((df_det["n_mut"] == 1).sum()) == 38 and int((df_det["n_mut"] == 2).sum()) == 361
+        parsed_det = parsing.parse_esm_msr_csv(str(out_det), requested_score_col="combined_pred", target_chain="A")
+        assert parsed_det.ok and parsed_det.n_singles == 38 and parsed_det.n_doubles == 361
+
+        # (b) Deterministic 2 positions with max_mutations=1 -> 38 singles only
+        out_det1 = tmp_path / "comb_det_cap1.csv"
+        rc1 = comb.main([
+            "--repo_dir", str(fake_repo), "--pdb_file", str(fx["pdb"]), "--code", "edge", "--chain", "A",
+            "--positions=-2,15A", "--strategy", "deterministic", "--max_mutations", "1",
+            "--output_csv", str(out_det1), "--zero_shot", "--device", "cpu", "--model_dtype", "float32",
+        ])
+        assert rc1 == 0 and len(pd.read_csv(out_det1)) == 38
+
+        # (c) MCMC 5 positions (>4 emits exponential warning!) with max_mutations=3
+        out_mcmc = tmp_path / "comb_mcmc_5pos.csv"
+        capsys.readouterr()
+        rc_m = comb.main([
+            "--repo_dir", str(fake_repo), "--pdb_file", str(fx["pdb"]), "--code", "edge", "--chain", "A",
+            "--positions=-2,14,15,15A,16", "--strategy", "mcmc", "--max_mutations", "3",
+            "--temperature", "0.5", "--mcmc_steps", "15", "--mcmc_chains", "4", "--seed", "42",
+            "--output_csv", str(out_mcmc), "--zero_shot", "--device", "cpu", "--model_dtype", "float32",
+        ])
+        captured = capsys.readouterr().out
+        assert rc_m == 0 and out_mcmc.is_file()
+        assert "WARNING: 5 positions selected" in captured
+        df_m = pd.read_csv(out_mcmc)
+        assert (df_m["n_mut"] <= 3).all()
+        assert "mcmc_visits" in df_m.columns and "mcmc_first_step" in df_m.columns
+        # All 5 * 19 = 95 singles preserved cleanly in parsing.py even when MCMC visits some singles!
+        parsed_m = parsing.parse_esm_msr_csv(str(out_mcmc), requested_score_col="combined_pred", target_chain="A")
+        assert parsed_m.ok, parsed_m.error
+        assert parsed_m.n_singles == 95
+        assert parsed_m.n_multis >= 1
+        top_m_mcmc = parsing.select_top_m_pairs(parsed_m, top_m=5, sort_by="combined_pred", diverse_positions=False)
+        assert len(top_m_mcmc) >= 1
+        mcmc_card = tmp_path / "mcmc_card.png"
+        heatmap.export_pair_legend_card(top_m_mcmc, str(mcmc_card), dpi=120)
+        assert mcmc_card.is_file() and np.array(Image.open(mcmc_card)).shape[0] > 100
+
+        # (d) Deterministic with --skip_reverse drops combined_pred/mt_lora_pred/epi_pred cleanly
+        out_sr = tmp_path / "comb_det_skiprev.csv"
+        rc_sr = comb.main([
+            "--repo_dir", str(fake_repo), "--pdb_file", str(fx["pdb"]), "--code", "edge", "--chain", "A",
+            "--positions=-2,15A", "--strategy", "deterministic", "--skip_reverse",
+            "--output_csv", str(out_sr), "--zero_shot", "--device", "cpu", "--model_dtype", "float32",
+        ])
+        assert rc_sr == 0
+        df_sr = pd.read_csv(out_sr)
+        assert "wt_lora_pred" in df_sr.columns and "combined_pred" not in df_sr.columns and "epi_pred" not in df_sr.columns
+        parsed_sr = parsing.parse_esm_msr_csv(str(out_sr), requested_score_col="combined_pred", target_chain="A")
+        assert parsed_sr.ok and parsed_sr.effective_score_col == "wt_lora_pred"
+        assert parsed_sr.n_singles == 38 and parsed_sr.n_doubles == 361
+
+
 def test_heatmap_pair_card_palettes_and_env_discovery(tmp_path):
     from PIL import Image
 
@@ -1145,8 +1364,11 @@ def run_chimerax_integration_suite(session) -> None:
         tool.device_combobox.setCurrentText(prev_dev)
         app.processEvents()
 
-        # Mode 4 (Fast Top-N Multis) argv with default order=2 (Doubles), top_n=1_000_000, Cys/Pro filters, and distance threshold
-        assert "Fast Top-N Multis" in tool.radio_fast_doubles.text()
+        # Mode 3 (Fast Top-N Multis) argv with default order=2 (Doubles), top_n=1_000_000, Cys/Pro filters, and distance threshold
+        assert not hasattr(tool, "radio_csv") and not hasattr(tool, "subset_df_edit")
+        assert tool.radio_explicit.text() == "2. Direct Mutations:"
+        assert tool.radio_fast_doubles.text() == "3. Fast Top-N Multis (2-Stage):"
+        assert tool.radio_combinatorial.text() == "4. Combinatorial Screen:"
         assert [tool.fast_order_combobox.itemData(i) for i in range(tool.fast_order_combobox.count())] == list(range(2, 11))
         assert tool.fast_order_combobox.currentData() == 2 and "Doubles" in tool.fast_order_combobox.currentText()
         assert not tool.fast_order_combobox.isEnabled()  # Disabled while Mode 1 is active
@@ -1361,6 +1583,103 @@ def run_chimerax_integration_suite(session) -> None:
         tool.radio_full.setChecked(True)
         tool.zero_shot_checkbox.setChecked(False)
         tool.backbone_combobox.setCurrentIndex(0)  # Auto (from checkpoint)
+        app.processEvents()
+
+        # ---- Mode 4 (Combinatorial Screen): positions, >4 warning, Deterministic & MCMC argv ----
+        assert tool.radio_combinatorial.text() == "4. Combinatorial Screen:"
+        assert not tool.comb_positions_edit.isEnabled()  # Disabled in Mode 1
+        assert not tool.comb_warning_label.isVisible()
+
+        tool.radio_combinatorial.setChecked(True)
+        app.processEvents()
+        assert tool.comb_positions_edit.isEnabled()
+        assert tool.comb_grab_sel_button.isEnabled()
+        assert tool.comb_strategy_combobox.currentData() == "deterministic"
+        assert tool.comb_max_muts_spinbox.value() == 0  # Default: All (k)
+        assert not tool.comb_mcmc_widget.isVisible()
+        assert tool.inference_view_combobox.isEnabled()
+
+        # Grab Selection populates Mode 5 positions independently without overwriting Mode 1
+        tool.selected_residues_edit.setText("14,16")
+        run(session, f"select #{wt_model.id_string}/A:-2,15A")
+        QTest.mouseClick(tool.comb_grab_sel_button, Qt.MouseButton.LeftButton)
+        app.processEvents()
+        assert tool.comb_positions_edit.text() == "-2,15A"
+        assert tool.selected_residues_edit.text() == "14,16"
+        assert "399" in tool.comb_warning_label.text()
+        assert "Exponential" not in tool.comb_warning_label.text()
+
+        # Empty or 1 position in Mode 5 is blocked pre-flight
+        tool.comb_positions_edit.setText("15A")
+        with patch.object(tool_mod, "QProcess", _FakeProc), patch.object(tool_mod.QMessageBox, "critical"):
+            before_c = len(started_calls)
+            tool._initiate_run_prediction_script()
+            assert len(started_calls) == before_c
+
+        # >4 positions triggers live exponential warning & Deterministic confirmation dialog
+        tool.comb_positions_edit.setText("-2,14,15,15A,16")
+        app.processEvents()
+        assert tool.comb_warning_label.isVisible()
+        assert "Exponential" in tool.comb_warning_label.text() and "3,199,999" in tool.comb_warning_label.text()
+        tool.comb_max_muts_spinbox.setValue(2)
+        app.processEvents()
+        assert "3,705" in tool.comb_warning_label.text()
+
+        # Deterministic with >4 positions: clicking No cancels; clicking Yes launches combinatorial_screen.py
+        no_btn = tool_mod._qt_enum(tool_mod.QMessageBox, "StandardButton", "No")
+        yes_btn = tool_mod._qt_enum(tool_mod.QMessageBox, "StandardButton", "Yes")
+        with patch.object(tool_mod, "QProcess", _FakeProc), patch.object(tool_mod.QMessageBox, "warning", return_value=no_btn) as mock_warn:
+            before_c = len(started_calls)
+            tool._initiate_run_prediction_script()
+            assert mock_warn.called
+            assert len(started_calls) == before_c
+        with patch.object(tool_mod, "QProcess", _FakeProc), patch.object(tool_mod.QMessageBox, "warning", return_value=yes_btn) as mock_warn:
+            tool._initiate_run_prediction_script()
+            assert mock_warn.called
+            _prog_cd, args_cd, _wd_cd, _py_cd = started_calls[-1]
+            assert args_cd[1].endswith("combinatorial_screen.py")
+            assert "--positions=-2,14,15,15A,16" in args_cd
+            assert "--strategy" in args_cd and args_cd[args_cd.index("--strategy") + 1] == "deterministic"
+            assert "--max_mutations" in args_cd and args_cd[args_cd.index("--max_mutations") + 1] == "2"
+            assert "--temperature" not in args_cd
+            tool._on_proc_finished(0, tool_mod._PROC_NORMAL_EXIT)
+            assert "Combinatorial Screen (Deterministic) completed" in tool.status_label.text()
+            assert tool._auto_select_top_m_on_load is True
+
+        # Switch to Heuristic (MCMC): reveals MCMC controls, no Deterministic popup, passes T/steps/chains/seed/filter/skip_reverse
+        tool.comb_strategy_combobox.setCurrentIndex(tool.comb_strategy_combobox.findData("mcmc"))
+        app.processEvents()
+        assert tool.comb_mcmc_widget.isVisible()
+        assert tool.comb_temp_spinbox.isEnabled() and tool.comb_steps_spinbox.isEnabled() and tool.comb_chains_spinbox.isEnabled()
+        tool.comb_temp_spinbox.setValue(0.75)
+        tool.comb_steps_spinbox.setValue(150)
+        tool.comb_chains_spinbox.setValue(6)
+        tool.comb_seed_spinbox.setValue(7)
+        tool.comb_max_muts_spinbox.setValue(3)
+        tool.comb_exclude_mut_cp_checkbox.setChecked(True)
+        tool.inference_view_combobox.setCurrentIndex(tool.inference_view_combobox.findData("wt_only"))
+        with patch.object(tool_mod, "QProcess", _FakeProc), patch.object(tool_mod.QMessageBox, "warning") as mock_warn_mcmc:
+            tool._initiate_run_prediction_script()
+            mock_warn_mcmc.assert_not_called()
+            _prog_cm, args_cm, _wd_cm, _py_cm = started_calls[-1]
+            assert args_cm[1].endswith("combinatorial_screen.py")
+            assert "--strategy" in args_cm and args_cm[args_cm.index("--strategy") + 1] == "mcmc"
+            assert "--temperature" in args_cm and args_cm[args_cm.index("--temperature") + 1] == "0.75"
+            assert "--mcmc_steps" in args_cm and args_cm[args_cm.index("--mcmc_steps") + 1] == "150"
+            assert "--mcmc_chains" in args_cm and args_cm[args_cm.index("--mcmc_chains") + 1] == "6"
+            assert "--seed" in args_cm and args_cm[args_cm.index("--seed") + 1] == "7"
+            assert "--max_mutations" in args_cm and args_cm[args_cm.index("--max_mutations") + 1] == "3"
+            assert "--exclude_mut_cys" in args_cm and "--exclude_mut_pro" in args_cm
+            assert "--skip_reverse" in args_cm
+            tool._on_proc_finished(0, tool_mod._PROC_NORMAL_EXIT)
+            assert "Combinatorial Screen (MCMC) completed" in tool.status_label.text()
+
+        # Restore Mode 1 & defaults before remaining tests
+        tool.inference_view_combobox.setCurrentIndex(0)
+        tool.comb_exclude_mut_cp_checkbox.setChecked(False)
+        tool.comb_max_muts_spinbox.setValue(0)
+        tool.comb_strategy_combobox.setCurrentIndex(0)
+        tool.radio_full.setChecked(True)
         app.processEvents()
 
         # Direct hf:// URI in Checkpoint field passes through cleanly without missing-file error
@@ -1717,6 +2036,12 @@ def test_isolated_wheel_install_and_native_cli_commands(tmp_path):
     assert len(wheels) == 1, f"Expected v0.5.1 wheel, got {wheels}"
 
     # Verify zero third-party pandas/numpy wheels were pulled into ChimeraX user site-packages
+    # and combinatorial_screen.py was packaged alongside fast_doubles.py inside the wheel.
+    import zipfile
+    with zipfile.ZipFile(wheels[0]) as zf:
+        wnames = set(zf.namelist())
+        assert any(n.endswith("/fast_doubles.py") for n in wnames)
+        assert any(n.endswith("/combinatorial_screen.py") for n in wnames)
     for iso_sp in (iso_home / ".local" / "share" / "ChimeraX").glob("*/lib/python*/site-packages"):
         assert not list(iso_sp.glob("pandas*")), f"Unexpected pandas installed in {iso_sp}"
         assert not list(iso_sp.glob("numpy*")), f"Unexpected numpy installed in {iso_sp}"

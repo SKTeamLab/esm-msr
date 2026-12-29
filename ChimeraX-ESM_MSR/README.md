@@ -29,7 +29,8 @@ Interactive UCSF ChimeraX plugin (**v0.5.1**, bundle `ChimeraX-ESM-MSR`, package
 
 - **Zero-Terminal First-Run Setup & Auto-Path Configuration**: On first launch, the plugin automatically locates your `esm-msr` checkout from ChimeraX's install metadata (`direct_url.json` / source path), autofills `Base Repo Dir`, `Output CSV`, and `Checkpoint`, and auto-selects any existing ready `[esm_msr, esm, torch]` environment on disk. If no Python environment exists yet, click **`One-Click Setup...`** (or **`Setup...`**) to create an isolated Python 3.11 `msr_venv` (using ChimeraX's bundled Python 3.11 on ChimeraX `1.10–1.12`, or automatically downloading a ~25 MB standalone portable Python 3.11 on ChimeraX `1.13+`) and install GPU/CPU PyTorch + ESM-MSR directly inside ChimeraX with live progress and `STOP` cancellation.
 - **Live Subprocess Inference & One-Click Env Discovery**: Export any open PDB/mmCIF structure (or specific model in an NMR ensemble) and launch `inference.py` or two-stage `fast_doubles.py` in your local Python/conda/venv environment. Use **`Auto-Detect`** to discover local conda/mamba/venv environments on disk (~25 ms, prioritizing `[esm_msr, esm, torch]`), monitor live `tqdm` progress and stage banners in the footer and collapsible in-panel log console, and terminate safely with **`STOP`**.
-- **Two-Stage Fast Multi-Mutant Selection (`4. Fast Top-N Multis (2-Stage)`)**: Discover top stabilizing multi-mutants of any order $k \in [2, 10]$ (defaulting to **`2 (Doubles)`**) across the entire protein in ~1 minute on GPU without scoring all $O(L^k)$ combinations — Stage 1 runs a single cached WT-context pass, an exact monotone-tree / clique branch-and-bound heap selects the Top-$N$ additive $k$-mutants (scaling $N = 1\text{–}1{,}000{,}000$ in `< 1 s`), and Stage 2 rescores those Top-$N$ candidates with the full dual-view WT+MT model and re-ranks them into a unified CSV.
+- **Two-Stage Fast Multi-Mutant Selection (`3. Fast Top-N Multis (2-Stage)`)**: Discover top stabilizing multi-mutants of any order $k \in [2, 10]$ (defaulting to **`2 (Doubles)`**) across the entire protein in ~1 minute on GPU without scoring all $O(L^k)$ combinations — Stage 1 runs a single cached WT-context pass, an exact monotone-tree / clique branch-and-bound heap selects the Top-$N$ additive $k$-mutants (scaling $N = 1\text{–}1{,}000{,}000$ in `< 1 s`), and Stage 2 rescores those Top-$N$ candidates with the full dual-view WT+MT model and re-ranks them into a unified CSV.
+- **Combinatorial Screen (`4. Combinatorial Screen`)**: Screen combinations across a user-specified set of residue positions (with an automatic exponential-cost warning above 4 positions) using either **Deterministic** exhaustive enumeration (all $20^k - 1$ non-WT combinations, or capped by `Max Muts` Hamming order $1 \dots m_{\max}$) or **Heuristic (MCMC)** batched parallel Metropolis–Hastings sampling with adjustable temperature $T$, steps, chains, score caching, and exact Hastings boundary correction (`ChimeraX-ESM_MSR/src/combinatorial_screen.py`).
 - **Categorical Pair / Multi-Mutant Visualization (`Top-M Ranked Pairs`)**: Publication-grade 3D visualization purpose-built for distant/non-proximal top double and higher-order multi-mutants ($k = 2\text{–}10$) using colorblind-friendly **Okabe–Ito** categorical coloring on a neutral matte cartoon backdrop, with **`Disjoint residues`** deduplication, optional subtle dashed connectors (minimum spanning tree $k-1$ Cα–Cα links for $k \ge 3$), color-matched 3D labels, stacked 2D on-canvas legend, and **`Isolate Pair`** / **`Show All`** spotlighting.
 - **Interactive 3D Stability, Epistasis & Results Table**:
   - **Singles**, **WT epistasis**, **MT epistasis**, and **Top-M Ranked Pairs** display modes.
@@ -141,7 +142,7 @@ No GPU or PyTorch setup is needed to test visualization and 2D export with the b
 3. **`Base Repo Dir:`**, **`Output CSV:`**, and **`Checkpoint:`** (`hf://sareeves96/esm-msr/lora_seed1.safetensors`, or local `LoRA_models/esm-msr/lora_seed1.safetensors` if downloaded) are **auto-filled** from your plugin install location.
 4. Confirm the green **`✓ Python env ready`** status line below **`Python Env:`** (auto-selected on startup if a ready environment exists). On a brand-new machine, click **`One-Click Setup...`** to create `msr_venv` and install PyTorch + ESM-MSR automatically (~2–5 min), or click **`Auto-Detect`** to pick an existing conda/venv environment.
 5. Under **`Compute Environment`**, select **`Compute Device:`** (`cuda`), **`Model Precision (dtype):`** (`bfloat16` on Ampere+ CUDA GPUs), and **`Batch Size:`** (`16` or `32`).
-6. Under **`Screening Config -> Mutation Scope`**, select **`4. Fast Top-N Multis (2-Stage):`**:
+6. Under **`Screening Config -> Mutation Scope`**, select **`3. Fast Top-N Multis (2-Stage):`**:
    - Choose **`Order:`** (`2 (Doubles)` by default, or `3 (Triples)` through `10-mutants`), set **`Top N:`** to `1000`, and set **`Top M:`** to `5`.
    - Optionally check **`Filter Cys/Pro before Stage 2`** (recommended when avoiding disulfide artifacts) and/or **`Dist <=`** if you want to restrict to proximal combinations (leave unchecked to discover distant stabilizing combinations).
 7. Click **`Run Prediction Script`**. Expand **`▸ Show Log Console`** if you want to inspect live `[Stage 1/2]`, `[Selection]`, and `[Stage 2/2]` output.
@@ -174,15 +175,15 @@ Exhaustive dual-view multi-mutant screening scales as $O(L^k)$ forward passes �
 
    On `CCDB_ECOLI.pdb` (Chain A, 101 aa, RTX 5090, `bfloat16`, `batch_size=32`), a full Top-1,000 doubles run completes in **65.9 s** total (29.7 s Stage 1 + 0.01 s selection from 1.84M raw pairs + 36.1 s Stage 2).
 
-### GUI Controls (Tab 1 Mode 4)
+### GUI Controls (Tab 1 Mode 3)
 
-Select **`4. Fast Top-N Multis (2-Stage):`** under **Screening Config -> Mutation Scope**:
+Select **`3. Fast Top-N Multis (2-Stage):`** under **Screening Config -> Mutation Scope**:
 - **`Order:`** (`2 (Doubles)` default, `3 (Triples)`, `4 (Quads)`, `5-mutants` through `10-mutants`) — number of simultaneous mutations per multi-mutant (`--order`).
 - **`Top N:`** (`1–1,000,000`, default `1000`) — number of top additive multi-mutants forwarded to Stage-2 dual-view rescoring.
 - **`Top M:`** (`1–12`, default `5`) — bidirectionally synced with Tab 2's **`Top M Pairs:`** spinbox; automatically applied when clicking **`Load Last Output`**.
 - **`Filter Cys/Pro before Stage 2`** *(unchecked by default)* — passes `--exclude_wt_cys --exclude_wt_pro --exclude_mut_cys --exclude_mut_pro` before selection (any checked Tab 2 **`No WT/Mut Cys/Pro`** boxes are also forwarded, so `--exclude_mut_cys` is passed by default unless **`No Mut Cys`** is unchecked).
 - **`Dist <=`** (`0.0–100.0` Å, default `10.0 Å`, *unchecked by default*) — optionally requires all pairs of mutated residues within each multi-mutant to lie within the specified WT heavy-atom distance. Leave unchecked to discover non-proximal stabilizing combinations.
-- **`Positions:`** / **`Grab Selection`** / **`Invert (Except)`** from Mode 1 also apply to the Mode 4 Stage-1 scan. **`Inference View`** (in `Advanced Model Options`) is automatically disabled in Mode 4 because Stage 1 always uses WT-view and Stage 2 always runs the full dual-view pass.
+- **`Positions:`** / **`Grab Selection`** / **`Invert (Except)`** from Mode 1 also apply to the Mode 3 Stage-1 scan. **`Inference View`** (in `Advanced Model Options`) is automatically disabled in Mode 3 because Stage 1 always uses WT-view and Stage 2 always runs the full dual-view pass.
 
 ### Standalone CLI Usage (`fast_doubles.py`)
 
@@ -293,7 +294,7 @@ The plugin window (**ESM-MSR Predictor & Visualizer**) is organized into two ver
 | **`LoRA Config:`** (`Browse...`) | Optional `.json` (`--lora_config`) or `.yaml`/`.yml` (`--hparams_path`). Leave blank to auto-detect `hparams.yaml` in the checkpoint's directory. An inline red warning banner alerts you if either file is missing or if the selected `Base Model` does not match the checkpoint's `hparams.yaml` backbone. |
 
 > **Zero-Shot Pretrained Base Model vs. Manual `σ = 0` Control**:
-> - **Standard Zero-Shot (Recommended)**: Pick any **`Base Model:`** (`ESM3-small-open`, `ESMC-600M`, or `ESMC-6B`) and check **`Zero-shot (pretrained base model)`** under **Screening Parameters** (works in all 4 modes including Mode 4). This omits checkpoints/configs and locks `Sigma (σ) = 0.0`, `Mask Strategy = independent`, calibration heads disabled, and `pLDDT Mode = one` on ESM3 (`--zero_shot --sigma 0.0 --mask_strategy independent --disable_calibration`, plus `--plddt_mode one` on ESM3 and `--backbone <selected>` when set). Unchecking restores all controls back to their defaults.
+> - **Standard Zero-Shot (Recommended)**: Pick any **`Base Model:`** (`ESM3-small-open`, `ESMC-600M`, or `ESMC-6B`) and check **`Zero-shot (pretrained base model)`** under **Screening Parameters** (works in all 4 modes). This omits checkpoints/configs and locks `Sigma (σ) = 0.0`, `Mask Strategy = independent`, calibration heads disabled, and `pLDDT Mode = one` on ESM3 (`--zero_shot --sigma 0.0 --mask_strategy independent --disable_calibration`, plus `--plddt_mode one` on ESM3 and `--backbone <selected>` when set). Unchecking restores all controls back to their defaults.
 > - **Custom / Non-Standard Controls**: Leave **`Zero-shot (pretrained base model)`** unchecked and configure **`Sigma (σ)`**, **`Mask Strategy`**, and **`▸ Advanced Model Options`** manually. Setting `Sigma (σ) = 0.0` manually without checking `Zero-shot` displays an inline warning noting which non-standard settings (e.g. active calibration heads, `pLDDT = zero`, or unmasked scoring) remain active.
 
 #### Screening Config
@@ -304,22 +305,27 @@ The plugin window (**ESM-MSR Predictor & Visualizer**) is organized into two ver
 - **`Mutation Scope (Mutually Exclusive)`** — selecting one radio disables the controls for the other three:
   1. **`1. Full Screen:`**
      - Mode dropdown: `singles` (site-saturation mutagenesis) or `singles+doubles` (singles + double-mutant epistasis) (`--mode`).
-     - **`Invert (Except)`**: switches `--screen_residues` to `--screen_residues_except` (shared with Mode 4).
-     - **`Positions:`** + **`Grab Selection`**: comma-separated PDB residue positions (supports negative indices and insertion codes such as `-2,15A`; leave blank to screen all residues; shared with Mode 4 Stage-1). **`Grab Selection`** reads currently selected atoms restricted strictly to the chosen `Target Model` and `Chain`, preserving insertion codes.
+     - **`Invert (Except)`**: switches `--screen_residues` to `--screen_residues_except` (shared with Mode 3).
+     - **`Positions:`** + **`Grab Selection`**: comma-separated PDB residue positions (supports negative indices and insertion codes such as `-2,15A`; leave blank to screen all residues; shared with Mode 3 Stage-1). **`Grab Selection`** reads currently selected atoms restricted strictly to the chosen `Target Model` and `Chain`, preserving insertion codes.
      - **`Filter doubles by WT heavy-atom distance (Å):`** + spinbox (`0.0–100.0`, default `6.0`): enabled only when `singles+doubles` is selected. When checked, passes `--distance_threshold <val> --calculate_distances` (otherwise `--distance_threshold -1`).
-  2. **`2. Input CSV:`** + path + **`Browse...`**: passes `--input_csv <file>` (must contain a single unique `pdb_file` + `chain` combination and a mutation column `mut_type`, `mut_type_renumbered`, or `mut_type_pdb`). Skips temporary PDB export.
-  3. **`3. Direct Mutations:`** + text field: passes `--mutations <list>` for comma-separated PDB-numbered mutations (e.g., `A12C,A12C:D15E`).
-  4. **`4. Fast Top-N Multis (2-Stage):`**
+  2. **`2. Direct Mutations:`** + text field: passes `--mutations <list>` for comma-separated PDB-numbered mutations (e.g., `A12C,A12C:D15E`).
+  3. **`3. Fast Top-N Multis (2-Stage):`**
      - **`Order:`** (`2 (Doubles)` default through `10-mutants`), **`Top N:`** (`1–1,000,000`, default `1000`), and **`Top M:`** (`1–12`, default `5`, synced with Tab 2).
      - **`Filter Cys/Pro before Stage 2`** & optional **`Dist <=`** (`0.0–100.0` Å, default `10.0 Å`, off by default).
      - Invokes `ChimeraX-ESM_MSR/src/fast_doubles.py --order <k>`, streams stage progress into the status bar and log console, and auto-switches to **`Top-M Ranked Pairs`** upon **`Load Last Output`**.
+  4. **`4. Combinatorial Screen:`**
+     - **`Positions:`** + **`Grab Selection`** *(required; at least 2 comma-separated PDB residue positions, supporting negative indices and insertion codes)*. Specifying **more than 4 positions** displays an exponential-cost warning (and asks for confirmation before launching Deterministic runs).
+     - **`Strategy:`** — **`Deterministic (Exhaustive)`** evaluates all non-WT combinations across orders $1 \dots m_{\max}$ (`20^k - 1` when **`Max Muts:`** is left at `All (k)`), or **`Heuristic (MCMC)`** runs batched parallel Metropolis–Hastings sampling over all 20 amino acids (including WT reversion) with adjustable **`Temp (T):`** (default `0.50` kcal/mol; `0.00` = greedy hill climbing), **`Steps:`** (default `200`), **`Chains:`** (default `8`), and **`Seed:`** (default `42`).
+     - **`Max Muts:`** (`All (k)` default, or `1–50`) — optional cap on simultaneous mutations per variant (Hamming order $1 \dots m_{\max}$; honored in both Deterministic and MCMC with exact Hastings boundary correction).
+     - **`Exclude Mut Cys/Pro`** — blocks substitutions *to* Cys/Pro while retaining all explicitly selected wild-type positions.
+     - Invokes `ChimeraX-ESM_MSR/src/combinatorial_screen.py`, respects **`Inference View`** (dual-view by default, or WT-only `--skip_reverse`), and auto-switches to **`Top-M Ranked Pairs`** upon **`Load Last Output`**.
 - **`Screening Parameters`**:
   - **`Zero-shot (pretrained base model)`** *(unchecked by default)* — canonical zero-shot preset passing `--zero_shot --sigma 0.0 --mask_strategy independent --disable_calibration` (plus `--plddt_mode one` for ESM3 and `--backbone <selected>` when `Base Model` is set; omits checkpoint/config; works across Modes 1–4). Automatically locks all governed controls and restores defaults when unchecked.
   - **`Mask Strategy:`** — `Checkpoint default` (omits `--mask_strategy` so inference uses `hparams.yaml`), `none (unmasked)`, `marginal`, or `independent`.
   - **`Sigma (σ):`** (`0.0–100.0`, step `0.1`, default `1.0`) — passes `--sigma`, scaling both WT and MT LoRA α together at their trained ratio (`1.0` = trained ESM-MSR model; `0.0` = zero-LoRA with inline warning when `Zero-shot` is unchecked).
   - **`Replace non-canonical residues`** *(checked by default)* — runs PDBFixer replacement (e.g. `MSE -> MET`) prior to inference. Uncheck to pass `--skip_fix_noncanonical`.
   - **`▸ Advanced Model Options`** *(collapsible, collapsed by default)*:
-    - **`Inference View:`** — `Auto (WT-view singles / Dual-view doubles)` *(default; disabled in Mode 4)* passes `--skip_reverse` automatically for `Full Screen: singles` (single cached WT forward pass) and runs full Dual-view (`WT + MT`) for `singles+doubles`, `Input CSV`, and `Direct Mutations`. Switch to **`Force Dual-view (WT + MT)`** to also run the MT pass on singles, or **`Force WT-view only (--skip_reverse)`** for fast additive approximations on doubles/CSVs.
+    - **`Inference View:`** — `Auto (WT-view singles / Dual-view doubles)` *(default; disabled in Mode 3)* passes `--skip_reverse` automatically for `Full Screen: singles` (single cached WT forward pass) and runs full Dual-view (`WT + MT`) for `singles+doubles`, `Direct Mutations`, and `Combinatorial Screen`. Switch to **`Force Dual-view (WT + MT)`** to also run the MT pass on singles, or **`Force WT-view only (--skip_reverse)`** for fast additive approximations on doubles or combinatorial screens.
     - **`pLDDT Mode:`** — `Checkpoint default`, `zero (zeros)`, `one (1.0 on finite coords)`, or `infer (from PDB)` (`--plddt_mode`).
     - **`Enable calibration heads`** *(checked by default)* — uncheck to pass `--disable_calibration` and output raw log-odds.
     - **`Override per-head masking (WT / MT)`** — disables symmetric `Mask Strategy` and unlocks independent **`WT Mask`** (`--mask_strategy_wt`) and **`MT Mask`** (`--mask_strategy_mt`) dropdowns.
@@ -406,7 +412,7 @@ The plugin window (**ESM-MSR Predictor & Visualizer**) is organized into two ver
 - **Row 1**:
   - **`Run Prediction Script`** — validates all inputs before creating temporary files, exports the active target model if needed, and starts `inference.py` or `fast_doubles.py`. Switches to a red **`STOP`** button while running.
   - **`Load CSV`** — opens a file dialog (defaulting to the last completed output directory when available) to load and visualize any ESM-MSR prediction CSV.
-  - **`Load Last Output`** — one-click shortcut (enabled whenever a finished run output or the configured `Output CSV` exists on disk) that switches to Tab 2 (auto-selecting `Top-M Ranked Pairs` after a Mode 4 run) and loads the file immediately.
+  - **`Load Last Output`** — one-click shortcut (enabled whenever a finished run output or the configured `Output CSV` exists on disk) that switches to Tab 2 (auto-selecting `Top-M Ranked Pairs` after a Mode 3 or Mode 4 run) and loads the file immediately.
 - **Row 2**:
   - **`Update Visualization`** — re-parses the currently loaded CSV and refreshes the 3D scene and `Ranked Results` table using the current Tab 2 settings and selected `Chain`.
   - **`Reset / Clear Viz`** — closes all ESM-MSR generated mutant clones, deletes only the `"ESM-MSR Epistasis"` and `"ESM-MSR Ranked Pairs"` pseudobond groups and `esm_msr_leg_*` 2D legend labels, and resets the target model to a clean white ribbon without disturbing other open models or user pseudobonds.

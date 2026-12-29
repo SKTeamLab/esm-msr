@@ -364,8 +364,11 @@ def export_pair_legend_card(
         if raw_s and ":" in raw_s:
             toks = [t.strip() for t in raw_s.split(":") if t.strip()]
             if len(toks) > 4:
-                mid = (len(toks) + 1) // 2
-                return " + ".join(toks[:mid]) + "\n+ " + " + ".join(toks[mid:])
+                if len(toks) <= 8:
+                    mid = (len(toks) + 1) // 2
+                    return " + ".join(toks[:mid]) + "\n+ " + " + ".join(toks[mid:])
+                chunks = [" + ".join(toks[i:i + 4]) for i in range(0, len(toks), 4)]
+                return chunks[0] + "".join("\n+ " + ch for ch in chunks[1:])
             return " + ".join(toks)
         m1 = _pair_attr(p_obj, "mut1_str", "")
         m2 = _pair_attr(p_obj, "mut2_str", "")
@@ -374,7 +377,7 @@ def export_pair_legend_card(
     has_higher = any(int(_pair_attr(p, "n_mut", 2) or 2) >= 3 or str(_pair_attr(p, "mut_str", "")).count(":") >= 2 for p in pairs)
     mut_labels = [_format_mut_label(p) for p in pairs]
     max_line_len = max((max(len(ln) for ln in lbl.splitlines()) for lbl in mut_labels), default=14)
-    has_wrapped = any("\n" in lbl for lbl in mut_labels)
+    max_lines = max((len(lbl.splitlines()) for lbl in mut_labels), default=1)
     mut_col_w = max(2.25, min(5.4, 0.145 * max_line_len + 0.5))
 
     # Dynamic column layout: (header, width_weight, align)
@@ -395,7 +398,7 @@ def export_pair_legend_card(
 
     total_w = sum(w for _, w, _ in columns)
     fig_w = max(6.4, min(14.0, 0.92 * total_w + 0.8))
-    row_h_in = 0.56 if has_wrapped else 0.42
+    row_h_in = 0.42 if max_lines <= 1 else (0.56 if max_lines == 2 else 0.24 * max_lines + 0.14)
     header_h_in = 0.95
     footer_h_in = 0.25
     fig_h = header_h_in + row_h_in * len(pairs) + footer_h_in
