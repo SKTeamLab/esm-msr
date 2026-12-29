@@ -734,8 +734,9 @@ def render_top_m_pairs(
     clone_ids: List[str] = []
     matched_positions = 0
 
-    # 2. Per-pair clones, sidechains, anchor ribbon highlights, 3D labels, and connectors
+    # 2. Per-multi-mutant clones, sidechains, anchor ribbon highlights, 3D labels, and connectors
     for p in ranked_pairs:
+        sites = p.site_entries()
         clone = create_mutated_clone(
             session,
             wt_model,
@@ -754,74 +755,98 @@ def render_top_m_pairs(
         run(session, f"hide #{cid} ribbons")
         run(session, f"hide #{cid} atoms")
 
-        # Mutate ONLY this pair's two residues
-        plan = {
-            (p.chain, p.pos1): p.mut1,
-            (p.chain, p.pos2): p.mut2,
-        }
+        # Mutate ALL k residues of this multi-mutant (k = 2..10)
+        plan = {(p.chain, s["pos"]): s["mut"] for s in sites}
         matched_positions += apply_swapaa(session, cid, clone, plan)
 
-        pos1_s = format_res_pos(p.pos1)
-        pos2_s = format_res_pos(p.pos2)
-        pair_spec = f"#{cid}/{p.chain}:{pos1_s},{pos2_s}"
+        pos_strs = [format_res_pos(s["pos"]) for s in sites]
+        pos_csv = ",".join(pos_strs)
+        pair_spec = f"#{cid}/{p.chain}:{pos_csv}"
 
         # Show ONLY mutated sidechains (~@N,C,O,OXT includes CA + sidechain, so Gly CA shows too)
         run(session, f"show ({pair_spec}) & ~@N,C,O,OXT & ~H atoms")
         run(session, f"style ({pair_spec}) stick")
         run(session, f"size ({pair_spec}) stickRadius 0.25")
-        if p.mut1 == "G":
-            run(session, f"style #{cid}/{p.chain}:{pos1_s} & @CA sphere")
-            run(session, f"size #{cid}/{p.chain}:{pos1_s} & @CA atomRadius 0.45")
-        if p.mut2 == "G":
-            run(session, f"style #{cid}/{p.chain}:{pos2_s} & @CA sphere")
-            run(session, f"size #{cid}/{p.chain}:{pos2_s} & @CA atomRadius 0.45")
+        for s, pos_s in zip(sites, pos_strs):
+            if s["mut"] == "G":
+                run(session, f"style #{cid}/{p.chain}:{pos_s} & @CA sphere")
+                run(session, f"size #{cid}/{p.chain}:{pos_s} & @CA atomRadius 0.45")
 
-        # Color sidechain carbons with pair categorical hue, keep heteroatoms (N, O, S) legible
+        # Color sidechain carbons with categorical hue, keep heteroatoms (N, O, S) legible
         run(session, f"color ({pair_spec}) {p.color_hex} target a")
         run(session, f"color ({pair_spec}) byhetero target a")
 
         # Highlight anchor ribbon segments on the neutral WT backbone
-        wt_pair_spec = f"#{wt_id}/{p.chain}:{pos1_s},{pos2_s}"
+        wt_pair_spec = f"#{wt_id}/{p.chain}:{pos_csv}"
         run(session, f"color ({wt_pair_spec}) {p.color_hex} target c")
         run(session, f"transparency ({wt_pair_spec}) 0 target c")
 
         # 3D residue labels attached to clone residues (auto-hide on isolate / auto-close on reset)
         if show_labels_3d:
-            t1 = f"#{p.rank} {p.mut1_str}".replace('"', "'")
-            t2 = f"#{p.rank} {p.mut2_str}".replace('"', "'")
             try:
-                run(
-                    session,
-                    f'label #{cid}/{p.chain}:{pos1_s} residues text "{t1}" '
-                    f"color {p.color_hex} height 0.85 bgColor white",
-                )
-                run(
-                    session,
-                    f'label #{cid}/{p.chain}:{pos2_s} residues text "{t2}" '
-                    f"color {p.color_hex} height 0.85 bgColor white",
-                )
+                for s, pos_s in zip(sites, pos_strs):
+                    lbl_t = f"#{p.rank} {s['mut_str']}".replace('"', "'")
+                    run(
+                        session,
+                        f'label #{cid}/{p.chain}:{pos_s} residues text "{lbl_t}" '
+                        f"color {p.color_hex} height 0.85 bgColor white",
+                    )
             except Exception as e:
-                session.logger.warning(f"Could not place 3D label for pair #{p.rank}: {e}")
+                session.logger.warning(f"Could not place 3D label for multi-mutant #{p.rank}: {e}")
 
-        # Subtle C-alpha to C-alpha pseudobond in dedicated group
-        pb_obj = None
+        # Subtle C-alpha to C-alpha pseudobonds in dedicated group:
+        # 1 edge for doubles (k=2); Prim's minimum spanning tree (k-1 edges) for higher-order multis (k>=3).
+        pb_objs = []
         if pbg is not None:
             res_lookup = build_residue_lookup(clone)
-            r1 = res_lookup.get((p.chain, p.pos1))
-            r2 = res_lookup.get((p.chain, p.pos2))
-            if r1 is not None and r2 is not None:
-                a1 = next((a for a in r1.atoms if a.name == "CA"), None) or (r1.atoms[0] if len(r1.atoms) else None)
-                a2 = next((a for a in r2.atoms if a.name == "CA"), None) or (r2.atoms[0] if len(r2.atoms) else None)
-                if a1 is not None and a2 is not None:
-                    pb_obj = pbg.new_pseudobond(a1, a2)
-                    pb_obj.color = hex_to_rgba(p.color_hex, alpha=215 if norm_conn == "dashed" else 235)
-                    pb_obj.radius = 0.15 if norm_conn == "dashed" else 0.16
-                    pb_obj.shown_when_atoms_hidden = True
+            ca_atoms = []
+            for s in sites:
+                res_obj = res_lookup.get((p.chain, s["pos"]))
+                if res_obj is not None:
+                    a_obj = next((a for a in res_obj.atoms if a.name == "CA"), None) or (
+                        res_obj.atoms[0] if len(res_obj.atoms) else None
+                    )
+                    if a_obj is not None:
+                        ca_atoms.append(a_obj)
+            if len(ca_atoms) == 2:
+                edges = [(0, 1)]
+            elif len(ca_atoms) > 2:
+                # Prim's MST over Euclidean C-alpha coordinates keeps 3D view uncluttered
+                coords_ca = np.asarray([a.coord for a in ca_atoms], dtype=float)
+                n_ca = len(ca_atoms)
+                in_tree = {0}
+                edges = []
+                while len(in_tree) < n_ca:
+                    best_e = None
+                    best_d2 = float("inf")
+                    for u in in_tree:
+                        for v in range(n_ca):
+                            if v in in_tree:
+                                continue
+                            d2 = float(np.sum((coords_ca[u] - coords_ca[v]) ** 2))
+                            if d2 < best_d2:
+                                best_d2 = d2
+                                best_e = (u, v)
+                    if best_e is None:
+                        break
+                    edges.append(best_e)
+                    in_tree.add(best_e[1])
+            else:
+                edges = []
+            rgba = hex_to_rgba(p.color_hex, alpha=215 if norm_conn == "dashed" else 235)
+            rad = 0.15 if norm_conn == "dashed" else 0.16
+            for u, v in edges:
+                pb_obj = pbg.new_pseudobond(ca_atoms[u], ca_atoms[v])
+                pb_obj.color = rgba
+                pb_obj.radius = rad
+                pb_obj.shown_when_atoms_hidden = True
+                pb_objs.append(pb_obj)
 
         pair_clone_map[p.rank] = {
             "model_id": cid,
             "pair": p,
-            "pseudobond": pb_obj,
+            "pseudobond": pb_objs[0] if pb_objs else None,
+            "pseudobonds": pb_objs,
         }
 
     # Hide hydrogens on WT + all pair clones
@@ -842,7 +867,9 @@ def render_top_m_pairs(
                     pass
 
         sort_lbl = _SORT_BY_LABELS.get(norm_sort_by, norm_sort_by)
-        hdr_text = f"Top-{len(ranked_pairs)} Pairs ({sort_lbl})"
+        has_higher = any(len(p.site_entries()) >= 3 for p in ranked_pairs)
+        hdr_noun = "Multi-Mutants" if has_higher else "Pairs"
+        hdr_text = f"Top-{len(ranked_pairs)} {hdr_noun} ({sort_lbl})"
         try:
             run(
                 session,
@@ -853,7 +880,12 @@ def render_top_m_pairs(
             for idx, p in enumerate(ranked_pairs, start=1):
                 ypos = max(0.04, 0.94 - step_y * idx)
                 sc_val = p.combined_pred if p.combined_pred is not None else p.score
-                parts = [f"#{p.rank} {p.mut1_str} + {p.mut2_str}  \u0394\u0394G {sc_val:+.2f}"]
+                sites = p.site_entries()
+                mut_disp = " + ".join(s["mut_str"] for s in sites)
+                if len(sites) >= 4 and len(mut_disp) > 42:
+                    compact_toks = "+".join(s["mut_str"] for s in sites[:3])
+                    mut_disp = f"[{len(sites)}-mut] {compact_toks}+...(+{len(sites) - 3})"
+                parts = [f"#{p.rank} {mut_disp}  \u0394\u0394G {sc_val:+.2f}"]
                 if p.epi_score is not None and np.isfinite(p.epi_score):
                     parts.append(f"(epi {p.epi_score:+.2f})")
                 if p.dist is not None and np.isfinite(p.dist):
@@ -909,12 +941,16 @@ def isolate_ranked_pair(session, rank: int) -> bool:
             run(session, f"{'show' if is_target else 'hide'} #{cid} models")
         except Exception:
             pass
-        pb = entry.get("pseudobond")
-        if pb is not None:
-            try:
-                pb.display = is_target
-            except Exception:
-                pass
+        pbs = entry.get("pseudobonds")
+        if pbs is None:
+            pb_single = entry.get("pseudobond")
+            pbs = [pb_single] if pb_single is not None else []
+        for pb in pbs:
+            if pb is not None:
+                try:
+                    pb.display = is_target
+                except Exception:
+                    pass
 
     # Filter 2D legend to header + target rank
     for m in list(session.models.list()):
@@ -926,18 +962,17 @@ def isolate_ranked_pair(session, rank: int) -> bool:
             except Exception:
                 pass
 
-    # Re-apply neutral WT ribbon and highlight ONLY this pair's anchor residues
+    # Re-apply neutral WT ribbon and highlight ONLY this multi-mutant's anchor residues
     if wt_id:
-        pos1_s = format_res_pos(target_pair.pos1)
-        pos2_s = format_res_pos(target_pair.pos2)
+        pos_csv = ",".join(format_res_pos(s["pos"]) for s in target_pair.site_entries())
         if eff_chain:
             run(session, f"color #{wt_id}/{eff_chain} #D8DCE2 target c")
             run(session, f"transparency #{wt_id}/{eff_chain} 35 target c")
-        wt_pair_spec = f"#{wt_id}/{target_pair.chain}:{pos1_s},{pos2_s}"
+        wt_pair_spec = f"#{wt_id}/{target_pair.chain}:{pos_csv}"
         run(session, f"color ({wt_pair_spec}) {target_pair.color_hex} target c")
         run(session, f"transparency ({wt_pair_spec}) 0 target c")
         try:
-            run(session, f"view #{wt_id}/{target_pair.chain}:{pos1_s},{pos2_s} pad 0.35")
+            run(session, f"view #{wt_id}/{target_pair.chain}:{pos_csv} pad 0.35")
         except Exception:
             pass
 
@@ -945,7 +980,7 @@ def isolate_ranked_pair(session, rank: int) -> bool:
 
 
 def show_all_ranked_pairs(session) -> bool:
-    """Restore visibility of all rendered Top-M pairs, connectors, legend rows, and anchor highlights."""
+    """Restore visibility of all rendered Top-M multi-mutants, connectors, legend rows, and anchor highlights."""
     state = get_session_state(session)
     pair_map: Dict[int, Dict[str, Any]] = state.get("pair_clone_map") or {}
     if not pair_map:
@@ -965,16 +1000,19 @@ def show_all_ranked_pairs(session) -> bool:
             run(session, f"show #{cid} models")
         except Exception:
             pass
-        pb = entry.get("pseudobond")
-        if pb is not None:
-            try:
-                pb.display = True
-            except Exception:
-                pass
+        pbs = entry.get("pseudobonds")
+        if pbs is None:
+            pb_single = entry.get("pseudobond")
+            pbs = [pb_single] if pb_single is not None else []
+        for pb in pbs:
+            if pb is not None:
+                try:
+                    pb.display = True
+                except Exception:
+                    pass
         if wt_id:
-            pos1_s = format_res_pos(p.pos1)
-            pos2_s = format_res_pos(p.pos2)
-            wt_pair_spec = f"#{wt_id}/{p.chain}:{pos1_s},{pos2_s}"
+            pos_csv = ",".join(format_res_pos(s["pos"]) for s in p.site_entries())
+            wt_pair_spec = f"#{wt_id}/{p.chain}:{pos_csv}"
             run(session, f"color ({wt_pair_spec}) {p.color_hex} target c")
             run(session, f"transparency ({wt_pair_spec}) 0 target c")
 
@@ -1233,9 +1271,16 @@ def cmd_esm_msr_load(session, csv_path, model=None, chain=None, mode=None):
     if wt_model is not None:
         state["wt_model_id"] = wt_model.id_string
 
+    if parsed.n_higher_order > 0:
+        multi_txt = (
+            f"{parsed.n_multis} multi-mutants "
+            f"({parsed.n_doubles} doubles, {parsed.n_higher_order} higher-order)"
+        )
+    else:
+        multi_txt = f"{parsed.n_doubles} doubles"
     session.logger.info(
         f"Loaded '{os.path.basename(csv_path)}': {parsed.n_singles} singles ({parsed.n_positions} pos), "
-        f"{parsed.n_doubles} doubles."
+        f"{multi_txt}."
     )
 
     if wt_model is not None:
