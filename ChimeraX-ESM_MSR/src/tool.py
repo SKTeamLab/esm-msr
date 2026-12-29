@@ -81,6 +81,8 @@ from .parsing import (
     is_valid_esm_msr_repo,
     normalize_backbone_name,
     normalize_icode,
+    combinatorial_space_size,
+    parse_combinatorial_positions,
     parse_download_done_line,
     parse_esm_msr_csv,
     parse_setup_done_line,
@@ -724,6 +726,8 @@ class ESM_MSR_Tool(ToolInstance):
         self._last_run_chain = ""
         self._last_run_was_fast_doubles = False
         self._last_run_multi_order = 2
+        self._last_run_was_combinatorial = False
+        self._last_run_comb_strategy = "deterministic"
         self._auto_select_top_m_on_load = False
         self._current_stage_prefix = ""
         self._discovered_envs = []
@@ -1478,12 +1482,140 @@ class ESM_MSR_Tool(ToolInstance):
         meth4_row2.addStretch()
         scope_layout.addLayout(meth4_row2)
 
+        # Mode 5: Combinatorial Screen (required positions; Deterministic exhaustive or Heuristic MCMC)
+        self.radio_combinatorial = QRadioButton("5. Combinatorial Screen:")
+        self.radio_combinatorial.setToolTip(
+            "Screen combinations of mutations across a required set of PDB residue positions using either "
+            "Deterministic (exhaustive up to Max Muts) or Heuristic (batched parallel Metropolis-Hastings MCMC)."
+        )
+        self.scope_btn_group.addButton(self.radio_combinatorial)
+        scope_layout.addWidget(self.radio_combinatorial)
+
+        meth5_row1 = QHBoxLayout()
+        meth5_row1.addSpacing(20)
+        meth5_row1.addWidget(QLabel("Positions:"))
+        self.comb_positions_edit = QLineEdit()
+        self.comb_positions_edit.setPlaceholderText("e.g. 12,15,28 (required)")
+        self.comb_positions_edit.setToolTip(
+            "Required comma-separated PDB residue positions (at least 2; supports negative indices and insertion codes "
+            "like -2,15A). More than 4 positions triggers an exponential-cost warning."
+        )
+        self.comb_positions_edit.textChanged.connect(self._update_combinatorial_status)
+        meth5_row1.addWidget(self.comb_positions_edit, stretch=1)
+
+        self.comb_grab_sel_button = QPushButton("Grab Selection")
+        self.comb_grab_sel_button.setToolTip(
+            "Populate Combinatorial Positions from currently selected atoms in the selected Target Model and Chain."
+        )
+        self.comb_grab_sel_button.clicked.connect(self._grab_comb_selection)
+        meth5_row1.addWidget(self.comb_grab_sel_button)
+        scope_layout.addLayout(meth5_row1)
+
+        meth5_row2 = QHBoxLayout()
+        meth5_row2.addSpacing(20)
+        meth5_row2.addWidget(QLabel("Strategy:"))
+        self.comb_strategy_combobox = QComboBox()
+        self.comb_strategy_combobox.addItem("Deterministic (Exhaustive)", "deterministic")
+        self.comb_strategy_combobox.addItem("Heuristic (MCMC)", "mcmc")
+        self.comb_strategy_combobox.setCurrentIndex(0)
+        self.comb_strategy_combobox.setToolTip(
+            "Deterministic evaluates all non-WT combinations up to Max Muts; "
+            "Heuristic (MCMC) runs batched parallel Metropolis-Hastings sampling with adjustable temperature T."
+        )
+        self.comb_strategy_combobox.currentIndexChanged.connect(self._update_scope_ui)
+        meth5_row2.addWidget(self.comb_strategy_combobox)
+
+        meth5_row2.addSpacing(6)
+        meth5_row2.addWidget(QLabel("Max Muts:"))
+        self.comb_max_muts_spinbox = QSpinBox()
+        self.comb_max_muts_spinbox.setRange(0, 50)
+        self.comb_max_muts_spinbox.setSpecialValueText("All (k)")
+        self.comb_max_muts_spinbox.setValue(0)
+        self.comb_max_muts_spinbox.setMaximumWidth(78)
+        self.comb_max_muts_spinbox.setToolTip(
+            "Maximum simultaneous mutations per variant (Hamming order 1..m_max). "
+            "Leave at 'All (k)' to allow all selected positions to mutate simultaneously (all 20^k - 1 combinations)."
+        )
+        self.comb_max_muts_spinbox.valueChanged.connect(self._update_combinatorial_status)
+        meth5_row2.addWidget(self.comb_max_muts_spinbox)
+        meth5_row2.addStretch()
+        scope_layout.addLayout(meth5_row2)
+
+        self.comb_mcmc_widget = QWidget()
+        meth5_mcmc_layout = QHBoxLayout(self.comb_mcmc_widget)
+        meth5_mcmc_layout.setContentsMargins(20, 0, 0, 0)
+        meth5_mcmc_layout.setSpacing(6)
+        meth5_mcmc_layout.addWidget(QLabel("Temp (T):"))
+        self.comb_temp_spinbox = QDoubleSpinBox()
+        self.comb_temp_spinbox.setRange(0.0, 100.0)
+        self.comb_temp_spinbox.setSingleStep(0.1)
+        self.comb_temp_spinbox.setDecimals(2)
+        self.comb_temp_spinbox.setValue(0.50)
+        self.comb_temp_spinbox.setMaximumWidth(68)
+        self.comb_temp_spinbox.setToolTip(
+            "Metropolis-Hastings temperature T in kcal/mol (higher T explores more broadly; 0.00 = strict greedy hill climbing)."
+        )
+        self.comb_temp_spinbox.valueChanged.connect(self._update_combinatorial_status)
+        meth5_mcmc_layout.addWidget(self.comb_temp_spinbox)
+
+        meth5_mcmc_layout.addWidget(QLabel("Steps:"))
+        self.comb_steps_spinbox = QSpinBox()
+        self.comb_steps_spinbox.setRange(1, 100_000)
+        self.comb_steps_spinbox.setSingleStep(50)
+        self.comb_steps_spinbox.setValue(200)
+        self.comb_steps_spinbox.setMaximumWidth(72)
+        self.comb_steps_spinbox.setToolTip("Number of MCMC proposal steps per chain.")
+        self.comb_steps_spinbox.valueChanged.connect(self._update_combinatorial_status)
+        meth5_mcmc_layout.addWidget(self.comb_steps_spinbox)
+
+        meth5_mcmc_layout.addWidget(QLabel("Chains:"))
+        self.comb_chains_spinbox = QSpinBox()
+        self.comb_chains_spinbox.setRange(1, 128)
+        self.comb_chains_spinbox.setValue(8)
+        self.comb_chains_spinbox.setMaximumWidth(54)
+        self.comb_chains_spinbox.setToolTip(
+            "Number of parallel MCMC chains evaluated together in batched forward passes with score caching."
+        )
+        self.comb_chains_spinbox.valueChanged.connect(self._update_combinatorial_status)
+        meth5_mcmc_layout.addWidget(self.comb_chains_spinbox)
+        meth5_mcmc_layout.addStretch()
+        self.comb_mcmc_widget.setVisible(False)
+        scope_layout.addWidget(self.comb_mcmc_widget)
+
+        meth5_row4 = QHBoxLayout()
+        meth5_row4.addSpacing(20)
+        self.comb_exclude_mut_cp_checkbox = QCheckBox("Exclude Mut Cys/Pro")
+        self.comb_exclude_mut_cp_checkbox.setChecked(False)
+        self.comb_exclude_mut_cp_checkbox.setToolTip(
+            "Exclude mutations TO Cysteine or Proline while keeping all explicitly selected wild-type positions."
+        )
+        self.comb_exclude_mut_cp_checkbox.toggled.connect(self._update_combinatorial_status)
+        meth5_row4.addWidget(self.comb_exclude_mut_cp_checkbox)
+
+        meth5_row4.addSpacing(8)
+        self.comb_seed_label = QLabel("Seed:")
+        meth5_row4.addWidget(self.comb_seed_label)
+        self.comb_seed_spinbox = QSpinBox()
+        self.comb_seed_spinbox.setRange(0, 999_999)
+        self.comb_seed_spinbox.setValue(42)
+        self.comb_seed_spinbox.setMaximumWidth(68)
+        self.comb_seed_spinbox.setToolTip("Random seed for reproducible MCMC trajectories.")
+        meth5_row4.addWidget(self.comb_seed_spinbox)
+        meth5_row4.addStretch()
+        scope_layout.addLayout(meth5_row4)
+
+        self.comb_warning_label = QLabel("")
+        self.comb_warning_label.setWordWrap(True)
+        self.comb_warning_label.setVisible(False)
+        scope_layout.addWidget(self.comb_warning_label)
+
         screening_config_layout.addWidget(scope_group)
 
         self.radio_full.toggled.connect(self._update_scope_ui)
         self.radio_csv.toggled.connect(self._update_scope_ui)
         self.radio_explicit.toggled.connect(self._update_scope_ui)
         self.radio_fast_doubles.toggled.connect(self._update_scope_ui)
+        self.radio_combinatorial.toggled.connect(self._update_scope_ui)
         self.radio_full.setChecked(True)
 
         # Screening Parameters
@@ -2985,8 +3117,111 @@ class ESM_MSR_Tool(ToolInstance):
         self.fast_enable_dist_checkbox.setEnabled(is_fast)
         self.fast_dist_spinbox.setEnabled(is_fast and self.fast_enable_dist_checkbox.isChecked())
 
+        is_comb = hasattr(self, "radio_combinatorial") and self.radio_combinatorial.isChecked()
+        is_comb_mcmc = is_comb and (self.comb_strategy_combobox.currentData() == "mcmc")
+        if hasattr(self, "comb_positions_edit"):
+            self.comb_positions_edit.setEnabled(is_comb)
+            self.comb_grab_sel_button.setEnabled(is_comb)
+            self.comb_strategy_combobox.setEnabled(is_comb)
+            self.comb_max_muts_spinbox.setEnabled(is_comb)
+            self.comb_exclude_mut_cp_checkbox.setEnabled(is_comb)
+            self.comb_mcmc_widget.setVisible(is_comb_mcmc)
+            self.comb_temp_spinbox.setEnabled(is_comb_mcmc)
+            self.comb_steps_spinbox.setEnabled(is_comb_mcmc)
+            self.comb_chains_spinbox.setEnabled(is_comb_mcmc)
+            self.comb_seed_label.setVisible(is_comb_mcmc)
+            self.comb_seed_spinbox.setVisible(is_comb_mcmc)
+            self.comb_seed_spinbox.setEnabled(is_comb_mcmc)
+            self._update_combinatorial_status()
+
         if hasattr(self, "inference_view_combobox"):
             self.inference_view_combobox.setEnabled(not is_fast)
+
+    def _update_combinatorial_status(self):
+        """Refresh the live combinatorial library size estimate and >4-position exponential warning."""
+        if not hasattr(self, "comb_warning_label"):
+            return
+        is_comb = hasattr(self, "radio_combinatorial") and self.radio_combinatorial.isChecked()
+        if not is_comb:
+            self.comb_warning_label.setVisible(False)
+            return
+
+        valid_pos, invalid_toks = parse_combinatorial_positions(self.comb_positions_edit.text())
+        if invalid_toks:
+            self.comb_warning_label.setStyleSheet(
+                "QLabel { background: #fdecec; border: 1px solid #d9534f; color: #8b1a1a; "
+                "padding: 4px 6px; border-radius: 3px; font-size: 11px; }"
+            )
+            self.comb_warning_label.setText(
+                f"Invalid position(s): {', '.join(invalid_toks[:5])}. Use comma-separated PDB indices (e.g. 12,15,28 or -2,15A)."
+            )
+            self.comb_warning_label.setVisible(True)
+            return
+
+        n_pos = len(valid_pos)
+        if n_pos < 2:
+            self.comb_warning_label.setStyleSheet(
+                "QLabel { color: #555555; padding: 2px 4px 2px 20px; font-size: 11px; }"
+            )
+            self.comb_warning_label.setText(
+                "Specify at least 2 residue positions (e.g. 12,15,28) or click 'Grab Selection'."
+            )
+            self.comb_warning_label.setVisible(True)
+            return
+
+        strategy = self.comb_strategy_combobox.currentData() or "deterministic"
+        raw_max_m = int(self.comb_max_muts_spinbox.value())
+        eff_max_m = n_pos if raw_max_m <= 0 else min(raw_max_m, n_pos)
+        excl_cp = self.comb_exclude_mut_cp_checkbox.isChecked()
+        per_site_n = 17 if excl_cp else 19
+        mut_counts = [per_site_n] * n_pos
+        space_n = combinatorial_space_size(n_pos, eff_max_m, mut_counts)
+        full_n = combinatorial_space_size(n_pos, n_pos, mut_counts)
+        cp_note = " (est., excl. Mut C/P)" if excl_cp else ""
+
+        if n_pos > 4:
+            self.comb_warning_label.setStyleSheet(
+                "QLabel { background: #fff4e5; border: 1px solid #d9822b; color: #7a3e00; "
+                "padding: 5px 7px; border-radius: 3px; font-size: 11px; }"
+            )
+            if strategy == "deterministic":
+                if eff_max_m < n_pos:
+                    self.comb_warning_label.setText(
+                        f"⚠ Exponential cost warning: {n_pos} positions (>4; full space {full_n:,}{cp_note} grows as ~20^k). "
+                        f"With Max Muts = {eff_max_m}, Deterministic evaluates {space_n:,} variants."
+                    )
+                else:
+                    self.comb_warning_label.setText(
+                        f"⚠ Exponential cost warning: {n_pos} positions (>4) span {space_n:,} variants{cp_note} (~20^k). "
+                        f"Lower 'Max Muts' or switch to Heuristic (MCMC) to avoid prohibitive runtime."
+                    )
+            else:
+                steps = int(self.comb_steps_spinbox.value())
+                chains = int(self.comb_chains_spinbox.value())
+                temp = float(self.comb_temp_spinbox.value())
+                budget = steps * chains
+                self.comb_warning_label.setText(
+                    f"⚠ Exponential space warning: {n_pos} positions (>4; full space {full_n:,}{cp_note}, ~20^k). "
+                    f"Heuristic (MCMC, T={temp:.2f}) bounds sampling to ≤{budget:,} evaluations ({chains} chains × {steps} steps)."
+                )
+        else:
+            self.comb_warning_label.setStyleSheet(
+                "QLabel { color: #2b547e; padding: 2px 4px 2px 20px; font-size: 11px; }"
+            )
+            if strategy == "deterministic":
+                self.comb_warning_label.setText(
+                    f"{n_pos} positions, max {eff_max_m} muts → {space_n:,} non-WT variants{cp_note} (Deterministic)."
+                )
+            else:
+                steps = int(self.comb_steps_spinbox.value())
+                chains = int(self.comb_chains_spinbox.value())
+                temp = float(self.comb_temp_spinbox.value())
+                budget = steps * chains
+                self.comb_warning_label.setText(
+                    f"{n_pos} positions ({space_n:,}-variant space{cp_note}, max {eff_max_m} muts) → "
+                    f"MCMC (T={temp:.2f}): {chains} chains × {steps} steps (≤{budget:,} evals)."
+                )
+        self.comb_warning_label.setVisible(True)
 
     def _should_skip_reverse(self) -> bool:
         """Return True when inference should pass ``--skip_reverse`` (WT-view only).
@@ -3085,10 +3320,16 @@ class ESM_MSR_Tool(ToolInstance):
 
     # ---------------- UI Callbacks -----------------
     def _grab_selection(self):
+        self._grab_selection_into(self.selected_residues_edit)
+
+    def _grab_comb_selection(self):
+        self._grab_selection_into(self.comb_positions_edit)
+
+    def _grab_selection_into(self, target_edit):
         try:
             atoms = selected_atoms(self.session)
             if atoms is None or len(atoms) == 0:
-                self.selected_residues_edit.setText("")
+                target_edit.setText("")
                 self._set_status("No residues selected.", level="warning")
                 return
 
@@ -3157,7 +3398,7 @@ class ESM_MSR_Tool(ToolInstance):
                 pos_keys.add(pk)
 
             if not pos_keys:
-                self.selected_residues_edit.setText("")
+                target_edit.setText("")
                 scope_desc = f"model #{target_model_id}" if target_model_id else "target model"
                 if target_chain:
                     scope_desc += f" chain {target_chain}"
@@ -3175,7 +3416,7 @@ class ESM_MSR_Tool(ToolInstance):
 
             ordered = sorted(pos_keys, key=lambda pk: (pk[0], pk[1]))
             formatted = [format_res_pos(pk) for pk in ordered]
-            self.selected_residues_edit.setText(",".join(formatted))
+            target_edit.setText(",".join(formatted))
             notes = []
             if matched_via_nmr_sibling and nmr_parent_prefix:
                 notes.append(f"via NMR ensemble #{nmr_parent_prefix[:-1]}")
@@ -4380,6 +4621,7 @@ class ESM_MSR_Tool(ToolInstance):
         self.settings.setValue("compute_batch_size", int(self.batch_size_spinbox.value()))
 
         is_fast_doubles = self.radio_fast_doubles.isChecked()
+        is_combinatorial = hasattr(self, "radio_combinatorial") and self.radio_combinatorial.isChecked()
         is_zero_shot = self.zero_shot_checkbox.isChecked()
         selected_backbone = str(self.backbone_combobox.currentData() or "").strip() if hasattr(self, "backbone_combobox") else ""
         eff_backbone = self._resolve_effective_backbone()
@@ -4465,10 +4707,11 @@ class ESM_MSR_Tool(ToolInstance):
                 self._report_error("Missing Config File", f"LoRA config file does not exist: '{resolved_cfg}'.", popup=True)
                 return
 
-            if is_fast_doubles and not resolved_ckpt and not resolved_cfg and not is_manual_zero_alpha:
+            if (is_fast_doubles or is_combinatorial) and not resolved_ckpt and not resolved_cfg and not is_manual_zero_alpha:
+                mode_lbl = "Mode 5 (Combinatorial Screen)" if is_combinatorial else "Mode 4 (Fast Top-N Multis)"
                 self._report_error(
                     "Checkpoint Required",
-                    "Mode 4 (Fast Top-N Multis) requires a LoRA checkpoint (.safetensors, .ckpt, or hf://...), "
+                    f"{mode_lbl} requires a LoRA checkpoint (.safetensors, .ckpt, or hf://...), "
                     "a LoRA Config, or 'Zero-shot (pretrained base model)' mode.",
                     popup=True,
                 )
@@ -4529,11 +4772,14 @@ class ESM_MSR_Tool(ToolInstance):
             return
 
         # Scope-specific validation
-        needs_pdb_export = self.radio_full.isChecked() or self.radio_explicit.isChecked() or is_fast_doubles
+        needs_pdb_export = self.radio_full.isChecked() or self.radio_explicit.isChecked() or is_fast_doubles or is_combinatorial
         current_model = None
         target_chain = self.pred_chain_id_combobox.currentText().strip()
         resolved_subset_df = ""
         mutations_val = ""
+        comb_valid_pos = []
+        comb_strategy = "deterministic"
+        comb_raw_max_muts = 0
 
         if needs_pdb_export:
             model_id = self.pred_model_combobox.currentData()
@@ -4576,6 +4822,47 @@ class ESM_MSR_Tool(ToolInstance):
                         popup=True,
                     )
                     return
+            elif is_combinatorial:
+                comb_valid_pos, comb_invalid = parse_combinatorial_positions(self.comb_positions_edit.text())
+                if comb_invalid:
+                    self._report_error(
+                        "Invalid Combinatorial Positions",
+                        f"Could not parse residue position(s): {', '.join(comb_invalid[:5])}. "
+                        "Use comma-separated PDB indices (e.g. 12,15,28 or -2,15A).",
+                        popup=True,
+                    )
+                    return
+                if len(comb_valid_pos) < 2:
+                    self._report_error(
+                        "Positions Required",
+                        "Mode 5 (Combinatorial Screen) requires at least 2 comma-separated residue positions "
+                        "(e.g. 12,15,28). For a single position, use Mode 1 (Full Screen).",
+                        popup=True,
+                    )
+                    return
+                comb_strategy = str(self.comb_strategy_combobox.currentData() or "deterministic")
+                comb_raw_max_muts = int(self.comb_max_muts_spinbox.value())
+                if comb_strategy == "deterministic" and len(comb_valid_pos) > 4:
+                    eff_m = len(comb_valid_pos) if comb_raw_max_muts <= 0 else min(comb_raw_max_muts, len(comb_valid_pos))
+                    per_site = 17 if self.comb_exclude_mut_cp_checkbox.isChecked() else 19
+                    est_n = combinatorial_space_size(len(comb_valid_pos), eff_m, [per_site] * len(comb_valid_pos))
+                    full_n = combinatorial_space_size(len(comb_valid_pos), len(comb_valid_pos), [per_site] * len(comb_valid_pos))
+                    yes_btn = _qt_enum(QMessageBox, "StandardButton", "Yes")
+                    no_btn = _qt_enum(QMessageBox, "StandardButton", "No")
+                    ans = QMessageBox.warning(
+                        self.tool_window.ui_area,
+                        "Exponential Combinatorial Cost Warning",
+                        f"You selected {len(comb_valid_pos)} positions (>4; full space {full_n:,} combinations, growing as ~20^k).\n\n"
+                        f"Deterministic mode (Max Muts = {eff_m}) will evaluate approximately {est_n:,} variants, "
+                        f"which may take a very long time.\n\n"
+                        f"Consider lowering 'Max Muts' or switching to 'Heuristic (MCMC)'.\n"
+                        f"Continue with Deterministic evaluation anyway?",
+                        yes_btn | no_btn,
+                        no_btn,
+                    )
+                    if ans != yes_btn:
+                        self._set_status("Combinatorial run cancelled (lower Max Muts or switch to MCMC).", level="warning")
+                        return
         elif self.radio_csv.isChecked():
             raw_subset = self.subset_df_edit.text().strip()
             if not raw_subset:
@@ -4727,6 +5014,51 @@ class ESM_MSR_Tool(ToolInstance):
 
             if resolved_base_loc:
                 script_args += ["--base_model_loc", resolved_base_loc]
+        elif is_combinatorial:
+            comb_py = os.path.normpath(os.path.join(os.path.dirname(__file__), "combinatorial_screen.py"))
+            code_val = os.path.splitext(current_model.name)[0] if (current_model and current_model.name) else "protein"
+            pos_csv = ",".join(comb_valid_pos)
+            script_args = [
+                comb_py,
+                "--repo_dir", self.base_repo_path,
+                "--pdb_file", self.script_input_structure_path,
+                "--code", code_val,
+                "--chain", target_chain,
+                "--output_csv", resolved_out_csv,
+                "--strategy", comb_strategy,
+                "--batch_size", str(self.batch_size_spinbox.value()),
+                "--device", self.device_combobox.currentText(),
+                "--model_dtype", self.model_dtype_combobox.currentText(),
+            ]
+            if pos_csv.startswith("-"):
+                script_args.append(f"--positions={pos_csv}")
+            else:
+                script_args += ["--positions", pos_csv]
+
+            if comb_raw_max_muts > 0:
+                script_args += ["--max_mutations", str(comb_raw_max_muts)]
+
+            if comb_strategy == "mcmc":
+                script_args += [
+                    "--temperature", str(self.comb_temp_spinbox.value()),
+                    "--mcmc_steps", str(self.comb_steps_spinbox.value()),
+                    "--mcmc_chains", str(self.comb_chains_spinbox.value()),
+                    "--seed", str(self.comb_seed_spinbox.value()),
+                ]
+
+            _append_model_option_args(script_args)
+
+            if not self.fix_noncanonical_checkbox.isChecked():
+                script_args += ["--skip_fix_noncanonical"]
+
+            if self.comb_exclude_mut_cp_checkbox.isChecked():
+                script_args += ["--exclude_mut_cys", "--exclude_mut_pro"]
+
+            if resolved_base_loc:
+                script_args += ["--base_model_loc", resolved_base_loc]
+
+            if self._should_skip_reverse():
+                script_args += ["--skip_reverse"]
         else:
             script_args = [self.python_script_path, "--output_csv", resolved_out_csv]
 
@@ -4786,8 +5118,18 @@ class ESM_MSR_Tool(ToolInstance):
         self._active_run_chain = target_chain if needs_pdb_export else ""
         self._last_run_was_fast_doubles = is_fast_doubles
         self._last_run_multi_order = fast_order if is_fast_doubles else 2
+        self._last_run_was_combinatorial = is_combinatorial
+        self._last_run_comb_strategy = comb_strategy if is_combinatorial else "deterministic"
         self._auto_select_top_m_on_load = False
-        self._current_stage_prefix = "[Stage 1/2] " if is_fast_doubles else ""
+        self._current_stage_prefix = (
+            "[Stage 1/2] "
+            if is_fast_doubles
+            else (
+                "[MCMC] "
+                if (is_combinatorial and comb_strategy == "mcmc")
+                else ("[Combinatorial] " if is_combinatorial else "")
+            )
+        )
 
         bb_short = BASE_MODEL_SPECS.get(eff_backbone, {}).get("short_name", eff_backbone)
         order_banner = (
@@ -4803,17 +5145,22 @@ class ESM_MSR_Tool(ToolInstance):
                 )
             )
         )
-        init_msg = (
-            f"[Stage 1/2] Initializing {bb_short} for fast singles scan..."
-            if is_fast_doubles
-            else f"Initializing {bb_short} and running inference..."
-        )
+        if is_fast_doubles:
+            run_banner = order_banner
+            init_msg = f"[Stage 1/2] Initializing {bb_short} for fast singles scan..."
+        elif is_combinatorial:
+            strat_lbl = "MCMC" if comb_strategy == "mcmc" else "Deterministic"
+            run_banner = f"Combinatorial {strat_lbl} ({len(comb_valid_pos)} pos)"
+            init_msg = f"[Combinatorial] Initializing {bb_short} for {strat_lbl.lower()} combinatorial screen..."
+        else:
+            run_banner = "Inference"
+            init_msg = f"Initializing {bb_short} and running inference..."
         self._launch_subprocess(
             program,
             full_args,
             run_workdir,
             task_kind="inference",
-            title_banner=f"ESM-MSR Run ({order_banner if is_fast_doubles else 'Inference'} | {bb_short})",
+            title_banner=f"ESM-MSR Run ({run_banner} | {bb_short})",
             init_msg=init_msg,
             output_label_text="Predicted output file: Processing...",
         )
@@ -4873,6 +5220,12 @@ class ESM_MSR_Tool(ToolInstance):
                     self._current_stage_prefix = "[Stage 2/2] "
                     self.progress_bar.setRange(0, 100)
                     self.progress_bar.setValue(0)
+                    self._set_status(clean_chunk, level="info")
+                elif "[Combinatorial]" in clean_chunk:
+                    self._current_stage_prefix = "[Combinatorial] "
+                    self._set_status(clean_chunk, level="info")
+                elif "[MCMC]" in clean_chunk:
+                    self._current_stage_prefix = "[MCMC] "
                     self._set_status(clean_chunk, level="info")
 
                 pct = parse_tqdm_progress(clean_chunk)
@@ -5010,7 +5363,7 @@ class ESM_MSR_Tool(ToolInstance):
                 self._last_run_model_name = self._active_run_model_name
                 self._last_run_model_obj = self._active_run_model_obj
                 self._last_run_chain = self._active_run_chain
-                self._auto_select_top_m_on_load = bool(self._last_run_was_fast_doubles)
+                self._auto_select_top_m_on_load = bool(self._last_run_was_fast_doubles or self._last_run_was_combinatorial)
                 self._refresh_load_last_output_button()
                 self._refresh_base_model_status()
                 self.prediction_output_label.setText(f"Predicted output: {os.path.basename(out_path)}")
@@ -5023,6 +5376,12 @@ class ESM_MSR_Tool(ToolInstance):
                     )
                     self._set_status(
                         f"Fast Top-N {ord_title} completed. Click 'Load Last Output' to visualize Top-M Ranked Pairs.",
+                        level="success",
+                    )
+                elif self._last_run_was_combinatorial:
+                    strat_title = "MCMC" if getattr(self, "_last_run_comb_strategy", "") == "mcmc" else "Deterministic"
+                    self._set_status(
+                        f"Combinatorial Screen ({strat_title}) completed. Click 'Load Last Output' to visualize Top-M Ranked Pairs.",
                         level="success",
                     )
                 else:

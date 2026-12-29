@@ -132,6 +132,62 @@ def format_res_pos(pos_key) -> str:
     return str(pos_key)
 
 
+_COMB_POS_TOKEN_RE = re.compile(r"^(-?\d+)([A-Za-z]?)$")
+
+
+def parse_combinatorial_positions(spec: str) -> Tuple[List[str], List[str]]:
+    """Parse comma/whitespace-separated PDB residue positions for Mode 5 combinatorial screening.
+
+    Returns ``(valid_normalized_positions, invalid_tokens)`` with duplicates removed
+    while preserving input order. Supports negative residue numbers and insertion codes.
+    """
+    raw = str(spec or "").strip()
+    if not raw:
+        return [], []
+    valid: List[str] = []
+    invalid: List[str] = []
+    seen: Set[str] = set()
+    for tok in re.split(r"[\s,;]+", raw):
+        t = tok.strip()
+        if not t:
+            continue
+        m = _COMB_POS_TOKEN_RE.match(t)
+        if not m:
+            invalid.append(t)
+            continue
+        norm = f"{int(m.group(1))}{m.group(2).upper()}"
+        if norm not in seen:
+            seen.add(norm)
+            valid.append(norm)
+    return valid, invalid
+
+
+def combinatorial_space_size(
+    n_pos: int,
+    max_mutations: Optional[int] = None,
+    mut_counts_per_pos: Optional[Sequence[int]] = None,
+) -> int:
+    """Exact count of non-WT combinations across Hamming orders ``1..min(n_pos, max_mutations)``."""
+    n = int(n_pos)
+    if n <= 0:
+        return 0
+    m_max = n if (max_mutations is None or int(max_mutations) <= 0) else min(int(max_mutations), n)
+    if m_max <= 0:
+        return 0
+    if mut_counts_per_pos is not None:
+        counts = [max(0, int(c)) for c in mut_counts_per_pos]
+        if len(counts) != n:
+            raise ValueError(f"mut_counts_per_pos length ({len(counts)}) must match n_pos ({n}).")
+    else:
+        counts = [19] * n
+    dp = [0] * (m_max + 1)
+    dp[0] = 1
+    for c in counts:
+        for m in range(m_max, 0, -1):
+            dp[m] += dp[m - 1] * c
+    return int(sum(dp[1:]))
+
+
 def parse_mut_string(m_str) -> List[dict]:
     """Parse a ':'-delimited PDB mutation string into structured token dicts.
 
@@ -1253,6 +1309,15 @@ def parse_esm_msr_csv(
             note = (
                 f"Single-mutant rows use Stage-1 'wt_lora_pred' because '{eff_score_col}' is only "
                 f"populated on Stage-2 doubles."
+            )
+            result.singles_score_fallback_note = note
+            result.warnings.append(note)
+        elif 0 < primary_finite_singles < wt_finite_singles:
+            singles_score_arr = wt_arr
+            result.singles_score_col = "wt_lora_pred"
+            note = (
+                f"Single-mutant rows use 'wt_lora_pred' for consistent coverage across all "
+                f"{wt_finite_singles} singles ({primary_finite_singles} also had '{eff_score_col}')."
             )
             result.singles_score_fallback_note = note
             result.warnings.append(note)
