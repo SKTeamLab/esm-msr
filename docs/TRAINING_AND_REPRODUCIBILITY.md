@@ -63,7 +63,7 @@ For retraining comparative baselines (**ThermoMPNN / ThermoMPNN-D**, **Mutate Ev
 
 ### MegaScale, External Thermostability, Domainome & MGnify
 
-Download the preprocessed external tables and structures (`preprocessed_data.tar.gz`) from [Zenodo concept DOI `10.5281/zenodo.21539277`](https://doi.org/10.5281/zenodo.21539277) into `data/`, and download MegaScale (`preprocessing/download_tsuboyama.py`) and/or Domainome & MGnify per [`preprocessing/README.md`](../preprocessing/README.md). Run evaluation with [`inference_scripts/esm_msr_testing.py`](../inference_scripts/esm_msr_testing.py):
+Download the preprocessed external tables and structures (`curated_splits_and_benchmarks.zip`) from [Zenodo concept DOI `10.5281/zenodo.21539277`](https://doi.org/10.5281/zenodo.21539277) into `data/`, and download MegaScale (`preprocessing/download_tsuboyama.py`) and/or Domainome & MGnify per [`preprocessing/README.md`](../preprocessing/README.md). Run evaluation with [`inference_scripts/esm_msr_testing.py`](../inference_scripts/esm_msr_testing.py):
 
 ```bash
 # Evaluate External 12 + MegaScale (splits_oct06_capped) + Domainome (skipping legacy 3-DMS block)

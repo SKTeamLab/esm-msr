@@ -925,7 +925,7 @@ def test_direct_url_repo_scraping_backend_detection_and_setup_script(tmp_path):
     # 1. Windows & POSIX direct_url.json parsing (with spaces)
     win_json = json.dumps(
         {
-            "url": "file:///C:/Users/Jane%20Doe/Downloads/esm-msr-main/ChimeraX-ESM_MSR/dist/ChimeraX_ESM_MSR-0.5.1-py3-none-any.whl"
+            "url": "file:///C:/Users/Jane%20Doe/Downloads/esm-msr-main/ChimeraX-ESM_MSR/dist/ChimeraX_ESM_MSR-0.6.0-py3-none-any.whl"
         }
     )
     win_path = parsing.parse_direct_url_to_path(win_json)
@@ -935,7 +935,7 @@ def test_direct_url_repo_scraping_backend_detection_and_setup_script(tmp_path):
     (fake_repo / "src" / "esm_msr").mkdir(parents=True)
     (fake_repo / "src" / "esm_msr" / "inference.py").write_text("# stub\n", encoding="utf-8")
     (fake_repo / "pyproject.toml").write_text("[project]\nname='esm-msr'\n", encoding="utf-8")
-    wheel_path = fake_repo / "ChimeraX-ESM_MSR" / "dist" / "chimerax_esm_msr-0.5.1-py3-none-any.whl"
+    wheel_path = fake_repo / "ChimeraX-ESM_MSR" / "dist" / "chimerax_esm_msr-0.6.0-py3-none-any.whl"
     wheel_path.parent.mkdir(parents=True)
     wheel_path.write_bytes(b"")
 
