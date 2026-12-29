@@ -346,10 +346,10 @@ The plugin window (**ESM-MSR Predictor & Visualizer**) is organized into two ver
 - **`Display Mode and Priority`**:
   - **`Mode:`**
     - `Singles`: Builds one clone (`*_singles_viz`) with the highest-scoring passing single mutant (`swapaa`) at each position, colored using the active **`Palette:`** and range.
-    - `WT epistasis`: Filters double mutants to Alanine/Glycine truncations (`X -> A` for non-Ala WT; `A -> G` for Ala WT), maps additive truncation scores onto native WT sidechains (disabling the `WT:` ghost styling row while honoring the `Mutant:` styling row), and renders epistasis pseudobonds.
-    - `MT epistasis`: Packs selected double-mutant pairs into minimal non-conflicting clone layers (`*_epi_layer_0`, `*_epi_layer_1`, ...) so overlapping mutations at the same residue do not collide, and connects interacting sidechains with epistasis pseudobonds.
-    - `Top-M Ranked Pairs`: Renders the Top-$M$ double-mutant pairs with Okabe–Ito categorical colors, neutral matte backdrop, optional connectors, 3D labels, and a stacked 2D legend.
-    - *`WT epistasis` and `MT epistasis` are automatically disabled if the CSV lacks double mutants or epistasis columns; `Top-M Ranked Pairs` is enabled whenever double mutants are present.*
+    - `WT epistasis`: Filters double or higher-order multi-mutants to Alanine/Glycine truncations (`X -> A` for non-Ala WT; `A -> G` for Ala WT at every mutated site), maps additive truncation scores onto native WT sidechains (disabling the `WT:` ghost styling row while honoring the `Mutant:` styling row), and renders epistasis pseudobonds (1 edge for doubles; Prim's MST $k-1$ sidechain links for $k \ge 3$).
+    - `MT epistasis`: Packs selected double or higher-order multi-mutants into minimal non-conflicting clone layers (`*_epi_layer_0`, `*_epi_layer_1`, ...) so overlapping mutations at the same residue do not collide, and connects interacting sidechains with epistasis pseudobonds (1 edge for doubles; Prim's MST $k-1$ sidechain links for $k \ge 3$).
+    - `Top-M Ranked Pairs`: Renders the Top-$M$ double or higher-order multi-mutants with Okabe–Ito categorical colors, neutral matte backdrop, optional connectors ($k-1$ MST links for $k \ge 3$), 3D labels, and a stacked 2D legend.
+    - *`WT epistasis` and `MT epistasis` are automatically disabled if the CSV lacks multi-mutants or epistasis columns; `Top-M Ranked Pairs` is enabled whenever multi-mutants ($k \ge 2$) are present.*
   - **`Select Pairs By:`** *(epistasis modes)*: `Epistasis` or `Stability` (`combined_pred`).
   - **`Display Priority:`** *(epistasis and `Top-M Ranked Pairs` modes)*: `High score`, `Low score`, or `Magnitude` (`|score|`).
   - **`Epistasis Metric:`** *(epistasis and `Top-M Ranked Pairs` modes)*: `epi_pred (1× ensemble)` *(default when present)* or `combined_dddg_pred`. Unavailable metrics are disabled automatically.

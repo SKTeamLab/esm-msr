@@ -1137,7 +1137,7 @@ def _render_epistasis_headless(
 
     rows = parsed.epistasis_rows
     if not rows:
-        return {"ok": False, "error": "No valid epistasis double-mutant rows in CSV."}
+        return {"ok": False, "error": "No valid multi-mutant epistasis rows in CSV."}
 
     wt_id = wt_model.id_string
     run(session, f"show #{wt_id} models")
@@ -1154,7 +1154,7 @@ def _render_epistasis_headless(
         if float(r["dddg_pred"]) >= pos_threshold or float(r["dddg_pred"]) <= neg_threshold
     ]
     if not filt:
-        return {"ok": False, "error": "No epistasis pairs passed the specified thresholds."}
+        return {"ok": False, "error": "No epistasis interactions passed the specified thresholds."}
 
     epi_vals = np.array([float(r["dddg_pred"]) for r in filt], dtype=float)
     auto = (min_score is None or max_score is None)
@@ -1167,38 +1167,88 @@ def _render_epistasis_headless(
     pbg.dashes = 0
 
     wt_lookup = build_residue_lookup(wt_model)
-    drawn = 0
-    seen_pairs = set()
+    drawn_interactions = 0
+    drawn_edges = 0
+    seen_site_sets = set()
+    drawn_atom_pairs = set()
     for row in sorted(filt, key=lambda r: abs(float(r["dddg_pred"])), reverse=True):
         c = str(row["chain_id"]).strip()
-        p1, p2 = row["pos1_key"], row["pos2_key"]
-        pk = tuple(sorted([(c, p1), (c, p2)]))
-        if pk in seen_pairs:
+        muts = row.get("mutations")
+        if muts:
+            pos_list = [s["pos"] for s in muts]
+        else:
+            pos_list = [row["pos1_key"], row["pos2_key"]]
+        if len(pos_list) < 2:
             continue
-        r1 = wt_lookup.get((c, p1))
-        r2 = wt_lookup.get((c, p2))
-        if r1 is None or r2 is None:
+        site_set_key = tuple(sorted((c, pk) for pk in pos_list))
+        if site_set_key in seen_site_sets:
             continue
-        a1 = next((a for a in r1.atoms if a.name == "CA"), None)
-        a2 = next((a for a in r2.atoms if a.name == "CA"), None)
-        if a1 is None or a2 is None:
+
+        ca_atoms = []
+        for pk in pos_list:
+            r_obj = wt_lookup.get((c, pk))
+            if r_obj is None:
+                continue
+            a_obj = next((a for a in r_obj.atoms if a.name == "CA"), None) or (
+                r_obj.atoms[0] if len(r_obj.atoms) else None
+            )
+            if a_obj is not None:
+                ca_atoms.append(a_obj)
+        if len(ca_atoms) < 2:
             continue
+
+        if len(ca_atoms) == 2:
+            edges = [(0, 1)]
+        else:
+            # Prim's MST over C-alpha coordinates connects all k sites with k-1 uncluttered edges
+            coords_ca = np.asarray([a.coord for a in ca_atoms], dtype=float)
+            n_ca = len(ca_atoms)
+            in_tree = {0}
+            edges = []
+            while len(in_tree) < n_ca:
+                best_e = None
+                best_d2 = float("inf")
+                for u in in_tree:
+                    for v in range(n_ca):
+                        if v in in_tree:
+                            continue
+                        d2 = float(np.sum((coords_ca[u] - coords_ca[v]) ** 2))
+                        if d2 < best_d2:
+                            best_d2 = d2
+                            best_e = (u, v)
+                if best_e is None:
+                    break
+                edges.append(best_e)
+                in_tree.add(best_e[1])
+
         sc = float(row["dddg_pred"])
         norm = max(0.0, min(1.0, (sc - vmin) / max(vmax - vmin, 1e-6)))
         mag = min(1.0, abs(sc) / max_abs)
-        pb = pbg.new_pseudobond(a1, a2)
-        pb.color = interpolate_palette_rgba(pal, norm, alpha=int(round(255 * (0.35 + 0.65 * mag))))
-        pb.radius = 0.08 + 0.28 * mag
-        pb.shown_when_atoms_hidden = True
-        seen_pairs.add(pk)
-        drawn += 1
+        rgba = interpolate_palette_rgba(pal, norm, alpha=int(round(255 * (0.35 + 0.65 * mag))))
+        rad = 0.08 + 0.28 * mag
+        edges_added = 0
+        for u, v in edges:
+            a1, a2 = ca_atoms[u], ca_atoms[v]
+            edge_id = (id(a1), id(a2)) if id(a1) < id(a2) else (id(a2), id(a1))
+            if edge_id in drawn_atom_pairs:
+                continue
+            pb = pbg.new_pseudobond(a1, a2)
+            pb.color = rgba
+            pb.radius = rad
+            pb.shown_when_atoms_hidden = True
+            drawn_atom_pairs.add(edge_id)
+            edges_added += 1
+        if edges_added > 0:
+            seen_site_sets.add(site_set_key)
+            drawn_interactions += 1
+            drawn_edges += edges_added
 
     try:
         run(session, build_key_command(pal, vmin, vmax))
     except Exception:
         pass
 
-    return {"ok": True, "n_pairs": drawn}
+    return {"ok": True, "n_pairs": drawn_interactions, "n_edges": drawn_edges}
 
 
 # ---------------------------------------------------------------------------

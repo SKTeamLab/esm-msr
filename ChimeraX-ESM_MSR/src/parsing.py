@@ -1385,7 +1385,7 @@ def parse_esm_msr_csv(
         result.score_min = float(min(all_vals))
         result.score_max = float(max(all_vals))
 
-    # Build structured multi_records (all k >= 2), double_records (k == 2), and pairwise epistasis_rows (k == 2).
+    # Build structured multi_records (all k >= 2), double_records (k == 2), and epistasis_rows (all k >= 2).
     multi_indices = np.flatnonzero(row_mask & (mut_lens >= 2))
     epi_col = result.effective_epi_col
 
@@ -1483,36 +1483,39 @@ def parse_esm_msr_csv(
 
             if n_m == 2:
                 double_records.append(mrec)
-                if epi_arr is not None:
-                    erow: Dict[str, Any] = {
-                        "chain_id": c,
-                        "pos1_key": m0["pos_key"],
-                        "pos1_pdb": m0["pos"],
-                        "wt1": m0["wt"],
-                        "mut1": m0["mut"],
-                        "pos2_key": m1["pos_key"],
-                        "pos2_pdb": m1["pos"],
-                        "wt2": m1["wt"],
-                        "mut2": m1["mut"],
-                        "dddg_pred": epi_val,
-                        "combined_pred": comb_val,
-                        "mut_str": mut_str,
-                    }
-                    if wt_v is not None:
-                        erow["wt_lora_pred"] = wt_v
-                    if mt_v is not None:
-                        erow["mt_lora_pred"] = mt_v
-                    if s1_v is not None:
-                        erow["stage1_additive_pred"] = s1_v
-                    if add_r is not None:
-                        erow["additive_rank"] = add_r
-                    if full_r is not None:
-                        erow["full_rank"] = full_r
-                    if r_chg is not None:
-                        erow["rank_change"] = r_chg
-                    if dist_v is not None:
-                        erow["dist"] = dist_v
-                    epi_rows.append(erow)
+            if epi_arr is not None:
+                erow: Dict[str, Any] = {
+                    "chain_id": c,
+                    "pos1_key": m0["pos_key"],
+                    "pos1_pdb": m0["pos"],
+                    "wt1": m0["wt"],
+                    "mut1": m0["mut"],
+                    "pos2_key": m1["pos_key"],
+                    "pos2_pdb": m1["pos"],
+                    "wt2": m1["wt"],
+                    "mut2": m1["mut"],
+                    "n_mut": n_m,
+                    "mutations": site_entries,
+                    "positions": positions_tup,
+                    "dddg_pred": epi_val,
+                    "combined_pred": comb_val,
+                    "mut_str": mut_str,
+                }
+                if wt_v is not None:
+                    erow["wt_lora_pred"] = wt_v
+                if mt_v is not None:
+                    erow["mt_lora_pred"] = mt_v
+                if s1_v is not None:
+                    erow["stage1_additive_pred"] = s1_v
+                if add_r is not None:
+                    erow["additive_rank"] = add_r
+                if full_r is not None:
+                    erow["full_rank"] = full_r
+                if r_chg is not None:
+                    erow["rank_change"] = r_chg
+                if dist_v is not None:
+                    erow["dist"] = dist_v
+                epi_rows.append(erow)
 
         if nonfinite_multis > 0:
             result.warnings.append(f"Ignored {nonfinite_multis} multi-mutant row(s) with NaN/Inf scores.")
@@ -1542,8 +1545,8 @@ def parse_esm_msr_csv(
     result.n_higher_order = n_higher_order
     if n_higher_order > 0:
         result.warnings.append(
-            f"Note: {n_higher_order} higher-order (3+ site) mutant row(s) loaded for Top-M Ranked view "
-            "(pairwise WT/MT epistasis views use 2-site doubles only)."
+            f"Note: {n_higher_order} higher-order (3+ site) mutant row(s) loaded "
+            "(supported in Top-M Ranked Pairs and WT/MT epistasis views)."
         )
 
     if not result.all_singles_scores and not result.multi_records:
@@ -1572,7 +1575,7 @@ def parse_esm_msr_csv(
             reason = (
                 "an epistasis column ('epi_pred' or 'combined_dddg_pred') is not present in this CSV"
                 if epi_col is None
-                else "no valid double mutations were found in this CSV for the selected chain/filters"
+                else "no valid multi-mutant rows were found in this CSV for the selected chain/filters"
             )
             if allow_mode_fallback:
                 result.auto_fallback_mode = "Singles" if result.all_singles_scores else "Top-M Ranked Pairs"
