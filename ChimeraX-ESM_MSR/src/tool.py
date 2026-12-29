@@ -1952,9 +1952,9 @@ class ESM_MSR_Tool(ToolInstance):
         self.display_mode_combo.addItems(["Singles", "WT epistasis", "MT epistasis", "Top-M Ranked Pairs"])
         self.display_mode_combo.setToolTip(
             "Singles: top single mutant per residue. "
-            "WT epistasis: Ala/Gly double-mutant scan mapped on WT sidechains. "
-            "MT epistasis: mutated double-mutant sidechains with epistasis pseudobonds. "
-            "Top-M Ranked Pairs: categorical Okabe-Ito color-coded Top-M double mutants with labels & legend."
+            "WT epistasis: Ala/Gly double- or higher-order mutant scan mapped on WT sidechains. "
+            "MT epistasis: mutated double- or higher-order sidechains with epistasis pseudobonds (MST links for 3+ sites). "
+            "Top-M Ranked Pairs: categorical Okabe-Ito color-coded Top-M multi-mutants with labels & legend."
         )
         self.display_mode_combo.currentTextChanged.connect(self._on_display_mode_changed)
         mode_grid.addWidget(self.display_mode_combo, 0, 1)
@@ -3828,7 +3828,7 @@ class ESM_MSR_Tool(ToolInstance):
             mode = self.display_mode_combo.currentText()
             if mode == "Top-M Ranked Pairs" and (self.current_ranked_pairs or has_multis):
                 view_mode = "Ranked Pairs"
-            elif "epistasis" in mode.lower() and parsed.double_records:
+            elif "epistasis" in mode.lower() and has_multis:
                 view_mode = "All Doubles"
             elif not parsed.single_records and has_multis:
                 view_mode = "All Doubles"
@@ -5430,7 +5430,7 @@ class ESM_MSR_Tool(ToolInstance):
         self._available_score_cols = set(parsed.available_score_cols)
         self._available_epi_cols = list(parsed.available_epi_cols)
         self._has_singles = bool(parsed.n_singles > 0)
-        self._has_doubles = bool(parsed.n_doubles_total > 0 and parsed.available_epi_cols)
+        self._has_doubles = bool((parsed.n_multis_total > 0 or parsed.n_doubles_total > 0) and parsed.available_epi_cols)
         self._has_any_doubles = bool(parsed.n_multis_total > 0 or parsed.n_doubles_total > 0)
 
         # Update epistasis metric selector availability
@@ -6031,20 +6031,35 @@ class ESM_MSR_Tool(ToolInstance):
         mut_spec_bare = " | ".join(mut_specs) if mut_specs else "None"
         return all_mutant_keys, mut_spec_bare
 
-    def _draw_epistasis_line(
-        self, pbg, c1, p1_key, c2, p2_key, score, max_abs_score, thresh_pos, thresh_neg, model_residues,
-        palette_spec=None, vmin=None, vmax=None,
-    ):
-        if not np.isfinite(score):
-            return False
+    @staticmethod
+    def _epistasis_row_sites(row):
+        """Return tuple of site dicts ``{'pos', 'wt', 'mut', ...}`` for any 2-site or higher-order epistasis row."""
+        muts = row.get("mutations")
+        if muts:
+            return tuple(muts)
+        return (
+            {
+                "pos": row["pos1_key"],
+                "wt": str(row["wt1"]).upper(),
+                "mut": str(row["mut1"]).upper(),
+            },
+            {
+                "pos": row["pos2_key"],
+                "wt": str(row["wt2"]).upper(),
+                "mut": str(row["mut2"]).upper(),
+            },
+        )
 
-        res1 = model_residues.get((c1, p1_key))
-        res2 = model_residues.get((c2, p2_key))
-        if not res1 or not res2 or not res1.atoms or not res2.atoms:
-            self.session.logger.warning(
-                f"Skipping epistasis line: missing residue(s) {c1}:{format_res_pos(p1_key)} or {c2}:{format_res_pos(p2_key)}."
-            )
-            return False
+    def _draw_epistasis_interaction(
+        self, pbg, chain_id, pos_keys, score, max_abs_score, thresh_pos, thresh_neg, model_residues,
+        palette_spec=None, vmin=None, vmax=None, drawn_atom_pairs=None,
+    ):
+        """Draw epistasis pseudobond(s) connecting 2 or more residues (Prim's MST over closest sidechain atoms for k>=3).
+
+        Returns the number of pseudobond edges added.
+        """
+        if not np.isfinite(score) or len(pos_keys) < 2:
+            return 0
 
         def _candidate_atoms(res):
             sidechain = [a for a in res.atoms if a.name not in ("N", "CA", "C", "O", "OXT") and not a.name.startswith("H")]
@@ -6053,16 +6068,57 @@ class ESM_MSR_Tool(ToolInstance):
             ca = [a for a in res.atoms if a.name == "CA"]
             return ca if ca else list(res.atoms)
 
-        atoms1 = _candidate_atoms(res1)
-        atoms2 = _candidate_atoms(res2)
-        if not atoms1 or not atoms2:
-            return False
+        site_atoms = []
+        site_coords = []
+        for pk in pos_keys:
+            res = model_residues.get((chain_id, pk))
+            if not res or not res.atoms:
+                self.session.logger.warning(
+                    f"Skipping missing residue {chain_id}:{format_res_pos(pk)} in epistasis interaction."
+                )
+                continue
+            cand = _candidate_atoms(res)
+            if not cand:
+                continue
+            site_atoms.append(cand)
+            site_coords.append(np.array([a.scene_coord for a in cand], dtype=float))
 
-        coords1 = np.array([a.scene_coord for a in atoms1])
-        coords2 = np.array([a.scene_coord for a in atoms2])
-        dists = np.sqrt(np.sum((coords1[:, np.newaxis, :] - coords2[np.newaxis, :, :]) ** 2, axis=2))
-        min_idx = np.unravel_index(np.argmin(dists), dists.shape)
-        a1, a2 = atoms1[min_idx[0]], atoms2[min_idx[1]]
+        n_sites = len(site_atoms)
+        if n_sites < 2:
+            return 0
+
+        # Compute closest heavy-atom pair and distance between every pair of participating sites
+        best_pair_cache = {}
+        for u in range(n_sites):
+            c_u = site_coords[u]
+            for v in range(u + 1, n_sites):
+                c_v = site_coords[v]
+                dists = np.sqrt(np.sum((c_u[:, np.newaxis, :] - c_v[np.newaxis, :, :]) ** 2, axis=2))
+                mi = np.unravel_index(np.argmin(dists), dists.shape)
+                best_pair_cache[(u, v)] = (float(dists[mi]), site_atoms[u][mi[0]], site_atoms[v][mi[1]])
+
+        if n_sites == 2:
+            chosen_edges = [(0, 1)]
+        else:
+            # Prim's minimum spanning tree over closest sidechain distances gives k-1 uncluttered links
+            in_tree = {0}
+            chosen_edges = []
+            while len(in_tree) < n_sites:
+                best_uv = None
+                best_d = float("inf")
+                for u in in_tree:
+                    for v in range(n_sites):
+                        if v in in_tree:
+                            continue
+                        key = (u, v) if u < v else (v, u)
+                        d_uv = best_pair_cache[key][0]
+                        if d_uv < best_d:
+                            best_d = d_uv
+                            best_uv = (u, v)
+                if best_uv is None:
+                    break
+                chosen_edges.append(best_uv)
+                in_tree.add(best_uv[1])
 
         rel_thresh = thresh_pos if score > 0 else abs(thresh_neg)
         if max_abs_score <= rel_thresh:
@@ -6079,11 +6135,56 @@ class ESM_MSR_Tool(ToolInstance):
         t = (score - lo) / max(hi - lo, 1e-6)
         rgba = interpolate_palette_rgba(pal, t, alpha=alpha_255)
 
-        pb = pbg.new_pseudobond(a1, a2)
-        pb.color = rgba
-        pb.radius = radius_val
-        pb.shown_when_atoms_hidden = True
-        return True
+        edges_added = 0
+        for u, v in chosen_edges:
+            key = (u, v) if u < v else (v, u)
+            _, a1, a2 = best_pair_cache[key]
+            if drawn_atom_pairs is not None:
+                edge_id = (id(a1), id(a2)) if id(a1) < id(a2) else (id(a2), id(a1))
+                if edge_id in drawn_atom_pairs:
+                    continue
+                drawn_atom_pairs.add(edge_id)
+            pb = pbg.new_pseudobond(a1, a2)
+            pb.color = rgba
+            pb.radius = radius_val
+            pb.shown_when_atoms_hidden = True
+            edges_added += 1
+        return edges_added
+
+    def _draw_epistasis_line(
+        self, pbg, c1, p1_key, c2, p2_key, score, max_abs_score, thresh_pos, thresh_neg, model_residues,
+        palette_spec=None, vmin=None, vmax=None,
+    ):
+        if c1 != c2:
+            # Cross-chain fallback preserving original behavior
+            if not np.isfinite(score):
+                return False
+            res1 = model_residues.get((c1, p1_key))
+            res2 = model_residues.get((c2, p2_key))
+            if not res1 or not res2 or not res1.atoms or not res2.atoms:
+                return False
+            atoms1 = [a for a in res1.atoms if a.name not in ("N", "CA", "C", "O", "OXT") and not a.name.startswith("H")] or list(res1.atoms)
+            atoms2 = [a for a in res2.atoms if a.name not in ("N", "CA", "C", "O", "OXT") and not a.name.startswith("H")] or list(res2.atoms)
+            coords1 = np.array([a.scene_coord for a in atoms1])
+            coords2 = np.array([a.scene_coord for a in atoms2])
+            dists = np.sqrt(np.sum((coords1[:, np.newaxis, :] - coords2[np.newaxis, :, :]) ** 2, axis=2))
+            mi = np.unravel_index(np.argmin(dists), dists.shape)
+            a1, a2 = atoms1[mi[0]], atoms2[mi[1]]
+            rel_thresh = thresh_pos if score > 0 else abs(thresh_neg)
+            norm_score = 0.0 if max_abs_score <= rel_thresh else min(1.0, max(0.0, (abs(score) - rel_thresh) / (max_abs_score - rel_thresh)))
+            pal = palette_spec or self._get_active_palette()
+            lo = float(vmin) if vmin is not None else -max_abs_score
+            hi = float(vmax) if vmax is not None else max_abs_score
+            rgba = interpolate_palette_rgba(pal, (score - lo) / max(hi - lo, 1e-6), alpha=int(round(255.0 * (0.30 + 0.70 * norm_score))))
+            pb = pbg.new_pseudobond(a1, a2)
+            pb.color = rgba
+            pb.radius = 0.05 + (0.35 * norm_score)
+            pb.shown_when_atoms_hidden = True
+            return True
+        return self._draw_epistasis_interaction(
+            pbg, c1, [p1_key, p2_key], score, max_abs_score, thresh_pos, thresh_neg, model_residues,
+            palette_spec=palette_spec, vmin=vmin, vmax=vmax,
+        ) > 0
 
     def _apply_transparency_isolation(self, wt_model):
         target_chain = self.viz_chain_id_combobox.currentText().strip()
@@ -6301,7 +6402,7 @@ class ESM_MSR_Tool(ToolInstance):
             if not rows:
                 self._report_error(
                     "No Epistasis Data",
-                    "No valid double-mutant epistasis rows are loaded for this chain.",
+                    "No valid multi-mutant epistasis rows are loaded for this chain.",
                     popup=False,
                 )
                 return
@@ -6310,14 +6411,14 @@ class ESM_MSR_Tool(ToolInstance):
             if is_wt_epi:
                 rows = [
                     r for r in rows
-                    if (
-                        ((r["wt1"] != "A" and r["mut1"] == "A") or (r["wt1"] == "A" and r["mut1"] == "G"))
-                        and ((r["wt2"] != "A" and r["mut2"] == "A") or (r["wt2"] == "A" and r["mut2"] == "G"))
+                    if all(
+                        (s["wt"] != "A" and s["mut"] == "A") or (s["wt"] == "A" and s["mut"] == "G")
+                        for s in self._epistasis_row_sites(r)
                     )
                 ]
                 if not rows:
                     self._set_status(
-                        "WT Epistasis requires Ala/Gly double mutations (X->A or A->G); none found.",
+                        "WT Epistasis requires Ala/Gly multi-mutant truncations (X->A or A->G at every site); none found.",
                         level="warning",
                     )
                     return
@@ -6334,7 +6435,7 @@ class ESM_MSR_Tool(ToolInstance):
 
             if not filtered_rows:
                 self._set_status(
-                    f"No residue pairs found outside thresholds using {metric_target}.",
+                    f"No multi-mutant interactions found outside thresholds using {metric_target}.",
                     level="warning",
                 )
                 return
@@ -6361,37 +6462,37 @@ class ESM_MSR_Tool(ToolInstance):
 
             max_edges = self.epi_max_edges.value()
             drawn_count = 0
+            drawn_edges = 0
+            has_higher_order_drawn = False
 
             if is_wt_epi:
                 participating_positions = set()
-                pairs_to_draw = []
+                interactions_to_draw = []
                 connection_counts = defaultdict(int)
-                seen_pairs = set()
+                seen_site_sets = set()
                 mutation_plan = {}
 
                 for row in sorted_rows:
-                    c1 = str(row["chain_id"]).strip()
-                    p1_key = row["pos1_key"]
-                    m1 = str(row["mut1"]).upper()
-                    c2 = str(row["chain_id"]).strip()
-                    p2_key = row["pos2_key"]
-                    m2 = str(row["mut2"]).upper()
+                    c = str(row["chain_id"]).strip()
+                    sites = self._epistasis_row_sites(row)
+                    if len(sites) < 2:
+                        continue
                     epi_score = float(row["dddg_pred"])
-
-                    pair_key = tuple(sorted([(c1, p1_key), (c2, p2_key)]))
-                    if pair_key in seen_pairs:
+                    site_set_key = tuple(sorted((c, s["pos"]) for s in sites))
+                    if site_set_key in seen_site_sets:
                         continue
-                    if connection_counts[(c1, p1_key)] >= max_edges or connection_counts[(c2, p2_key)] >= max_edges:
+                    if any(connection_counts[(c, s["pos"])] >= max_edges for s in sites):
                         continue
 
-                    seen_pairs.add(pair_key)
-                    connection_counts[(c1, p1_key)] += 1
-                    connection_counts[(c2, p2_key)] += 1
-                    pairs_to_draw.append((c1, p1_key, m1, c2, p2_key, m2, epi_score))
-                    participating_positions.add((c1, p1_key))
-                    participating_positions.add((c2, p2_key))
-                    mutation_plan[(c1, p1_key)] = m1
-                    mutation_plan[(c2, p2_key)] = m2
+                    seen_site_sets.add(site_set_key)
+                    pos_keys = []
+                    for s in sites:
+                        pk = s["pos"]
+                        connection_counts[(c, pk)] += 1
+                        participating_positions.add((c, pk))
+                        mutation_plan[(c, pk)] = str(s["mut"]).upper()
+                        pos_keys.append(pk)
+                    interactions_to_draw.append((c, pos_keys, epi_score))
 
                 if (
                     self.color_backbone_checkbox.isEnabled()
@@ -6447,53 +6548,57 @@ class ESM_MSR_Tool(ToolInstance):
 
                 self._apply_nearby(wt_model, participating_positions, spec)
 
-                if pairs_to_draw:
+                if interactions_to_draw:
                     pbg = self._get_or_create_epistasis_pbg()
                     wt_residues = self._build_residue_lookup(wt_model)
-                    for c1, p1_key, _m1, c2, p2_key, _m2, score in pairs_to_draw:
-                        if self._draw_epistasis_line(
-                            pbg, c1, p1_key, c2, p2_key, score, max_abs_epi, pos_thresh, neg_thresh, wt_residues,
-                            palette_spec=pal, vmin=epi_vmin, vmax=epi_vmax,
-                        ):
+                    drawn_atom_pairs = set()
+                    for c, pos_keys, score in interactions_to_draw:
+                        n_added = self._draw_epistasis_interaction(
+                            pbg, c, pos_keys, score, max_abs_epi, pos_thresh, neg_thresh, wt_residues,
+                            palette_spec=pal, vmin=epi_vmin, vmax=epi_vmax, drawn_atom_pairs=drawn_atom_pairs,
+                        )
+                        if n_added > 0:
                             drawn_count += 1
+                            drawn_edges += n_added
+                            if len(pos_keys) >= 3:
+                                has_higher_order_drawn = True
                 num_layers = 1
             else:
                 layers = []
-                pairs_to_draw = []
+                interactions_to_draw = []
                 connection_counts = defaultdict(int)
-                seen_pairs = set()
+                seen_site_sets = set()
 
                 for row in sorted_rows:
-                    c1 = str(row["chain_id"]).strip()
-                    p1_key = row["pos1_key"]
-                    m1 = str(row["mut1"]).upper()
-                    c2 = str(row["chain_id"]).strip()
-                    p2_key = row["pos2_key"]
-                    m2 = str(row["mut2"]).upper()
+                    c = str(row["chain_id"]).strip()
+                    sites = self._epistasis_row_sites(row)
+                    if len(sites) < 2:
+                        continue
                     epi_score = float(row["dddg_pred"])
-
-                    pair_key = tuple(sorted([(c1, p1_key), (c2, p2_key)]))
-                    if pair_key in seen_pairs:
+                    site_set_key = tuple(sorted((c, s["pos"]) for s in sites))
+                    if site_set_key in seen_site_sets:
                         continue
-                    if connection_counts[(c1, p1_key)] >= max_edges or connection_counts[(c2, p2_key)] >= max_edges:
+                    if any(connection_counts[(c, s["pos"])] >= max_edges for s in sites):
                         continue
 
+                    site_muts = [(s["pos"], str(s["mut"]).upper()) for s in sites]
                     assigned_layer = -1
                     for i, layer in enumerate(layers):
-                        if layer.get((c1, p1_key), m1) == m1 and layer.get((c2, p2_key), m2) == m2:
+                        if all(layer.get((c, pk), mt) == mt for pk, mt in site_muts):
                             assigned_layer = i
                             break
                     if assigned_layer == -1:
                         assigned_layer = len(layers)
                         layers.append({})
 
-                    layers[assigned_layer][(c1, p1_key)] = m1
-                    layers[assigned_layer][(c2, p2_key)] = m2
+                    pos_keys = []
+                    for pk, mt in site_muts:
+                        layers[assigned_layer][(c, pk)] = mt
+                        connection_counts[(c, pk)] += 1
+                        pos_keys.append(pk)
 
-                    seen_pairs.add(pair_key)
-                    connection_counts[(c1, p1_key)] += 1
-                    connection_counts[(c2, p2_key)] += 1
-                    pairs_to_draw.append((c1, p1_key, m1, c2, p2_key, m2, epi_score, assigned_layer))
+                    seen_site_sets.add(site_set_key)
+                    interactions_to_draw.append((c, pos_keys, epi_score, assigned_layer))
 
                 mutated_models_objs = []
                 for i, layer in enumerate(layers):
@@ -6551,19 +6656,25 @@ class ESM_MSR_Tool(ToolInstance):
 
                 self._apply_nearby(wt_model, all_mutant_keys, mut_spec_bare)
 
-                if pairs_to_draw:
+                if interactions_to_draw:
                     pbg = self._get_or_create_epistasis_pbg()
                     layer_res_lookups = [self._build_residue_lookup(m) for m in mutated_models_objs]
-                    for c1, p1_key, _m1, c2, p2_key, _m2, score, layer_idx in pairs_to_draw:
+                    drawn_atom_pairs = set()
+                    for c, pos_keys, score, layer_idx in interactions_to_draw:
                         if layer_idx < len(layer_res_lookups):
-                            if self._draw_epistasis_line(
+                            n_added = self._draw_epistasis_interaction(
                                 pbg,
-                                c1, p1_key, c2, p2_key,
+                                c, pos_keys,
                                 score, max_abs_epi, pos_thresh, neg_thresh,
                                 layer_res_lookups[layer_idx],
                                 palette_spec=pal, vmin=epi_vmin, vmax=epi_vmax,
-                            ):
+                                drawn_atom_pairs=drawn_atom_pairs,
+                            )
+                            if n_added > 0:
                                 drawn_count += 1
+                                drawn_edges += n_added
+                                if len(pos_keys) >= 3:
+                                    has_higher_order_drawn = True
                 num_layers = len(layers)
 
             try:
@@ -6573,11 +6684,16 @@ class ESM_MSR_Tool(ToolInstance):
 
             self._apply_transparency_isolation(wt_model)
             self._hide_active_hydrogens(wt_model)
-            if drawn_count == 0 and pairs_to_draw:
+            if drawn_count == 0 and interactions_to_draw:
                 self._set_status(
-                    f"Warning: 0 of {len(pairs_to_draw)} epistasis pair(s) matched structure "
+                    f"Warning: 0 of {len(interactions_to_draw)} epistasis interaction(s) matched structure "
                     f"#{wt_model.id_string} — verify that the open PDB and Chain match this CSV.",
                     level="warning",
+                )
+            elif has_higher_order_drawn:
+                self._set_status(
+                    f"Epistasis visualization complete ({drawn_count} interaction(s) [{drawn_edges} MST edge(s)] across {num_layers} layer(s)).",
+                    level="success",
                 )
             else:
                 self._set_status(

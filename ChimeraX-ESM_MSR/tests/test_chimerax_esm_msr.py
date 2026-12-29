@@ -757,6 +757,9 @@ def test_fast_multis_exactness_cliques_scaling_and_pipeline(tmp_path):
     assert parsed_tri.ok, parsed_tri.error
     assert parsed_tri.n_singles == 6 and parsed_tri.n_doubles == 0
     assert parsed_tri.n_multis == 3 and parsed_tri.n_higher_order == 3 and parsed_tri.multi_orders == [3]
+    # Higher-order triples also populate epistasis_rows with full mutations/positions metadata!
+    assert len(parsed_tri.epistasis_rows) == 3
+    assert all(er["n_mut"] == 3 and len(er["mutations"]) == 3 and len(er["positions"]) == 3 for er in parsed_tri.epistasis_rows)
     disjoint_tri = parsing.select_top_m_pairs(parsed_tri, top_m=5, sort_by="combined_pred", diverse_positions=True)
     assert [p.mut_str for p in disjoint_tri] == ["A-2V:V15I:E15AK", "L14I:G16A:W17F"]
     assert all(p.n_mut == 3 and len(p.site_entries()) == 3 for p in disjoint_tri)
@@ -1904,6 +1907,55 @@ def run_chimerax_integration_suite(session) -> None:
         assert "ESM-MSR Epistasis" in pbgs_wt and len(pbgs_wt["ESM-MSR Epistasis"].pseudobonds) == 1
         tool.mut_color_edit.setText("")
 
+        # (e2) Higher-order MT epistasis & WT epistasis (k=3 triples): multi-layer packing + k-1 MST pseudobonds!
+        tool.display_mode_combo.setCurrentText("MT epistasis")
+        tool.epi_max_edges.setValue(1)
+        tool.pos_threshold_spinbox.setValue(0.0)
+        tool.neg_threshold_spinbox.setValue(0.0)
+        assert tool._load_csv_file(str(fx["two_stage_triples"]))
+        app.processEvents()
+        assert tool.display_mode_combo.currentText() == "MT epistasis"
+        assert tool.results_table.rowCount() == 3  # Ranked Results shows all 3 triples in Auto view
+        # Disjoint #1 (A-2V:V15I:E15AK) & #3 (L14I:G16A:W17F) fit into 1 clone layer with 2 * (3-1) = 4 MST edges!
+        assert len(tool.mutated_model_id_strings) == 1
+        epi_clone_tri = next(
+            m for m in session.models.list(type=Structure) if m.id_string == tool.mutated_model_id_strings[0]
+        )
+        ec_map = {(r.chain_id, r.number, r.insertion_code.strip()): r.name for r in epi_clone_tri.residues}
+        assert ec_map[("A", -2, "")] == "VAL" and ec_map[("A", 15, "")] == "ILE" and ec_map[("A", 15, "A")] == "LYS"
+        assert ec_map[("A", 14, "")] == "ILE" and ec_map[("A", 16, "")] == "ALA" and ec_map[("A", 17, "")] == "PHE"
+        pbgs_tri_epi = {g.name: g for g in session.models.list(type=PseudobondGroup)}
+        assert "ESM-MSR Epistasis" in pbgs_tri_epi and len(pbgs_tri_epi["ESM-MSR Epistasis"].pseudobonds) == 4
+        assert "MST edge(s)" in tool.status_label.text()
+
+        # Conflict packing on higher-order MT epistasis: overlapping triple mutating -2 -> ILE (vs VAL) forces 2nd clone layer!
+        conflict_tri_csv = work_dir / "conflict_triples_epi.csv"
+        conflict_tri_csv.write_text(
+            "pdb_file,code,chain,mut_type_pdb,wt_lora_pred,mt_lora_pred,combined_pred,epi_pred\n"
+            f"{fx['pdb']},edge,A,A-2G,-0.2,-0.2,-0.2,0.0\n"
+            f"{fx['pdb']},edge,A,L14A,-1.0,-1.0,-1.0,0.0\n"
+            f"{fx['pdb']},edge,A,E15AA,-0.8,-0.8,-0.8,0.0\n"
+            f"{fx['pdb']},edge,A,A-2V:V15I:E15AK,2.0,3.6,2.8,0.80\n"
+            f"{fx['pdb']},edge,A,A-2I:L14I:G16A,1.5,2.9,2.2,0.70\n"
+            f"{fx['pdb']},edge,A,A-2G:L14A:E15AA,-2.0,-0.8,-1.4,0.60\n",
+            encoding="utf-8",
+        )
+        tool.epi_max_edges.setValue(2)
+        assert tool._load_csv_file(str(conflict_tri_csv))
+        app.processEvents()
+        assert len(tool.mutated_model_id_strings) == 2  # A-2V and A-2I conflict at pos -2 -> 2 clone layers!
+        pbgs_conf = {g.name: g for g in session.models.list(type=PseudobondGroup)}
+        assert len(pbgs_conf["ESM-MSR Epistasis"].pseudobonds) == 4  # 2 triples x 2 MST edges each
+
+        # WT epistasis on Ala/Gly triple truncation (A-2G:L14A:E15AA -> all 3 sites are X->A or A->G!)
+        tool.display_mode_combo.setCurrentText("WT epistasis")
+        QTest.mouseClick(tool.update_viz_button, Qt.MouseButton.LeftButton)
+        app.processEvents()
+        pbgs_wt_tri = {g.name: g for g in session.models.list(type=PseudobondGroup)}
+        assert "ESM-MSR Epistasis" in pbgs_wt_tri and len(pbgs_wt_tri["ESM-MSR Epistasis"].pseudobonds) == 2
+        assert "MST edge(s)" in tool.status_label.text()
+        tool.epi_max_edges.setValue(1)
+
         # (f) Chain mismatch retains loaded_csv_path
         tool.display_mode_combo.setCurrentText("Singles")
         tool.viz_chain_id_combobox.setCurrentText("Z")
@@ -1940,6 +1992,10 @@ def run_chimerax_integration_suite(session) -> None:
         assert "User Custom Bonds" in pbgs_after_del
 
         # (i) Headless CLI handler functions (all 5 non-GUI handlers: load, visualize, pairs, heatmap, reset)
+        commands_mod.cmd_esm_msr_reset(session)
+        assert commands_mod.cmd_esm_msr_load(session, str(fx["two_stage_triples"]), model=[wt_model], chain="A", mode="MT epistasis")
+        pbgs_cli_tri = {g.name: g for g in session.models.list(type=PseudobondGroup)}
+        assert "ESM-MSR Epistasis" in pbgs_cli_tri and len(pbgs_cli_tri["ESM-MSR Epistasis"].pseudobonds) >= 4
         commands_mod.cmd_esm_msr_reset(session)
         assert commands_mod.cmd_esm_msr_load(session, str(fx["two_stage"]), model=[wt_model], chain="A", mode="Singles")
         assert commands_mod.cmd_esm_msr_visualize(
