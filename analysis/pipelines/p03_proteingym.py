@@ -50,6 +50,8 @@ from msr_analysis.paths import (
     PGYM_REF_CSV,
     PUBLIC,
     REFERENCE,
+    resolve_bench_family_dir,
+    resolve_family_dir,
     atomic_pickle_dump,
     atomic_to_csv,
     atomic_write_text,
@@ -352,8 +354,8 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
         for sd in PG.SEEDS:
             if src == 'ProteinGym':
                 files = {
-                    1.0: FINAL_PGYM_WT / 'FINAL_p0' / f's{sd}' / f'{name}.csv',
-                    0.5: FINAL_PGYM_WT_S05 / 'FINAL_p0' / f's{sd}' / f'{name}.csv',
+                    1.0: resolve_family_dir(FINAL_PGYM_WT, 'FINAL_p0') / f's{sd}' / f'{name}.csv',
+                    0.5: resolve_family_dir(FINAL_PGYM_WT_S05, 'FINAL_p0') / f's{sd}' / f'{name}.csv',
                     0.0: (
                         ESM_MSR_S0_PGYM_WT / f'{name}.csv'
                         if (ESM_MSR_S0_PGYM_WT / f'{name}.csv').exists()
@@ -363,8 +365,8 @@ def _run_sigma_property_outputs(out: Path, B: int, refresh: bool = False) -> tup
                 id_col, y_col = 'mutant', 'DMS_score'
             else:
                 files = {
-                    1.0: FINAL_BENCH / name / 'final_checkpoints' / 'FINAL_p0' / f's{sd}' / 'best.ckpt_sigma1.0_unmasked_predictions.csv',
-                    0.5: FINAL_BENCH / name / 'final_checkpoints' / 'FINAL_p0' / f's{sd}' / 'best.ckpt_sigma0.5_unmasked_predictions.csv',
+                    1.0: resolve_bench_family_dir(name, 'FINAL_p0', sd) / 'best.ckpt_sigma1.0_unmasked_predictions.csv',
+                    0.5: resolve_bench_family_dir(name, 'FINAL_p0', sd) / 'best.ckpt_sigma0.5_unmasked_predictions.csv',
                     0.0: esm3_catalog_file(name, 'unmasked'),
                 }
                 id_col, y_col = 'id', 'ddG_ML'
@@ -619,7 +621,7 @@ def _activity_ours_vs_published_curves(B: int) -> dict[tuple[str, str], tuple[pd
     p_pm_ours = {sd: [] for sd in PG.SEEDS}
 
     for dms, r in ref.iterrows():
-        base = pd.read_csv(FINAL_PGYM_WT / 'FINAL_p0' / 's1' / f'{dms}.csv', usecols=['mutant', 'DMS_score'])
+        base = pd.read_csv(resolve_family_dir(FINAL_PGYM_WT, 'FINAL_p0') / 's1' / f'{dms}.csv', usecols=['mutant', 'DMS_score'])
         base = base[~base['mutant'].astype(str).str.contains(':')].reset_index(drop=True)
         x = base['DMS_score'].to_numpy(dtype=float)
         cut = float(r['DMS_binarization_cutoff'])

@@ -38,7 +38,7 @@ from msr_analysis import epistasis as EPI
 from msr_analysis import models as M
 from msr_analysis import style
 from msr_analysis.data import load_frame
-from msr_analysis.paths import FINAL_CTX, REFERENCE, atomic_to_csv, atomic_write_text, results_dir
+from msr_analysis.paths import FINAL_CTX, REFERENCE, atomic_to_csv, atomic_write_text, resolve_family_dir, results_dir
 from pipelines import p06_epistasis_hierarchy as p06
 from analysis.main_figures.figure2 import _draw_panel_b_scatter, _draw_panel_c_types
 
@@ -46,7 +46,9 @@ from analysis.main_figures.figure2 import _draw_panel_b_scatter, _draw_panel_c_t
 def _ctx_rev_mega_for_seed(sp: pd.DataFrame, seed: int) -> np.ndarray | None:
     """Load WT-adapter reverse-direction scores on mega_splits-test for FINAL_p0_mega."""
     candidates = [
-        FINAL_CTX / 'predictions' / 'mega_splits-test' / 'final_checkpoints' / 'FINAL_p0_mega' / f's{seed}' / 'best.ckpt_sigma1.0_unmasked_predictions.csv',
+        resolve_family_dir(FINAL_CTX / 'predictions' / 'mega_splits-test' / ckpt_sub, 'FINAL_p0_mega')
+        / f's{seed}' / 'best.ckpt_sigma1.0_unmasked_predictions.csv'
+        for ckpt_sub in ('checkpoints', 'final_checkpoints')
     ]
     f = next((p for p in candidates if p.exists()), None)
     if f is None:

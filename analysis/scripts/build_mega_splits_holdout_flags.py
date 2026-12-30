@@ -40,7 +40,7 @@ for _p in (str(_REPO_ROOT / 'src'), str(_REPO_ROOT / 'analysis'), str(_REPO_ROOT
         sys.path.insert(0, _p)
 
 from audits.homology_and_splits.lib import FOLDSEEK_BIN, MMSEQS_BIN, OUT_DIR, WORK_DATA_DIR, repo_data
-from msr_analysis.paths import DATA_DIR, FINAL_MGNIFY, TASKS, atomic_to_csv, results_dir
+from msr_analysis.paths import DATA_DIR, FINAL_MGNIFY, TASKS, atomic_to_csv, resolve_family_dir, results_dir
 from pipelines.p10_splits_and_leakage import resolve_homology_pairs_csv
 
 E_MAX, ID_MAX, TM_MAX = 1e-3, 0.40, 0.70
@@ -102,7 +102,7 @@ def _read_fasta(path: Path) -> dict[str, str]:
 
 def _scorable_mgnify_wts() -> set[str]:
     """Return all MGnify `code_wt` values that have >= 10 in-range variants (the scorable pool)."""
-    p = FINAL_MGNIFY / 'FINAL_p0_mega' / 's1' / 'all' / 'predictions.csv.gz'
+    p = resolve_family_dir(FINAL_MGNIFY, 'FINAL_p0_mega') / 's1' / 'all' / 'predictions.csv.gz'
     d = pd.read_csv(p, usecols=['code_wt', 'in_range_1_5'], low_memory=False)
     d = d[d['in_range_1_5'].astype(bool)]
     vc = d['code_wt'].astype(str).value_counts()

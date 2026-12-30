@@ -69,6 +69,8 @@ from msr_analysis.paths import (
     atomic_pickle_dump,
     atomic_to_csv,
     atomic_write_text,
+    resolve_bench_family_dir,
+    resolve_family_dir,
     results_dir,
 )
 from msr_analysis.proteingym import _comb_csv_path, _wt_csv_path, align_me2_preds, pgym_reference
@@ -540,7 +542,7 @@ def _compute_extra_esm3_pgym_per_assay(dms_ids: list[str]) -> dict[str, np.ndarr
     }
     specs = {
         MSR_S0_NAME: (
-            MSR_ROOT / 'final_pgym_wt_sigma0_no_plddt/FINAL_p0/s1',
+            resolve_family_dir(MSR_ROOT / 'final_pgym_wt_sigma0_no_plddt', 'FINAL_p0') / 's1',
             MSR_ROOT / 'pgym_results/unmasked-esm-msr-small/sigma0.0_no_plddt',
         ),
         ESM3_M_NAME: (
@@ -1951,7 +1953,7 @@ def compute_additive_and_dual_singles(*, workers: int = 8, refresh: bool = False
     # Extra ESM3 references (ESM-MSR σ=0 and ESM3-large WT-view on all 139 non-stab assays)
     cat_root = MSR_ROOT / 'esm3_zeroshot_catalog'
     for nm, wt_dir in (
-        (MSR_S0_NAME, MSR_ROOT / 'final_pgym_wt_sigma0_no_plddt/FINAL_p0/s1'),
+        (MSR_S0_NAME, resolve_family_dir(MSR_ROOT / 'final_pgym_wt_sigma0_no_plddt', 'FINAL_p0') / 's1'),
         (ESM3_L_NAME, cat_root / 'esm3-large-2024-03/proteingym_wt'),
     ):
         arr = np.full((len(dms_ids_176), 1), np.nan, dtype=np.float64)
@@ -2305,7 +2307,7 @@ def load_esmc_sigma_points(
                 ext_hits = []
                 ok_ext = True
                 for ds in EXT12_DDG:
-                    base = P0 / runner_folder(ds) / 'final_checkpoints' / ft_fam / f's{s}'
+                    base = resolve_bench_family_dir(runner_folder(ds), ft_fam, s)
                     hits = sorted(base.glob(f'best.ckpt_sigma{sg}_*predictions*.csv'), key=lambda p: 'skip_reverse' in p.name) if base.exists() else []
                     if not hits:
                         ok_ext = False

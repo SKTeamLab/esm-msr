@@ -1,5 +1,5 @@
 # python 3.10.15; $THERMOMPNN_DIR/.venv on the cluster (ThermoMPNN-D; `pip freeze`, 2026-10-28)
-Python 3.10.15
+# Python 3.10.15
 accelerate==1.4.0
 aiohappyeyeballs==2.4.6
 aiohttp==3.11.13

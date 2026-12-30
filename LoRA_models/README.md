@@ -15,7 +15,7 @@ Each release model provides triplicate LoRA weights (3 independent training seed
 - **CLI:** Pass `hf://sareeves96/esm-msr/lora_seed1.safetensors` (or `hf://sareeves96/esm-msr/esm-msr-small/lora_seed1.safetensors`) directly to `--checkpoint_path`, or pre-download locally into this directory:
   ```bash
   python -m esm_msr.downloads lora --repo_id sareeves96/esm-msr --local_dir LoRA_models/esm-msr
-  python -m esm_msr.downloads lora --repo_id sareeves96/esm-msr --subfolder esm-msr-small --local_dir LoRA_models/esm-msr-small
+  python -m esm_msr.downloads lora --repo_id sareeves96/esm-msr --subfolder esm-msr-small --local_dir LoRA_models
   ```
 
 All downloaded subdirectories under `LoRA_models/` are gitignored.

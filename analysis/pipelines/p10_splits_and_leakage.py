@@ -720,7 +720,7 @@ def _domain_kind(c: str) -> str:
         return 'de novo (trRosetta hallucination)'
     if re.match(r'^(v2_)?(HHH|HEEH|EHEE|EEHEE|EHE|HEE)', c):
         return 'de novo (Rocklin design)'
-    return 'other (redesign of a natural domain)' if c.startswith('v2_') else 'other'
+    return 'other (redesign of a natural domain)' if c.startswith('v2') else 'other'
 
 
 def run_mega_clean_vs_homologous(B: int) -> None:

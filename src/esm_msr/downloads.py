@@ -30,8 +30,8 @@ BASE_MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
     "esm3_sm_open_v0": {
         "display_name": "ESM3-small-open (1.4B, structure + seq)",
         "short_name": "ESM3-small-open",
-        "repo_id": "EvolutionaryScale/esm3-sm-open-v1",
-        "alt_repo_ids": ("biohub/esm3-sm-open-v1",),
+        "repo_id": "biohub/esm3-sm-open-v1",
+        "alt_repo_ids": ("EvolutionaryScale/esm3-sm-open-v1",),
         "required_relpaths": (
             "data/weights/esm3_sm_open_v1.pth",
             "data/weights/esm3_structure_encoder_v0.pth",
@@ -42,8 +42,8 @@ BASE_MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
     "esmc_600m": {
         "display_name": "ESMC-600M (600M, seq-only)",
         "short_name": "ESMC-600M",
-        "repo_id": "EvolutionaryScale/esmc-600m-2024-12",
-        "alt_repo_ids": ("biohub/esmc-600m-2024-12",),
+        "repo_id": "biohub/esmc-600m-2024-12",
+        "alt_repo_ids": ("EvolutionaryScale/esmc-600m-2024-12",),
         "required_relpaths": ("data/weights/esmc_600m_2024_12_v0.pth",),
         "approx_size": "~1.2 GB",
         "sequence_only": True,
@@ -60,8 +60,8 @@ BASE_MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
     "esmc_300m": {
         "display_name": "ESMC-300M (300M, seq-only)",
         "short_name": "ESMC-300M",
-        "repo_id": "EvolutionaryScale/esmc-300m-2024-12",
-        "alt_repo_ids": (),
+        "repo_id": "biohub/esmc-300m-2024-12",
+        "alt_repo_ids": ("EvolutionaryScale/esmc-300m-2024-12",),
         "required_relpaths": ("data/weights/esmc_300m_2024_12_v0.pth",),
         "approx_size": "~0.6 GB",
         "sequence_only": True,

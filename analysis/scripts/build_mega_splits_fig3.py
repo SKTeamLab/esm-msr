@@ -60,6 +60,7 @@ from msr_analysis.paths import (
     REFERENCE,
     atomic_to_csv,
     atomic_write_text,
+    resolve_family_dir,
     results_dir,
 )
 from msr_analysis.registry import LABEL, MODELS
@@ -866,7 +867,7 @@ def compute_panel_d(
 
     for idx_d, dms in enumerate(ns_dms):
         is_multi = has_multi_ns[dms]
-        p_m1 = FINAL_PGYM_WT / 'FINAL_p0_mega' / 's1' / f'{dms}.csv'
+        p_m1 = resolve_family_dir(FINAL_PGYM_WT, 'FINAL_p0_mega') / 's1' / f'{dms}.csv'
         d_ref = pd.read_csv(p_m1, usecols=['mutant', 'mut_type_renumbered', 'DMS_score'])
         mut_s = d_ref['mutant'].astype(str)
         ren_s = d_ref['mut_type_renumbered'].astype(str)

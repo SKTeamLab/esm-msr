@@ -288,8 +288,8 @@ def _pgym_msr_per_dms(dms_ids: list[str], has_multi_map: dict[str, bool], *, sig
     When ``force_wt=False``, uses Dual-view ``combined_pred`` on multi-mutant assays (falling back to WT-view
     only if a multi-mutant file does not exist) and ``wt_lora_pred`` on singles-only assays.
     """
-    wt_root = (FINAL_PGYM_WT if abs(sigma - 1.0) < 1e-6 else FINAL_PGYM_WT_S05) / 'FINAL_p0_mega'
-    cb_root = (FINAL_PGYM_COMB if abs(sigma - 1.0) < 1e-6 else FINAL_PGYM_COMB_S05) / 'FINAL_p0_mega'
+    wt_root = resolve_family_dir(FINAL_PGYM_WT if abs(sigma - 1.0) < 1e-6 else FINAL_PGYM_WT_S05, 'FINAL_p0_mega')
+    cb_root = resolve_family_dir(FINAL_PGYM_COMB if abs(sigma - 1.0) < 1e-6 else FINAL_PGYM_COMB_S05, 'FINAL_p0_mega')
     mat = np.full((len(dms_ids), len(SEEDS)), np.nan, dtype=float)
     for i, dms in enumerate(dms_ids):
         use_comb = (not force_wt) and has_multi_map[dms]
@@ -325,7 +325,7 @@ def load_mega_pgym_per_dms(dms_ids: list[str]) -> dict[str, pd.DataFrame]:
     me_mat = np.full((len(dms_ids), len(SEEDS)), np.nan, dtype=float)
     for i, dms in enumerate(dms_ids):
         st = 'st2' if has_multi_map[dms] else 'st1'
-        ref_p = FINAL_PGYM_WT / 'FINAL_p0_mega' / 's1' / f'{dms}.csv'
+        ref_p = resolve_family_dir(FINAL_PGYM_WT, 'FINAL_p0_mega') / 's1' / f'{dms}.csv'
         if not ref_p.exists():
             continue
         d_ref = pd.read_csv(ref_p, usecols=['mutant', 'mut_type_renumbered', 'DMS_score'])
@@ -380,11 +380,12 @@ def load_mega_pgym_assay_preds(dms_id: str, model: str, *, force_singles: bool =
     is_multi = (not force_singles) and PG.assay_has_multi(dms_id)[0]
     if model in ('ESM-MSR', 'ESM-MSR σ=0.5'):
         is_s05 = (model == 'ESM-MSR σ=0.5')
-        root = (
+        root = resolve_family_dir(
             (FINAL_PGYM_COMB_S05 if is_s05 else FINAL_PGYM_COMB)
             if is_multi
-            else (FINAL_PGYM_WT_S05 if is_s05 else FINAL_PGYM_WT)
-        ) / 'FINAL_p0_mega'
+            else (FINAL_PGYM_WT_S05 if is_s05 else FINAL_PGYM_WT),
+            'FINAL_p0_mega',
+        )
         col = 'combined_pred' if is_multi else 'wt_lora_pred'
         paths = [root / f's{sd}' / f'{dms_id}.csv' for sd in SEEDS]
         existing = [p for p in paths if p.exists()]
@@ -411,7 +412,8 @@ def load_mega_pgym_assay_preds(dms_id: str, model: str, *, force_singles: bool =
             return None
         d0 = pd.read_csv(paths[0], usecols=['mut_info', 'scores', 'ddg_pred'])
         muts = d0['mut_info'].astype(str).to_numpy(dtype=object)
-        y = d0['scores'].to_numpy(dtype=float)
+        # Caller discards y (ME CSV 'scores' is -ddg_pred, not DMS_score).
+        y = np.full(len(d0), np.nan, dtype=float)
         arrs = [-d0['ddg_pred'].to_numpy(dtype=float)]
         for p in paths[1:]:
             d = pd.read_csv(p, usecols=['mut_info', 'ddg_pred'])

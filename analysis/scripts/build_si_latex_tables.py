@@ -2411,6 +2411,10 @@ def build_table_s4_thermostability(
             pm, msr_n, n_prot, n_var, B = _load_hr_thermo(bm_lbl, ds_k, is_m, in_3a)
         if not pm:
             continue
+        if ds_k == 'ptmul' and 'ThermoMPNN-D' in pm:
+            pm = {('ThermoMPNN' if k == 'ThermoMPNN-D' else k): v for k, v in pm.items()}
+            if 'ThermoMPNN' in pm:
+                pm['ThermoMPNN'] = {**pm['ThermoMPNN'], 'model': 'ThermoMPNN'}
         _append_thermo_dataset_block(
             rows_s4_hr, idx_ds=idx_hr, bm_label=bm_lbl, ds_key=ds_k, is_multi=is_m,
             tag_desc=desc, n_var=n_var, n_prot=n_prot, pm=pm, msr_name=msr_n, B=B, canonical=False,
@@ -2421,7 +2425,7 @@ def build_table_s4_thermostability(
         caption_title='Comprehensive External Thermostability Benchmarks Trained on the Homology-Restricted MegaScale Split (15 Datasets)',
         caption_body=C.build_standard_caption(
             r"Pooled Spearman's $\rho$, Pearson's $r$, raw RMSE (kcal/mol; omitted as \texttt{---} on S571, which measures $\Delta T_m$ in $^\circ$C rather than $\Delta\Delta G$), paired 95\% bootstrap confidence intervals on $\Delta\rho = \rho_{\text{ESM-MSR}} - \rho_{\text{model}}$, and per-(model, dataset) homology / training-overlap codes across all 10 single-mutant and 5 multi-mutant (including curated M1261C and PTMULC from Table~\ref{tab:si_ptmulc_m1261c_curation}) external thermostability benchmarks evaluated with Homology-Restricted MegaScale retrains alongside split-invariant comparators.",
-            readout_note=r"Single-mutant heads are evaluated on singles (ESM-MSR WT-view default vs.\ Dual-view always; Mutate Everything Stage 1, ThermoMPNN, SPURS) and multi-mutant heads on multi-mutants (ESM-MSR Dual-view default vs.\ WT-view only; Mutate Everything Stage 2, ThermoMPNN-D, SPURS-multi). Orange superscripts flag partial variant coverage (GeoDDG-3D$^*$ omits C$\alpha$-only structures on S8754 and M1261/M1261C).",
+            readout_note=r"Single-mutant heads are evaluated on singles (ESM-MSR WT-view default vs.\ Dual-view always; Mutate Everything Stage 1, ThermoMPNN, SPURS) and multi-mutant heads on multi-mutants (ESM-MSR Dual-view default vs.\ WT-view only; Mutate Everything Stage 2, ThermoMPNN-D, SPURS-multi). ThermoMPNN-D evaluates $k=2$ doubles via its pairwise head and falls back to additive ThermoMPNN on $k \ge 3$ variants (M1261, M1261C, PTMULC), while PTMUL reports pure additive ThermoMPNN matching Main Fig.~3a. Orange superscripts flag partial variant coverage (GeoDDG-3D$^*$ omits C$\alpha$-only structures on S8754 and M1261/M1261C).",
             metrics_note=r'Values report mean $\pm$ SD across independent training seeds ($n=3$ for all transfer-learned models; $n=3$ replicates for ProteinMPNN and Rosetta; single runs otherwise).',
             bootstrap_note=rf"Column 95\% CI ($\Delta\rho$) reports two-sided paired 95\% bootstrap confidence intervals on $\Delta\rho = \rho_{{\text{{ESM-MSR}}}} - \rho_{{\text{{model}}}}$ via paired mutation $\times$ seed bootstrap ($B={_b_tex(B_REPORTED)}$; positive values favor ESM-MSR, intervals excluding zero indicate two-sided nominal separation at $\alpha=0.05$, and --- marks the ESM-MSR reference).",
             leak_note=r"Homology / Overlap codes follow Table~\ref{tab:si_leakage_code_definitions} (M = exact mutation, m = constituent single, P = same protein, H = close homolog, h = distant homolog, V = validation/calibration, D = documented derivation, \# = test equals train; --- = no detected overlap). Best clean value per column is bolded; pairs with summed M/M?/m/P/H $\ge 0.5\%$, D, or \# are marked $^*$ and excluded from bolding.",
@@ -3309,7 +3313,15 @@ def _load_sigmoid_head_params(fam: str, seed: int) -> tuple[float, float, float,
     key = (fam, int(seed))
     if key in _SIGMOID_HEAD_CACHE:
         return _SIGMOID_HEAD_CACHE[key]
-    ckpt_p = ROOT / 'final_checkpoints' / fam / f's{seed}' / 'best.ckpt'
+    ckpt_p = next(
+        (
+            cand
+            for ckpt_sub in ('checkpoints', 'final_checkpoints')
+            for cand in (resolve_family_dir(ROOT / ckpt_sub, fam) / f's{seed}' / 'best.ckpt',)
+            if cand.exists()
+        ),
+        resolve_family_dir(ROOT / 'checkpoints', fam) / f's{seed}' / 'best.ckpt',
+    )
     if not ckpt_p.exists():
         return None
     import torch
@@ -3565,7 +3577,11 @@ def _compute_epi_beyond_cellmag(
     split_dir: str, fam: str, tag: str, seeds: tuple[int, ...] = (1, 2, 3),
     use_tobit: bool = False, root_base: Path | None = None, tobit_params: dict[str, float] | None = None,
 ) -> tuple[tuple[float, float], tuple[float, float]]:
-    fpred = (root_base if root_base is not None else (ROOT / 'final_bench/predictions')) / split_dir / 'final_checkpoints' / fam
+    base_root = (root_base if root_base is not None else (ROOT / 'final_bench/predictions')) / split_dir
+    fpred = next(
+        (resolve_family_dir(base_root / sub, fam) for sub in ('checkpoints', 'final_checkpoints') if (base_root / sub).is_dir()),
+        resolve_family_dir(base_root / 'checkpoints', fam),
+    )
     beys, cmags = [], []
     for seed in seeds:
         h_link = _obs_link_for_arm(fam, seed, tobit_params=tobit_params) if use_tobit else None
@@ -3615,8 +3631,13 @@ def _compute_extra_ablation_row_stats(sigma_str: str, fam: str = 'FINAL_p0') -> 
     bey_agg, cmag_agg = _compute_epi_beyond_cellmag('splits_oct06_capped-test', fam, tag, seeds, use_tobit=False)
     ext_s, ext_m, ext_m1261, dom_l, pg_m = [], [], [], [], []
     for s in seeds:
-        p_ew = fb / 'external/final_checkpoints' / fam / f's{s}' / f'best.ckpt_{tag}_WT_LoRA.csv'
-        p_ec = fb / 'external/final_checkpoints' / fam / f's{s}' / f'best.ckpt_{tag}_Combined.csv'
+        ext_root = fb / 'external'
+        ext_fam = next(
+            (resolve_family_dir(ext_root / sub, fam) for sub in ('checkpoints', 'final_checkpoints') if (ext_root / sub).is_dir()),
+            resolve_family_dir(ext_root / 'checkpoints', fam),
+        )
+        p_ew = ext_fam / f's{s}' / f'best.ckpt_{tag}_WT_LoRA.csv'
+        p_ec = ext_fam / f's{s}' / f'best.ckpt_{tag}_Combined.csv'
         if p_ew.exists():
             d = pd.read_csv(p_ew).set_index('Unnamed: 0')['spearman_all']
             ext_s.append(float(d.loc[FIG3A_SINGLES_7].mean()))
@@ -3632,13 +3653,18 @@ def _compute_extra_ablation_row_stats(sigma_str: str, fam: str = 'FINAL_p0') -> 
                 ok = np.isfinite(yv) & np.isfinite(pv)
                 if ok.sum() >= 3:
                     ext_m1261.append(float(spearmanr(pv[ok], yv[ok]).statistic))
-        p_d = fb / 'domainome/final_checkpoints' / fam / f's{s}' / f'best.ckpt_{tag.replace("unmasked", "skip_reverse_unmasked")}_WT_LoRA.csv'
+        dom_root = fb / 'domainome'
+        dom_fam = next(
+            (resolve_family_dir(dom_root / sub, fam) for sub in ('checkpoints', 'final_checkpoints') if (dom_root / sub).is_dir()),
+            resolve_family_dir(dom_root / 'checkpoints', fam),
+        )
+        p_d = dom_fam / f's{s}' / f'best.ckpt_{tag.replace("unmasked", "skip_reverse_unmasked")}_WT_LoRA.csv'
         if p_d.exists():
             d = pd.read_csv(p_d)
             dom_l.append(float(d.loc[~d['Unnamed: 0'].astype(str).isin(dom_excl), 'spearman_all'].mean()))
 
-        pg_dir = ROOT / ('final_pgym_wt' if sigma_str == '1.0' else f'final_pgym_wt_sigma{sigma_str}') / fam / f's{s}'
-        pg_comb_dir = ROOT / ('final_pgym_comb' if sigma_str == '1.0' else f'final_pgym_comb_sigma{sigma_str}') / fam / f's{s}'
+        pg_dir = resolve_family_dir(ROOT / ('final_pgym_wt' if sigma_str == '1.0' else f'final_pgym_wt_sigma{sigma_str}'), fam) / f's{s}'
+        pg_comb_dir = resolve_family_dir(ROOT / ('final_pgym_comb' if sigma_str == '1.0' else f'final_pgym_comb_sigma{sigma_str}'), fam) / f's{s}'
         if pg_dir.exists():
             assay_rhos: dict[str, float] = {}
             for assay in ref_pg.index:
@@ -4120,6 +4146,7 @@ def build_table_s1_ablations() -> list[Path]:
             rec['ext_multi'] = get_cl('FINAL_p0_mega', 'ptmul', 'primary')
             rec['ext_m1261'] = get_cl('FINAL_p0_mega', 'm1261', 'primary')
             rec['domainome'] = get_cl('FINAL_p0_mega', 'domainome|lowid', 'primary')
+            # Table S18 intentionally reports WT-view on the Canonical MegaScale split row (matches Zenodo v1.1.0).
             rec['pgym'] = get_cl('FINAL_p0_mega', 'pg|avg_lowid', 'primary', fallback_head='wt')
 
         rec['mgnify'] = mg_map.get(key, {}).get('mgnify', (np.nan, np.nan, 0))

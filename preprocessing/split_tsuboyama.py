@@ -131,8 +131,23 @@ def generate_splits_from_clusters(candidate_datasets: pd.DataFrame,
 
 
 def is_natural_library(code_wt: str) -> bool:
-    """Mega-scale libraries named by PDB id (or `v2_<PDB>`) are natural domains; the rest are designs."""
-    return bool(re.match(r'^[0-9][A-Za-z0-9]{3}$', code_wt)) or code_wt.startswith('v2_')
+    """Mega-scale libraries named by PDB id (or `v2*` natural redesign) are natural domains; the rest are designs."""
+    return bool(re.match(r'^[0-9][A-Za-z0-9]{3}$', code_wt)) or code_wt.startswith('v2')
+
+
+def _resolve_structure_path(pdb_file: str) -> str:
+    """Resolve a structure path without double-prefixing ``data/structures/``."""
+    if os.path.exists(pdb_file):
+        return pdb_file
+    repo_rel = os.path.join(REPO_ROOT, pdb_file)
+    if os.path.exists(repo_rel):
+        return repo_rel
+    norm = pdb_file.replace('\\', '/').lstrip('./')
+    for prefix in ('data/structures/', 'structures/'):
+        if norm.startswith(prefix):
+            norm = norm[len(prefix):]
+            break
+    return os.path.join(DATA_ROOT, 'structures', norm)
 
 
 def library_strata(df: pd.DataFrame) -> pd.DataFrame:
@@ -736,7 +751,7 @@ def main(args):
         thermo_raw_df = pd.concat(test_dfs)
         test_df = thermo_raw_df.drop_duplicates(subset=['code', 'chain']).copy().reset_index(drop=True)
 
-    test_df['pdb_seq'] = test_df.apply(lambda x: ProteinChain.from_pdb(os.path.join(DATA_ROOT, 'structures', x['pdb_file']), x['chain']).sequence, axis=1)
+    test_df['pdb_seq'] = test_df.apply(lambda x: ProteinChain.from_pdb(_resolve_structure_path(x['pdb_file']), x['chain']).sequence, axis=1)
     test_df['name'] = 'test_' + test_df['code'] + '_' + test_df['chain']
     dataframe_to_fasta(test_df, 'name', 'pdb_seq', os.path.join(homology_dir, 'test_seqs.fasta'))
 
@@ -748,17 +763,21 @@ def main(args):
             merged = sub_df.merge(test_df[['name', 'pdb_seq']], on='name', how='left')
             thermo_dict[dset] = {row['name']: row['pdb_seq'] for _, row in merged.iterrows() if pd.notna(row['pdb_seq'])}
 
-    # Load Domainome
+    # Load optional Domainome reference (not quarantined in the homology graph)
     domainome_path = os.path.join(DATA_ROOT, 'domainome1/domainome_mapped_2026.csv')
-    if not os.path.exists(domainome_path): raise FileNotFoundError(f"Missing essential scaffold dataset at {domainome_path}.")
-        
-    domainome_raw_df = pd.read_csv(domainome_path).dropna(subset=['position', 'pdb_file', 'scaled_fitness'])
-    domainome_raw_df['code'] = domainome_raw_df['domain_ID']
-    domainome_raw_df['chain'] = 'A'
-    domainome_ref = domainome_raw_df.drop_duplicates(subset=['code', 'chain']).copy()
-    domainome_ref['pdb_seq'] = domainome_ref.apply(lambda x: ProteinChain.from_pdb(os.path.join(DATA_ROOT, 'structures', x['pdb_file']), x['chain']).sequence, axis=1)
-    domainome_ref['name'] = 'domainome_' + domainome_ref['code'] + '_' + domainome_ref['chain']
-    domainome_proteins = {row['name']: row['pdb_seq'] for _, row in domainome_ref.iterrows()}
+    if os.path.exists(domainome_path):
+        domainome_raw_df = pd.read_csv(domainome_path).dropna(subset=['position', 'pdb_file', 'scaled_fitness'])
+        domainome_raw_df['code'] = domainome_raw_df['domain_ID']
+        domainome_raw_df['chain'] = 'A'
+        domainome_ref = domainome_raw_df.drop_duplicates(subset=['code', 'chain']).copy()
+        domainome_ref['pdb_seq'] = domainome_ref.apply(lambda x: ProteinChain.from_pdb(_resolve_structure_path(x['pdb_file']), x['chain']).sequence, axis=1)
+        domainome_ref['name'] = 'domainome_' + domainome_ref['code'] + '_' + domainome_ref['chain']
+        domainome_proteins = {row['name']: row['pdb_seq'] for _, row in domainome_ref.iterrows()}
+    elif args.homology == 'mmseqs_cluster':
+        raise FileNotFoundError(f"Missing essential scaffold dataset at {domainome_path}.")
+    else:
+        print(f"Optional Domainome CSV not found at {domainome_path}; continuing without it.")
+        domainome_proteins = {}
 
     sequences = list(SeqIO.parse(os.path.join(homology_dir, 'tsuboyama_seqs.fasta'), "fasta")) + list(SeqIO.parse(os.path.join(homology_dir, 'test_seqs.fasta'), "fasta"))
     sequences.extend([SeqRecord(Seq(seq), id=pid, name=pid, description="") for pid, seq in functional_proteins.items()])
@@ -793,8 +812,8 @@ def main(args):
         # Domainome is not quarantined, so it stays out of the graph: it would otherwise bridge
         # unrelated clusters through its own members.
         struct_entries = {row['name']: (row['pdb_file'], 'A') for _, row in ref.iterrows()}
-        struct_entries.update({row['name']: (os.path.join(DATA_ROOT, 'structures', row['pdb_file']), row['chain']) for _, row in test_df.iterrows()})
-        struct_entries.update({pid: (os.path.join(DATA_ROOT, 'structures', fname), 'A') for pid, fname in functional_structures.items()})
+        struct_entries.update({row['name']: (_resolve_structure_path(row['pdb_file']), row['chain']) for _, row in test_df.iterrows()})
+        struct_entries.update({pid: (_resolve_structure_path(fname), 'A') for pid, fname in functional_structures.items()})
         search_seqs = {rec.id: str(rec.seq) for rec in sequences if not rec.id.startswith('domainome_')}
         lib = library_strata(df)
         pairs = compute_homology_pairs(

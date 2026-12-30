@@ -253,7 +253,10 @@ def test_release_metadata_and_no_hardcoded_home_paths():
     )
 
     cff = yaml.safe_load((REPO_ROOT / 'CITATION.cff').read_text())
-    assert str(cff['version']) == '1.0.0'
+    assert str(cff['version']) == '0.4.0'
+    import tomllib
+    pyproject = tomllib.loads((REPO_ROOT / 'pyproject.toml').read_text())
+    assert str(pyproject['project']['version']) == '0.4.0'
     families = {a['family-names'] for a in cff['authors']}
     assert {'Reeves', 'Kalyaanamoorthy'}.issubset(families)
 
@@ -386,4 +389,26 @@ def test_optional_dms3_absent_guards_in_p01_p05_p06_and_external(tmp_path, monke
     # Also verify _build_dms3_table handles empty dms_list cleanly
     t, c, df_t = p01._build_dms3_table(['ESM-MSR'], {}, {}, {}, dms_list=[])
     assert t == {} and c == {} and df_t.empty
+
+
+def test_no_hardcoded_legacy_final_checkpoints_path_joins():
+    """Ensure analysis scripts resolve public Zenodo slugs via resolve_family_dir/resolve_bench_family_dir."""
+    import re
+    legacy_pat = re.compile(r"/\s*['\"]final_checkpoints['\"]|/\s*['\"]FINAL_p0|['\"]FINAL_p0['\"]\s*/|final_checkpoints/")
+    allowed = {
+        'analysis/msr_analysis/paths.py',
+        'analysis/tests/test_zenodo_portability.py',
+    }
+    offenders: list[str] = []
+    for fp in _iter_portability_code_files(REPO_ROOT, ('analysis',)):
+        rel = fp.relative_to(REPO_ROOT).as_posix()
+        if rel in allowed:
+            continue
+        for lineno, line in enumerate(fp.read_text(encoding='utf-8', errors='ignore').splitlines(), 1):
+            st = line.strip()
+            if st.startswith('#') or st.startswith('"') or st.startswith("'"):
+                continue
+            if legacy_pat.search(line):
+                offenders.append(f'{rel}:{lineno}: {st[:120]}')
+    assert not offenders, 'Hardcoded legacy checkpoint path joins found:\n' + '\n'.join(offenders)
 

@@ -117,7 +117,7 @@ def one_sided_boot_p(delta_draws: np.ndarray) -> tuple[float, int, int]:
 
 
 def two_sided_boot_p(delta_draws: np.ndarray) -> float:
-    """Phipson-Smyth two-sided bootstrap p-value for H0: delta = 0 vs H1: delta != 0."""
+    """Two-sided empirical bootstrap p-value with 1/(B+1) finite-sample floor for H0: delta = 0 vs H1: delta != 0."""
     return float(boot_pvalue(np.asarray(delta_draws, dtype=float), null=0.0, alternative='two-sided'))
 
 
@@ -1957,7 +1957,7 @@ def export_legacy_pgym_pareto() -> None:
 
     esm3_extra_dfs: dict[str, pd.DataFrame] = {
         'ESM-MSR (σ=0)': _load_esm3_dir(
-            MSR_ROOT / 'final_pgym_wt_sigma0_no_plddt/FINAL_p0/s1',
+            resolve_family_dir(MSR_ROOT / 'final_pgym_wt_sigma0_no_plddt', 'FINAL_p0') / 's1',
             MSR_ROOT / 'pgym_results/unmasked-esm-msr-small/sigma0.0_no_plddt',
         ),
         'ESM3-small-open (unmasked)': per_seed_sig[('deployed', 0.0)].reindex(assays).iloc[:, :1],

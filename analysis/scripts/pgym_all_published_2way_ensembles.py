@@ -55,6 +55,7 @@ from msr_analysis.paths import (
     atomic_pickle_dump,
     atomic_to_csv,
     atomic_write_text,
+    resolve_family_dir,
     results_dir,
 )
 from msr_analysis.proteingym import PG_CATEGORIES, _comb_csv_path, _wt_csv_path, pgym_reference
@@ -257,8 +258,8 @@ def _load_assay_z_matrix(dms: str) -> tuple[np.ndarray, np.ndarray]:
 
     # 3 & 4. ESMC-6B-MSR (sigma=1.0) and ESMC-6B-MSR (sigma=0.5) — sequence-only, 3 seeds
     for sigma in (1.0, 0.5):
-        wt_root = MSR_ROOT / ('final_pgym_wt' if sigma == 1.0 else 'final_pgym_wt_sigma0.5') / 'FINAL_p0_esmc6b'
-        cb_root = MSR_ROOT / ('final_pgym_comb' if sigma == 1.0 else 'final_pgym_comb_sigma0.5') / 'FINAL_p0_esmc6b'
+        wt_root = resolve_family_dir(MSR_ROOT / ('final_pgym_wt' if sigma == 1.0 else 'final_pgym_wt_sigma0.5'), 'FINAL_p0_esmc6b')
+        cb_root = resolve_family_dir(MSR_ROOT / ('final_pgym_comb' if sigma == 1.0 else 'final_pgym_comb_sigma0.5'), 'FINAL_p0_esmc6b')
         arrs = []
         for k in SEEDS:
             fc = (cb_root / f's{k}' / f'{dms}.csv') if has_mm else None

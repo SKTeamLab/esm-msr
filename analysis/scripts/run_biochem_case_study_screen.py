@@ -42,6 +42,9 @@ _SCRIPT_DIR = Path(__file__).resolve().parent
 _REPO_ROOT = _SCRIPT_DIR.parent.parent
 if str(_REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT / "src"))
+if str(_REPO_ROOT / "analysis") not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT / "analysis"))
+from msr_analysis.paths import resolve_family_dir  # noqa: E402
 
 from esm_msr.config import DEFAULT_BACKBONE, resolve_backbone  # noqa: E402
 from esm_msr.inference import (  # noqa: E402
@@ -586,8 +589,9 @@ def main() -> None:
 
     for ds_name, ds_df in datasets:
         if "esm3_zs" in models_req:
-            ckpt = args.ckpt_root / "FINAL_p0" / "s1" / "best.ckpt"
-            hp = args.ckpt_root / "FINAL_p0" / "s1" / "hparams.yaml"
+            ckpt_dir = resolve_family_dir(args.ckpt_root, "FINAL_p0") / "s1"
+            ckpt = ckpt_dir / "best.ckpt"
+            hp = ckpt_dir / "hparams.yaml"
             run_job(
                 dataset_name=ds_name,
                 input_df=ds_df,
@@ -605,8 +609,9 @@ def main() -> None:
 
         if "esm_msr" in models_req:
             for s in seeds:
-                ckpt = args.ckpt_root / "FINAL_p0" / f"s{s}" / "best.ckpt"
-                hp = args.ckpt_root / "FINAL_p0" / f"s{s}" / "hparams.yaml"
+                ckpt_dir = resolve_family_dir(args.ckpt_root, "FINAL_p0") / f"s{s}"
+                ckpt = ckpt_dir / "best.ckpt"
+                hp = ckpt_dir / "hparams.yaml"
                 run_job(
                     dataset_name=ds_name,
                     input_df=ds_df,

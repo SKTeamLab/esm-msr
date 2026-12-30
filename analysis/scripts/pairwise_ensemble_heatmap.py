@@ -79,7 +79,7 @@ MULTI_THERMO_SETS = frozenset({'ptmul', 'ptmuld', 'm1261'})
 
 
 def canonical_thermo_id(codes: np.ndarray, muts: np.ndarray) -> np.ndarray:
-    """Canonical (PDB_chain, sorted-mutation) deduplication key across experimental ΔΔG datasets."""
+    """Canonical (PDB, sorted-mutation) chain-agnostic deduplication key across experimental ΔΔG datasets (10,123-variant pool)."""
     out = []
     for c, m in zip(codes, muts):
         ms = str(m)

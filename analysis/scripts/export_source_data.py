@@ -104,7 +104,6 @@ KEY_TO_READOUT: dict[str, str] = {
     'FINAL_p0': 'ESM-MSR',
     'spurs_unf': 'SPURS-multi',
     'esm3unm': 'ESM3-small-open (unmasked)',
-    'prosst': 'ProSST (WT-view)',
     'prosst_dual': 'ProSST (Dual-view)',
     'ME stage 2': 'Mutate Everything Stage 2',
     'neg_dg_add': '−dG_add (floor ceiling)',
@@ -692,9 +691,9 @@ def build_fig4(out_dir: Path, target_B: int, fallback_csv_dir: Path | None = Non
         ('Sheet: Fig4a_PropertyGain_PerDomain', f'Individual per-domain, per-seed rectified gain and pick counts across 33 domains and 4 biophysical quadrants ({len(df_4a_dom):,} rows). CSV: csv/Source_Data_Fig4_Fig4a_PropertyGain_PerDomain.csv'),
         ('Sheet: Fig4bc_MegaScale_Screening', f'MegaScale capped test single-mutant screening (excluding Cys; 33 domains) hit rate (ddG > 0.5 kcal/mol) and P(>=1 hit) across budgets K in {{1,3,5,10,20,50,100}} ({len(df_4bc):,} rows). CSV: csv/Source_Data_Fig4_Fig4bc_MegaScale_Screening.csv'),
         ('Sheet: Fig4de_Domainome_Screening', f'Held-out Domainome single-mutant screening (436 domains) hit rate (abundance > WT) and P(>=1 hit) across K = 1..100 ({len(df_4de):,} rows). CSV: csv/Source_Data_Fig4_Fig4de_Domainome_Screening.csv'),
-        ('Sheet: Fig4f_PGym_Activity_All', f'ProteinGym Activity functional-damage curves across all 38 held-out single-mutant assays (36 unique UniProt_IDs) across K = 1..100 ({len(df_4f):,} rows). CSV: csv/Source_Data_Fig4_Fig4f_PGym_Activity_All.csv'),
+        ('Sheet: Fig4f_PGym_Activity_All', f'ProteinGym Activity functional-damage curves across all 38 held-out single-mutant assays (curves show unweighted 38-assay averages; statistical tests in Fig4_Pvalues collapse to 36 unique UniProt_IDs) across K = 1..100 ({len(df_4f):,} rows). CSV: csv/Source_Data_Fig4_Fig4f_PGym_Activity_All.csv'),
         ('Sheet: Fig4g_PGym_Activity_Enzymes', f'ProteinGym Activity functional-damage curves across 16 held-out enzyme single-mutant assays (16 unique UniProt_IDs) across K = 1..100 ({len(df_4g):,} rows). CSV: csv/Source_Data_Fig4_Fig4g_PGym_Activity_Enzymes.csv'),
-        ('Sheet: Fig4_Pvalues', f'Unified exact paired bootstrap P-values for Panels 4a and 4b–g (B = {target_B:,}; per-budget K, 7-budget curve means, vs_random, Holm-Bonferroni, and Berger IUTs; {len(df_pvals):,} rows). CSV: csv/Source_Data_Fig4_Fig4_Pvalues.csv'),
+        ('Sheet: Fig4_Pvalues', f'Unified exact paired bootstrap P-values for Panels 4a and 4b–g (B = {target_B:,}; per-budget K, 7-budget curve means, vs_random, Holm-Bonferroni, and Berger IUTs; retains legacy benchmark key prefixes Figure4c_Domainome/Figure4d_PGym_Activity for panels 4d–g; {len(df_pvals):,} rows). CSV: csv/Source_Data_Fig4_Fig4_Pvalues.csv'),
     ]
     return write_workbook_and_csvs(fig_num=4, out_dir=out_dir, sheets=sheets, readme_rows=readme_rows)
 

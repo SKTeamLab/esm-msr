@@ -35,7 +35,7 @@ from esm_msr.val_stats import tobit_link  # noqa: E402
 from msr_analysis import epistasis as EPI_LIB  # noqa: E402
 from msr_analysis.data import _align_id, load_frame  # noqa: E402
 from msr_analysis.heldout import excluded as heldout_excluded  # noqa: E402
-from msr_analysis.paths import atomic_to_csv  # noqa: E402
+from msr_analysis.paths import atomic_to_csv, resolve_family_dir  # noqa: E402
 from msr_analysis.stats import model_family_for_seed_pairing, seed_weights_for_family  # noqa: E402
 from msr_analysis.tobit import TOBIT  # noqa: E402
 from scripts._si_esm3_loaders import (  # noqa: E402
@@ -101,10 +101,17 @@ def load_ctx_preds(fr, folder: str, fam: str = 'FINAL_p0', col: str = 'combined_
     ids_ref = sp['id'].astype(str).to_numpy()
     arrs = []
     for s in (1, 2, 3):
-        f = ROOT / 'final_ctx/predictions' / folder / 'final_checkpoints' / fam / f's{s}' / 'best.ckpt_sigma1.0_unmasked_predictions.csv'
-        if not f.exists():
-            f = ROOT / 'final_ctx' / folder / 'final_checkpoints' / fam / f's{s}' / 'best.ckpt_sigma1.0_unmasked_predictions.csv'
-        if not f.exists():
+        f = next(
+            (
+                cand
+                for base in (ROOT / 'final_ctx' / 'predictions' / folder, ROOT / 'final_ctx' / folder)
+                for ckpt_sub in ('checkpoints', 'final_checkpoints')
+                for cand in (resolve_family_dir(base / ckpt_sub, fam) / f's{s}' / 'best.ckpt_sigma1.0_unmasked_predictions.csv',)
+                if cand.exists()
+            ),
+            None,
+        )
+        if f is None:
             return None
         hdr = set(pd.read_csv(f, nrows=0).columns)
         if col not in hdr:

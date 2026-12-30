@@ -35,7 +35,7 @@ from esm_msr import epi_metrics as E  # noqa: E402
 from msr_analysis import epistasis as EPI_LIB  # noqa: E402
 from msr_analysis.data import Frame, load_frame  # noqa: E402
 from msr_analysis.heldout import excluded as heldout_excluded  # noqa: E402
-from msr_analysis.paths import PUBLIC, RETRAINED, atomic_to_csv  # noqa: E402
+from msr_analysis.paths import PUBLIC, RETRAINED, atomic_to_csv, resolve_family_dir  # noqa: E402
 from msr_analysis.proteingym import PG_CATEGORIES, load_all_models_pgym, load_sigma_pgym, pgym_reference  # noqa: E402
 from msr_analysis.registry import LABEL  # noqa: E402
 from msr_analysis.stats import boot_pvalue, model_family_for_seed_pairing, seed_weights_for_family  # noqa: E402
@@ -1031,7 +1031,7 @@ def _load_pgym_shared_data() -> dict:
     M_wt_rho = np.full((len(assays_pg), 3), np.nan, dtype=float)
     M_wt_r = np.full((len(assays_pg), 3), np.nan, dtype=float)
     for s_idx, s in enumerate((1, 2, 3)):
-        pg_dir = ROOT / 'final_pgym_comb/FINAL_p0' / f's{s}'
+        pg_dir = resolve_family_dir(ROOT / 'final_pgym_comb', 'FINAL_p0') / f's{s}'
         for a_i, assay in enumerate(assays_pg):
             if pg_dir.exists():
                 f_a = pg_dir / f'{assay}.csv'
@@ -2167,7 +2167,7 @@ def _compute_s6b_screening_extras_inner(fr, sp, n1, _boot_dom_pair, DV_NAME, scr
             continue
         m_a = mut_series[idx_a]
         for s_i, s in enumerate((1, 2, 3)):
-            pg_dir = ROOT / 'final_pgym_comb/FINAL_p0' / f's{s}'
+            pg_dir = resolve_family_dir(ROOT / 'final_pgym_comb', 'FINAL_p0') / f's{s}'
             f_a = pg_dir / f'{assay}.csv'
             if not f_a.exists():
                 ms = list(pg_dir.glob(f'{assay}*.csv'))

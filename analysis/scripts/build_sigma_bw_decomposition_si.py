@@ -70,6 +70,7 @@ from msr_analysis.paths import (
     atomic_to_csv,
     atomic_write_text,
     esm3_catalog_file,
+    resolve_family_dir,
 )
 
 SIGMA_GRID = (0.0, 0.25, 0.50, 0.75, 1.00)
@@ -375,7 +376,11 @@ def compute_domainome_matrices() -> dict:
         assert np.isfinite(arr).all(), f'Non-finite predictions in {path}'
         return arr
 
-    p0_dom = FINAL_BENCH / 'domainome' / 'final_checkpoints' / _REF_CKPT_DIR
+    dom_root = FINAL_BENCH / 'domainome'
+    p0_dom = next(
+        (resolve_family_dir(dom_root / sub, _REF_CKPT_DIR) for sub in ('checkpoints', 'final_checkpoints') if (dom_root / sub).is_dir()),
+        resolve_family_dir(dom_root / 'checkpoints', _REF_CKPT_DIR),
+    )
     preds = {}
     preds['0.0'] = _load_pred(ESM_MSR_S0_BENCH / 'domainome.csv', 'wt_lora_pred')[None, :]
     for sg_tag, fname in [

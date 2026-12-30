@@ -48,7 +48,7 @@ from esm_msr import epi_metrics as E
 from msr_analysis import data as D
 from msr_analysis import epistasis as EPI_LIB
 from msr_analysis import screening as scr_core
-from msr_analysis.paths import P0, atomic_to_csv, results_dir, runner_folder
+from msr_analysis.paths import P0, atomic_to_csv, resolve_bench_family_dir, results_dir, runner_folder
 from msr_analysis.stats import model_family_for_seed_pairing, seed_weights_for_family
 from pipelines import p04_mgnify_rocklin as p04
 from pipelines import p06_epistasis_hierarchy as p06
@@ -118,7 +118,7 @@ def _load_canonical_esmc(fr: D.Frame, ds_key: str, fam: str, sigma: str) -> dict
     for s in (1, 2, 3):
         p = None
         for d_try in (ds_key, target_ds):
-            base = P0 / runner_folder(d_try) / 'final_checkpoints' / fam / f's{s}'
+            base = resolve_bench_family_dir(runner_folder(d_try), fam, s)
             c1 = base / f'best.ckpt_sigma{sigma}_unmasked_predictions.csv'
             c2 = base / f'best.ckpt_sigma{sigma}_skip_reverse_unmasked_predictions.csv'
             if c1.exists():

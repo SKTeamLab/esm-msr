@@ -59,6 +59,8 @@ from msr_analysis.paths import (
     atomic_pickle_dump,
     atomic_to_csv,
     atomic_write_text,
+    resolve_bench_family_dir,
+    resolve_family_dir,
     results_dir,
     runner_folder,
 )
@@ -161,10 +163,10 @@ def _load_esmc_sigma_points() -> dict[str, tuple[float, float]]:
         ref176 = pgym_reference(heldout=True, drop_large=False, include_fallback_small=True)
         ns_ref = ref176[ref176['category'].isin(NONSTAB_CATS)].copy()
         for k, sg, sds in need:
-            pg_base = MSR_ROOT / f'final_pgym_wt_sigma{sg}' / 'FINAL_p0_esmc600m'
+            pg_base = resolve_family_dir(MSR_ROOT / f'final_pgym_wt_sigma{sg}', 'FINAL_p0_esmc600m')
             # Verify all EXT12 and PGym files exist before caching
             ext_ok = all(
-                (P0 / runner_folder(ds) / 'final_checkpoints' / 'FINAL_p0_esmc600m' / f's{s}' / f'best.ckpt_sigma{sg}_unmasked_predictions.csv').exists()
+                (resolve_bench_family_dir(runner_folder(ds), 'FINAL_p0_esmc600m', s) / f'best.ckpt_sigma{sg}_unmasked_predictions.csv').exists()
                 for ds in EXT12_DDG for s in sds
             )
             pg_ok = all((pg_base / f's{s}').exists() and len(list((pg_base / f's{s}').glob('*.csv'))) >= 217 for s in sds)
@@ -181,7 +183,7 @@ def _load_esmc_sigma_points() -> dict[str, tuple[float, float]]:
                 }
                 col = 'combined_pred' if ds in MULTI_THERMO_SETS else 'wt_lora_pred'
                 for s in sds:
-                    fp = P0 / runner_folder(ds) / 'final_checkpoints' / 'FINAL_p0_esmc600m' / f's{s}' / f'best.ckpt_sigma{sg}_unmasked_predictions.csv'
+                    fp = resolve_bench_family_dir(runner_folder(ds), 'FINAL_p0_esmc600m', s) / f'best.ckpt_sigma{sg}_unmasked_predictions.csv'
                     dfp = pd.read_csv(fp, usecols=['id', 'wt_lora_pred', 'combined_pred'], low_memory=False)
                     row_d[f's{s}'] = _align_series(ids_use, dfp['id'].astype(str).to_numpy(dtype=object), dfp[col].to_numpy(np.float64))
                 parts.append(pd.DataFrame(row_d))
@@ -248,7 +250,7 @@ def _load_esmc_pareto_trajectories(p_dir: Path | None = None) -> dict[str, dict[
 
 
 def _find_bench_csv(ds: str, fam: str, seed: int) -> Path:
-    base = P0 / runner_folder(ds) / 'final_checkpoints' / fam / f's{seed}'
+    base = resolve_bench_family_dir(runner_folder(ds), fam, seed)
     for pat in (
         'best.ckpt_sigma1.0_unmasked_predictions.csv',
         'best.ckpt_sigma1.0_skip_reverse_unmasked_predictions.csv',
@@ -283,8 +285,8 @@ def _available_seeds(fam: str) -> tuple[int, ...]:
     ok = []
     for sd in SEEDS:
         ext_ok = all(
-            (P0 / runner_folder(ds) / 'final_checkpoints' / fam / f's{sd}').exists()
-            and bool(list((P0 / runner_folder(ds) / 'final_checkpoints' / fam / f's{sd}').glob('*predictions*.csv')))
+            resolve_bench_family_dir(runner_folder(ds), fam, sd).exists()
+            and bool(list(resolve_bench_family_dir(runner_folder(ds), fam, sd).glob('*predictions*.csv')))
             for ds in EXT12_DDG
         )
         d_pg = FINAL_PGYM_WT / fam / f's{sd}'

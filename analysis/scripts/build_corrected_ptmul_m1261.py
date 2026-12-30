@@ -41,7 +41,7 @@ sys.path.insert(0, str(REPO_ROOT / "analysis" / "scripts"))
 
 from esm_msr.preprocess import normalize_mapped_df
 from msr_analysis.data import Frame, _align_id, load_frame
-from msr_analysis.paths import P0, atomic_to_csv, atomic_write_text, results_dir, runner_folder
+from msr_analysis.paths import P0, atomic_to_csv, atomic_write_text, resolve_bench_family_dir, resolve_family_dir, results_dir, runner_folder
 from msr_analysis.stats import model_family_for_seed_pairing, paired_boot_test, seed_weights_for_family
 import _si_table_conventions as C
 from _si_esm3_loaders import (
@@ -516,7 +516,15 @@ def _load_ctx_ctrl(fr: Frame, ds_name: str) -> np.ndarray | None:
     ids = sp["id"].astype(str).to_numpy(dtype=object)
     preds = []
     for s in (1, 2, 3):
-        p = WORKSPACE_ROOT / f"final_ctx/predictions/{ctx_ds}/final_checkpoints/FINAL_p0/s{s}/best.ckpt_sigma1.0_unmasked_predictions.csv"
+        ctx_base = WORKSPACE_ROOT / 'final_ctx' / 'predictions' / ctx_ds
+        p = next(
+            (
+                resolve_family_dir(ctx_base / sub, 'FINAL_p0') / f's{s}' / 'best.ckpt_sigma1.0_unmasked_predictions.csv'
+                for sub in ('checkpoints', 'final_checkpoints')
+                if (ctx_base / sub).is_dir()
+            ),
+            resolve_family_dir(ctx_base / 'checkpoints', 'FINAL_p0') / f's{s}' / 'best.ckpt_sigma1.0_unmasked_predictions.csv',
+        )
         if not p.exists():
             return None
         d = pd.read_csv(p, low_memory=False)
@@ -544,7 +552,7 @@ def _seed_sd(vals: list[float]) -> float:
 def _load_canonical_esmc_comb(fr: Frame, ds_name: str, fam: str, sigma: str) -> np.ndarray | None:
     arrs = []
     for s in (1, 2, 3):
-        base = P0 / runner_folder(ds_name) / "final_checkpoints" / fam / f"s{s}"
+        base = resolve_bench_family_dir(runner_folder(ds_name), fam, s)
         p = base / f"best.ckpt_sigma{sigma}_unmasked_predictions.csv"
         if not p.exists():
             p = base / f"best.ckpt_sigma{sigma}_skip_reverse_unmasked_predictions.csv"

@@ -359,9 +359,9 @@ r4_43_TrROS_Hall,861,0,False,2MA4,,train
 r6_560_TrROS_Hall,1050,0,False,r6_560_TrROS_Hall,,val
 r6_831_TrROS_Hall,1054,0,False,r6_831_TrROS_Hall,,test
 r7_587_TrROS_Hall,892,0,False,r7_587_TrROS_Hall,,val
-v2K43S_2KVV,1002,0,False,v2K43S_2KVV,,val
-v2R14S_R16S_2L3X,1236,0,False,,external_homolog,excluded
-v2R31S_R32S_2N5D,1304,0,False,v2R31S_R32S_2N5D,,val
+v2K43S_2KVV,1002,0,True,v2K43S_2KVV,,val
+v2R14S_R16S_2L3X,1236,0,True,,external_homolog,excluded
+v2R31S_R32S_2N5D,1304,0,True,v2R31S_R32S_2N5D,,val
 v2_2HDZ,886,0,True,,external_homolog,excluded
 v2_2LC2,1060,0,True,2LC2,,test
 v2_2LDM,965,0,True,1PSE,,train

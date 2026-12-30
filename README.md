@@ -3,10 +3,11 @@
 [![Preprint](https://img.shields.io/badge/bioRxiv-10.64898%2F2026.06.04.730231v1-b31b1b.svg)](https://www.biorxiv.org/content/10.64898/2026.06.04.730231v1)
 [![HuggingFace Checkpoints](https://img.shields.io/badge/HuggingFace-sareeves96%2Fesm--msr-ffcc00.svg)](https://huggingface.co/sareeves96/esm-msr)
 [![Zenodo Data](https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.25766306-007ec6.svg)](https://doi.org/10.5281/zenodo.25766306)
+[![Release: v0.4.0](https://img.shields.io/badge/Release-v0.4.0-informational.svg)](https://github.com/SKTeamLab/esm-msr/releases/tag/v0.4.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
 [![Python 3.11–3.12](https://img.shields.io/badge/Python-3.11%E2%80%933.12-blue.svg)](pyproject.toml)
 
-**ESM-MSR** (**ESM-M**utant **S**tability **R**anker) predicts protein mutational stability (ΔΔG) and double-mutant epistasis (δΔΔG) via asymmetric dual-view LoRA fine-tuning of **ESM3-small-open** (`esm3_sm_open_v0`, 1.4B parameters) on the homology-restricted Tsuboyama MegaScale cDNA-display proteolysis dataset (`data/splits_oct06_capped.pkl`). It ships with an interactive **UCSF ChimeraX** 3D/2D GUI plugin (**v0.6.0**) for live screening and visualization alongside a scriptable Python CLI. Throughout, positive ΔΔG denotes stabilization (ΔΔG = ΔG<sub>mut</sub> − ΔG<sub>wt</sub> > 0) and positive δΔΔG denotes synergistic epistasis (δΔΔG<sub>AB</sub> = ΔΔG<sub>AB</sub> − ΔΔG<sub>A</sub> − ΔΔG<sub>B</sub> > 0).
+**ESM-MSR** (**ESM-M**utant **S**tability **R**anker; `esm-msr` **v0.4.0**) predicts protein mutational stability (ΔΔG) and double-mutant epistasis (δΔΔG) via asymmetric dual-view LoRA fine-tuning of **ESM3-small-open** (`esm3_sm_open_v0`, 1.4B parameters) on the homology-restricted Tsuboyama MegaScale cDNA-display proteolysis dataset (`data/splits_oct06_capped.pkl`). It ships with an interactive **UCSF ChimeraX** 3D/2D GUI plugin (**v0.6.0**) for live screening and visualization alongside a scriptable Python CLI. Throughout, positive ΔΔG denotes stabilization (ΔΔG = ΔG<sub>mut</sub> − ΔG<sub>wt</sub> > 0) and positive δΔΔG denotes synergistic epistasis (δΔΔG<sub>AB</sub> = ΔΔG<sub>AB</sub> − ΔΔG<sub>A</sub> − ΔΔG<sub>B</sub> > 0).
 
 ![ESM-MSR dual-view architecture, per-mutation calibration, and Tobit plus ListMLE supervision pipeline](_assets/readme_architecture_overview.png)
 

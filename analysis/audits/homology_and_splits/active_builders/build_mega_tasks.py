@@ -12,7 +12,7 @@ import argparse
 import numpy as np
 import pandas as pd
 
-from msr_analysis.paths import FINAL_BENCH, TASKS, atomic_to_csv, runner_folder
+from msr_analysis.paths import FINAL_BENCH, TASKS, atomic_to_csv, resolve_bench_family_dir, runner_folder
 from msr_analysis.structures import parse_mutations
 
 SETS = ('tsuboyama_mega_val', 'tsuboyama_mega_test')
@@ -47,7 +47,7 @@ def ref_seqs(t: pd.DataFrame) -> dict[str, str]:
 def build(ds: str) -> None:
     folder = runner_folder(ds)
     files = [
-        FINAL_BENCH / folder / 'final_checkpoints' / 'FINAL_p0_mega' / f's{s}' / 'best.ckpt_sigma1.0_unmasked_predictions.csv'
+        resolve_bench_family_dir(folder, 'FINAL_p0_mega', s) / 'best.ckpt_sigma1.0_unmasked_predictions.csv'
         for s in (1, 2, 3)
     ]
     tabs = [pd.read_csv(f, low_memory=False) for f in files]

@@ -142,6 +142,26 @@ def test_a_fitted_replicate_beats_a_bounded_one():
     assert out.loc['A2G', 'cens'] == CENS_LO            # every replicate was bounded
 
 
+def test_fitted_replicate_beats_bounded_when_mut_structure_is_none():
+    """NaN mut_structure (native-backbone rows) must still deduplicate measured vs bounded replicates."""
+    df = pd.DataFrame({
+        'WT_name': ['1ABC.pdb'] * 3, 'mut_type': ['A1G', 'A1G', 'A2G'],
+        'ddG_ML': ['-1.5', '-', '-'], 'dG_ML': ['1.0', '<-1', '<-1'],
+    })
+    df = _fill_range_values(_tag_range_rows(df, admit=True), {'1ABC': 2.5})
+    for c in ('code_wt', 'code', 'chain', 'aa_seq'):
+        df[c] = 'x'
+    df['mut_structure'] = None
+    df['uid'] = df['mut_type']
+    for c in ('dG_ML', 'ddG_ML'):
+        df[c] = pd.to_numeric(df[c], errors='coerce')
+    out = _collapse_replicates(df).set_index('mut_type')
+    assert len(out) == 2
+    assert out.loc['A1G', 'cens'] == CENS_NONE
+    assert out.loc['A1G', 'dG_ML'] == pytest.approx(1.0)
+    assert out.loc['A2G', 'cens'] == CENS_LO
+
+
 def test_a_library_with_no_measured_rows_is_dropped():
     """Every range item of a library shares one label (its bound is a library constant), so a library made only of
     bounds has no label variance - nothing to learn from and nothing to score against."""

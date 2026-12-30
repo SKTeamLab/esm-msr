@@ -10,7 +10,7 @@ import pandas as pd
 from matplotlib.lines import Line2D
 
 from msr_analysis.data import load_frame
-from msr_analysis.paths import MSR_ROOT, PUBLIC, RETRAINED, atomic_to_csv, results_dir
+from msr_analysis.paths import MSR_ROOT, PUBLIC, RETRAINED, atomic_to_csv, resolve_family_dir, results_dir
 from msr_analysis.proteingym import _comb_csv_path, _wt_csv_path, pgym_reference
 
 from _si_esm3_loaders import MSR_S0_NAME, load_model_on_frame
@@ -152,7 +152,7 @@ def load_wt_vs_combined_companions(*, refresh: bool = False) -> pd.DataFrame:
         pa[('ProSST', 'wt', 'sm')][idx] = pa[('ProSST', 'wt', 'rm')][idx] = r_pw
         pa[('ProSST', 'combined', 'sm')][idx] = pa[('ProSST', 'combined', 'rm')][idx] = r_pc
 
-        p_wt0 = MSR_ROOT / 'final_pgym_wt_sigma0_no_plddt/FINAL_p0/s1' / f'{dms}.csv'
+        p_wt0 = resolve_family_dir(MSR_ROOT / 'final_pgym_wt_sigma0_no_plddt', 'FINAL_p0') / 's1' / f'{dms}.csv'
         p_cb0 = MSR_ROOT / 'pgym_results/unmasked-esm-msr-small/sigma0.0_no_plddt' / f'{dms}.csv'
         vw0 = _map_col(p_wt0, 'mut_type_renumbered', 'wt_lora_pred', ren_s)
         vc0 = _map_col(p_cb0, 'mut_type_renumbered', 'combined_pred', ren_s) if (has_mm and p_cb0.exists()) else vw0
@@ -178,8 +178,8 @@ def load_wt_vs_combined_companions(*, refresh: bool = False) -> pd.DataFrame:
             pa[(m_key, 'combined', 'rm')][idx] = float(np.nanmean([_safe_rho(cb_mat[s], y, min_n=3) for s in range(3)]))
 
         for sig, m_key in ((0.5, 'ESMC-6B-MSR σ=0.5'), (1.0, 'ESMC-6B-MSR')):
-            wt_root = MSR_ROOT / ('final_pgym_wt' if sig == 1.0 else 'final_pgym_wt_sigma0.5') / 'FINAL_p0_esmc6b'
-            cb_root = MSR_ROOT / ('final_pgym_comb' if sig == 1.0 else 'final_pgym_comb_sigma0.5') / 'FINAL_p0_esmc6b'
+            wt_root = resolve_family_dir(MSR_ROOT / ('final_pgym_wt' if sig == 1.0 else 'final_pgym_wt_sigma0.5'), 'FINAL_p0_esmc6b')
+            cb_root = resolve_family_dir(MSR_ROOT / ('final_pgym_comb' if sig == 1.0 else 'final_pgym_comb_sigma0.5'), 'FINAL_p0_esmc6b')
             wt_seeds, cb_seeds = [], []
             for k in SEEDS:
                 fw = wt_root / f's{k}' / f'{dms}.csv'

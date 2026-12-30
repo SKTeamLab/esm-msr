@@ -25,7 +25,7 @@ for p in (REPO_ROOT / 'src', REPO_ROOT / 'analysis', REPO_ROOT / 'analysis' / 's
         sys.path.insert(0, str(p))
 
 from msr_analysis.data import load_frame
-from msr_analysis.paths import MSR_ROOT, P0, atomic_to_csv, atomic_write_text, results_dir, runner_folder
+from msr_analysis.paths import MSR_ROOT, P0, atomic_to_csv, atomic_write_text, resolve_bench_family_dir, resolve_family_dir, results_dir, runner_folder
 from msr_analysis.proteingym import pgym_reference
 from msr_analysis.stats import bonferroni, holm
 from pareto_thermo_vs_nonstab_pgym import (
@@ -252,7 +252,7 @@ def export_esmc_pvalues(B: int = 10000, workers: int = 7) -> Path:
             for ds in EXT12_DDG:
                 sp = frames[ds].spine
                 use = sp['use'].to_numpy(bool) & np.isfinite(sp['y'].to_numpy(np.float64))
-                base = P0 / runner_folder(ds) / 'final_checkpoints' / 'FINAL_p0_esmc600m' / f's{s}'
+                base = resolve_bench_family_dir(runner_folder(ds), 'FINAL_p0_esmc600m', s)
                 fp = sorted(base.glob(f'best.ckpt_sigma{sg}_*predictions*.csv'))[0]
                 dfp = pd.read_csv(fp, usecols=['id', 'wt_lora_pred', 'combined_pred'], low_memory=False)
                 mp_wt = dict(zip(dfp['id'].astype(str), dfp['wt_lora_pred'].to_numpy(np.float64)))
@@ -328,8 +328,8 @@ def export_esmc_pvalues(B: int = 10000, workers: int = 7) -> Path:
 
     pg_assay_raw['ESMC-600M'] = _eval_pg_dir_176(zs_dir / 'proteingym_wt', None)[None, :]
     for sg, label in (('0.5', 'ESMC-600M-MSR σ=0.5'), ('1.0', 'ESMC-600M-MSR')):
-        wt_base = MSR_ROOT / ('final_pgym_wt' if sg == '1.0' else f'final_pgym_wt_sigma{sg}') / 'FINAL_p0_esmc600m'
-        cb_base = MSR_ROOT / ('final_pgym_comb' if sg == '1.0' else f'final_pgym_comb_sigma{sg}') / 'FINAL_p0_esmc600m'
+        wt_base = resolve_family_dir(MSR_ROOT / ('final_pgym_wt' if sg == '1.0' else f'final_pgym_wt_sigma{sg}'), 'FINAL_p0_esmc600m')
+        cb_base = resolve_family_dir(MSR_ROOT / ('final_pgym_comb' if sg == '1.0' else f'final_pgym_comb_sigma{sg}'), 'FINAL_p0_esmc600m')
         rows_s = []
         for s in (1, 2, 3):
             cb_d = cb_base / f's{s}'
@@ -428,7 +428,7 @@ def export_esmc_pvalues(B: int = 10000, workers: int = 7) -> Path:
     for sg, label in (('0.5', 'ESMC-600M-MSR σ=0.5'), ('1.0', 'ESMC-600M-MSR')):
         s_rows = []
         for s in (1, 2, 3):
-            base = P0 / 'domainome' / 'final_checkpoints' / 'FINAL_p0_esmc600m' / f's{s}'
+            base = resolve_bench_family_dir('domainome', 'FINAL_p0_esmc600m', s)
             fp = sorted(base.glob(f'best.ckpt_sigma{sg}_*predictions*.csv'))[0]
             s_rows.append(_dom_vec_from_csv(fp))
         dom_mat[label] = np.vstack(s_rows)

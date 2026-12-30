@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use ESM-MSR, its checkpoints, or the homology-restricted benchmarks in your work, please cite the preprint below (currently hosted on bioRxiv)."
 type: software
 title: "ESM-MSR: ESM-Mutant Stability Ranker"
-version: 1.0.0
+version: 0.4.0
 license: MIT
 repository-code: "https://github.com/SKTeamLab/esm-msr"
 url: "https://www.biorxiv.org/content/10.64898/2026.06.04.730231v1"

@@ -64,9 +64,9 @@ def is_improper_mutation(mutation_string: str) -> bool:
                          or "A12C_C12G_G12T".
 
     Returns:
-        True if no conflicting mutations are found, False otherwise.
-        Returns True for strings with no mutations or only one mutation
-        at any given site.
+        True if conflicting mutations are found at the same site or if no
+        mutation tokens are found (i.e., the row should be dropped); False
+        if all parsed mutations are consistent.
     """
 
     mutation_pattern = re.compile(r"(?<!\d)([A-Z])(\d+)([A-Z])")
@@ -215,8 +215,14 @@ def _collapse_replicates(df: pd.DataFrame) -> pd.DataFrame:
     m_out = collapse(measured) if len(measured) else measured
     b_out = collapse(bounded)
     if len(m_out):
-        seen = set(map(tuple, m_out[IDENTITY_COLS].to_numpy()))
-        b_out = b_out.loc[[t not in seen for t in map(tuple, b_out[IDENTITY_COLS].to_numpy())]]
+        def _id_tuples(frame: pd.DataFrame) -> list[tuple]:
+            return [
+                tuple(None if pd.isna(v) else v for v in row)
+                for row in frame[IDENTITY_COLS].itertuples(index=False, name=None)
+            ]
+
+        seen = set(_id_tuples(m_out))
+        b_out = b_out.loc[[t not in seen for t in _id_tuples(b_out)]]
     return pd.concat([m_out, b_out]) if len(m_out) else b_out
 
 

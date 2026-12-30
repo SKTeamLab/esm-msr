@@ -79,6 +79,7 @@ from msr_analysis.paths import (  # noqa: E402
     TSUBOYAMA_PDB_DIR,
     atomic_to_csv,
     atomic_write_text,
+    resolve_family_dir,
 )
 
 # Canonical 5-group biochemical ordering preserved from the original analysis
@@ -128,7 +129,11 @@ def _load_seeded_screen(screen_dir: Path, dataset: str, seeds: tuple[int, ...] =
 
 def _load_megascale_test_frames(msr_root: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Load 3-seed ESM-MSR and independent-masked ESM3-small-open on splits_oct06_capped-test."""
-    p_dir = msr_root / "final_bench/predictions/splits_oct06_capped-test/final_checkpoints/FINAL_p0"
+    pred_root = msr_root / "final_bench" / "predictions" / "splits_oct06_capped-test"
+    p_dir = next(
+        (resolve_family_dir(pred_root / sub, "FINAL_p0") for sub in ("checkpoints", "final_checkpoints") if (pred_root / sub).is_dir()),
+        resolve_family_dir(pred_root / "checkpoints", "FINAL_p0"),
+    )
     msr_dfs = [pd.read_csv(p_dir / f"s{s}/best.ckpt_sigma1.0_unmasked_predictions.csv") for s in (1, 2, 3)]
     msr = msr_dfs[0].copy()
     for col in ["wt_lora_pred", "mt_lora_pred", "combined_pred", "combined_dddg_pred", "epi_pred"]:

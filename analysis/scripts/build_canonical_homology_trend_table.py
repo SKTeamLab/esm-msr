@@ -47,6 +47,7 @@ from msr_analysis.paths import (
     SUPPLEMENTARY_FIGS_DIR,
     atomic_to_csv,
     atomic_write_text,
+    resolve_bench_family_dir,
 )
 import _si_table_conventions as C
 from _mega_splits_data import add_mega_sigma05_to_frame
@@ -91,7 +92,7 @@ def _dep_from_keys(fr, s_key: str, d_key: str, n_mut: np.ndarray) -> np.ndarray 
 def _load_canonical_esmc(fr, fam: str, sigma: str = '1.0') -> tuple[np.ndarray | None, int]:
     seeds = []
     for s in (1, 2, 3):
-        p = MSR_ROOT / f'final_bench/predictions/mega_splits-test/final_checkpoints/{fam}/s{s}/best.ckpt_sigma{sigma}_unmasked_predictions.csv'
+        p = resolve_bench_family_dir('mega_splits-test', fam, s) / f'best.ckpt_sigma{sigma}_unmasked_predictions.csv'
         if p.exists():
             d = _extract_frame_preds_from_csv(fr.spine, p, 'tsuboyama_mega_test')
             if d and 'dep' in d:

@@ -40,6 +40,7 @@ from msr_analysis.paths import (
     REFERENCE,
     RETRAINED,
     atomic_to_csv,
+    resolve_family_dir,
     results_dir,
 )
 from msr_analysis.stats import boot_pvalue
@@ -272,8 +273,8 @@ def verify_alignment(held_ids: list[str]) -> dict[str, int]:
     total_comb = 0
     for aid in held_ids:
         zdf = pd.read_csv(zdir / f'{aid}.csv', usecols=['mutant', 'DMS_score']).drop_duplicates('mutant').set_index('mutant')
-        p1 = FINAL_PGYM_WT / 'FINAL_p0' / 's1' / f'{aid}.csv'
-        p05 = FINAL_PGYM_WT_S05 / 'FINAL_p0' / 's1' / f'{aid}.csv'
+        p1 = resolve_family_dir(FINAL_PGYM_WT, 'FINAL_p0') / 's1' / f'{aid}.csv'
+        p05 = resolve_family_dir(FINAL_PGYM_WT_S05, 'FINAL_p0') / 's1' / f'{aid}.csv'
         p0 = s0_wt_dir / f'{aid}.csv'
         d1 = pd.read_csv(p1, usecols=['mutant', 'DMS_score']).drop_duplicates('mutant').set_index('mutant')
         d05 = pd.read_csv(p05, usecols=['mutant', 'DMS_score']).drop_duplicates('mutant').set_index('mutant')
@@ -284,7 +285,7 @@ def verify_alignment(held_ids: list[str]) -> dict[str, int]:
             and np.allclose(zdf['DMS_score'].to_numpy(float), d1.loc[zdf.index, 'DMS_score'].to_numpy(float), rtol=1e-5, atol=1e-5, equal_nan=True)
         ):
             exact_wt += 1
-        for base_d in (FINAL_PGYM_COMB / 'FINAL_p0' / 's1', FINAL_PGYM_COMB_S05 / 'FINAL_p0' / 's1'):
+        for base_d in (resolve_family_dir(FINAL_PGYM_COMB, 'FINAL_p0') / 's1', resolve_family_dir(FINAL_PGYM_COMB_S05, 'FINAL_p0') / 's1'):
             cp = base_d / f'{aid}.csv'
             if cp.exists():
                 total_comb += 1

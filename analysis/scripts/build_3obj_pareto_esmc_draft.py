@@ -50,6 +50,7 @@ from msr_analysis.paths import (
     atomic_pickle_dump,
     atomic_to_csv,
     atomic_write_text,
+    resolve_bench_family_dir,
     results_dir,
     runner_folder,
 )
@@ -131,7 +132,7 @@ MARKER_12.update({
 
 # Prefer unmasked prediction CSV over skip_reverse CSV when both exist
 def _pick_esmc_bench_csv(fam: str, sg: str, ds: str, s: int) -> Path:
-    b = P0 / runner_folder(ds) / 'final_checkpoints' / fam / f's{s}'
+    b = resolve_bench_family_dir(runner_folder(ds), fam, s)
     hits = sorted(
         b.glob(f'best.ckpt_sigma{sg}_*predictions*.csv'),
         key=lambda p: ('skip_reverse' in p.name, p.name),

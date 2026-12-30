@@ -28,10 +28,12 @@ def _load_fast_doubles_module():
 def test_base_model_registry_contains_esm3_and_esmc_models():
     expected = {"esm3_sm_open_v0", "esmc_600m", "esmc_6b", "esmc_300m"}
     assert expected.issubset(downloads.BASE_MODEL_REGISTRY.keys())
-    assert downloads.BASE_MODEL_REGISTRY["esm3_sm_open_v0"]["repo_id"] == "EvolutionaryScale/esm3-sm-open-v1"
-    assert "biohub/esm3-sm-open-v1" in downloads.BASE_MODEL_REGISTRY["esm3_sm_open_v0"]["alt_repo_ids"]
-    assert downloads.BASE_MODEL_REGISTRY["esmc_600m"]["repo_id"] == "EvolutionaryScale/esmc-600m-2024-12"
+    assert downloads.BASE_MODEL_REGISTRY["esm3_sm_open_v0"]["repo_id"] == "biohub/esm3-sm-open-v1"
+    assert "EvolutionaryScale/esm3-sm-open-v1" in downloads.BASE_MODEL_REGISTRY["esm3_sm_open_v0"]["alt_repo_ids"]
+    assert downloads.BASE_MODEL_REGISTRY["esmc_600m"]["repo_id"] == "biohub/esmc-600m-2024-12"
+    assert "EvolutionaryScale/esmc-600m-2024-12" in downloads.BASE_MODEL_REGISTRY["esmc_600m"]["alt_repo_ids"]
     assert downloads.BASE_MODEL_REGISTRY["esmc_6b"]["repo_id"] == "biohub/esmc-6b-2024-12"
+    assert downloads.BASE_MODEL_REGISTRY["esmc_300m"]["repo_id"] == "biohub/esmc-300m-2024-12"
     assert downloads.BASE_MODEL_REGISTRY["esm3_sm_open_v0"]["sequence_only"] is False
     assert downloads.BASE_MODEL_REGISTRY["esmc_600m"]["sequence_only"] is True
     assert downloads.BASE_MODEL_REGISTRY["esmc_6b"]["sequence_only"] is True
@@ -179,7 +181,7 @@ def test_download_base_model_and_cli_emits_download_done(tmp_path, monkeypatch, 
         rc = downloads.main(["base", "--backbone", "esmc_600m", "--local_dir", str(tmp_path / "out_600m")])
     assert rc == 0
     assert len(dl_calls) == 1
-    assert dl_calls[0]["repo_id"] == "EvolutionaryScale/esmc-600m-2024-12"
+    assert dl_calls[0]["repo_id"] == "biohub/esmc-600m-2024-12"
 
     out = capsys.readouterr().out
     done_lines = [ln for ln in out.splitlines() if ln.startswith(downloads.DOWNLOAD_DONE_PREFIX)]

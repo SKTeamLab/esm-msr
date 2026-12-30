@@ -49,7 +49,7 @@ from msr_analysis import models as M
 from msr_analysis import style
 from msr_analysis.boot import ci
 from msr_analysis.data import load_frame
-from msr_analysis.paths import MSR_ROOT, P0, PGYM_REF_CSV, PUBLIC, RETRAINED, atomic_pickle_dump, atomic_to_csv, atomic_write_text, results_dir, runner_folder
+from msr_analysis.paths import MSR_ROOT, P0, PGYM_REF_CSV, PUBLIC, RETRAINED, atomic_pickle_dump, atomic_to_csv, atomic_write_text, resolve_bench_family_dir, results_dir, runner_folder
 from msr_analysis.proteingym import pgym_reference
 
 from _si_esm3_loaders import ESM3_L_NAME, ESM3_M_NAME, load_model_on_frame
@@ -933,7 +933,7 @@ def load_3obj_extra_models(sigmas: tuple[str, ...] = ('0.25', '0.5', '0.75', '1.
             ext_hits = []
             ok_ext = True
             for ds in EXT12_DDG:
-                b = P0 / runner_folder(ds) / 'final_checkpoints' / fam / f's{s}'
+                b = resolve_bench_family_dir(runner_folder(ds), fam, s)
                 hits = sorted(
                     b.glob(f'best.ckpt_sigma{sg}_*predictions*.csv'),
                     key=lambda p: ('skip_reverse' in p.name, p.name),
@@ -942,7 +942,7 @@ def load_3obj_extra_models(sigmas: tuple[str, ...] = ('0.25', '0.5', '0.75', '1.
                     ok_ext = False
                     break
                 ext_hits.append((ds, hits[0]))
-            dom_b = P0 / 'domainome' / 'final_checkpoints' / fam / f's{s}'
+            dom_b = resolve_bench_family_dir('domainome', fam, s)
             dom_hits = sorted(dom_b.glob(f'best.ckpt_sigma{sg}_*predictions*.csv')) if dom_b.exists() else []
             wt_dir = pg_wt_base / f's{s}'
             n_pg_wt = sum(1 for dms in f3_dms_list if (wt_dir / f'{dms}.csv').exists()) if wt_dir.exists() else 0

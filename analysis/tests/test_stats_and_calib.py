@@ -79,6 +79,17 @@ def test_ndcg_at_k_rectified_only():
     with pytest.raises(ValueError, match="mode='rectified'"):
         stats.ndcg_at_k(pred, y_neg, k=2, mode='shifted')
 
+
+def test_model_family_for_seed_pairing_esmc_and_small():
+    assert stats.model_family_for_seed_pairing('ESMC-6B-MSR') == 'ESMC-6B-MSR'
+    assert stats.model_family_for_seed_pairing('ESMC-6B-MSR σ=0.5') == 'ESMC-6B-MSR'
+    assert stats.model_family_for_seed_pairing('esmc-6b-msr-mega') == 'ESMC-6B-MSR'
+    assert stats.model_family_for_seed_pairing('ESMC-600M-MSR') == 'ESMC-600M-MSR'
+    assert stats.model_family_for_seed_pairing('esmc-600m-msr-mega') == 'ESMC-600M-MSR'
+    assert stats.model_family_for_seed_pairing('ESMC-300M-MSR') == 'ESMC-300M-MSR'
+    assert stats.model_family_for_seed_pairing('ESM-MSR-small') == 'ESM-MSR-small'
+    assert stats.model_family_for_seed_pairing('FINAL_p0_r2a4') == 'ESM-MSR-small'
+
     y_pos = np.array([-1.0, 0.2, 0.8, 1.5])
     assert stats.ndcg_at_k(y_pos, y_pos, k=2, mode='rectified') == pytest.approx(1.0)
 

@@ -23,6 +23,14 @@ def model_family_for_seed_pairing(name: str) -> str:
         return 'ESM-MSR-p1-marg'
     if any(tok in s for tok in ('final_p1', 'one-at-a-time', 'p1:')):
         return 'ESM-MSR-p1'
+    if any(tok in s for tok in ('esmc-6b', 'esmc_6b', 'esmc6b')):
+        return 'ESMC-6B-MSR' if any(t in s for t in ('msr', 'mega')) else 'ESMC-6B'
+    if any(tok in s for tok in ('esmc-600m', 'esmc_600m', 'esmc600m')):
+        return 'ESMC-600M-MSR' if any(t in s for t in ('msr', 'mega')) else 'ESMC-600M'
+    if any(tok in s for tok in ('esmc-300m', 'esmc_300m', 'esmc300m')):
+        return 'ESMC-300M-MSR' if any(t in s for t in ('msr', 'mega')) else 'ESMC-300M'
+    if any(tok in s for tok in ('esm-msr-small', 'r2a4')):
+        return 'ESM-MSR-small'
     if (
         s in ('msr', 'msr05', 'msr_05', 'wt', 'wt~', 'comb', 'comb~', 'mt', 'mt~')
         or s.startswith(('wt_lora_pred', 'mt_lora_pred', 'comb_pred'))
